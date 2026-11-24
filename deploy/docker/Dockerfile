@@ -1,0 +1,32 @@
+# Test Studio for the QA team, in its own container (server mode, headless Chromium).
+# Build from the project root:  docker compose -f deploy/docker/docker-compose.yml build
+FROM python:3.12-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright PIP_DISABLE_PIP_VERSION_CHECK=1 TZ=Asia/Kolkata
+
+# the exact libraries the Studio was tested with, Chromium and its Linux libraries
+COPY deploy/requirements-lock.txt deploy/requirements-e2e-lock.txt /tmp/lock/
+RUN pip install --no-cache-dir -r /tmp/lock/requirements-lock.txt 'cryptography>=44,<47' \
+ && python -m playwright install --with-deps chromium \
+ && python -m venv /opt/e2e-venv \
+ && /opt/e2e-venv/bin/pip install --no-cache-dir -r /tmp/lock/requirements-e2e-lock.txt \
+ && /opt/e2e-venv/bin/python -m playwright install chromium \
+ && apt-get update && apt-get install -y --no-install-recommends tzdata sqlite3 \
+ && rm -rf /var/lib/apt/lists/* /root/.cache
+
+WORKDIR /app
+COPY . /app
+RUN useradd --create-home --uid 10001 studio \
+ && ln -sfn /opt/e2e-venv /app/e2e_scripts/.venv \
+ && mkdir -p /data /app/artifacts /app/logs /app/backups \
+ && chmod +x /app/deploy/docker/entrypoint.sh \
+ && chown -R studio:studio /app /data /ms-playwright
+
+USER studio
+ENV STUDIO_MODE=server STUDIO_HOST=0.0.0.0 STUDIO_PORT=8778 STUDIO_DB=/data/studio.db
+EXPOSE 8778
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8778/healthz', timeout=8).status == 200 else 1)"
+ENTRYPOINT ["/app/deploy/docker/entrypoint.sh"]
+CMD ["python", "-m", "ui_studio.server"]

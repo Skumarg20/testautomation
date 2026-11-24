@@ -1,0 +1,13 @@
+# Add INSIDE the existing  radar.margbooks.com { ... }  block, ABOVE the catch-all  handle { ... }  (Radar).
+# The Studio sees "/" (the prefix is stripped); STUDIO_BASE_PATH=/testautomation puts it back in its links/cookie.
+    # Test Studio for the QA team (separate compose project: teststudio)
+    redir /testautomation /testautomation/ 308
+    handle_path /testautomation/* {
+        reverse_proxy teststudio:8778 {
+            transport http {
+                response_header_timeout 15m
+                read_timeout 15m
+                write_timeout 15m
+            }
+        }
+    }

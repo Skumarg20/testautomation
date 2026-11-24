@@ -32,4 +32,7 @@ HOST = os.environ.get("STUDIO_HOST", "0.0.0.0" if SERVER else "127.0.0.1")
 PORT = _int("STUDIO_PORT", 8778)
 MAX_BROWSERS = max(1, _int("STUDIO_MAX_BROWSERS", 3)) if SERVER else 1
 SECURE_COOKIE = os.environ.get("STUDIO_SECURE_COOKIE", "") == "1"
+# the Studio behind a proxy under a sub-path (e.g. https://radar.example.com/testautomation): the proxy strips the
+# prefix; this puts it back in the cookie path and in the links the Studio makes ("set your password")
+BASE_PATH = "/" + os.environ.get("STUDIO_BASE_PATH", "").strip().strip("/") if os.environ.get("STUDIO_BASE_PATH", "").strip().strip("/") else ""
 KEEP_RUN_DAYS = max(0, _int("STUDIO_KEEP_RUN_DAYS", 30))      # 0: keep forever

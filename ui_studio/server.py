@@ -728,7 +728,7 @@ class Handler(BaseHTTPRequestHandler):
         _req.local = self.client_address[0] in ("127.0.0.1", "::1") and not self.headers.get("X-Forwarded-For")
         proto = (self.headers.get("X-Forwarded-Proto") or ("https" if mode.SECURE_COOKIE else "http")).split(",")[0]
         host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or f"127.0.0.1:{PORT}").split(",")[0]
-        _req.base = f"{proto.strip()}://{host.strip()}"         # the address people open: for "set password" links
+        _req.base = f"{proto.strip()}://{host.strip()}{mode.BASE_PATH}"         # the address people open: for "set password" links
         if not mode.SERVER:
             return True
         info: dict = {}
@@ -754,7 +754,7 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _cookie(self, token: str, max_age: int) -> dict:
-        v = f"{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}"
+        v = f"{COOKIE}={token}; Path={mode.BASE_PATH or '/'}; HttpOnly; SameSite=Strict; Max-Age={max_age}"
         if mode.SECURE_COOKIE:
             v += "; Secure"
         return {"Set-Cookie": v}

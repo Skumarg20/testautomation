@@ -1,0 +1,51 @@
+# Test Studio (QA team) - its own container, its own volumes, reachable only from this server (127.0.0.1).
+# Caddy in front serves it at https://<domain>/testautomation (see deploy/docker/Caddyfile.snippet). The Caddy
+# container reaches it by name (teststudio:8778) on Caddy's own Docker network (CADDY_NETWORK, joined as external).
+#   cd deploy/docker && docker compose up -d --build
+name: teststudio
+
+services:
+  studio:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: teststudio:latest
+    container_name: teststudio
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${STUDIO_HOST_PORT:-8780}:8778"
+    environment:
+      STUDIO_BASE_PATH: ${STUDIO_BASE_PATH:-/testautomation}
+      STUDIO_SECURE_COOKIE: "1"
+      STUDIO_MAX_BROWSERS: ${STUDIO_MAX_BROWSERS:-3}
+      STUDIO_KEEP_RUN_DAYS: ${STUDIO_KEEP_RUN_DAYS:-30}
+    volumes:
+      - data:/data
+      - testcases:/app/testcases
+      - locators:/app/locators
+      - artifacts:/app/artifacts
+      - logs:/app/logs
+      - backups:/app/backups
+    shm_size: "1gb"
+    mem_limit: ${STUDIO_MEM_LIMIT:-6g}
+    cpus: ${STUDIO_CPUS:-2}
+    networks:
+      default: {}
+      caddy:
+        aliases: [teststudio]
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:-codeheatmap_default}
+
+volumes:
+  data:
+  testcases:
+  locators:
+  artifacts:
+  logs:
+  backups:

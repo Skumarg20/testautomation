@@ -808,7 +808,7 @@ function poller(fn, ms = 700) {
 }
 function download(kind, id) {
   if (kind === 'trace' || kind === 'video') toast('Preparing the download… large files take a few seconds.');
-  const a = document.createElement('a'); a.href = `/api/download?kind=${enc(kind)}&id=${enc(id)}`; a.download = '';
+  const a = document.createElement('a'); a.href = `api/download?kind=${enc(kind)}&id=${enc(id)}`; a.download = '';
   document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -818,7 +818,7 @@ let me = ''; try { me = localStorage.getItem('ts_me') || ''; } catch (e) { /* st
 let TESTS = [];
 const meName = () => me || 'Tester';
 async function refreshState() {
-  try { ST = await api('/api/state'); } catch (e) { toast(e.message); return; }
+  try { ST = await api('api/state'); } catch (e) { toast(e.message); return; }
   const users = (ST.users || []).slice(); if (me && !users.includes(me)) users.push(me);
   if (ST.server && ST.me) me = ST.me.name; else if (!me && users.length) me = users[0];
   if ($('#who')) $('#who').innerHTML = (users.length ? users : ['Tester']).map(u => `<option ${u === me ? 'selected' : ''}>${esc(u)}</option>`).join('');
@@ -833,7 +833,7 @@ async function refreshState() {
 const aiLine = () => `AI this month: ${(ST.ai?.used || 0).toLocaleString('en-IN')} tokens`;
 function envText() { const e = ST.env || {}; return `${String(e.app_url || 'no URL set').replace(/^https?:\/\//, '')} · ${String(e.company || 'no company').split(' (')[0]}`; }
 const allModules = (extra = []) => { const m = new Set([...(ST.modules || []), ...TESTS.map(t => t.module).filter(Boolean), ...extra.filter(Boolean)]); return m.size ? [...m] : ['General']; };
-async function loadTests() { try { TESTS = (await api('/api/tests')).tests || []; } catch (e) { toast(e.message); } return TESTS; }
+async function loadTests() { try { TESTS = (await api('api/tests')).tests || []; } catch (e) { toast(e.message); } return TESTS; }
 
 /* ---------- navigation & home ---------- */
 const VIEWS = ['home', 'cases', 'record', 'write', 'run', 'report', 'learn', 'feedback', 'team', 'settings'];
@@ -930,7 +930,7 @@ function refresh(now) {
 }
 async function runCheck() {
   const lines = cur.lines.slice(), seq = ++checkSeq; let r;
-  try { r = await api('/api/write/check', { lines }); } catch (e) { if (seq === checkSeq) toast(e.message); return; }
+  try { r = await api('api/write/check', { lines }); } catch (e) { if (seq === checkSeq) toast(e.message); return; }
   if (seq !== checkSeq) return;
   parsed = r.results || []; palette = r.palette || []; drawLines();
   clearTimeout(aiTimer);
@@ -943,9 +943,9 @@ async function runCheck() {
   }, 1000);
 }
 async function askAI(line, screen, k) {
-  try { aiSug[k] = await api('/api/write/ai', { line, screen: screen || '' }); }
+  try { aiSug[k] = await api('api/write/ai', { line, screen: screen || '' }); }
   catch (e) { aiSug[k] = { ok: false, msg: e.message }; }
-  drawLines(); api('/api/state').then(s => { ST.ai = s.ai; $('#aiUse').textContent = aiLine(); }).catch(() => { });
+  drawLines(); api('api/state').then(s => { ST.ai = s.ai; $('#aiUse').textContent = aiLine(); }).catch(() => { });
 }
 function useLine(i, text) { const ta = $('#tsrc'), ls = ta.value.split('\n'); ls[i] = text; ta.value = ls.join('\n'); refresh(true); }
 function addLine(text) { const ta = $('#tsrc'); const v = ta.value.replace(/\s+$/, ''); ta.value = (v ? v + '\n' : '') + text; refresh(true); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
@@ -954,7 +954,7 @@ async function saveTest() {
   syncCur(); const lines = cur.lines.filter(l => l.trim());
   if (!cur.name.trim()) { toast('Give the test case a name.'); $('#tName').focus(); return; }
   try {
-    const r = await api('/api/tests/save-draft', { id: cur.id, name: cur.name.trim(), module: cur.module, author: cur.author || meName(), lines });
+    const r = await api('api/tests/save-draft', { id: cur.id, name: cur.name.trim(), module: cur.module, author: cur.author || meName(), lines });
     cur.id = r.id; if (r.author) cur.author = r.author; $('#tAuthor').textContent = (cur.author || meName()) + ' · ' + cur.id; toast(`Draft ${cur.id} saved.`);
     await loadTests(); $('#tPick').innerHTML = '<option value="">Open a saved case…</option>' + TESTS.filter(t => t.lines).map(t => `<option value="${esc(t.id)}">${esc(t.id)} · ${esc(t.name)} (${esc(t.author)})</option>`).join('');
   } catch (e) { toast(e.message); }
@@ -962,7 +962,7 @@ async function saveTest() {
 async function generate() {
   syncCur(); const lines = cur.lines.filter(l => l.trim());
   if (parsed.some((p, i) => p.status === 'bad' && (cur.lines[i] || '').trim())) { toast('Fix the red lines first.'); return; }
-  let r; try { r = await api('/api/write/generate', { name: cur.name.trim() || 'Untitled case', module: cur.module, author: cur.author || meName(), lines }); } catch (e) { toast(e.message); return; }
+  let r; try { r = await api('api/write/generate', { name: cur.name.trim() || 'Untitled case', module: cur.module, author: cur.author || meName(), lines }); } catch (e) { toast(e.message); return; }
   resetRec('written'); rec.stage = 'recorded'; rec.genFrom = cur.lines.join('\n'); rec.fed = r.actions || 0;
   setCode(r.code); renderRecord();
   $('#pipe').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast(`Code generated from ${r.actions ?? lines.length} actions.`);
@@ -980,7 +980,7 @@ const newRec = src => ({ src, stage: 'idle', code: '', fed: 0, actions: [], next
 let rec = null; rec = newRec('record');
 function resetRec(src) {
   clearInterval(rec.clock); rec.stopPoll?.();
-  if (rec.stage === 'recording' && rec.session) api('/api/record/stop', { session: rec.session }).catch(() => { });
+  if (rec.stage === 'recording' && rec.session) api('api/record/stop', { session: rec.session }).catch(() => { });
   rec = newRec(src);
 }
 function stepOf() { const s = rec.stage; if (s === 'idle' || s === 'recording') return SRC[rec.src].first; return { recorded: 'review', reviewing: 'review', reviewed: 'review', replaying: 'replay', failed: 'replay', fixing: 'replay', passed: 'save', saved: 'done' }[s]; }
@@ -1073,14 +1073,14 @@ async function startRec() {
   if (!/^https?:\/\/\S+\.\S+/.test(u)) { toast('Enter a valid start URL, e.g. https://books5.margbooks.com/login'); $('#rStart')?.focus(); return; }
   const reuse = !!$('#rReuse')?.checked, loginTest = !!$('#rLoginTest')?.checked; let r;
   if (reuse && loginTest) { toast('A login test starts signed out: untick “reuse the saved login session”.'); return; }
-  try { r = await api('/api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); return; }
+  try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); return; }
   resetRec('record'); rec.startUrl = u; rec.session = r.session; rec.stage = 'recording'; rec.t0 = Date.now();
   setCode(''); renderRecord(); toast('Codegen started – a Chromium window opened at ' + u);
   const mine = rec;
   rec.clock = setInterval(() => { const s = Math.floor((Date.now() - mine.t0) / 1000), c = $('#recClock'); if (c) c.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
   rec.stopPoll = poller(async () => {
     if (rec !== mine || mine.stage !== 'recording') return false;
-    const d = await api(`/api/record/feed?session=${enc(mine.session)}&since=${mine.next}`);
+    const d = await api(`api/record/feed?session=${enc(mine.session)}&since=${mine.next}`);
     if (rec !== mine) return false;
     (d.actions || []).forEach(a => mine.actions.push(a.text)); mine.next = d.next ?? mine.next; mine.fed = mine.actions.length;
     const f = $('#feed'); if (f) { f.innerHTML = mine.actions.map((t, i) => `<li><span class="k">${i + 1}</span><span>${esc(t)}</span><span class="hint">✓</span></li>`).join(''); f.scrollTop = 1e6; }
@@ -1091,7 +1091,7 @@ async function startRec() {
 }
 async function finishRec() {
   const mine = rec; if (mine.busy) return; mine.busy = true; clearInterval(mine.clock);
-  let r; try { r = await api('/api/record/stop', { session: mine.session }); } catch (e) { mine.busy = false; toast(e.message); renderRecord(); return; }
+  let r; try { r = await api('api/record/stop', { session: mine.session }); } catch (e) { mine.busy = false; toast(e.message); renderRecord(); return; }
   if (rec !== mine) return;
   mine.stopPoll?.(); mine.busy = false; mine.fed = r.actions ?? mine.fed; mine.stage = 'recorded'; setCode(r.code || ''); renderRecord(); toast(`Recording stopped – ${mine.fed} actions.`);
 }
@@ -1101,15 +1101,15 @@ function stopRec() { if ($('#btnStop')) $('#btnStop').disabled = true; rec.busy 
 async function review() {
   rec.code = $('#code').value; rec.stage = 'reviewing'; renderRecord();
   const mine = rec; let r;
-  try { r = await api('/api/verify', { code: rec.code, src: rec.src === 'record' ? 'record' : 'written' }); } catch (e) { toast(e.message); mine.stage = 'recorded'; renderRecord(); return; }
+  try { r = await api('api/verify', { code: rec.code, src: rec.src === 'record' ? 'record' : 'written' }); } catch (e) { toast(e.message); mine.stage = 'recorded'; renderRecord(); return; }
   if (rec !== mine) return;
   mine.findings = r.findings || []; mine.tok = r.tokens || { local: 0, ai: 0 }; mine.applied = new Set(); mine.skipped = new Set(); mine.stage = 'reviewed'; renderRecord();
-  api('/api/state').then(s => { ST.ai = s.ai; }).catch(() => { });
+  api('api/state').then(s => { ST.ai = s.ai; }).catch(() => { });
 }
 async function applyFindings(ids) {
   ids = ids.filter(id => !rec.applied.has(id)); if (!ids.length) return;
   const before = $('#code').value; let r;
-  try { r = await api('/api/verify/apply', { code: before, ids }); } catch (e) { toast(e.message); return; }
+  try { r = await api('api/verify/apply', { code: before, ids }); } catch (e) { toast(e.message); return; }
   if (r.code === before) toast('That line was already changed.');
   else { const old = before.split('\n'); setCode(r.code); r.code.split('\n').forEach(l => { if (l.trim() && !old.includes(l)) rec.fixedLines.add(l.trim()); }); }
   ids.forEach(id => rec.applied.add(id)); renderRecord();
@@ -1120,20 +1120,20 @@ async function startReplay(retry) {
   rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.steps = []; rec.attempt = 1; renderRecord();
   const mine = rec; let r;
   try {
-    r = retry && mine.job ? await api('/api/replay/retry', { job: mine.job })
-      : await api('/api/replay', { code: mine.code, name: (rec.src === 'written' ? cur?.name : guessName()) || 'Untitled case', module: (rec.src === 'written' ? cur?.module : '') || 'General', author: meName() });
+    r = retry && mine.job ? await api('api/replay/retry', { job: mine.job })
+      : await api('api/replay', { code: mine.code, name: (rec.src === 'written' ? cur?.name : guessName()) || 'Untitled case', module: (rec.src === 'written' ? cur?.module : '') || 'General', author: meName() });
   } catch (e) { toast(e.message); mine.stage = 'reviewed'; if (!mine.findings.length) mine.stage = 'recorded'; renderRecord(); return; }
   mine.job = r.job; let still = 0, last = '';
   mine.stopPoll = poller(async () => {
     if (rec !== mine) return false;
-    const d = await api('/api/replay/status?job=' + enc(mine.job)); if (rec !== mine) return false;
+    const d = await api('api/replay/status?job=' + enc(mine.job)); if (rec !== mine) return false;
     mine.attempt = d.attempt || 1; mine.max = d.max ?? mine.max; mine.aiFixes = d.aiFixes || 0; mine.steps = d.steps || []; mine.err = d.err || null; mine.giveUp = !!d.giveUp; mine.tok = d.tokens || mine.tok; mine.waiting = d.waiting || '';
     if (d.code && d.code !== mine.code) { mine.code = d.code; $('#code').value = d.code; }
     (d.fixedLines || []).forEach(l => mine.fixedLines.add(String(l).trim()));
     const ns = { queued: 'replaying', running: 'replaying', fixing: 'fixing', passed: 'passed', failed: 'failed' }[d.state] || 'replaying';
     const sig = JSON.stringify([ns, mine.steps, mine.err, mine.attempt, mine.giveUp, mine.waiting]);
     if (sig !== last) { last = sig; mine.stage = ns; renderRecord(); }
-    if (d.state === 'passed') { toast('Replay passed ✓'); api('/api/state').then(s => { ST.ai = s.ai; }).catch(() => { }); return false; }
+    if (d.state === 'passed') { toast('Replay passed ✓'); api('api/state').then(s => { ST.ai = s.ai; }).catch(() => { }); return false; }
     if (d.state === 'failed') { still++; if (mine.giveUp || still > 5 || (mine.max || 0) === 0) { mine.giveUp = true; mine.stage = 'failed'; renderRecord(); return false; } } else still = 0;
   }, 700);
 }
@@ -1143,7 +1143,7 @@ async function saveRecorded() {
   if (e.length) { $('#svErr').textContent = e.join(' '); (!mod ? $('#svMod') : !name ? $('#svName') : $('#svBy')).focus(); return; }
   const body = { code: $('#code').value, name, module: mod, priority: $('#svPri').value, description: $('#svDesc').value, author: by, source: rec.src === 'written' ? 'written' : 'record' };
   if (rec.src === 'written') { body.lines = (cur?.lines || []).filter(l => l.trim()); if (cur?.id) body.id = cur.id; }   // re-saving an opened test updates it
-  let r; try { r = await api('/api/save', body); } catch (er) { $('#svErr').textContent = er.message; return; }
+  let r; try { r = await api('api/save', body); } catch (er) { $('#svErr').textContent = er.message; return; }
   const author = r.author || by;                     // what the server stored (team mode: the logged-in user)
   if (!AUTH.server) { me = by; try { localStorage.setItem('ts_me', me); } catch (er) { /* ignore */ } }
   rec.saved = { id: r.id, name, module: mod, author, spec: r.spec, yaml: r.yaml }; rec.stage = 'saved';
@@ -1181,7 +1181,7 @@ async function writeAsScript(id, btn) {
   const show = h => { const b = box(); if (b) b.innerHTML = h; };
   lock(true);
   show(`<b>Writing the script for ${esc(id)}…</b><div class="prog" style="margin:8px 0"><i style="width:5%"></i></div><div class="hint">Starting…</div>`);
-  let r; try { r = await api('/api/scripts/new', { case: id, who: meName() }); } catch (e) { lock(false); show(`<b style="color:var(--bad)">Could not start writing the script</b><div class="hint">${esc(e.message)}</div>`); return; }
+  let r; try { r = await api('api/scripts/new', { case: id, who: meName() }); } catch (e) { lock(false); show(`<b style="color:var(--bad)">Could not start writing the script</b><div class="hint">${esc(e.message)}</div>`); return; }
   const finish = async res => {
     SCRIPTS = null; await loadTests();
     const el = caseEl(); if (el) { const body = el.querySelector('.cs-body'); delete body.dataset.done; await openCase(el); }
@@ -1200,7 +1200,7 @@ async function writeAsScript(id, btn) {
   };
   if (r.state === 'done') { await finish(r.result); return; }
   poller(async () => {
-    let s; try { s = await api(`/api/scripts/new/status?job=${enc(r.job)}`); } catch (e) { lock(false); show(`<b style="color:var(--bad)">${esc(e.message)}</b>`); return false; }
+    let s; try { s = await api(`api/scripts/new/status?job=${enc(r.job)}`); } catch (e) { lock(false); show(`<b style="color:var(--bad)">${esc(e.message)}</b>`); return false; }
     if (s.state === 'running') {
       show(`<b>Writing the script for ${esc(id)}…</b> <span class="hint">${esc(Math.round(s.elapsed))}s</span>
         <div class="prog" style="margin:8px 0"><i style="width:${Math.max(5, Math.round((s.step || 0) / (s.steps || 4) * 100))}%"></i></div>
@@ -1212,7 +1212,7 @@ async function writeAsScript(id, btn) {
     await finish(s.result); return false;
   }, 1500);
 }
-async function loadScripts() { if (SCRIPTS) return SCRIPTS; try { const r = await api('/api/scripts'); SCRIPTS = r.scripts || []; scriptProblem = r.problem || ''; } catch (e) { SCRIPTS = []; toast(e.message); } return SCRIPTS; }
+async function loadScripts() { if (SCRIPTS) return SCRIPTS; try { const r = await api('api/scripts'); SCRIPTS = r.scripts || []; scriptProblem = r.problem || ''; } catch (e) { SCRIPTS = []; toast(e.message); } return SCRIPTS; }
 const runTag = st => ({ running: '<span class="tag t-ink">running…</span>', passed: '<span class="tag t-ok">passed</span>', failed: '<span class="tag t-bad">failed</span>', skipped: '<span class="tag t-warn">skipped</span>' })[st] || '';
 const VER_CLS = { verified: 't-ok', corrected: 't-ok', app_defect: 't-bad', blocked: 't-warn', not_applicable: 't-mute' };
 const verTag = v => v ? `<span class="tag ${VER_CLS[v.status] || 't-mute'}" title="${esc(v.company)} · ${esc(v.date)}">${esc(v.label)}${v.ready ? ' · script ready' : ''}</span>${v.gst ? '<span class="tag t-mute">GST</span>' : ''}` : '';
@@ -1301,7 +1301,7 @@ async function openCase(el) {
   const body = el.querySelector('.cs-body'); if (body.dataset.done) return;
   if (el.dataset.node) return openScript(el, body);
   try {
-    const d = await api(`/api/tests/case?id=${enc(el.dataset.csid)}`); body.dataset.done = '1'; body.classList.remove('hint');
+    const d = await api(`api/tests/case?id=${enc(el.dataset.csid)}`); body.dataset.done = '1'; body.classList.remove('hint');
     CASE_TEXT[d.id] = d;
     const status = d.steps.length ? `<span class="tag t-ok">automated in Studio · ${esc(d.steps.length)} steps</span>`
       : d.scripts.length ? '<span class="tag t-ok">automated as a Python script</span>'
@@ -1349,7 +1349,7 @@ function verBlock(d) {
 }
 async function openScript(el, body) {
   try {
-    const s = await api(`/api/scripts/detail?node=${enc(el.dataset.node)}`); body.dataset.done = '1'; body.classList.remove('hint');
+    const s = await api(`api/scripts/detail?node=${enc(el.dataset.node)}`); body.dataset.done = '1'; body.classList.remove('hint');
     body.innerHTML = `${s.doc ? `<h4>What it checks</h4><p style="margin:0;white-space:pre-wrap">${esc(s.doc)}</p>` : ''}
       ${s.file_doc ? `<h4>About this file</h4><p style="margin:0;white-space:pre-wrap">${esc(s.file_doc)}</p>` : ''}
       <h4>Test cases</h4>${s.cases.length ? `<p style="margin:0">${s.cases.map(c => `<span class="tag t-ink">${esc(c)}</span>`).join(' ')}</p>` : `<p class="hint" style="margin:0">${s.ids.length ? 'Scenario IDs ' + esc(s.ids.join(', ')) + ' (not matched to one imported case)' : 'Not linked to an imported case.'}</p>`}
@@ -1360,10 +1360,10 @@ async function openScript(el, body) {
 async function runScript(btn) {
   const node = btn.dataset.srun, body = btn.closest('.cs-body'), out = body && body.querySelector('.cs-out');
   if (running) { toast('A run is already going: see the Run screen.'); go('run'); return; }
-  let r; try { r = await api('/api/scripts/run', { node, headed: !!btn.dataset.headed, who: meName() }); }
+  let r; try { r = await api('api/scripts/run', { node, headed: !!btn.dataset.headed, who: meName() }); }
   catch (e) {
     toast(e.message);
-    try { const c = await api('/api/scripts/current'); if (c.job) followScript(c.job, c.node); } catch (x) { /* none */ }
+    try { const c = await api('api/scripts/current'); if (c.job) followScript(c.job, c.node); } catch (x) { /* none */ }
     return;
   }
   if (out) out.innerHTML = `<p class="hint" style="margin:6px 0">Running on the <a href="#run" data-go3="run">Run screen</a>.</p>`;
@@ -1380,10 +1380,10 @@ async function followScript(job, node) {
   let lastShot = '';
   await new Promise(res => {
     poller(async () => {
-      const d = await api(`/api/scripts/status?job=${enc(job)}`);
+      const d = await api(`api/scripts/status?job=${enc(job)}`);
       const steps = d.steps || [];
       if (steps.length) $('#runSteps').innerHTML = steps.map(s => `<li class="${s.status === 'ok' ? 'ok' : 'bad'}"><span class="ic">${s.status === 'ok' ? '✓' : '✗'}</span><span>${esc(s.text)}${s.error ? `<br><span class="hint" style="color:var(--bad)">${esc(s.error)}</span>` : ''}</span><span class="hint">${s.secs != null ? esc(s.secs) + 's' : ''}</span></li>`).join('');
-      if (d.shot && d.shot !== lastShot) { lastShot = d.shot; $('#scrImg').src = `/api/scripts/shot?job=${enc(job)}&name=${enc(d.shot)}`; $('#scrImg').hidden = false; $('#scrHint').hidden = true; }
+      if (d.shot && d.shot !== lastShot) { lastShot = d.shot; $('#scrImg').src = `api/scripts/shot?job=${enc(job)}&name=${enc(d.shot)}`; $('#scrImg').hidden = false; $('#scrHint').hidden = true; }
       $('#runWait').hidden = !d.waiting; if (d.waiting) $('#runWait').textContent = 'Waiting: ' + d.waiting;
       $('#runTime').textContent = `${Math.round(d.elapsed || d.secs || 0)}s`;
       if (d.state === 'running') { $('#prog').style.width = Math.min(90, 5 + steps.length * 3) + '%'; return; }
@@ -1432,7 +1432,7 @@ function svJump() {
   if (SV.editing) { ta.focus({ preventScroll: true }); ta.setSelectionRange(pos, pos); }
 }
 async function openSV(node, edit) {
-  let d; try { d = await api(`/api/scripts/source?node=${enc(node)}`); } catch (e) { toast(e.message); return; }
+  let d; try { d = await api(`api/scripts/source?node=${enc(node)}`); } catch (e) { toast(e.message); return; }
   Object.assign(SV, { node, text: d.text, hash: d.hash, start: d.start, end: d.end });
   $('#svTitle').textContent = node.split('::').pop().replace(/^test_/, '').replace(/_/g, ' ');
   $('#svFile').textContent = `e2e_scripts/${d.file}` + (d.start ? `  ·  lines ${d.start}–${d.end}` : '');
@@ -1445,7 +1445,7 @@ function closeSV() {
 async function saveSV() {
   const btn = $('#svSave'); btn.disabled = true;
   try {
-    const d = await api('/api/scripts/save', { node: SV.node, text: $('#svText').value, hash: SV.hash });
+    const d = await api('api/scripts/save', { node: SV.node, text: $('#svText').value, hash: SV.hash });
     Object.assign(SV, { text: $('#svText').value.replace(/\r\n/g, '\n'), hash: d.hash, start: d.start, end: d.end });
     SCRIPTS = null; svMode(false); svDraw();
     $('#svFile').textContent = `e2e_scripts/${d.file}` + (d.start ? `  ·  lines ${d.start}–${d.end}` : '');
@@ -1501,13 +1501,13 @@ function renderRun(d, withVideo) {
   $('#recl').hidden = !(withVideo && d.state === 'running' && !waiting && !saving && !d.stopping && !!c);
   if (d.shot_n && d.shot_n !== renderRun.lastShot && renderRun.rid) {
     renderRun.lastShot = d.shot_n;
-    const img = $('#scrImg'); img.src = `/api/run/shot?id=${enc(renderRun.rid)}&n=${d.shot_n}`; img.hidden = false; $('#scrHint').hidden = true;
+    const img = $('#scrImg'); img.src = `api/run/shot?id=${enc(renderRun.rid)}&n=${d.shot_n}`; img.hidden = false; $('#scrHint').hidden = true;
   }
 }
 async function runTests(ids) {
   if (running) { toast('A run is already going in this tab. Wait for it to finish or stop it on the Run screen (or use another tab).'); return; } if (!ids.length) { toast('Pick at least one test.'); return; }
   const body = { ids, video: $('#oVideo').checked, shots: $('#oShot').checked, bugpack: $('#oTrace').checked, stop_first: $('#oStop').checked, who: meName() };   // who ran it: Reports and the Team view
-  let r; try { r = await api('/api/run', body); } catch (e) { toast(e.message); return; }
+  let r; try { r = await api('api/run', body); } catch (e) { toast(e.message); return; }
   return followRun(r.run_id, body.video);
 }
 async function followRun(rid, video, stay) {
@@ -1518,7 +1518,7 @@ async function followRun(rid, video, stay) {
   $('#runSteps').innerHTML = ''; $('#prog').style.width = '0%';
   await new Promise(res => {
     poller(async () => {
-      const d = await api('/api/run?id=' + enc(rid)); renderRun(d, video);
+      const d = await api('api/run?id=' + enc(rid)); renderRun(d, video);
       if (d.state === 'queued' || d.state === 'running') return;
       running = false; $('#recl').hidden = true; $('#btnStopRun').hidden = true; $('#runWait').hidden = true;
       $('#runTitle').textContent = d.state === 'error' ? 'Run stopped' : d.state === 'stopped' ? (d.title || 'Run stopped') : 'Run finished'; updRunBtn();
@@ -1530,18 +1530,18 @@ async function followRun(rid, video, stay) {
 async function resumeRun() {
   if (running || resumeRun.busy) return; resumeRun.busy = true;
   // this tab's own run first (kept across F5), else a run that has a browser before one still in the queue
-  try { const d = await api('/api/run/mine'), runs = d.runs || []; let kept = ''; try { kept = sessionStorage.getItem('ts.followRun') || ''; } catch (e) { /* storage blocked */ }
+  try { const d = await api('api/run/mine'), runs = d.runs || []; let kept = ''; try { kept = sessionStorage.getItem('ts.followRun') || ''; } catch (e) { /* storage blocked */ }
     const x = runs.find(r => r.id === kept) || runs.find(r => r.state === 'running') || runs[0]; if (x && !running) { followRun(x.id, x.video, true); } }
   catch (e) { /* nothing to resume */ }
   if (!running) {                    // a Python script that is still going comes back on the Run screen too
-    try { const c = await api('/api/scripts/current'); if (c.job && !running) followScript(c.job, c.node); } catch (e) { /* none */ }
+    try { const c = await api('api/scripts/current'); if (c.job && !running) followScript(c.job, c.node); } catch (e) { /* none */ }
   }
   resumeRun.busy = false;
 }
 async function stopRun() {
   if (!renderRun.rid) return;
   modal('Stop this run?', '<p>Tests that have not started will not run. The test that is running stops at its next step; its clean-up steps still run.</p>',
-    [{ label: 'Keep running' }, { label: 'Stop run', cls: 'r', fn: async () => { try { await api('/api/run/stop', { id: renderRun.rid }); $('#btnStopRun').disabled = true; toast('Stopping the run…'); } catch (e) { toast(e.message); } } }]);
+    [{ label: 'Keep running' }, { label: 'Stop run', cls: 'r', fn: async () => { try { await api('api/run/stop', { id: renderRun.rid }); $('#btnStopRun').disabled = true; toast('Stopping the run…'); } catch (e) { toast(e.message); } } }]);
 }
 async function finishRun(d, rid) {
   const bad = (d.results || []).filter(x => x.result === 'Fail');
@@ -1559,7 +1559,7 @@ async function finishRun(d, rid) {
     return;
   }
   if (!bad.length) { toast(d.state === 'error' ? 'The run stopped with an error.' : d.state === 'stopped' ? 'The run was stopped.' : 'All tests passed ✓'); return; }
-  let rowId = rid; try { const rs = (await api('/api/runs')).runs || []; const m = rs.find(x => x.test === bad[0].test); if (m) rowId = m.id; } catch (e) { /* keep run id */ }
+  let rowId = rid; try { const rs = (await api('api/runs')).runs || []; const m = rs.find(x => x.test === bad[0].test); if (m) rowId = m.id; } catch (e) { /* keep run id */ }
   const f = bad[0]; $('#failBox').hidden = false;
   $('#failBox').innerHTML = `<h3>${esc(f.test)} failed${f.failAt != null ? ' at step ' + (f.failAt + 1) : ''}</h3>${explainHtml(f.explain, { error: f.err, name: f.test, run: rowId })}<details><summary class="hint">Technical message</summary><pre class="cv">${esc(f.err || 'The test stopped.')}</pre></details>
     <div class="row" style="margin-top:8px"><button class="btn" data-dl="recorder" data-id="${esc(f.test)}">Chrome Recorder file</button><button class="btn" data-pack="${esc(rowId)}">Bug pack for developer</button><button class="btn p" data-open="${esc(rowId)}">Full report</button>${fbBtn({ place: 'run', test: f.test, run: rowId, step: f.failAt != null ? String(f.failAt + 1) : '', error: f.err || '' })}</div>${knownLine(f.test)}`;
@@ -1567,7 +1567,7 @@ async function finishRun(d, rid) {
 
 /* ---------- reports ---------- */
 async function renderReport() {
-  let d; try { d = await api('/api/runs'); } catch (e) { toast(e.message); return; }
+  let d; try { d = await api('api/runs'); } catch (e) { toast(e.message); return; }
   REPORT.runs = d.runs || []; REPORT.kpis = d.kpis || {};
   const keep = (sel, vals, first) => { const el = $(sel), v = el.value; el.innerHTML = `<option value="">${first}</option>` + vals.map(([val, lab]) => `<option value="${esc(val)}">${esc(lab)}</option>`).join(''); el.value = vals.some(x => x[0] === v) ? v : ''; };
   keep('#rMod', [...new Set(REPORT.runs.map(r => r.module).filter(Boolean))].sort().map(m => [m, m]), 'All modules');
@@ -1596,7 +1596,7 @@ function skipHead(r, st) {
   return ran ? 'Stopped part way' : 'Not run';
 }
 async function openRun(id) {
-  let d; try { d = await api('/api/runs/detail?id=' + enc(id)); } catch (e) { toast(e.message); return; }
+  let d; try { d = await api('api/runs/detail?id=' + enc(id)); } catch (e) { toast(e.message); return; }
   const r = d.run || {}, st = d.steps || [], f = d.files || {}, shots = (f.screens || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
   const dis = (ok, label, kind, tid, note) => `<button class="btn q" ${ok ? `data-dl="${kind}" data-id="${esc(tid)}"` : 'disabled'} ${ok ? '' : 'title="Not recorded in this run"'}>${ok ? 'Download' : 'Not available'}</button>`;
   $('#drTitle').textContent = `${r.id} · ${r.test} ${r.name}`;
@@ -1618,7 +1618,7 @@ async function openRun(id) {
 let memTimer = null;
 async function renderMemory() {
   const sc = $('#mScreen'), keep = sc.value, q = $('#mFind').value.trim(); let r;
-  try { r = await api(`/api/memory?screen=${enc(keep)}&q=${enc(q)}`); } catch (e) { toast(e.message); return; }
+  try { r = await api(`api/memory?screen=${enc(keep)}&q=${enc(q)}`); } catch (e) { toast(e.message); return; }
   sc.innerHTML = '<option value="">All screens</option>' + (r.screens || []).map(n => `<option ${n === keep ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const rows = (r.rows || []).map(fd => { const c = fd.stab >= 90 ? '#14874A' : fd.stab >= 82 ? '#B7791F' : '#D23A3A', l = fd.loc || {};
     return `<tr><td>${esc(fd.screen)}</td><td><b>${esc(fd.field)}</b></td><td><code>${esc(l.primary || '')}</code>${l.xpath ? `<br><code class="hint">${esc(l.xpath)}</code>` : ''}</td><td><span class="stab"><i style="width:${Math.max(0, Math.min(100, +fd.stab || 0))}%;background:${c}"></i></span>${esc(fd.stab)}%</td><td>${(fd.aliases || []).slice(0, 4).map(esc).join(', ')}${(fd.taught || []).map(a => ` <span class="tag t-ai">${esc(a)}${isAdmin() ? ` <button class="btn q sm" style="padding:0 4px;min-height:0" data-untaught="${esc(a)}" data-screen="${esc(fd.screen)}" title="Forget this taught word (for everyone)" aria-label="Forget taught word ${esc(a)}">✕</button>` : ''}</span>`).join('')}</td></tr>`; });
@@ -1627,7 +1627,7 @@ async function renderMemory() {
 function followLearn(job, btn, onDone) {
   let since = 0; const log = $('#learnLog'); btn.disabled = true;
   return poller(async () => {
-    const d = await api(`/api/learn/status?job=${enc(job)}&since=${since}`);
+    const d = await api(`api/learn/status?job=${enc(job)}&since=${since}`);
     if (d.log) { log.textContent += d.log; log.scrollTop = 1e6; } since = d.next ?? since;
     (d.steps || []).forEach(s => { const li = $(`#walk li[data-k="${s.k}"]`); if (!li) return; li.className = s.state === 'done' ? 'done' : s.state === 'doing' ? 'doing' : ''; li.querySelector('.hint').textContent = s.hint || ''; });
     if (d.state === 'running') return;
@@ -1636,7 +1636,7 @@ function followLearn(job, btn, onDone) {
 }
 async function learn() {
   $('#learnLog').textContent = ''; $$('#walk li').forEach(li => { li.className = ''; li.querySelector('.hint').textContent = ''; });
-  try { const r = await api('/api/learn/start', {}); followLearn(r.job, $('#btnLearn')); } catch (e) { toast(e.message); }
+  try { const r = await api('api/learn/start', {}); followLearn(r.job, $('#btnLearn')); } catch (e) { toast(e.message); }
 }
 
 /* ---------- settings ---------- */
@@ -1644,7 +1644,7 @@ let SET = {};
 const numOnly = s => parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0;
 async function loadSettings() {
   if (!isAdmin()) return;              // QA: only their own cards (the shared settings are admin-only)
-  try { SET = await api('/api/settings'); } catch (e) { toast(e.message); return; }
+  try { SET = await api('api/settings'); } catch (e) { toast(e.message); return; }
   $('#sUrl').value = SET.url || ''; $('#sUser').value = SET.user || ''; $('#sComp').value = SET.company || '';
   $('#sPass').value = ''; $('#sPass').type = 'password'; $('#btnEye').textContent = 'Show'; $('#sPass').placeholder = SET.has_password ? '•••• saved' : '';
   $('#sTrade').innerHTML = (SET.trade_options || []).map(o => { const v = typeof o === 'object' ? o.value : o, l = typeof o === 'object' ? o.label : o; return `<option value="${esc(v)}" ${v === SET.trade_mode ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
@@ -1659,7 +1659,7 @@ async function saveSettings() {
     codegen_cmd: $('#sCg').value.trim(), out_dir: $('#sOut').value.trim(), ai_mode: $('#sAiMode').value, token_limit: numOnly($('#sBudget').value), fix_attempts: parseInt($('#sFix').value, 10) || 0,
     allow_writes: $('#sWrites').checked, test_company: $('#sTestCo').checked };
   if ($('#sPass').value) body.password = $('#sPass').value;
-  try { await api('/api/settings', body); toast('Settings saved.'); await loadSettings(); refreshState(); } catch (e) { toast(e.message); }
+  try { await api('api/settings', body); toast('Settings saved.'); await loadSettings(); refreshState(); } catch (e) { toast(e.message); }
 }
 
 /* ---------- bindings ---------- */
@@ -1678,7 +1678,7 @@ function boot() {
     if (b) { const d = b.dataset;
       if (d.use !== undefined) { useLine(+d.use, d.text); toast('Line fixed.'); }
       else if (d.ai !== undefined) { usedAI.add(low(d.text)); useLine(+d.ai, d.text); toast('AI suggestion used – checked against app memory ✓'); }
-      else if (d.teach !== undefined) { const p = parsed[+d.teach]; try { await api('/api/write/teach', { term: p.term, screen: p.screen, field: d.field }); toast(`“${p.term}” now means ${d.field} for everyone.`); runCheck(); } catch (er) { toast(er.message); } }
+      else if (d.teach !== undefined) { const p = parsed[+d.teach]; try { await api('api/write/teach', { term: p.term, screen: p.screen, field: d.field }); toast(`“${p.term}” now means ${d.field} for everyone.`); runCheck(); } catch (er) { toast(er.message); } }
       return; }
     const ck = e.target.closest('.ck'); if (ck) { const i = +ck.dataset.line, ls = TA.value.split('\n'); const pos = ls.slice(0, i + 1).join('\n').length; TA.focus(); TA.setSelectionRange(pos, pos); TA.dispatchEvent(new Event('click')); }
   });
@@ -1686,7 +1686,7 @@ function boot() {
   $('#tName').addEventListener('input', () => { if (cur) syncCur(); }); $('#tMod').addEventListener('change', () => { if (cur) syncCur(); });
   $('#tPick').onchange = async e => {
     const id = e.target.value; if (!id) return;
-    try { const d = await api('/api/tests/open?id=' + enc(id)); if (!(d.lines || []).length) { toast('This case was recorded, so it has no written lines to edit.'); e.target.value = ''; return; }
+    try { const d = await api('api/tests/open?id=' + enc(id)); if (!(d.lines || []).length) { toast('This case was recorded, so it has no written lines to edit.'); e.target.value = ''; return; }
       cur = { id: d.id, name: d.name, module: d.module, author: d.author, lines: d.lines, priority: d.priority, description: d.description };
       // team mode: another QA's test is opened as your own copy (only its author or an admin may change it)
       if (AUTH.server && !isAdmin() && d.author && d.author !== AUTH.user?.name) { cur = { ...cur, id: null, author: AUTH.user.name, name: d.name + ' (copy)' }; toast(`${d.id} was written by ${d.author}. Your changes are saved as a new test.`); }
@@ -1780,23 +1780,23 @@ function boot() {
   window.addEventListener('popstate', e => { const v = e.state?.v || 'home'; if (!$('#lb').hidden) lbClose(); go(v, true); });
   try { history.replaceState({ v: (location.hash || '#home').slice(1) || 'home' }, '', location.hash || '#home'); } catch (e) { /* ignore */ }
   $('#btnLearn').onclick = () => modal('Start learning?', '<p>This logs in, <b>backs up Control Room settings</b>, turns settings and menus on, then opens every screen. Use a <b>test company</b> only.</p>', [{ label: 'Cancel' }, { label: 'Start learning', cls: 'g', fn: learn }]);
-  $('#btnRestore').onclick = () => modal('Restore settings?', '<p>The Control Room settings saved before learning will be put back.</p>', [{ label: 'Cancel' }, { label: 'Restore', cls: 'p', fn: async () => { $('#learnLog').textContent = ''; try { const r = await api('/api/learn/restore', {}); followLearn(r.job, $('#btnRestore')); } catch (e) { toast(e.message); } } }]);
+  $('#btnRestore').onclick = () => modal('Restore settings?', '<p>The Control Room settings saved before learning will be put back.</p>', [{ label: 'Cancel' }, { label: 'Restore', cls: 'p', fn: async () => { $('#learnLog').textContent = ''; try { const r = await api('api/learn/restore', {}); followLearn(r.job, $('#btnRestore')); } catch (e) { toast(e.message); } } }]);
   $('#btnCode').onclick = async () => {
     const btn = $('#btnCode'); btn.disabled = true; $('#codeLog').textContent = 'Reading…';
-    try { const r = await api('/api/code/read', { web: $('#pWeb').value.trim(), api: $('#pApi').value.trim() }); $('#codeLog').textContent = r.message || ''; $('#codeRes').textContent = r.ok ? `${r.elements ?? 0} fields · ${r.routes ?? 0} routes` : 'Not read'; if (r.ok) { renderMemory(); refreshState(); } }
+    try { const r = await api('api/code/read', { web: $('#pWeb').value.trim(), api: $('#pApi').value.trim() }); $('#codeLog').textContent = r.message || ''; $('#codeRes').textContent = r.ok ? `${r.elements ?? 0} fields · ${r.routes ?? 0} routes` : 'Not read'; if (r.ok) { renderMemory(); refreshState(); } }
     catch (e) { $('#codeLog').textContent = e.message; $('#codeRes').textContent = 'Not read'; } btn.disabled = false;
   };
   $('#memTable').addEventListener('click', async e => {
     const b = e.target.closest('[data-untaught]'); if (!b) return;
     if (!confirm(`Forget the taught word “${b.dataset.untaught}” on ${b.dataset.screen}? It stops working for everyone.`)) return;
-    try { await api('/api/write/untaught', { term: b.dataset.untaught, screen: b.dataset.screen }); toast('Taught word removed.'); renderMemory(); } catch (er) { toast(er.message); }
+    try { await api('api/write/untaught', { term: b.dataset.untaught, screen: b.dataset.screen }); toast('Taught word removed.'); renderMemory(); } catch (er) { toast(er.message); }
   });
   $('#mScreen').onchange = renderMemory; $('#mFind').oninput = () => { clearTimeout(memTimer); memTimer = setTimeout(renderMemory, 250); };
   $('#btnEye').onclick = () => { const p = $('#sPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#btnEye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
   $('#btnSaveSet').onclick = saveSettings;
   $('#btnTestLogin').onclick = async () => {
     const b = $('#btnTestLogin'); b.disabled = true; b.textContent = 'Testing…';
-    try { const r = await api('/api/settings/test-login', {}); toast(r.message || (r.ok ? 'Logged in.' : 'Login failed.')); } catch (e) { toast(e.message); }
+    try { const r = await api('api/settings/test-login', {}); toast(r.message || (r.ok ? 'Logged in.' : 'Login failed.')); } catch (e) { toast(e.message); }
     b.disabled = false; b.textContent = 'Test login';
   };
   // open the screen the address names (#cases after F5, a bookmarked link), not always Home
@@ -1813,7 +1813,7 @@ let FB = null, KNOWN = {};
 const fbBtn = (ctx, label = '⚑ Report a problem', cls = 'btn') => `<button type="button" class="${cls}" data-fb="${esc(JSON.stringify(ctx))}">${esc(label)}</button>`;
 const knownTag = id => KNOWN[id] ? `<span class="tag t-warn" title="${esc(KNOWN[id].last)}">⚠ ${esc(KNOWN[id].n)} known issue${KNOWN[id].n > 1 ? 's' : ''}</span>` : '';
 const knownLine = id => KNOWN[id] ? `<p class="hint" style="margin:8px 0 0;color:var(--warn)">⚠ ${esc(KNOWN[id].n)} open feedback on ${esc(id)}: “${esc(KNOWN[id].last)}”. <a href="#feedback" data-fbgo="1">See Feedback</a></p>` : '';
-async function loadKnown() { try { KNOWN = (await api('/api/feedback/known')).known || {}; } catch (e) { /* keep the last one */ } return KNOWN; }
+async function loadKnown() { try { KNOWN = (await api('api/feedback/known')).known || {}; } catch (e) { /* keep the last one */ } return KNOWN; }
 function fbBadge(n) { const b = $('#fbBadge'); if (!b) return; b.hidden = !n || !isAdmin(); b.textContent = n > 99 ? '99+' : String(n); }
 function openFeedback(ctx = {}) {
   FB = Object.assign({ place: 'general' }, ctx);
@@ -1830,7 +1830,7 @@ async function sendFeedback() {
   if (text.length < 5) { $('#fbErr').textContent = 'Write a few words: what you did, what you saw, what you expected.'; $('#fbText').focus(); return; }
   const b = $('#fbSend'); if (b.disabled) return; b.disabled = true; b.textContent = 'Sending…';
   try {
-    const r = await api('/api/feedback', { kind: $('#fbKind').value, place: FB.place, text, test: FB.test || '', run: FB.run || '', step: FB.step ? String(FB.step) : '', error: FB.error || '', context: Object.assign({ Screen: (location.hash || '#home').slice(1) }, FB.context || {}), who: meName() });
+    const r = await api('api/feedback', { kind: $('#fbKind').value, place: FB.place, text, test: FB.test || '', run: FB.run || '', step: FB.step ? String(FB.step) : '', error: FB.error || '', context: Object.assign({ Screen: (location.hash || '#home').slice(1) }, FB.context || {}), who: meName() });
     $('#fbModal').hidden = true; toast(`Thanks – ${r.ref} sent. Follow it under Feedback.`);
     await loadKnown(); refreshState();
     if ($('#v-feedback').classList.contains('on')) renderFeedback();
@@ -1841,7 +1841,7 @@ let FBD = null, fbTimer = null;
 async function renderFeedback() {
   if ($('#fbKindF').options.length < 2) $('#fbKindF').innerHTML = '<option value="">All kinds</option>' + Object.entries(FB_KINDS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
   const q = `status=${enc($('#fbStatus').value)}&kind=${enc($('#fbKindF').value)}&q=${enc($('#fbFind').value.trim())}&mine=${$('#fbMine').checked ? '1' : ''}`;
-  try { FBD = await api('/api/feedback?' + q); } catch (e) { $('#fbList').innerHTML = `<div class="tc-empty">${esc(e.message)}</div>`; return; }
+  try { FBD = await api('api/feedback?' + q); } catch (e) { $('#fbList').innerHTML = `<div class="tc-empty">${esc(e.message)}</div>`; return; }
   const admin = FBD.admin, c = FBD.counts || {};
   $('#fbMineWrap').hidden = !(admin && AUTH.server);
   $('#fbIntro').textContent = admin ? 'Everything the team reported. Open the run or the test from here, set a status and reply: the QA sees your reply under Feedback.'
@@ -1865,7 +1865,7 @@ async function fbListClick(e) {
   if (a.dataset.fbrun) { openRun(a.dataset.fbrun); return; }
   if (a.dataset.fbpack) { download('bugpack', a.dataset.fbpack); toast('Bug pack downloading.'); return; }
   const id = a.dataset.fbsave; a.disabled = true;
-  try { await api('/api/feedback/update', { id, status: $(`[data-fbst="${id}"]`).value, reply: $(`[data-fbrep="${id}"]`).value, who: meName() }); toast('Saved. The QA sees it under Feedback.'); await loadKnown(); refreshState(); renderFeedback(); }
+  try { await api('api/feedback/update', { id, status: $(`[data-fbst="${id}"]`).value, reply: $(`[data-fbrep="${id}"]`).value, who: meName() }); toast('Saved. The QA sees it under Feedback.'); await loadKnown(); refreshState(); renderFeedback(); }
   catch (err) { toast(err.message); a.disabled = false; }
 }
 document.addEventListener('click', e => {           // every “Report a problem” button, on any screen
@@ -1899,7 +1899,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-explain]'); if (!b) return;
   e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.disabled = true; b.textContent = 'Asking AI…';
   let c = {}; try { c = JSON.parse(b.dataset.explain); } catch (x) { /* empty */ }
-  try { const x = await api('/api/explain/ai', c); const box = b.closest('[data-explainbox]'); if (box) box.outerHTML = explainHtml(x, c); }
+  try { const x = await api('api/explain/ai', c); const box = b.closest('[data-explainbox]'); if (box) box.outerHTML = explainHtml(x, c); }
   catch (err) { toast(err.message); b.disabled = false; b.textContent = 'Not clear? Explain with AI'; }
 }, true);
 
@@ -1908,7 +1908,7 @@ let TEAM = null;
 const pct = v => v == null ? '—' : v + '%';
 const bar = (v, cls = 'var(--ok)') => `<div class="prog" style="height:8px"><i style="width:${Math.max(0, Math.min(100, v || 0))}%;background:${cls}"></i></div>`;
 async function renderTeam() {
-  let d; try { d = await api('/api/team?days=' + enc($('#tmDays').value)); } catch (e) { $('#tmKpis').innerHTML = `<div class="tc-empty">${esc(e.message)}</div>`; return; }
+  let d; try { d = await api('api/team?days=' + enc($('#tmDays').value)); } catch (e) { $('#tmKpis').innerHTML = `<div class="tc-empty">${esc(e.message)}</div>`; return; }
   TEAM = d; const k = d.kpis;
   if (AUTH.server && isAdmin()) renderUsers();           // who has access is managed here too
   $('#tmKpis').innerHTML = [[`${k.coverage}%`, `covered · ${k.covered.toLocaleString('en-IN')} of ${k.cases.toLocaleString('en-IN')} test cases`],
@@ -1956,7 +1956,7 @@ function showLogin(msg) {
   setTimeout(() => $('#lgUser')?.focus(), 50);
 }
 async function teamGate() {
-  try { AUTH = await api('/api/auth/state'); } catch (e) { return true; }
+  try { AUTH = await api('api/auth/state'); } catch (e) { return true; }
   if (!AUTH.server) return true;
   const setpw = (location.hash.match(/^#setpw=([\w-]+)/) || [])[1];
   if (setpw) { showSetPassword(setpw); return false; }
@@ -1965,7 +1965,7 @@ async function teamGate() {
   me = AUTH.user.name;                       // who did it = the logged-in user, not a free choice
   const ini = String(AUTH.user.name || AUTH.user.username || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   $('.who').innerHTML = `<div class="ucard"><span class="av" title="${esc(AUTH.user.name)}">${esc(ini)}</span><span class="un"><b>${esc(AUTH.user.name)}</b><span>${AUTH.user.role === 'admin' ? 'Admin' : 'QA'} · ${esc(AUTH.user.username)}</span></span><button class="out" id="btnLogout" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg></button></div>`;
-  $('#btnLogout').onclick = async () => { try { await api('/api/auth/logout', {}); } catch (e) { /* ignore */ } location.reload(); };
+  $('#btnLogout').onclick = async () => { try { await api('api/auth/logout', {}); } catch (e) { /* ignore */ } location.reload(); };
   $$('.adminOnly').forEach(el => { el.hidden = !isAdmin(); });
   $('#teamCard').hidden = false; $('#usersCard').hidden = !isAdmin(); $('#usersLocal').hidden = true;
   $$('.nav[data-v="learn"]').forEach(b => { b.hidden = !isAdmin(); });
@@ -1987,13 +1987,13 @@ async function showSetPassword(token) {
     box = $('#spForm');
   }
   let email = '';
-  try { email = (await api('/api/auth/invite', { token })).email; } catch (e) { /* shown below */ }
+  try { email = (await api('api/auth/invite', { token })).email; } catch (e) { /* shown below */ }
   if (!email) { $('#spFor').textContent = 'This link is not valid any more (it was used or it expired). Ask your Studio admin for a new one.'; box.querySelectorAll('input,button').forEach(x => { x.disabled = true; }); return; }
   $('#spFor').innerHTML = `For <b>${esc(email)}</b>. At least 8 characters.`;
   box.onsubmit = async ev => {
     ev.preventDefault(); $('#spErr').textContent = '';
     if ($('#spNew').value !== $('#spNew2').value) { $('#spErr').textContent = 'The two passwords are not the same.'; return; }
-    try { await api('/api/auth/setpw', { token, password: $('#spNew').value });
+    try { await api('api/auth/setpw', { token, password: $('#spNew').value });
       history.replaceState(null, '', location.pathname); box.remove(); form.hidden = false; showLogin('Password set ✓ Log in now.');
       $('#lgUser').value = email; $('#lgErr').style.color = 'var(--ok)'; setTimeout(() => $('#lgPass').focus(), 60); }
     catch (e) { $('#spErr').textContent = e.message; }
@@ -2005,7 +2005,7 @@ async function doLogin(ev) {
   const b = $('#lgForm button[type="submit"]'); if (b && b.disabled) return;      // one login at a time
   if (b) { b.disabled = true; b.textContent = 'Logging in…'; }
   const slow = setTimeout(() => { if (b && b.disabled) $('#lgErr').textContent = 'Still logging in… the Studio is busy, please wait.'; }, 4000);
-  try { await api('/api/auth/login', { username: $('#lgUser').value.trim(), password: $('#lgPass').value }); clearTimeout(slow); if (b) b.textContent = 'Opening the Studio…'; location.reload(); }
+  try { await api('api/auth/login', { username: $('#lgUser').value.trim(), password: $('#lgPass').value }); clearTimeout(slow); if (b) b.textContent = 'Opening the Studio…'; location.reload(); }
   catch (e) { clearTimeout(slow); $('#lgErr').textContent = e.message; $('#lgPass').value = ''; if (b) { b.disabled = false; b.textContent = 'Log in'; } }
 }
 function renderMyAccount() {
@@ -2014,15 +2014,15 @@ function renderMyAccount() {
   $('#myMbState').textContent = u.has_mb_password ? 'A password is saved (encrypted on the server). Leave it empty to keep it.' : 'No MargBooks password saved yet.';
 }
 async function saveMyMargbooks() {
-  try { const r = await api('/api/me/margbooks', { user: $('#myMbUser').value.trim(), password: $('#myMbPass').value });
+  try { const r = await api('api/me/margbooks', { user: $('#myMbUser').value.trim(), password: $('#myMbPass').value });
     AUTH.user = r.user; $('#myMbPass').value = ''; renderMyAccount(); toast('Your MargBooks login is saved.'); } catch (e) { toast(e.message); }
 }
 async function changeMyPassword() {
-  try { await api('/api/me/password', { old: $('#myOld').value, new: $('#myNew').value }); toast('Password changed. Log in again.'); setTimeout(() => location.reload(), 1200); }
+  try { await api('api/me/password', { old: $('#myOld').value, new: $('#myNew').value }); toast('Password changed. Log in again.'); setTimeout(() => location.reload(), 1200); }
   catch (e) { toast(e.message); }
 }
 async function renderUsers() {
-  let d; try { d = await api('/api/users'); } catch (e) { $('#usersTable tbody').innerHTML = `<tr><td colspan="6">${esc(e.message)}</td></tr>`; return; }
+  let d; try { d = await api('api/users'); } catch (e) { $('#usersTable tbody').innerHTML = `<tr><td colspan="6">${esc(e.message)}</td></tr>`; return; }
   const when = v => { const n = Number(v); return n ? new Date(n * 1000).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'; };
   const ini = u => String(u.name || u.username).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   $('#umCount').textContent = `${d.users.length} ${d.users.length === 1 ? 'person' : 'people'}`;
@@ -2038,21 +2038,21 @@ async function usersClick(e) {
   const rs = e.target.closest('[data-ureset]'), off = e.target.closest('[data-uoff]'), em = e.target.closest('[data-uemail]');
   try {
     if (em) { const v = prompt(`New login e-mail for ${em.dataset.uemail}:`, em.dataset.uemail.includes('@') ? em.dataset.uemail : ''); if (!v) return;
-      await api('/api/users', { username: em.dataset.uemail, new_email: v.trim() });
+      await api('api/users', { username: em.dataset.uemail, new_email: v.trim() });
       toast(`Login is now ${v.trim()}.` + (AUTH.user?.username === em.dataset.uemail ? ' Log in again with it.' : ''));
       if (AUTH.user?.username === em.dataset.uemail) { setTimeout(() => location.reload(), 1200); return; }
       renderUsers(); return; }
-    if (rs) { const r = await api('/api/users', { username: rs.dataset.ureset, invite: true }); renderUsers(); shareAccess(r, '', 'reset'); return; }
-    if (off) { await api('/api/users', { username: off.dataset.uoff, disabled: off.dataset.off === '1' }); renderUsers(); }
+    if (rs) { const r = await api('api/users', { username: rs.dataset.ureset, invite: true }); renderUsers(); shareAccess(r, '', 'reset'); return; }
+    if (off) { await api('api/users', { username: off.dataset.uoff, disabled: off.dataset.off === '1' }); renderUsers(); }
   } catch (er) { toast(er.message); }
 }
 async function usersRole(e) {
   const s = e.target.closest('[data-urole]'); if (!s) return;
-  try { await api('/api/users', { username: s.dataset.urole, role: s.value }); toast('Role changed.'); } catch (er) { toast(er.message); renderUsers(); }
+  try { await api('api/users', { username: s.dataset.urole, role: s.value }); toast('Role changed.'); } catch (er) { toast(er.message); renderUsers(); }
 }
 async function addUser() {
   const pw = $('#nuPass').value;
-  try { const r = await api('/api/users', { create: true, username: $('#nuUser').value.trim(), name: $('#nuName').value.trim(), password: pw, role: $('#nuRole').value });
+  try { const r = await api('api/users', { create: true, username: $('#nuUser').value.trim(), name: $('#nuName').value.trim(), password: pw, role: $('#nuRole').value });
     ['#nuUser', '#nuName', '#nuPass'].forEach(k => { $(k).value = ''; }); $('#umAdd').hidden = true; renderUsers();
     shareAccess(r, pw, 'added'); } catch (e) { toast(e.message); }
 }
@@ -2079,7 +2079,7 @@ async function usePastedCode() {
   if (!c) { toast('Paste the code that codegen wrote first.'); return; }
   // the agent checks it is Playwright TypeScript and swaps the recorded login (with its password) for login(page)
   const loginTest = !!$('#rLoginTest')?.checked;
-  let r; try { r = await api('/api/record/paste', { code: c, login_test: loginTest }); } catch (e) { toast(e.message); return; }
+  let r; try { r = await api('api/record/paste', { code: c, login_test: loginTest }); } catch (e) { toast(e.message); return; }
   rec.src = 'record'; rec.pasted = true; rec.fed = r.actions || 0; rec.stage = 'recorded'; setCode(r.code); renderRecord();
   if (r.login_test) toast('Login test: your login steps are kept; a real password became process.env.MB_PASS!.');
   else if (r.code !== c.replace(/\r\n/g, '\n')) toast('The recorded login was replaced by login(page): no password is kept in the script.');
@@ -2089,7 +2089,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#lgEye').onclick = () => { const p = $('#lgPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#lgEye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
   $('#btnMyMb').onclick = saveMyMargbooks;
   $('#btnMyMbTest').onclick = async () => { const b = $('#btnMyMbTest'); b.disabled = true; b.textContent = 'Testing… (up to 2 min)';
-    try { const r = await api('/api/me/margbooks/test', {}); toast(r.message || (r.ok ? 'Logged in.' : 'Login failed.')); } catch (e) { toast(e.message); }
+    try { const r = await api('api/me/margbooks/test', {}); toast(r.message || (r.ok ? 'Logged in.' : 'Login failed.')); } catch (e) { toast(e.message); }
     b.disabled = false; b.textContent = 'Test my login'; }; $('#btnMyPw').onclick = changeMyPassword; $('#btnAddUser').onclick = addUser;
   $('#btnShowAddUser').onclick = () => { $('#umAdd').hidden = false; $('#nuUser').focus(); };
   $('#btnCancelAddUser').onclick = () => { $('#umAdd').hidden = true; };

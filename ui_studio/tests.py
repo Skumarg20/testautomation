@@ -356,7 +356,7 @@ def _ver_detail(c) -> dict | None:
     for e in v.get("evidence") or []:
         name = Path(str(e)).name
         if name.lower().endswith(".png") and (SHOTS / name).exists():
-            shots.append({"name": name, "url": f"/api/verify/shot?name={name}"})
+            shots.append({"name": name, "url": f"api/verify/shot?name={name}"})
     return {**sm, "notes": str(v.get("notes") or ""), "kb": [str(k) for k in (v.get("kb") or [])], "shots": shots,
             "files": [str(e) for e in (v.get("evidence") or [])]}
 
@@ -664,7 +664,7 @@ def run_detail(rid: str) -> dict:
             "steps": [{"text": s["text"], "status": {"ok": "Pass", "bad": "Fail", "skip": "Skip"}.get(s["status"], "Skip")}
                       for s in steps],
             "files": {"video": (d / "run.webm").exists(), "trace": (d / "trace.zip").exists(),
-                      "screens": [{"name": n, "url": f"/api/runs/file?id={rid}&name={n}"} for n in shots]},
+                      "screens": [{"name": n, "url": f"api/runs/file?id={rid}&name={n}"} for n in shots]},
             "explain": _explain_run(r, fail_at, steps)}
 
 
