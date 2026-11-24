@@ -65,3 +65,13 @@ def test_summary_is_stored_with_the_run_and_ai_one_wins(tmp_path, monkeypatch):
     tests.store_ai_explain("R-9", {"what": "AI words", "why": "w", "next": "n", "side": "app", "side_text": "x"})
     again = tests.run_detail("R-9")["explain"]
     assert again["what"] == "AI words" and again["ai"] is True
+
+
+def test_a_page_that_never_loads_says_the_studio_cannot_reach_margbooks():
+    from ui_studio import e2e
+    job = {"state": "failed", "log": ["Test Studio mode: environment, login and company from Settings.",
+                                      "Could not start the script: Page.goto: Timeout 30000ms exceeded.", "Call log:",
+                                      '  - navigating to "https://books6.margbooks.com/login", waiting until "load"']}
+    r = e2e._explain_job(job, [])
+    assert "could not open MargBooks" in r["what"] and r["side"] == "login"
+    assert e2e._start_error(job).startswith("Could not start the script: Page.goto: Timeout")

@@ -79,6 +79,13 @@ def explain(err: str, step_text: str = "", result: str = "") -> dict:
         return out("The test could not log in to MargBooks.",
                    "The MargBooks user id or password in Settings is wrong, or the login page changed.",
                    "Press Settings > Test login. Fix the login there and run again.", "login")
+    if re.search(r"(page\.goto|navigating to).{0,200}(timeout|exceeded)|timeout.{0,40}exceeded.{0,300}navigating to",
+                 lo, re.S):
+        return out("The Studio could not open MargBooks: the page did not load in time.",
+                   "The computer that runs the Studio cannot reach the MargBooks address in Settings (network, "
+                   "firewall or VPN), or MargBooks was down.",
+                   "Open the MargBooks address from the Studio's computer. If it opens elsewhere but not there, ask "
+                   "the network team to allow it. Then run again.", "login")
     if re.search(r"net::err_|err_name_not_resolved|err_connection|err_internet", lo):
         return out("The browser could not reach MargBooks.",
                    "The internet / VPN was down or MargBooks did not answer.",

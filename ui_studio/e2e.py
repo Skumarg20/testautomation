@@ -730,7 +730,7 @@ def _save_script_run(job: dict) -> str:
     err = ""
     if job["state"] != "passed":
         err = next((ln.strip()[2:].strip() for ln in job["log"] if ln.startswith("E ") and ln[2:].strip()
-                    and not ln[2:].strip().startswith(("-", "+"))), "") or job.get("summary", "")
+                    and not ln[2:].strip().startswith(("-", "+"))), "") or _start_error(job) or job.get("summary", "")
         err = ((job.get("hint") + " | ") if job.get("hint") else "") + err
     fail = next((i for i, x in enumerate(steps) if x["status"] == "bad"), -1)
     outcome = {"passed": "passed", "skipped": "skipped"}.get(job["state"], "failed")
@@ -745,6 +745,13 @@ def _save_script_run(job: dict) -> str:
     return executor._save_run(run_job, c, res, row, sum(1 for x in row if x["status"] == "ok"))["run_id"]
 
 
+def _start_error(job: dict) -> str:
+    """The script could not even start (e.g. the Studio could not open MargBooks to prepare the login)."""
+    log = job.get("log") or []
+    i = next((k for k, ln in enumerate(log) if ln.startswith("Could not start the script:")), -1)
+    return " ".join(x.strip() for x in log[i:i + 4]) if i >= 0 else ""
+
+
 def _explain_job(j: dict, steps: list[dict]) -> dict:
     """A finished script run that did not pass, in simple words (the failing step and the log's error)."""
     if j.get("state") in ("running", "passed"):
@@ -752,6 +759,7 @@ def _explain_job(j: dict, steps: list[dict]) -> dict:
     from ui_studio.explain import explain
     bad = next((s for s in steps if s["status"] != "ok"), None)
     err = "\n".join(ln for ln in j["log"] if ln.startswith("E ") or "[studio-guard]" in ln or "SKIPPED" in ln)[-3000:]
+    err = err or _start_error(j)
     err = ((bad["error"] + "\n") if bad and bad.get("error") else "") + err
     return explain(err, bad["text"] if bad else "", j.get("state", ""))
 
