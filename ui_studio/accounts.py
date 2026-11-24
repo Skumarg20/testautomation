@@ -132,6 +132,9 @@ def _dpapi(data: bytes, protect: bool) -> bytes:
 
 def _fernet():
     key = os.environ.get("STUDIO_SECRET_KEY", "").strip()
+    kf = os.environ.get("STUDIO_SECRET_KEY_FILE", "").strip()
+    if not key and kf and os.path.isfile(kf):           # Docker: the key lives in the data volume (any process reads it)
+        key = open(kf, encoding="utf-8").read().strip()
     if not key:
         raise OSError("Set STUDIO_SECRET_KEY (a Fernet key) to store MargBooks passwords on this system.")
     from cryptography.fernet import Fernet   # only needed off Windows

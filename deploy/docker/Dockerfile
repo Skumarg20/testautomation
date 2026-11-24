@@ -27,7 +27,7 @@ RUN useradd --create-home --uid 10001 studio \
 
 USER studio
 ENV STUDIO_MODE=server STUDIO_HOST=0.0.0.0 STUDIO_PORT=8778 STUDIO_DB=/data/studio.db \
-    STUDIO_REMOTE_RECORD=1 STUDIO_NOVNC_DIR=/usr/share/novnc
+    STUDIO_REMOTE_RECORD=1 STUDIO_NOVNC_DIR=/usr/share/novnc STUDIO_SECRET_KEY_FILE=/data/secret.key
 EXPOSE 8778
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8778/healthz', timeout=8).status == 200 else 1)"

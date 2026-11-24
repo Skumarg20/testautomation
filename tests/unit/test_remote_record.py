@@ -212,3 +212,16 @@ def test_stop_closes_the_screen_and_cleans_the_qas_password(monkeypatch, tmp_pat
     r = recorder.stop("zz", ["MyOwnPass#123"], [])
     assert closed and "MyOwnPass#123" not in r["code"] and "zz" not in recorder.SESSIONS
     assert server._my_recording.__doc__
+
+
+def test_password_key_can_come_from_a_file(tmp_path, monkeypatch):
+    """Docker: `docker exec` commands do not get the entrypoint's environment; they read the key file instead."""
+    pytest.importorskip("cryptography")
+    from cryptography.fernet import Fernet
+    from ui_studio import accounts
+    kf = tmp_path / "secret.key"
+    kf.write_text(Fernet.generate_key().decode() + "\n")
+    monkeypatch.delenv("STUDIO_SECRET_KEY", raising=False)
+    monkeypatch.setenv("STUDIO_SECRET_KEY_FILE", str(kf))
+    f = accounts._fernet()
+    assert f.decrypt(f.encrypt(b"x")) == b"x"
