@@ -23,6 +23,25 @@ Every day: `deploy\backup.bat` (schedule it: `schtasks /create /tn "Test Studio 
 "D:\TestStudio\deploy\backup.bat"`). New version: `deploy\update.bat` (backup, `git pull`, libraries, unit tests,
 restart, check; nothing goes live when a test fails).
 
+## Docker (Linux server behind Caddy) — what runs at https://radar.margbooks.com/testautomation
+
+The Studio runs as its own compose project `teststudio` (`deploy/docker/`): one container, its own volumes
+(`data` = database + App-under-test settings + the key that encrypts saved MargBooks passwords, `testcases`,
+`locators`, `artifacts`, `logs`, `backups`), port `127.0.0.1:8780` only. It joins Caddy's Docker network
+(`CADDY_NETWORK`, default `codeheatmap_default`) so Caddy reaches it as `teststudio:8778`; nothing else is shared.
+
+* First time: `cd ~/teststudio/deploy/docker && docker compose build`, then the first admin
+  `docker compose run --rm -T --no-deps studio python -m ui_studio.accounts add you@margerp.net --admin --password-stdin`,
+  then `docker compose up -d`. Add `deploy/docker/Caddyfile.snippet` to the site block ABOVE the catch-all
+  `handle`, `caddy validate`, then `docker exec <caddy> caddy reload --config /etc/caddy/Caddyfile` (graceful).
+* New version: put the new code in `~/teststudio` (keep nothing else: the team's data is in the volumes), then
+  `docker compose build && docker compose up -d` (about 10 s offline).
+* Backup: `docker exec teststudio python deploy/backup.py` (kept in the `backups` volume, 14 days).
+* Logs: `docker logs -f teststudio`. Health: `curl http://127.0.0.1:8780/healthz`.
+* Stop / remove (data stays in the volumes): `docker compose down`. Undo Caddy: restore `~/Caddyfile.before-teststudio.*`.
+* The server must reach the MargBooks URLs (books*.margbooks.com) — check with
+  `docker exec teststudio python -c "import urllib.request;urllib.request.urlopen('https://books6.margbooks.com',timeout=15)"`.
+
 ## 1. What the server needs
 
 | | |

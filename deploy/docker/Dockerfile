@@ -7,12 +7,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
 
 # the exact libraries the Studio was tested with, Chromium and its Linux libraries
 COPY deploy/requirements-lock.txt deploy/requirements-e2e-lock.txt /tmp/lock/
-RUN pip install --no-cache-dir -r /tmp/lock/requirements-lock.txt 'cryptography>=44,<47' \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 tzdata sqlite3 \
+ && pip install --no-cache-dir -r /tmp/lock/requirements-lock.txt 'cryptography>=44,<47' \
  && python -m playwright install --with-deps chromium \
  && python -m venv /opt/e2e-venv \
  && /opt/e2e-venv/bin/pip install --no-cache-dir -r /tmp/lock/requirements-e2e-lock.txt \
  && /opt/e2e-venv/bin/python -m playwright install chromium \
- && apt-get update && apt-get install -y --no-install-recommends tzdata sqlite3 \
  && rm -rf /var/lib/apt/lists/* /root/.cache
 
 WORKDIR /app
