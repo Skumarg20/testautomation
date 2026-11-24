@@ -9,6 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
 COPY deploy/requirements-lock.txt deploy/requirements-e2e-lock.txt /tmp/lock/
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libatomic1 tzdata sqlite3 \
+    xvfb x11vnc openbox xdotool novnc \
  && pip install --no-cache-dir -r /tmp/lock/requirements-lock.txt 'cryptography>=44,<47' \
  && python -m playwright install --with-deps chromium \
  && python -m venv /opt/e2e-venv \
@@ -25,7 +26,8 @@ RUN useradd --create-home --uid 10001 studio \
  && chown -R studio:studio /app /data /ms-playwright
 
 USER studio
-ENV STUDIO_MODE=server STUDIO_HOST=0.0.0.0 STUDIO_PORT=8778 STUDIO_DB=/data/studio.db
+ENV STUDIO_MODE=server STUDIO_HOST=0.0.0.0 STUDIO_PORT=8778 STUDIO_DB=/data/studio.db \
+    STUDIO_REMOTE_RECORD=1 STUDIO_NOVNC_DIR=/usr/share/novnc
 EXPOSE 8778
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8778/healthz', timeout=8).status == 200 else 1)"

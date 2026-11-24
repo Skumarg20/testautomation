@@ -245,6 +245,7 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .st i{width:22px;height:22px;border-radius:50%;border:2px solid #CBD2E1;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px}
 .st.now{background:var(--ink-l);color:var(--ink)}.st.now i{border-color:var(--ink);background:var(--ink);color:#fff}
 .st.done{color:var(--ok)}.st.done i{border-color:var(--ok);background:var(--ok);color:#fff}
+#recScreenBox{margin-bottom:12px;padding:10px}#recScreen{height:min(74vh,780px);background:#1B2130;border-radius:8px;overflow:hidden;margin-top:8px}#recScreenBox:fullscreen #recScreen{height:calc(100vh - 60px)}
 .rec-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;align-items:start}
 .status{display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;background:#F7F8FC;border:1px solid var(--line)}
 .status .dot{width:12px;height:12px;border-radius:50%;background:#C3CAD9;flex:none}
@@ -481,6 +482,10 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
 <section class="view" id="v-record">
   <div class="backbar" hidden><button class="btn sm" data-back>&#8592; Back to test cases</button> <span class="hint backwhat"></span></div>
   <div class="ph"><div><h1>Record automation case</h1><p id="recIntro">Enter the start URL, click Record, test the screen by hand in the window that opens, then click Stop. The script appears here.</p></div><span class="sp"></span><span class="hint" id="recTok"></span></div>
+  <div class="card" id="recScreenBox" hidden>
+    <div class="row"><b>● Recording screen</b><span class="hint" id="recScreenMsg">Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.</span><span class="grow"></span><button class="btn sm" id="btnScreenFull" type="button">Full screen</button></div>
+    <div id="recScreen"></div>
+  </div>
   <div id="recSlot">
     <div id="pipe">
       <div class="stepper" id="stepper"></div>
@@ -979,7 +984,7 @@ const NO_SKIP = ['login'];                 // findings a QA may not skip: a pass
 const newRec = src => ({ src, stage: 'idle', code: '', fed: 0, actions: [], next: 0, session: null, findings: [], applied: new Set(), skipped: new Set(), tok: { local: 0, ai: 0 }, attempt: 1, max: 0, aiFixes: 0, clock: null, stopPoll: null, t0: 0, fixedLines: new Set(), err: null, steps: [], job: null, giveUp: false, saved: null, genFrom: '', stale: false, startUrl: rec?.startUrl || '', busy: false });
 let rec = null; rec = newRec('record');
 function resetRec(src) {
-  clearInterval(rec.clock); rec.stopPoll?.();
+  clearInterval(rec.clock); rec.stopPoll?.(); hideScreen();
   if (rec.stage === 'recording' && rec.session) api('api/record/stop', { session: rec.session }).catch(() => { });
   rec = newRec(src);
 }
@@ -1006,12 +1011,12 @@ function renderRecord() {
   $('#codeBox').hidden = rec.stage === 'idle'; $('#codeEmpty').hidden = rec.stage !== 'idle';
   tokLine(); const P = $('#recPanel'); let h = '';
   const stale = rec.src === 'written' && rec.stale && ['recorded', 'reviewed', 'failed', 'passed'].includes(rec.stage) ? `<div class="stalebox">The steps changed after the code was generated.<span class="grow"></span><button class="btn sm" id="btnRegen">Generate again</button></div>` : '';
-  if (rec.stage === 'idle' && AUTH.server && !AUTH.local) {        // another PC: record there, paste here
+  if (rec.stage === 'idle' && AUTH.server && !AUTH.local && (!AUTH.remote_record || rec.pasteMode)) {   // recorded on another PC: paste here
     h = `<div class="status"><span class="dot"></span><div><b>Record on your own PC</b><span class="hint">The Studio runs on a server, so its browser window is not on your screen.</span></div></div>
     <ol class="hint" style="padding-left:18px;line-height:1.7"><li>On your PC run: <code id="recCmd">python -m playwright codegen --target=playwright-test ${esc(defaultStart())}</code> (or <code id="recBat">record.bat ${esc(defaultStart())}</code>).</li><li>Test the screen by hand, then copy all the code from the Playwright Inspector.</li><li>Paste it below and click <b>Use this code</b>.</li></ol>
     <label class="f" for="rPaste">Recorded code</label><textarea id="rPaste" class="inp mono" rows="8" placeholder="import { test, expect } from '@playwright/test';"></textarea>
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rLoginTest"> This test checks the login screen (wrong password, unknown user…) – keep my login steps</label><span class="hint" style="display:block;margin:2px 0 0 22px">Normal tests: leave it off, the runner signs in by itself. Login test: the runner signs out first, then runs your login steps. Your real password is never saved: it becomes MB_PASS.</span>
-    <div class="row" style="margin-top:12px"><button class="btn p lg" id="btnPaste">Use this code</button></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn p lg" id="btnPaste">Use this code</button>${AUTH.remote_record ? '<button class="btn" id="btnRecMode">Record here instead</button>' : ''}</div>`;
   }
   else if (rec.stage === 'idle') {
     const u = rec.startUrl || defaultStart();
@@ -1019,8 +1024,8 @@ function renderRecord() {
     <label class="f" for="rStart">Start URL (login page)</label><input id="rStart" class="inp mono" value="${esc(u)}" placeholder="https://books5.margbooks.com/login">
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rReuse"> I am already logged in – reuse the saved login session</label>
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rLoginTest"> This test checks the login screen (wrong password, unknown user…) – keep my login steps</label><span class="hint" style="display:block;margin:2px 0 0 22px">Normal tests: leave it off, the runner signs in by itself. Login test: the runner signs out first, then runs your login steps. Your real password is never saved: it becomes MB_PASS.</span>
-    <div class="row" style="margin-top:12px"><button class="btn r lg" id="btnRec">● Record automation case</button></div>
-    <p class="hint" style="margin:10px 0 0">The agent starts Playwright codegen at this address and watches the script it writes.</p>`;
+    <div class="row" style="margin-top:12px"><button class="btn r lg" id="btnRec">● Record automation case</button>${AUTH.remote_record && !AUTH.local ? '<button class="btn" id="btnPasteMode">Recorded on your own PC? Paste the code</button>' : ''}</div>
+    <p class="hint" style="margin:10px 0 0">${AUTH.remote_record && !AUTH.local ? 'The browser opens on this page (it runs on the Studio server). Test the screen in it, then click Stop.' : 'The agent starts Playwright codegen at this address and watches the script it writes.'}</p>`;
   }
   else if (rec.stage === 'recording') h = `<div class="status live"><span class="dot"></span><div><b>Recording… <span id="recClock">0:00</span></b><span class="hint">Codegen is watching the browser window at ${esc(rec.startUrl)}. Click Stop when your test is done.</span></div></div>
     <ul class="feed" id="feed">${rec.actions.map((t, i) => `<li><span class="k">${i + 1}</span><span>${esc(t)}</span><span class="hint">✓</span></li>`).join('')}</ul>
@@ -1075,7 +1080,9 @@ async function startRec() {
   if (reuse && loginTest) { toast('A login test starts signed out: untick “reuse the saved login session”.'); return; }
   try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); return; }
   resetRec('record'); rec.startUrl = u; rec.session = r.session; rec.stage = 'recording'; rec.t0 = Date.now();
-  setCode(''); renderRecord(); toast('Codegen started – a Chromium window opened at ' + u);
+  setCode(''); renderRecord();
+  if (r.screen) { rec.screen = true; showScreen(r.session); toast('Recording started – the browser is open below. Click inside it to use it.'); }
+  else toast('Codegen started – a Chromium window opened at ' + u);
   const mine = rec;
   rec.clock = setInterval(() => { const s = Math.floor((Date.now() - mine.t0) / 1000), c = $('#recClock'); if (c) c.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
   rec.stopPoll = poller(async () => {
@@ -1093,7 +1100,27 @@ async function finishRec() {
   const mine = rec; if (mine.busy) return; mine.busy = true; clearInterval(mine.clock);
   let r; try { r = await api('api/record/stop', { session: mine.session }); } catch (e) { mine.busy = false; toast(e.message); renderRecord(); return; }
   if (rec !== mine) return;
-  mine.stopPoll?.(); mine.busy = false; mine.fed = r.actions ?? mine.fed; mine.stage = 'recorded'; setCode(r.code || ''); renderRecord(); toast(`Recording stopped – ${mine.fed} actions.`);
+  mine.stopPoll?.(); hideScreen(); mine.busy = false; mine.fed = r.actions ?? mine.fed; mine.stage = 'recorded'; setCode(r.code || ''); renderRecord(); toast(`Recording stopped – ${mine.fed} actions.`);
+}
+/* the server's recording screen inside this page (noVNC over api/record/screen) */
+let RFB_ = null;
+async function showScreen(sid) {
+  const box = $('#recScreenBox'); box.hidden = false; $('#recScreenMsg').textContent = 'Connecting to the recording screen…';
+  try {
+    const { default: RFB } = await import('./novnc/core/rfb.js');
+    const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'api/record/screen?session=' + enc(sid);
+    hideScreen(true); box.hidden = false;
+    RFB_ = new RFB($('#recScreen'), url);
+    RFB_.scaleViewport = true; RFB_.resizeSession = false; RFB_.focusOnClick = true;
+    RFB_.addEventListener('connect', () => { $('#recScreenMsg').textContent = 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.'; RFB_.focus(); });
+    RFB_.addEventListener('disconnect', () => { if (rec.stage === 'recording' && rec.session === sid) $('#recScreenMsg').textContent = 'The screen disconnected. Click Stop recording to keep what was recorded.'; });
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { $('#recScreenMsg').textContent = 'Could not show the recording screen: ' + e.message; }
+}
+function hideScreen(keepBox) {
+  try { RFB_?.disconnect(); } catch (e) { /* already closed */ }
+  RFB_ = null; const sc = $('#recScreen'); if (sc) sc.innerHTML = ''; if (!keepBox && $('#recScreenBox')) $('#recScreenBox').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { });
 }
 function stopRec() { if ($('#btnStop')) $('#btnStop').disabled = true; rec.busy = false; finishRec(); }
 
@@ -1739,6 +1766,8 @@ function boot() {
   $('#recPanel').addEventListener('click', e => {
     const id = e.target.closest('button')?.id;
     if (id === 'btnRec') startRec();
+    else if (id === 'btnPasteMode') { rec.pasteMode = true; renderRecord(); }
+    else if (id === 'btnRecMode') { rec.pasteMode = false; renderRecord(); }
     else if (id === 'btnAgain') { resetRec('record'); renderRecord(); }
     else if (id === 'btnStop') stopRec();
     else if (id === 'btnReview') review();
@@ -1969,7 +1998,7 @@ async function teamGate() {
   $$('.adminOnly').forEach(el => { el.hidden = !isAdmin(); });
   $('#teamCard').hidden = false; $('#usersCard').hidden = !isAdmin(); $('#usersLocal').hidden = true;
   $$('.nav[data-v="learn"]').forEach(b => { b.hidden = !isAdmin(); });
-  if (!AUTH.local) $('#recIntro').textContent = 'Record the test on your own PC (record.bat), paste the code here and click Use this code. Then Verify, Replay and Save it.';
+  if (!AUTH.local) $('#recIntro').textContent = AUTH.remote_record ? 'Click Record: the browser opens on this page. Test the screen in it, click Stop, then Verify, Replay and Save it.' : 'Record the test on your own PC (record.bat), paste the code here and click Use this code. Then Verify, Replay and Save it.';
   if (!isAdmin()) $('#setIntro').textContent = 'Your own MargBooks login and your Studio password. The MargBooks password is stored encrypted on the server and never shown again.';
   renderMyAccount(); if (isAdmin()) renderUsers();
   if (!AUTH.user.mb_user) toast('Add your own MargBooks login in Settings before you run tests.');
@@ -2095,6 +2124,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#btnCancelAddUser').onclick = () => { $('#umAdd').hidden = true; };
   $('#usersTable').addEventListener('click', usersClick); $('#usersTable').addEventListener('change', usersRole);
   $('#recPanel').addEventListener('click', e => { if (e.target.closest('button')?.id === 'btnPaste') usePastedCode(); });
+  $('#btnScreenFull').onclick = () => { const b = $('#recScreenBox'); if (document.fullscreenElement) document.exitFullscreen(); else b.requestFullscreen?.().catch(() => { }); };
 });
 document.addEventListener('DOMContentLoaded', () => { $$('.nav').forEach(b => { b.title = b.textContent.trim(); }); });   // the icon-only rail (small screens) still names each button
 document.addEventListener('DOMContentLoaded', boot);

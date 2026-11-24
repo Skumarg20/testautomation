@@ -61,7 +61,9 @@ def friendly(msg: str) -> str:
     return msg
 
 
-def start(url: str, reuse_login: bool = False, login_test: bool = False) -> dict:
+def start(url: str, reuse_login: bool = False, login_test: bool = False, screen: dict | None = None,
+          owner: str = "") -> dict:
+    """screen: a server-side screen (remote_screen.open_screen) the QA sees in the Studio page; None = this PC's."""
     if login_test and reuse_login:
         raise ValueError("A login test starts signed out: untick “reuse the saved login session”.")
     sid = uuid.uuid4().hex[:8]
@@ -69,9 +71,10 @@ def start(url: str, reuse_login: bool = False, login_test: bool = False) -> dict
     out = TMP / f"rec_{sid}.spec.ts"
     argv = build_command(url, out, reuse_login)
     proc = subprocess.Popen(argv, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            env=screen["env"] if screen else None,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     s = {"id": sid, "proc": proc, "file": out, "url": url, "t0": time.time(), "msg": "", "stopped": False,
-         "login_test": bool(login_test)}
+         "login_test": bool(login_test), "screen": screen, "owner": owner}
     SESSIONS[sid] = s
     threading.Thread(target=_drain, args=(s,), daemon=True).start()
     return {"session": sid, "command": " ".join(shlex.quote(a) if " " in a else a for a in argv)}
@@ -229,11 +232,21 @@ def feed(sid: str, since: int = 0) -> dict:
         acts.append(ln)
     rc = s["proc"].poll()
     st = "recording" if rc is None and not s["stopped"] else ("failed" if rc not in (0, None) and not acts and not s["stopped"] else "stopped")
+    if st == "failed" and s.get("screen"):        # the screen of a recorder that could not start is not kept
+        from ui_studio import remote_screen
+        remote_screen.close_screen(s["screen"])
     return {"state": st, "actions": [{"n": i + 1, "text": describe(a)} for i, a in enumerate(acts) if i >= since],
             "next": len(acts), "message": friendly(s["msg"]) if st == "failed" else ""}
 
 
-def stop(sid: str) -> dict:
+def owner_of(sid: str) -> str:
+    s = SESSIONS.get(sid)
+    if not s:
+        raise KeyError("recording session not found")
+    return s.get("owner") or ""
+
+
+def stop(sid: str, extra_secrets: list[str] | None = None, extra_users: list[str] | None = None) -> dict:
     s = SESSIONS.get(sid)
     if not s:
         raise KeyError("recording session not found")
@@ -246,6 +259,10 @@ def stop(sid: str) -> dict:
             p.wait(5)
         except subprocess.TimeoutExpired:
             p.kill()
+    if s.get("screen"):
+        from ui_studio import remote_screen
+        remote_screen.close_screen(s["screen"])
+    SESSIONS.pop(sid, None)
     code = _read(s)
     try:
         s["file"].unlink()
@@ -257,4 +274,10 @@ def stop(sid: str) -> dict:
         from ui_studio import script
         code = script.mark_login_test(code)
     code = redact(code)
+    if extra_secrets or extra_users:          # team mode: the QA's own MargBooks login never stays in the code
+        from ui_studio import script
+        if script.is_login_test(code):
+            code = redact_login_test(code, extra_secrets, extra_users)
+        for sec in sorted({x for x in (extra_secrets or []) if isinstance(x, str) and len(x) > 3}, key=len, reverse=True):
+            code = code.replace(sec, "***")
     return {"code": code, "actions": len(_actions(code)), "login_test": bool(s.get("login_test"))}

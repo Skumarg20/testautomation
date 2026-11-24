@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from config.settings import ROOT, settings
-from ui_studio import accounts, e2e, executor, feedback, team, grammar, learn, memory, mode, recorder, script, state, tests, verify
+from ui_studio import accounts, e2e, executor, feedback, team, grammar, learn, memory, mode, recorder, remote_screen, script, state, tests, verify
 
 HERE = Path(__file__).resolve().parent
 PORT = mode.PORT
@@ -86,12 +86,32 @@ def on_server_pc() -> bool:
 
 
 def _no_record_on_server(b: dict):
+    if mode.SERVER and not on_server_pc() and remote_screen.available():
+        # the recording window runs on a screen of its own on the server; the QA uses it inside the Studio page
+        who = (me() or {}).get("username", "")
+        scr = remote_screen.open_screen(who)
+        try:
+            r = recorder.start(b.get("url", ""), bool(b.get("reuse_login")), bool(b.get("login_test")),
+                               screen=scr, owner=who)
+        except Exception:
+            remote_screen.close_screen(scr)
+            raise
+        return {**r, "screen": True, "command": ""}
     if mode.SERVER and not on_server_pc():
         raise Bad("Recording opens a browser window on the machine that runs the Studio, which you cannot see from "
                   "here. Record on your own PC (record.bat, or: python -m playwright codegen --target=playwright-test "
                   "<MargBooks URL>), copy ALL the code from the Playwright Inspector, paste it in “Recorded code” on "
                   "this screen and click “Use this code”.")
     return recorder.start(b.get("url", ""), bool(b.get("reuse_login")), bool(b.get("login_test")))
+
+
+def _my_recording(sid: str) -> str:
+    """Team mode: a recording (and its live screen) belongs to the QA who started it; an admin may see any."""
+    owner = recorder.owner_of(sid)
+    u = me()
+    if mode.SERVER and owner and u and u.get("username") != owner and u.get("role") != "admin":
+        raise KeyError("recording session not found")
+    return sid
 
 
 def _my_secrets() -> list[str]:
@@ -246,7 +266,8 @@ def admin_test_login(b=None) -> dict:
 
 def auth_state(q=None) -> dict:
     return {"server": mode.SERVER, "user": me(), "needs_login": mode.SERVER and not me(),
-            "local": on_server_pc()}            # Record opens its window on this screen: the direct Record button
+            "local": on_server_pc(),            # Record opens its window on this screen: the direct Record button
+            "remote_record": mode.SERVER and remote_screen.available()}    # ... or on a server screen shown in the page
 
 
 def my_margbooks(b: dict) -> dict:
@@ -482,7 +503,7 @@ GET = {
     "/api/settings": _admin(lambda q: get_settings()),
     "/api/memory": lambda q: memory.rows(_q(q, "screen"), _q(q, "q")),
     "/api/learn/status": lambda q: learn.status(_q(q, "job"), int(_q(q, "since", "0") or 0)),
-    "/api/record/feed": lambda q: recorder.feed(_q(q, "session"), int(_q(q, "since", "0") or 0)),
+    "/api/record/feed": lambda q: recorder.feed(_my_recording(_q(q, "session")), int(_q(q, "since", "0") or 0)),
     "/api/replay/status": lambda q: executor.replay_status(_mine(_q(q, "job"))),
     "/api/tests": lambda q: {"tests": tests.list_tests()},
     "/api/tests/open": lambda q: tests.open_test(_q(q, "id")),
@@ -524,7 +545,7 @@ POST = {
     "/api/write/generate": lambda b: script.generate(b.get("name", ""), b.get("module", ""), _author(b),
                                                       b.get("lines") or []),
     "/api/record/start": _no_record_on_server,
-    "/api/record/stop": lambda b: recorder.stop(b.get("session", "")),
+    "/api/record/stop": lambda b: recorder.stop(_my_recording(b.get("session", "")), _my_secrets(), _my_users()),
     "/api/record/paste": lambda b: recorder.paste(b.get("code", ""), _my_secrets(), b.get("login_test") is True,
                                                   _my_users()),
     "/api/verify": lambda b: verify.run(b.get("code", ""), b.get("src", "record")),
@@ -741,6 +762,91 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": "Please log in.", "login": True}, 401)
         return False
 
+    def _screen_socket(self, sid: str):
+        """WebSocket from the Studio page to the recording screen's VNC server (127.0.0.1 only, inside the server).
+        Only the QA who started the recording (or an admin) gets it."""
+        import base64
+        import hashlib
+        import socket as _socket
+        try:
+            sid = _my_recording(sid)
+            scr = (recorder.SESSIONS.get(sid) or {}).get("screen")
+        except KeyError:
+            scr = None
+        key = self.headers.get("Sec-WebSocket-Key", "")
+        if not scr or scr.get("closed") or "websocket" not in (self.headers.get("Upgrade") or "").lower() or not key:
+            return self._json({"error": "No live recording screen here."}, 404)
+        try:
+            up = _socket.create_connection(("127.0.0.1", scr["port"]), 5)
+        except OSError:
+            return self._json({"error": "The recording screen is not answering."}, 502)
+        accept = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+        proto = (self.headers.get("Sec-WebSocket-Protocol") or "").split(",")[0].strip()
+        crlf = "\r\n"
+        head = (f"HTTP/1.1 101 Switching Protocols{crlf}Upgrade: websocket{crlf}Connection: Upgrade{crlf}"
+                f"Sec-WebSocket-Accept: {accept}{crlf}" + (f"Sec-WebSocket-Protocol: {proto}{crlf}" if proto else "") + crlf)
+        self.close_connection = True
+        conn = self.connection
+        conn.settimeout(None)
+        lock = threading.Lock()
+
+        def send(op: int, data: bytes):
+            n = len(data)
+            hdr = bytes([0x80 | op]) + (bytes([n]) if n < 126 else bytes([126]) + n.to_bytes(2, "big") if n < 65536
+                                        else bytes([127]) + n.to_bytes(8, "big"))
+            with lock:
+                conn.sendall(hdr + data)
+
+        with lock:
+            conn.sendall(head.encode())
+
+        def pump():                                         # screen -> page
+            try:
+                while True:
+                    data = up.recv(65536)
+                    if not data:
+                        break
+                    send(2, data)
+            except OSError:
+                pass
+            finally:
+                try:
+                    conn.shutdown(_socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+        threading.Thread(target=pump, daemon=True).start()
+        rf = self.rfile
+        try:                                                # page -> screen
+            while True:
+                h = rf.read(2)
+                if len(h) < 2:
+                    break
+                op, n = h[0] & 0x0F, h[1] & 0x7F
+                if n == 126:
+                    n = int.from_bytes(rf.read(2), "big")
+                elif n == 127:
+                    n = int.from_bytes(rf.read(8), "big")
+                mask = rf.read(4) if h[1] & 0x80 else b""
+                data = rf.read(n)
+                if mask:
+                    data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+                if op == 8:
+                    break
+                if op == 9:
+                    send(10, data)
+                    continue
+                if op in (0, 1, 2):
+                    up.sendall(data)
+        except OSError:
+            pass
+        finally:
+            for x in (up,):
+                try:
+                    x.close()
+                except OSError:
+                    pass
+
     def _same_site(self) -> bool:
         """POSTs come only from the Studio page itself (CSRF): its own header, and the same origin."""
         if not mode.SERVER:
@@ -790,6 +896,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(204, b"", "image/x-icon")
         if u.path in ("/", "/index.html"):
             return self._send(200, (HERE / "app.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path == "/api/record/screen":               # the live recording screen (WebSocket <-> VNC)
+            return self._screen_socket(_q(q, "session"))
+        if u.path.startswith("/novnc/"):                  # the noVNC client that shows it
+            try:
+                data, ctype = remote_screen.novnc_file(u.path[len("/novnc/"):])
+            except KeyError:
+                return self._json({"error": "not found"}, 404)
+            return self._send(200, data, ctype, {"Cache-Control": "max-age=86400"})
         if u.path == "/api/download":
             try:
                 data, name, ctype = download(_q(q, "kind"), _q(q, "id"))

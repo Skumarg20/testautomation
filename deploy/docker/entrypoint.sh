@@ -10,6 +10,11 @@ for f in environments.json ai.json studio_settings.json qa_company_ids.json; do
     ln -s "/data/$f" "/app/config/$f"
   fi
 done
+# the Python scripts' own .env (QA logins of e2e_scripts), kept in the volume too
+if [ ! -L /app/e2e_scripts/.env ]; then
+  rm -f /app/e2e_scripts/.env
+  ln -s /data/e2e.env /app/e2e_scripts/.env
+fi
 if [ -z "$STUDIO_SECRET_KEY" ]; then
   if [ ! -s /data/secret.key ]; then
     umask 077

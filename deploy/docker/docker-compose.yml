@@ -19,6 +19,12 @@ services:
       STUDIO_SECURE_COOKIE: "1"
       STUDIO_MAX_BROWSERS: ${STUDIO_MAX_BROWSERS:-3}
       STUDIO_KEEP_RUN_DAYS: ${STUDIO_KEEP_RUN_DAYS:-30}
+      STUDIO_MAX_RECORDINGS: ${STUDIO_MAX_RECORDINGS:-3}
+    # The project's .env settings (MargBooks login, AI keys ANTHROPIC_API_KEY / GEMINI_API_KEY, timeouts):
+    # deploy/docker/studio.env, chmod 600, never committed. Settings in the Studio can change most of them.
+    env_file:
+      - path: studio.env
+        required: false
     volumes:
       - data:/data
       - testcases:/app/testcases
