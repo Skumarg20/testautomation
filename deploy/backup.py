@@ -43,6 +43,11 @@ def backup(dest_root: Path) -> Path:
         p = ROOT / d
         if p.exists():
             shutil.copytree(p, dest / d, dirs_exist_ok=True)
+    # Docker: the key that encrypts the saved MargBooks passwords. Without it a restored database cannot read them.
+    kf = os.environ.get("STUDIO_SECRET_KEY_FILE", "").strip()
+    if kf and Path(kf).is_file():
+        shutil.copy2(kf, dest / "config" / "secret.key")
+        os.chmod(dest / "config" / "secret.key", 0o600)
     old = sorted((x for x in dest_root.iterdir() if x.is_dir()), key=lambda x: x.name)
     for x in old[:-KEEP]:
         shutil.rmtree(x, ignore_errors=True)
