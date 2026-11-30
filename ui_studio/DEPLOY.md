@@ -35,8 +35,18 @@ The Studio runs as its own compose project `teststudio` (`deploy/docker/`): one 
   then `docker compose up -d`. Add `deploy/docker/Caddyfile.snippet` to the site block ABOVE the catch-all
   `handle`, `caddy validate`, then `docker exec <caddy> caddy reload --config /etc/caddy/Caddyfile` (graceful).
 * New version: put the new code in `~/teststudio` (keep nothing else: the team's data is in the volumes), then
-  `docker compose build && docker compose up -d` (about 10 s offline).
-* Backup: `docker exec teststudio python deploy/backup.py` (kept in the `backups` volume, 14 days).
+  `docker compose build && docker compose up -d` (about 10 s offline). Wait until no run is going
+  (`curl http://127.0.0.1:8780/healthz` shows `"running": 0`): a restart ends the runs in progress.
+* **Test cases and locators live in volumes**, filled from the image only the first time. A new version does NOT
+  replace them (so tests the team saved are kept). When a release changes `testcases/` or `locators/`, copy those
+  files in: `docker cp ~/teststudio/testcases/library/sales.yaml teststudio:/app/testcases/library/sales.yaml`
+  (per file), after a backup.
+* Backup: `docker exec teststudio python deploy/backup.py` (kept in the `backups` volume, 14 days; it includes
+  the database, the settings, the team's test cases and the password key `secret.key`). Schedule it daily:
+  `crontab -e` and add `0 21 * * * docker exec teststudio python deploy/backup.py >> $HOME/teststudio-backup.log 2>&1`.
+  Copy the backups off the server too (`docker cp teststudio:/app/backups ./studio-backups`): the volume is on the
+  same disk.
+* Speed: runs need CPU; the Studio container may use 6 CPUs / 8 GB (`STUDIO_CPUS`, `STUDIO_MEM_LIMIT`).
 * Logs: `docker logs -f teststudio`. Health: `curl http://127.0.0.1:8780/healthz`.
 * Stop / remove (data stays in the volumes): `docker compose down`. Undo Caddy: restore `~/Caddyfile.before-teststudio.*`.
 * The server must reach the MargBooks URLs (books*.margbooks.com) — check with
