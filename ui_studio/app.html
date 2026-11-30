@@ -338,6 +338,9 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .run-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:start}
 .tc{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;cursor:pointer;margin-bottom:6px}
 .tc input{width:16px;height:16px;margin-top:2px;accent-color:var(--ok)}
+.tc .tc-ck{display:flex;padding:2px 6px 6px 2px;margin:-2px 0 -6px -2px;cursor:pointer}.tc .tc-t{flex:1;min-width:0}
+.tc:hover{border-color:#9FB0D0;background:#F8FAFE}.tc .tc-go{align-self:center;color:var(--muted);font-size:18px;line-height:1;padding-left:4px}
+.tc:hover .tc-go{color:var(--ink)}.tc .tc-t:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
 .tc b{display:block;font-size:13px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .opt{display:flex;gap:6px;align-items:flex-start;font-size:13px}
@@ -1319,6 +1322,17 @@ function leaveCases(id, what) { if (id) RETURN = { id, what, y: window.scrollY }
 function showBackbars() {
   $$('.backbar').forEach(b => { b.hidden = !RETURN; const w = b.querySelector('.backwhat'); if (w && RETURN) w.textContent = `${RETURN.id}${RETURN.what ? ' · ' + RETURN.what : ''}`; });
 }
+/* Run screen -> the same test case on Test cases, opened: filters cleared and its ID searched so it is never hidden */
+async function caseFromRun(id) {
+  const t = TESTS.find(x => x.id === id);
+  Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', mod: (t && t.module) || '*', find: id });
+  ['#csTrade', '#csVer', '#csGst'].forEach(s => { if ($(s)) $(s).value = ''; }); $('#csFind').value = id;   // for this view only: not saved
+  go('cases'); await renderCases.done;
+  const el = [...$$('#csList .cs-case')].find(x => x.dataset.csid === id);
+  if (!el) { toast(`${id} is not in the Test cases list.`); return; }
+  el.open = true; await openCase(el); el.scrollIntoView({ block: 'center' });
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
+}
 async function backToCases() {
   const r = RETURN; go('cases'); await renderCases.done;
   if (!r) return;
@@ -1515,7 +1529,8 @@ async function renderRunList() {
   // Nothing is ticked until the QA ticks it (a whole module is hundreds of real tests), and their ticks are kept
   // when the list is drawn again (coming back to Run, a run finishing).
   $('#tcList').innerHTML = list.map(t => { const bad = t.bad || 0, dr = isDraft(t);
-    return `<label class="tc"><input type="checkbox" value="${esc(t.id)}" ${bad || dr ? 'disabled' : RUNSEL.has(t.id) ? 'checked' : ''}><span><b>${esc(t.id)} · ${esc(t.name)}</b> ${knownTag(t.id)}<span class="hint">${esc(t.module || '')} · by ${esc(t.author || '—')} · ${t.type === 'recorded' ? '<span class="tag t-ink">recorded</span>' : t.type === 'builtin' ? '<span class="tag t-mute">built-in</span> ' + esc(t.steps) + ' steps' : esc(t.steps) + ' steps'} ${bad ? '<span class="tag t-bad">' + esc(bad) + ' line(s) to fix</span>' : ''}${dr ? (t.scripts ? `<span class="tag t-ink">${isAdmin() ? 'Python script: run it from Test cases' : 'Python script: a Studio admin runs it'}</span>` : '<span class="tag t-warn">not automated</span>') : ''}</span></span></label>`; }).join('') || '<div class="tc-empty">No test cases in this module yet.</div>';
+    // the checkbox ticks the test; the rest of the row opens the whole test case on Test cases
+    return `<div class="tc" data-tcopen="${esc(t.id)}" title="Open ${esc(t.id)} on Test cases"><label class="tc-ck" title="Select for this run"><input type="checkbox" value="${esc(t.id)}" aria-label="Select ${esc(t.id)}" ${bad || dr ? 'disabled' : RUNSEL.has(t.id) ? 'checked' : ''}></label><span class="tc-t" tabindex="0" role="link"><b>${esc(t.id)} · ${esc(t.name)}</b> ${knownTag(t.id)}<span class="hint">${esc(t.module || '')} · by ${esc(t.author || '—')} · ${t.type === 'recorded' ? '<span class="tag t-ink">recorded</span>' : t.type === 'builtin' ? '<span class="tag t-mute">built-in</span> ' + esc(t.steps) + ' steps' : esc(t.steps) + ' steps'} ${bad ? '<span class="tag t-bad">' + esc(bad) + ' line(s) to fix</span>' : ''}${dr ? (t.scripts ? `<span class="tag t-ink">${isAdmin() ? 'Python script: run it from Test cases' : 'Python script: a Studio admin runs it'}</span>` : '<span class="tag t-warn">not automated</span>') : ''}</span></span><span class="tc-go" aria-hidden="true">›</span></div>`; }).join('') || '<div class="tc-empty">No test cases in this module yet.</div>';
   updRunBtn();
 }
 function updRunBtn() {
@@ -1762,6 +1777,14 @@ function boot() {
   $('#btnStopRun').onclick = stopRun;
   $('#modPick').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b && !b.disabled) { runMod = b.dataset.mod; renderRunList(); } });
   $('#tcFilt').addEventListener('click', e => { const b = e.target.closest('[data-rf]'); if (b) { runFilt = b.dataset.rf; renderRunList(); } });
+  // Run list: the checkbox ticks; anywhere else on the row opens the whole test case on Test cases
+  $('#tcList').addEventListener('click', e => {
+    if (e.target.closest('.tc-ck, a, button')) return;
+    const r = e.target.closest('[data-tcopen]'); if (r) caseFromRun(r.dataset.tcopen);
+  });
+  $('#tcList').addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tc-t')) { e.preventDefault(); caseFromRun(e.target.closest('[data-tcopen]').dataset.tcopen); }
+  });
   $('#tcList').addEventListener('change', updRunBtn);
   let rTimer = null; $('#rFind').addEventListener('input', () => { clearTimeout(rTimer); rTimer = setTimeout(drawReport, 200); });
   ['#rMod', '#rRes', '#rBy', '#rWhen'].forEach(k => $(k).addEventListener('change', drawReport));

@@ -49,3 +49,12 @@ def test_run_screen_shows_ready_tests_first_and_counts_them_per_module():
     assert "runFilt = 'ready'" in html and 'id="tcFilt"' in html
     body = html.split("async function renderRunList() {", 1)[1].split("\nfunction updRunBtn", 1)[0]
     assert "filter(runReady)" in body and "Not ready yet" in body and 'class="rd"' in body
+
+
+def test_run_row_checkbox_ticks_and_the_rest_opens_the_test_case():
+    html = (ROOT / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    assert 'data-tcopen="${esc(t.id)}"' in html and 'class="tc-ck"' in html
+    handler = html.split("$('#tcList').addEventListener('click', e => {", 1)[1].split("});", 1)[0]
+    assert ".tc-ck" in handler and "caseFromRun" in handler
+    fn = html.split("async function caseFromRun(id) {", 1)[1].split("\nasync function backToCases", 1)[0]
+    assert "openCase(el)" in fn and "saveCS()" not in fn          # the search is for this view only
