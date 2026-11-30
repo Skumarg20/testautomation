@@ -283,6 +283,9 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .mod b{font-size:11px;color:var(--muted);background:#F1F3F8;border-radius:99px;padding:0 6px}
 .mod:hover{border-color:#AFC0F5}
 .mod.on{background:var(--ink);border-color:var(--ink);color:#fff}.mod.on b{background:#ffffff33;color:#fff}
+.mod b.rd{color:var(--ok,#1E7B45);background:#E3F4EA}.mod .of{font-size:11px;color:var(--muted);font-weight:600}.mod.on b.rd{background:#ffffff33;color:#fff}.mod.on .of{color:#ffffffbb}
+.rfilt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.rfilt button{border:1px solid #CDD4E2;background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.rfilt button.on{background:var(--ink);border-color:var(--ink);color:#fff}.rfilt button b{margin-left:4px}
 .mod:disabled{opacity:.45;cursor:not-allowed}
 .cs-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start}
 .cs-nav{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:2px}
@@ -541,6 +544,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
       <h2>Which module do you want to run?</h2>
       <div class="mods" id="modPick" role="radiogroup" aria-label="Module"></div>
       <div class="row" id="tcHead" hidden style="margin:12px 0 6px"><h2 class="grow" style="margin:0" id="tcTitle"></h2><label class="opt"><input type="checkbox" id="tcAll"> Select all</label></div>
+      <div class="rfilt" id="tcFilt" hidden role="radiogroup" aria-label="Show"></div>
       <div id="tcList"></div>
       <h2 style="margin-top:12px">Include</h2>
       <div class="opts">
@@ -1485,17 +1489,29 @@ async function saveSV() {
 }
 
 /* ---------- run ---------- */
-let running = false, runMod = null;
+let running = false, runMod = null, runFilt = 'ready';
 const RUNSEL = new Set();                  // the tests the QA ticked on the Run screen
+// ready to run here: it has steps the runner can play and no line that needs fixing
+// (not: written but not automated, a Python script (run from Test cases), or lines still to fix)
+const runReady = t => !(t.bad || 0) && !isDraft(t);
 async function renderRunList() {
   if (!running) resumeRun();             // after F5 the QA's live run comes back at once (not only after picking a module)
   await Promise.all([refreshState(), loadTests()]);
-  const mods = allModules().map(m => [m, TESTS.filter(t => t.module === m).length]);
-  $('#modPick').innerHTML = `<button class="mod ${runMod === '*' ? 'on' : ''}" data-mod="*" role="radio" aria-checked="${runMod === '*'}">All modules <b>${TESTS.length}</b></button>` + mods.map(([m, n]) => `<button class="mod ${runMod === m ? 'on' : ''}" data-mod="${esc(m)}" role="radio" aria-checked="${runMod === m}" ${n ? '' : 'disabled'}>${esc(m)} <b>${n}</b></button>`).join('');
-  if (!TESTS.length) { $('#tcHead').hidden = true; $('#tcList').innerHTML = '<div class="tc-empty">No test cases yet. Record or write one first, then come back here.</div>'; updRunBtn(); return; }
-  if (!runMod) { $('#tcHead').hidden = true; $('#tcList').innerHTML = '<div class="tc-empty">Pick a module above to see its test cases.</div>'; updRunBtn(); return; }
-  const list = TESTS.filter(t => runMod === '*' || t.module === runMod);
+  const cnt = ts => [ts.length, ts.filter(runReady).length];
+  const modBtn = (key, label, [n, r]) => `<button class="mod ${runMod === key ? 'on' : ''}" data-mod="${esc(key)}" role="radio" aria-checked="${runMod === key}" ${n ? '' : 'disabled'} title="${r} of ${n} test cases are ready to run">${esc(label)} <b class="rd">${r}</b><span class="of">/ ${n}</span></button>`;
+  $('#modPick').innerHTML = modBtn('*', 'All modules', cnt(TESTS)) + allModules().map(m => modBtn(m, m, cnt(TESTS.filter(t => t.module === m)))).join('');
+  if (!TESTS.length) { $('#tcHead').hidden = true; $('#tcFilt').hidden = true; $('#tcList').innerHTML = '<div class="tc-empty">No test cases yet. Record or write one first, then come back here.</div>'; updRunBtn(); return; }
+  if (!runMod) { $('#tcHead').hidden = true; $('#tcFilt').hidden = true; $('#tcList').innerHTML = '<div class="tc-empty">Pick a module above to see its test cases. The green number is how many are ready to run.</div>'; updRunBtn(); return; }
+  const base = TESTS.filter(t => runMod === '*' || t.module === runMod), nReady = base.filter(runReady).length;
+  const list = runFilt === 'ready' ? base.filter(runReady) : runFilt === 'todo' ? base.filter(t => !runReady(t)) : base;
+  $('#tcFilt').hidden = false;
+  $('#tcFilt').innerHTML = [['ready', 'Ready to run', nReady], ['todo', 'Not ready yet', base.length - nReady], ['all', 'All', base.length]]
+    .map(([k, l, n]) => `<button type="button" data-rf="${k}" class="${runFilt === k ? 'on' : ''}" role="radio" aria-checked="${runFilt === k}">${l}<b>${n}</b></button>`).join('');
   $('#tcHead').hidden = false; $('#tcTitle').textContent = `${runMod === '*' ? 'All' : runMod} test cases (${list.length})`;
+  if (!list.length) {
+    $('#tcList').innerHTML = `<div class="tc-empty">${runFilt === 'ready' ? `No test in ${esc(runMod === '*' ? 'any module' : runMod)} is ready to run yet. ${base.length - nReady} ${base.length - nReady === 1 ? 'is' : 'are'} not automated or need fixing: see “Not ready yet”.` : 'Every test case here is ready to run.'}</div>`;
+    updRunBtn(); return;
+  }
   // Nothing is ticked until the QA ticks it (a whole module is hundreds of real tests), and their ticks are kept
   // when the list is drawn again (coming back to Run, a run finishing).
   $('#tcList').innerHTML = list.map(t => { const bad = t.bad || 0, dr = isDraft(t);
@@ -1745,6 +1761,7 @@ function boot() {
   $('#btnRun').onclick = () => runTests($$('#tcList input:checked').map(i => i.value));
   $('#btnStopRun').onclick = stopRun;
   $('#modPick').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b && !b.disabled) { runMod = b.dataset.mod; renderRunList(); } });
+  $('#tcFilt').addEventListener('click', e => { const b = e.target.closest('[data-rf]'); if (b) { runFilt = b.dataset.rf; renderRunList(); } });
   $('#tcList').addEventListener('change', updRunBtn);
   let rTimer = null; $('#rFind').addEventListener('input', () => { clearTimeout(rTimer); rTimer = setTimeout(drawReport, 200); });
   ['#rMod', '#rRes', '#rBy', '#rWhen'].forEach(k => $(k).addEventListener('change', drawReport));

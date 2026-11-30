@@ -41,3 +41,11 @@ def test_a_passed_run_shows_its_result_and_report_on_the_run_screen():
     assert "passbox" in body and "resultList(d)" in body
     lst = html.split("function resultList(d) {", 1)[1].split("\nasync function finishRun", 1)[0]
     assert "data-open" in lst and "run_id" in lst
+
+
+def test_run_screen_shows_ready_tests_first_and_counts_them_per_module():
+    """The Run list mixed tests that cannot run (not automated, Python script, lines to fix) with ready ones."""
+    html = (ROOT / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    assert "runFilt = 'ready'" in html and 'id="tcFilt"' in html
+    body = html.split("async function renderRunList() {", 1)[1].split("\nfunction updRunBtn", 1)[0]
+    assert "filter(runReady)" in body and "Not ready yet" in body and 'class="rd"' in body
