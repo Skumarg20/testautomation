@@ -369,6 +369,9 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .steps li.ok .ic{color:var(--ok)}.steps li.bad .ic{color:var(--bad)}.steps li.now{background:var(--ink-l)}
 .fail{border:1px solid #F3C6C6;background:var(--bad-l);border-radius:10px;padding:12px;margin-top:12px}
 .fail h3{margin:0 0 6px;color:var(--bad);font-size:14px}
+.fail.passbox{border-color:#BFE3CC;background:#EEF8F1}.fail.passbox h3{color:var(--ok,#1E7B45)}
+.reslist{list-style:none;margin:8px 0 0;padding:0}.reslist li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}
+.reslist li:first-child{border-top:0}.reslist .grow{flex:1;min-width:160px}
 
 /* report drawer */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,96vw);background:#fff;box-shadow:-10px 0 30px rgba(15,25,45,.2);z-index:60;display:flex;flex-direction:column}
@@ -1570,7 +1573,15 @@ async function stopRun() {
   modal('Stop this run?', '<p>Tests that have not started will not run. The test that is running stops at its next step; its clean-up steps still run.</p>',
     [{ label: 'Keep running' }, { label: 'Stop run', cls: 'r', fn: async () => { try { await api('api/run/stop', { id: renderRun.rid }); $('#btnStopRun').disabled = true; toast('Stopping the run…'); } catch (e) { toast(e.message); } } }]);
 }
+/* every test of the finished run with its saved report: a passed run must show its result too, not only a toast */
+function resultList(d) {
+  const rs = d.results || [];
+  if (!rs.length) return '';
+  const tag = r => r === 'Pass' ? 't-ok' : r === 'Fail' ? 't-bad' : 't-warn';
+  return `<ul class="reslist">${rs.map(x => `<li><span class="tag ${tag(x.result)}">${esc(x.result || '—')}</span><span class="grow"><b>${esc(x.test)}</b> <span class="hint">· ${esc(x.passed ?? 0)}/${esc(x.total ?? 0)} steps${x.run_id ? ' · ' + esc(x.run_id) : ''}</span></span>${x.run_id ? `<button class="btn sm p" data-open="${esc(x.run_id)}">Full report</button><button class="btn sm" data-pack="${esc(x.run_id)}">Bug pack</button>` : ''}</li>`).join('')}</ul>`;
+}
 async function finishRun(d, rid) {
+  $('#failBox').className = 'fail';
   const bad = (d.results || []).filter(x => x.result === 'Fail');
   if (d.state === 'error') {
     $('#failBox').hidden = false;
@@ -1582,14 +1593,23 @@ async function finishRun(d, rid) {
     $('#failBox').hidden = false;
     $('#failBox').innerHTML = `<h3>${esc(skip.length)} test${skip.length > 1 ? 's were' : ' was'} not run or blocked by the test company's state</h3>` +
       skip.slice(0, 5).map(x => `<div style="margin-top:4px"><b>${esc(x.test)}:</b> ${esc(x.err || 'skipped')}</div>`).join('') +
-      `<div class="row" style="margin-top:8px">${skip.some(x => /create or change data/.test(x.err || '')) ? '<button class="btn p" data-go2="settings">Open Settings</button>' : ''}${fbBtn({ place: 'run', kind: 'data', test: skip[0].test, run: rid, error: skip[0].err || 'skipped' })}</div>`;
+      `<div class="row" style="margin-top:8px">${skip.some(x => /create or change data/.test(x.err || '')) ? '<button class="btn p" data-go2="settings">Open Settings</button>' : ''}${fbBtn({ place: 'run', kind: 'data', test: skip[0].test, run: rid, error: skip[0].err || 'skipped' })}</div>` + resultList(d);
     return;
   }
-  if (!bad.length) { toast(d.state === 'error' ? 'The run stopped with an error.' : d.state === 'stopped' ? 'The run was stopped.' : 'All tests passed ✓'); return; }
-  let rowId = rid; try { const rs = (await api('api/runs')).runs || []; const m = rs.find(x => x.test === bad[0].test); if (m) rowId = m.id; } catch (e) { /* keep run id */ }
+  if (!bad.length) {
+    const rs = d.results || [], stopped = d.state === 'stopped';
+    toast(stopped ? 'The run was stopped.' : 'All tests passed ✓');
+    if (!rs.length) return;
+    $('#failBox').hidden = false; if (!stopped) $('#failBox').classList.add('passbox');
+    $('#failBox').innerHTML = `<h3>${stopped ? 'The run was stopped' : rs.length > 1 ? `✓ All ${rs.length} tests passed` : `✓ ${esc(rs[0].test)} passed`}</h3>` +
+      `<div class="hint">${esc(Number(d.seconds || 0).toFixed(1))} s · the report, screenshots, video and bug pack are saved (Reports screen).</div>` + resultList(d);
+    return;
+  }
+  let rowId = bad[0].run_id || rid;
+  if (!bad[0].run_id) { try { const rs = (await api('api/runs')).runs || []; const m = rs.find(x => x.test === bad[0].test); if (m) rowId = m.id; } catch (e) { /* keep run id */ } }
   const f = bad[0]; $('#failBox').hidden = false;
   $('#failBox').innerHTML = `<h3>${esc(f.test)} failed${f.failAt != null ? ' at step ' + (f.failAt + 1) : ''}</h3>${explainHtml(f.explain, { error: f.err, name: f.test, run: rowId })}<details><summary class="hint">Technical message</summary><pre class="cv">${esc(f.err || 'The test stopped.')}</pre></details>
-    <div class="row" style="margin-top:8px"><button class="btn" data-dl="recorder" data-id="${esc(f.test)}">Chrome Recorder file</button><button class="btn" data-pack="${esc(rowId)}">Bug pack for developer</button><button class="btn p" data-open="${esc(rowId)}">Full report</button>${fbBtn({ place: 'run', test: f.test, run: rowId, step: f.failAt != null ? String(f.failAt + 1) : '', error: f.err || '' })}</div>${knownLine(f.test)}`;
+    <div class="row" style="margin-top:8px"><button class="btn" data-dl="recorder" data-id="${esc(f.test)}">Chrome Recorder file</button><button class="btn" data-pack="${esc(rowId)}">Bug pack for developer</button><button class="btn p" data-open="${esc(rowId)}">Full report</button>${fbBtn({ place: 'run', test: f.test, run: rowId, step: f.failAt != null ? String(f.failAt + 1) : '', error: f.err || '' })}</div>${knownLine(f.test)}${(d.results || []).length > 1 ? resultList(d) : ''}`;
 }
 
 /* ---------- reports ---------- */

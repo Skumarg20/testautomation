@@ -32,3 +32,12 @@ def test_cookie_path_follows_the_base_path(monkeypatch):
     assert "Path=/testautomation;" in h._cookie("t", 60)["Set-Cookie"]
     monkeypatch.setattr(mode, "BASE_PATH", "")
     assert "Path=/;" in h._cookie("t", 60)["Set-Cookie"]
+
+
+def test_a_passed_run_shows_its_result_and_report_on_the_run_screen():
+    """A passed run used to show only a 2-second toast: no result, no report button (the QA thought data was lost)."""
+    html = (ROOT / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    body = html.split("async function finishRun(d, rid) {", 1)[1].split("\n/* ---------- reports", 1)[0]
+    assert "passbox" in body and "resultList(d)" in body
+    lst = html.split("function resultList(d) {", 1)[1].split("\nasync function finishRun", 1)[0]
+    assert "data-open" in lst and "run_id" in lst
