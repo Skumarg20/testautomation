@@ -464,8 +464,9 @@ def _read_password(name: str, from_stdin: bool) -> str | None:
     if from_stdin or not _console_stdin():
         line = sys.stdin.readline() if sys.stdin is not None else ""
         # trailing blanks too: cmd.exe "echo pw | ..." sends "pw " (the space before the pipe), and the admin
-        # could then not log in with the password they typed
-        return line.rstrip(" \t\r\n")
+        # could then not log in with the password they typed. PowerShell ("pw" | python ...) puts a byte-order mark
+        # in front: it would become part of the password the same way.
+        return line.lstrip("﻿").rstrip(" \t\r\n")
     pw = getpass.getpass(f"Password for {name}: ")
     if pw != getpass.getpass("Again: "):
         print("The two passwords differ.")

@@ -328,3 +328,10 @@ def test_post_body_is_not_read_before_the_login_check(srv):   # noqa: F811
     data = s.recv(4096)
     assert data.startswith(b"HTTP/1.0 401") or data.startswith(b"HTTP/1.1 401")
     s.close()
+
+
+def test_password_from_a_powershell_pipe_has_no_byte_order_mark(monkeypatch):
+    """PowerShell ('pw' | python -m ui_studio.accounts add ... --password-stdin) sends a BOM first: it became part
+    of the password and the admin could not log in with what they typed."""
+    monkeypatch.setattr(accounts.sys, "stdin", io.StringIO("﻿Admin-Pass-123\r\n"))
+    assert accounts._read_password("x", True) == "Admin-Pass-123"
