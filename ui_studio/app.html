@@ -1158,6 +1158,21 @@ function recCompanyPicker() {
   return `<label class="f" for="rCompany" style="margin-top:10px">Record in this QA company</label><select id="rCompany" class="inp" data-reccompany><option value="">Choose the QA company…</option>${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><span class="hint" style="display:block;margin-top:4px">In the browser, open this company first and use its parties and items (QA_Party_…, QA_Item_…). Replay and Run then use the same company, so the screens and the data are the same.</span>`;
 }
 function withRecCompany(code) { const c = recCompany(); return c && !companyOf(code) ? setCompanyLine(code, c) : code; }
+/* a replay needs its QA company: without one MargBooks opens whatever company it opened last, and a test recorded
+   in QA GST Chemist then fails in QA GST Billing General (no party list, other parties). Ask once, keep it. */
+function withCompany(go) {
+  const list = ST.qa_companies || [];
+  if (!list.length || companyOf(rec.code) || /studio:\s*login test/.test(rec.code)) { go(); return; }
+  const cur = recCompany();
+  modal('Which QA company is this test for?',
+    `<p>Choose the QA company you recorded in. The replay (and later every run) opens it first, so the screens, settings and data are the same as when you recorded.</p>
+     <select id="needCo" class="inp">${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`,
+    [{ label: 'Cancel' }, { label: 'Use it and replay', cls: 'g', fn: () => {
+      const c = ($('#needCo') || {}).value || ''; if (!c) return;
+      try { localStorage.setItem('ts.recCompany', c); } catch (e) { /* storage blocked */ }
+      setCode(setCompanyLine(rec.code, c)); renderRecord(); go();
+    } }]);
+}
 function companyOf(code) { const m = String(code).match(/\/\/\s*studio:\s*company\s+(.+?)\s*$/m); return m ? m[1] : ''; }
 function setCompanyLine(code, name) {
   code = String(code).replace(/^[ \t]*\/\/\s*studio:\s*company\s+.*(\r?\n)?/m, '');
@@ -2056,7 +2071,8 @@ function boot() {
         : NO_SKIP.includes(f.id) ? 'Confirm the login change first: a password must never stay in a test.'
         : `Fix “${f.title}” first: change that line in the code, then press Verify script again.`); }
     else if (id === 'btnReplay') { const must = rec.findings.filter(f => f.sev === 'Must fix' && !rec.applied.has(f.id)).length;
-      if (must) modal('Replay without fixes?', `<p>${must} “Must fix” suggestion(s) are not applied. The replay may fail; AI will then try to fix it.</p>`, [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: () => startReplay(false) }]); else startReplay(false); }
+      const go = () => withCompany(() => startReplay(false));
+      if (must) modal('Replay without fixes?', `<p>${must} “Must fix” suggestion(s) are not applied. The replay may fail; AI will then try to fix it.</p>`, [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: go }]); else go(); }
     else if (id === 'btnRetry') startReplay(true);
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
     else if (id === 'btnSaveRec') saveRecorded();

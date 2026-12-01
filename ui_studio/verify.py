@@ -244,7 +244,10 @@ def r_company(code: str, ctx: dict):
 # its odd/even place or by the mouse being over it (ag-row-hover exists only while the mouse is there)
 POS = re.compile(r"nth-child\(|\.nth\(\d+\)|#mat-input-\d+|mat-input-\d+|\.first\(\)\.nth|xpath=/html|"
                  r"\.(?:first|last)\(\)\.(?:click|dblclick|fill|press|check|hover)\(|"
-                 r"ag-row-(?:hover|odd|even|focus|no-focus|selected|position-absolute)\b|cdk-focused|mat-focused")
+                 r"ag-row-(?:hover|odd|even|focus|no-focus|selected|position-absolute)\b|cdk-focused|mat-focused|"
+                 # an id with a running number glued to its name changes every time the screen opens
+                 # (#txtptmobile58, #txtptmobile73, #txtptmobile98 in three recordings of the same box)
+                 r"#[A-Za-z][A-Za-z_]*[a-z]\d{2,}(?![\w-])")
 
 
 def _screen_of(lines: list[str], upto: int, M: grammar.Memory) -> str | None:

@@ -275,3 +275,23 @@ def test_an_ai_fix_must_be_replayable_and_do_the_same_thing():
     assert not same("  await page.locator('#a').fill('8');", "  await page.locator('#b').fill('9');")      # value changed
     assert not same("  await page.locator('#a').click();", "  await page.locator('#b').fill('x');")        # action changed
     assert not same("  await page.locator('#a').click();", "  await page.lokator('#b').klik();")          # not replayable
+
+
+# ---------------------------------------------------------------- ids with a running number, the replay's company
+
+def test_an_id_with_a_running_number_is_flagged_and_its_stable_part_is_used():
+    from ui_studio.verify import POS
+    line = "await page.locator('#{}').click();"
+    assert POS.search(line.format("txtptmobile58"))                  # 58 / 73 / 98 in three recordings
+    for ok in ("txt-itemLinkID-0", "btnSave", "txtGstin1", "btnF10"):
+        assert not POS.search(line.format(ok)), ok
+    c = live_locator.candidates({"tag": "input", "id": "txtptmobile58", "own": "", "prevText": "", "prevTag": ""})
+    assert c[0]["sel"] == 'input[id^="txtptmobile"]' and all("txtptmobile58" not in x["sel"] for x in c)
+
+
+def test_a_replay_asks_for_the_qa_company_when_the_script_has_none():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    assert "withCompany(() => startReplay(false))" in html
+    fn = html.split("function withCompany(go) {", 1)[1].split("\nfunction ", 1)[0]
+    assert "companyOf(rec.code)" in fn and "login test" in fn and "setCompanyLine" in fn

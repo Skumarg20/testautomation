@@ -16,6 +16,8 @@ import re
 
 # ids that are made up by the app or the browser and change between builds / page loads
 _AUTO_ID = re.compile(r"(^|[-_])(mat|cdk|ng|mdc|ngb|ag)[-_]|\d{4,}|^[a-f0-9]{8,}$|^\d", re.I)
+# a running number glued to the name: txtptmobile58 / 73 / 98 for the same box in three recordings
+_RUNNING_NO = re.compile(r"[a-z]\d{2,}$")
 
 _DESCRIBE = r"""
 (e) => {
@@ -62,11 +64,14 @@ def candidates(d: dict) -> list[dict]:
     """Stable ways to find the element, the most stable first (only what describes it, not where it sits)."""
     out: list[dict] = []
     tag, own = d.get("tag") or "*", d.get("own") or ""
-    if d.get("id") and not _AUTO_ID.search(d["id"]):
+    if d.get("id") and not _AUTO_ID.search(d["id"]) and not _RUNNING_NO.search(d["id"]):
         out.append({"kind": "css", "sel": f"#{d['id']}" if re.fullmatch(r"[A-Za-z][\w-]*", d["id"])
                     else f'[id="{_css_q(d["id"])}"]', "plain": f"its id “{d['id']}”"})
     if d.get("fcn"):
         out.append({"kind": "css", "sel": f'[formcontrolname="{_css_q(d["fcn"])}"]', "plain": f"its form name “{d['fcn']}”"})
+    if d.get("id") and _RUNNING_NO.search(d["id"]):
+        stem = re.sub(r"\d+$", "", d["id"])            # txtptmobile58 -> txtptmobile (the part that stays)
+        out.append({"kind": "css", "sel": f'{tag}[id^="{_css_q(stem)}"]', "plain": f"its id that starts with “{stem}”"})
     if d.get("name") and not _AUTO_ID.search(d["name"]):
         out.append({"kind": "css", "sel": f'{tag}[name="{_css_q(d["name"])}"]', "plain": f"its name “{d['name']}”"})
     for attr, word in (("aria", "aria-label"), ("title", "title"), ("placeholder", "placeholder")):
