@@ -851,7 +851,7 @@ def start_replay(code: str, name: str, module: str, author: str, owner: dict | N
                  "aiFixes": 0, "steps": [], "err": None, "code": code, "fixedLines": [], "giveUp": False,
                  "tokens": {"local": 0, "ai": 0}, "log": "", "name": name, "module": module, "author": author,
                  "case_id": "", "fixText": "", "dir": str(RUNS_DIR / f"replay_{jid}"), "_owner": owner,
-                 "created": time.time()}
+                 "created": time.time(), "_stop": threading.Event()}
     _prune_jobs()
     threading.Thread(target=_replay_thread, args=(jid,), daemon=True).start()
     return jid
@@ -861,9 +861,23 @@ def retry(jid: str) -> str:
     j = JOBS.get(jid)
     if not j:
         raise KeyError("replay not found")
-    j.update(state="queued", giveUp=False, err=None, attempt=0, aiFixes=0)
+    j.update(state="queued", giveUp=False, err=None, attempt=0, aiFixes=0, _stop=threading.Event())
     threading.Thread(target=_replay_thread, args=(jid,), daemon=True).start()
     return jid
+
+
+def stop_replay(jid: str) -> dict:
+    """The QA discarded the recording while its replay was going: stop at the next step (no AI fix, nothing kept).
+    A replay that waits for a browser leaves the queue at once."""
+    j = JOBS.get(jid)
+    if not j or j.get("kind") != "replay":
+        raise KeyError("replay not found")
+    if j.get("state") not in ("queued", "running", "fixing"):
+        return {"ok": True, "state": j.get("state")}
+    j.setdefault("_stop", threading.Event()).set()
+    with _slot_cv:
+        _slot_cv.notify_all()
+    return {"ok": True, "state": "stopping"}
 
 
 def _step_text(st: dict) -> str:
@@ -873,8 +887,12 @@ def _step_text(st: dict) -> str:
 def _replay_thread(jid: str, play=None):
     job = JOBS[jid]
     play = play or _player(job)
+    stop = job.setdefault("_stop", threading.Event())
     try:
         while True:
+            if stop.is_set():
+                job.update(state="stopped", giveUp=True)
+                return
             job["attempt"] += 1
             job["state"] = "running"
             conv = script.to_steps(job["code"])
@@ -898,7 +916,10 @@ def _replay_thread(jid: str, play=None):
             with _slot(job, case):
                 res = play([case],
                            {"dir": job["dir"], "label": "replay " + jid, "video": False, "shots": False, "trace": False},
-                           on_step, lambda m: _log(job, m))[0]
+                           on_step, lambda m: _log(job, m), stop)[0]
+            if stop.is_set():                              # discarded: no AI fix, no further attempt
+                job.update(state="stopped", giveUp=True)
+                return
             if res["outcome"] == "passed":
                 job.update(state="passed", err=None)
                 return
@@ -928,6 +949,8 @@ def _replay_thread(jid: str, play=None):
                 return
             job["aiFixes"] += 1
             job["err"]["fixText"] = job.get("fixText") or msg.strip()
+    except Stopped:
+        job.update(state="stopped", giveUp=True)
     except Exception as e:  # noqa: BLE001
         tb = traceback.format_exc()[-900:]
         _log(job, tb)                    # for developers: the job log, not the QA's panel

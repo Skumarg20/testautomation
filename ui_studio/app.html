@@ -381,6 +381,8 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .steps li.ok .ic{color:var(--ok)}.steps li.bad .ic{color:var(--bad)}.steps li.now{background:var(--ink-l)}
 .fail{border:1px solid #F3C6C6;background:var(--bad-l);border-radius:10px;padding:12px;margin-top:12px}
 .fail h3{margin:0 0 6px;color:var(--bad);font-size:14px}
+.discard-row{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.btn.discard{color:var(--bad,#C62828)}.btn.discard:hover{background:#FDEDED}
 .fail.passbox{border-color:#BFE3CC;background:#EEF8F1}.fail.passbox h3{color:var(--ok,#1E7B45)}
 .reslist{list-style:none;margin:8px 0 0;padding:0}.reslist li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}
 .reslist li:first-child{border-top:0}.reslist .grow{flex:1;min-width:160px}
@@ -1086,7 +1088,22 @@ function renderRecord() {
   else if (rec.stage === 'saved') { const t = rec.saved || {};
     h = `<div class="savebox"><b style="color:var(--ok);font-size:15px">${esc(t.id)} saved ✓</b><p style="margin:6px 0">${esc(t.name)} · ${esc(t.module)} · by ${esc(t.author)}</p><p class="hint" style="margin:0 0 10px">Script: <code>${esc(t.spec || '')}</code><br>Steps: <code>${esc(t.yaml || '')}</code></p>
       <div class="row">${rec.src === 'record' ? '<button class="btn r" id="btnAgain">● Record another</button>' : '<button class="btn p" id="btnWriteNew">+ Write another case</button>'}<button class="btn" id="btnRunSaved">▶ Run it</button><button class="btn" data-go2="report">See reports</button></div></div>`; }
+  // every step after Record / Generate can be dropped: nothing is saved and no later step has to be done
+  if (!['idle', 'saved'].includes(rec.stage)) h += `<div class="discard-row"><button class="btn q discard" id="btnDiscard" type="button">✕ Discard${rec.src === 'record' ? ' this recording' : ' this code'} – don't save</button></div>`;
   P.innerHTML = h; drawGutter();
+}
+function discardRec() {
+  const recording = rec.stage === 'recording', busy = ['replaying', 'fixing', 'reviewing'].includes(rec.stage);
+  modal(rec.src === 'record' ? 'Discard this recording?' : 'Discard this code?',
+    `<p>${recording ? 'The recording stops. ' : busy ? 'What is running now stops. ' : ''}The script is thrown away and <b>nothing is saved</b> as a test case.${rec.src === 'written' ? ' Your written steps stay in Write.' : ''}</p>`,
+    [{ label: 'Keep working' }, { label: 'Discard', cls: 'r', fn: doDiscard }]);
+}
+function doDiscard() {
+  const m = rec;
+  if (m.job && ['replaying', 'fixing'].includes(m.stage)) api('api/replay/stop', { job: m.job }).catch(() => { });
+  resetRec(m.src);                     // also stops a recording that is going and closes its screen
+  renderRecord(); window.scrollTo(0, 0);
+  toast(m.src === 'record' ? 'Recording discarded. Nothing was saved.' : 'Code discarded. Nothing was saved.');
 }
 
 /* --- record --- */
@@ -1152,8 +1169,9 @@ async function review() {
 }
 async function applyFindings(ids) {
   ids = ids.filter(id => !rec.applied.has(id)); if (!ids.length) return;
-  const before = $('#code').value; let r;
+  const before = $('#code').value, mine = rec; let r;
   try { r = await api('api/verify/apply', { code: before, ids }); } catch (e) { toast(e.message); return; }
+  if (rec !== mine) return;                 // discarded meanwhile: the change belongs to nothing any more
   if (r.code === before) toast('That line was already changed.');
   else { const old = before.split('\n'); setCode(r.code); r.code.split('\n').forEach(l => { if (l.trim() && !old.includes(l)) rec.fixedLines.add(l.trim()); }); }
   ids.forEach(id => rec.applied.add(id)); renderRecord();
@@ -1167,6 +1185,7 @@ async function startReplay(retry) {
     r = retry && mine.job ? await api('api/replay/retry', { job: mine.job })
       : await api('api/replay', { code: mine.code, name: (rec.src === 'written' ? cur?.name : guessName()) || 'Untitled case', module: (rec.src === 'written' ? cur?.module : '') || 'General', author: meName() });
   } catch (e) { toast(e.message); mine.stage = 'reviewed'; if (!mine.findings.length) mine.stage = 'recorded'; renderRecord(); return; }
+  if (rec !== mine) { api('api/replay/stop', { job: r.job }).catch(() => { }); return; }   // discarded while it started
   mine.job = r.job; let still = 0, last = '';
   mine.stopPoll = poller(async () => {
     if (rec !== mine) return false;
@@ -1884,6 +1903,7 @@ function boot() {
   // record + pipeline
   $('#recPanel').addEventListener('click', e => {
     const id = e.target.closest('button')?.id;
+    if (id === 'btnDiscard') { discardRec(); return; }
     if (id === 'btnRec') startRec();
     else if (id === 'btnPasteMode') { rec.pasteMode = true; renderRecord(); }
     else if (id === 'btnRecMode') { rec.pasteMode = false; renderRecord(); }

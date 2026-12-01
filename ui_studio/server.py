@@ -566,6 +566,7 @@ POST = {
     "/api/replay": lambda b: {"job": executor.start_replay(b.get("code", ""), b.get("name", ""), b.get("module", ""),
                                                            _author(b), owner=_owner())},
     "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")))},
+    "/api/replay/stop": lambda b: executor.stop_replay(_mine(b.get("job", ""))),
     "/api/save": save_test,
     "/api/tests/save-draft": save_draft,
     "/api/scripts/run": lambda b: e2e.start(b.get("node", ""), bool(b.get("headed")), owner=_owner(),

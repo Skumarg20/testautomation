@@ -587,3 +587,34 @@ def test_key_steps_round_trip_through_the_script():
 def test_unclear_line_is_still_red_not_guessed():
     res, _ = grammar.parse_all(["Log in", "Open Sale Bill", "do the thing with the stuff"])
     assert res[-1]["status"] == "bad"
+
+
+def test_a_discarded_replay_stops_and_no_ai_fix_is_tried(monkeypatch):
+    """Record > Discard while the replay runs: it stops at its next step, nothing is fixed or kept."""
+    import threading
+    jid = _job(CODE)
+    monkeypatch.setattr(executor, "ai_fix", lambda *a, **k: pytest.fail("a discarded replay must not ask AI"))
+    started = threading.Event()
+
+    def play(cases, opts, on_step, on_log, stop=None):
+        started.set()
+        assert stop is not None and stop.wait(10)            # the runner gets the stop signal
+        return [{"outcome": "failed", "error": "Stopped", "failed_step": 1, "seconds": 1, "shots": []}]
+    t = threading.Thread(target=executor._replay_thread, args=(jid,), kwargs={"play": play}, daemon=True)
+    t.start()
+    assert started.wait(10)
+    assert executor.stop_replay(jid)["state"] == "stopping"
+    t.join(10)
+    assert executor.JOBS[jid]["state"] == "stopped" and executor.JOBS[jid]["giveUp"] is True
+    assert executor.stop_replay(jid)["state"] == "stopped"      # a second stop changes nothing
+    with pytest.raises(KeyError):
+        executor.stop_replay("no-such-job")
+
+
+def test_record_screen_can_discard_at_every_step():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    body = html.split("function renderRecord() {", 1)[1].split("\nfunction discardRec()", 1)[0]
+    assert "['idle', 'saved'].includes(rec.stage)" in body and 'id="btnDiscard"' in body
+    disc = html.split("function doDiscard() {", 1)[1].split("\n}", 1)[0]
+    assert "api('api/replay/stop'" in disc and "resetRec(m.src)" in disc
