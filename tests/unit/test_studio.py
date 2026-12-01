@@ -630,3 +630,23 @@ def test_replay_names_the_real_blocking_finding_and_an_edit_needs_a_new_verify()
     inp = html.split("$('#code').addEventListener('input', () => {", 1)[1].split("\n  });", 1)[0]
     assert "['reviewed', 'failed', 'passed'].includes(rec.stage)" in inp and "stage: 'recorded'" in inp and "findings: []" in inp
     assert "You changed the code" in html and "mine.edited = false" in html
+
+
+def test_a_replay_shows_its_browser_screen(tmp_path):
+    """On the Record screen the replay showed only a list of steps: nothing of what the browser did."""
+    jid = _job(CODE)
+    executor.JOBS[jid]["dir"] = str(tmp_path)
+    shot = tmp_path / "REPLAY_step01.png"
+    shot.write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    def play(cases, opts, on_step, on_log, stop=None):
+        assert opts["shots"] is True                                    # a screenshot after every step
+        on_step(0, 0, "ok", 0.1, shot.name)
+        return [{"outcome": "passed", "error": "", "failed_step": -1, "seconds": 1, "shots": []}]
+    executor._replay_thread(jid, play=play)
+    st = executor.replay_status(jid)
+    assert st["state"] == "passed" and st["shot_n"] == 1
+    assert executor.run_shot(jid) == shot                               # served at api/run/shot?id=<job>
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    assert "function replayScreen(" in html and "mine.shotN = d.shot_n" in html

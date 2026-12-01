@@ -926,12 +926,19 @@ def _replay_thread(jid: str, play=None):
             def on_step(ci, si, status, secs, shot, _j=job):
                 if 0 <= si < len(_j["steps"]):
                     _j["steps"][si].update(status=status, secs=secs)
+                if shot:                         # live view on the Record screen: the newest step screenshot
+                    p = Path(str(shot))
+                    if not p.is_absolute():      # a replay writes its shots in its own folder (no case sub-folder)
+                        p = next((c for c in (Path(_j["dir"]) / p.name, Path(_j["dir"]) / "REPLAY" / p.name)
+                                  if c.exists()), Path(_j["dir"]) / p.name)
+                    _j["shot"] = str(p)
+                    _j["shot_n"] = _j.get("shot_n", 0) + 1
 
             case = {"id": "REPLAY", "name": job["name"], "steps": steps,
                     "destructive": any(s.get("destructive") for s in steps) or _writes(steps)}
             with _slot(job, case):
                 res = play([case],
-                           {"dir": job["dir"], "label": "replay " + jid, "video": False, "shots": False, "trace": False},
+                           {"dir": job["dir"], "label": "replay " + jid, "video": False, "shots": True, "trace": False},
                            on_step, lambda m: _log(job, m), stop)[0]
             if stop.is_set():                              # discarded: no AI fix, no further attempt
                 job.update(state="stopped", giveUp=True)
@@ -1024,6 +1031,7 @@ def replay_status(jid: str) -> dict:
     keys = ("state", "attempt", "max", "aiFixes", "steps", "err", "code", "fixedLines", "tokens", "giveUp", "log")
     out = {k: j[k] for k in keys}
     out["waiting"] = j.get("waiting", "")          # why it is still in the queue (DEPLOY.md section 5)
+    out["shot_n"] = j.get("shot_n", 0)             # the newest step screenshot (api/run/shot?id=<job>)
     if out["waiting"] and out["state"] == "running":
         out["state"] = "queued"
     return out
