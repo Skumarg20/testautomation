@@ -1049,7 +1049,9 @@ function renderRecord() {
   else if (rec.stage === 'recording') h = `<div class="status live"><span class="dot"></span><div><b>Recording… <span id="recClock">0:00</span></b><span class="hint">Codegen is watching the browser window at ${esc(rec.startUrl)}. Click Stop when your test is done.</span></div></div>
     <ul class="feed" id="feed">${rec.actions.map((t, i) => `<li><span class="k">${i + 1}</span><span>${esc(t)}</span><span class="hint">✓</span></li>`).join('')}</ul>
     <div class="row" style="margin-top:10px"><button class="btn lg" id="btnStop" ${rec.fed < 1 || rec.busy ? 'disabled' : ''}>■ Stop recording</button></div>`;
-  else if (rec.stage === 'recorded') h = stale + (rec.src === 'record'
+  else if (rec.stage === 'recorded') h = stale + (rec.edited
+    ? `<div class="status"><span class="dot" style="background:var(--warn)"></span><div><b>You changed the code</b><span class="hint">The earlier suggestions were for the old code. Press Verify script to check it again, then Replay.</span></div></div>`
+    : rec.src === 'record'
     ? `<div class="status"><span class="dot" style="background:var(--ok)"></span><div><b>${rec.pasted ? `Code pasted – ${rec.fed} actions` : `Recording stopped – ${rec.fed} actions captured`}</b><span class="hint">The script is on the right. You may edit it.</span></div></div>`
     : `<div class="status"><span class="dot" style="background:var(--ok)"></span><div><b>Code generated – ${rec.code.split('\n').filter(l => l.trim().startsWith('await')).length} actions</b><span class="hint">Every locator comes from app memory. You may edit the code on the right.</span></div></div>`)
     + `<div class="row" style="margin-top:12px"><button class="btn p lg" id="btnReview">Verify script</button>${rec.src === 'record' ? `<button class="btn" id="btnAgain">${rec.pasted ? 'Paste other code' : 'Record again'}</button>` : '<button class="btn" id="btnEditSteps">Edit steps</button>'}</div>
@@ -1164,7 +1166,7 @@ async function review() {
   const mine = rec; let r;
   try { r = await api('api/verify', { code: rec.code, src: rec.src === 'record' ? 'record' : 'written' }); } catch (e) { toast(e.message); mine.stage = 'recorded'; renderRecord(); return; }
   if (rec !== mine) return;
-  mine.findings = r.findings || []; mine.tok = r.tokens || { local: 0, ai: 0 }; mine.applied = new Set(); mine.skipped = new Set(); mine.stage = 'reviewed'; renderRecord();
+  mine.findings = r.findings || []; mine.tok = r.tokens || { local: 0, ai: 0 }; mine.applied = new Set(); mine.skipped = new Set(); mine.stage = 'reviewed'; mine.edited = false; renderRecord();
   api('api/state').then(s => { ST.ai = s.ai; }).catch(() => { });
 }
 async function applyFindings(ids) {
@@ -1912,7 +1914,10 @@ function boot() {
     else if (id === 'btnReview') review();
     else if (id === 'btnAll') applyFindings(rec.findings.filter(f => !f.manual).map(f => f.id));
     else if (id === 'btnReplay' && rec.findings.some(f => (f.manual || NO_SKIP.includes(f.id)) && f.sev === 'Must fix' && !rec.applied.has(f.id))) {
-      toast(rec.findings.some(f => f.id === 'no-actions') ? 'There is nothing to replay: paste the Playwright TypeScript code first.' : 'Confirm the login change first: a password must never stay in a test.'); }
+      const f = rec.findings.find(x => (x.manual || NO_SKIP.includes(x.id)) && x.sev === 'Must fix' && !rec.applied.has(x.id));
+      toast(f.id === 'no-actions' ? 'There is nothing to replay: paste the Playwright TypeScript code first.'
+        : NO_SKIP.includes(f.id) ? 'Confirm the login change first: a password must never stay in a test.'
+        : `Fix “${f.title}” first: change that line in the code, then press Verify script again.`); }
     else if (id === 'btnReplay') { const must = rec.findings.filter(f => f.sev === 'Must fix' && !rec.applied.has(f.id)).length;
       if (must) modal('Replay without fixes?', `<p>${must} “Must fix” suggestion(s) are not applied. The replay may fail; AI will then try to fix it.</p>`, [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: () => startReplay(false) }]); else startReplay(false); }
     else if (id === 'btnRetry') startReplay(true);
@@ -1926,7 +1931,15 @@ function boot() {
     const sk = e.target.closest('[data-skip]'); if (sk && !NO_SKIP.includes(sk.dataset.skip)) { rec.applied.add(sk.dataset.skip); rec.skipped.add(sk.dataset.skip); renderRecord(); }
     const g2 = e.target.closest('[data-go2]'); if (g2) go(g2.dataset.go2);
   });
-  $('#code').addEventListener('input', () => { rec.code = $('#code').value; drawGutter(); });
+  $('#code').addEventListener('input', () => {
+    rec.code = $('#code').value;
+    // changed after Verify or Replay: the suggestions / replay result belong to the old code, so verify it again
+    if (['reviewed', 'failed', 'passed'].includes(rec.stage)) {
+      Object.assign(rec, { stage: 'recorded', findings: [], applied: new Set(), skipped: new Set(), err: null, edited: true });
+      renderRecord();
+    }
+    drawGutter();
+  });
   $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim(); });
   $('#btnCopy').onclick = () => { navigator.clipboard?.writeText($('#code').value); toast('Script copied.'); };
   document.addEventListener('click', e => {

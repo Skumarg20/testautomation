@@ -618,3 +618,15 @@ def test_record_screen_can_discard_at_every_step():
     assert "['idle', 'saved'].includes(rec.stage)" in body and 'id="btnDiscard"' in body
     disc = html.split("function doDiscard() {", 1)[1].split("\n}", 1)[0]
     assert "api('api/replay/stop'" in disc and "resetRec(m.src)" in disc
+
+
+def test_replay_names_the_real_blocking_finding_and_an_edit_needs_a_new_verify():
+    """Replay said 'Confirm the login change first' for ANY must-fix (e.g. a position locator), and kept the old
+    suggestions after the QA pasted corrected code."""
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    blk = html.split("else if (id === 'btnReplay' && rec.findings.some(", 1)[1].split("else if (id === 'btnReplay')", 1)[0]
+    assert "NO_SKIP.includes(f.id) ? 'Confirm the login change first" in blk and "f.title" in blk
+    inp = html.split("$('#code').addEventListener('input', () => {", 1)[1].split("\n  });", 1)[0]
+    assert "['reviewed', 'failed', 'passed'].includes(rec.stage)" in inp and "stage: 'recorded'" in inp and "findings: []" in inp
+    assert "You changed the code" in html and "mine.edited = false" in html
