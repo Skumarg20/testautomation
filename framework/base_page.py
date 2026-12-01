@@ -373,6 +373,18 @@ class BasePage:
             return self.page.locator("[data-mb-near-missing]")
         return self.page.locator("[data-mb-near]")
 
+    # classes the grid sets only while the mouse is over a row / column or while a cell is being edited: a recorded
+    # selector with them ('.ag-cell...ag-column-hover.ag-cell-focus') finds nothing when the test is replayed
+    _HOVER = re.compile(r"\.(?:ag-row-hover|ag-column-hover|ag-cell-not-inline-editing|ag-cell-inline-editing|"
+                        r"cdk-focused|mat-focused)(?![\w-])")
+
+    @classmethod
+    def _no_hover(cls, sel: str) -> str:
+        if sel.startswith(("role=", "text=", "label=", "placeholder=", "testid=", "exact_text=", "nearlabel=")):
+            return sel
+        out = cls._HOVER.sub("", sel)
+        return out if out.strip() and not out.strip().startswith(">>") else sel
+
     def _to_locator(self, sel: str) -> Locator:
         """Support css=, xpath=, text=, role=NAME:label, label=, nearlabel=,
         placeholder=, testid=. A trailing ' >> nth=N' (a recorded .nth(N) / .first() / .last()) picks that match."""
@@ -381,6 +393,7 @@ class BasePage:
             n = int(m.group(1))
             base = self._to_locator(sel[:m.start()])
             return base.last if n == -1 else base.nth(n)
+        sel = self._no_hover(sel)
         if sel.startswith("role="):
             body = sel[5:]
             role, _, name = body.partition(":")

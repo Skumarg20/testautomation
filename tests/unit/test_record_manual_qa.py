@@ -348,3 +348,25 @@ def test_recorded_step_takes_the_batch_window_like_a_user():
     src = (Path(__file__).resolve().parents[2] / "framework" / "step_runner.py").read_text(encoding="utf-8")
     assert src.count("self._take_open_batch(target)") == 2
     assert 'keyboard.press("Enter")' in src.split("def _take_open_batch", 1)[1].split("\n    def ", 1)[0]
+
+
+def test_grid_cell_with_hover_classes_is_flagged_and_replays():
+    from ui_studio.verify import POS
+    from framework.base_page import BasePage
+    line = "await page.locator('.ag-cell.ag-cell-not-inline-editing.ag-cell-with-height.ag-column-hover.ag-cell-focus').click();"
+    assert POS.search(line)
+    assert BasePage._no_hover(".ag-cell.ag-cell-not-inline-editing.ag-cell-with-height.ag-column-hover.ag-cell-focus") \
+        == ".ag-cell.ag-cell-with-height.ag-cell-focus"
+    assert BasePage._no_hover("role=gridcell:QASR1") == "role=gridcell:QASR1"
+
+
+def test_fix_it_for_me_names_a_grid_cell_by_column_and_line():
+    cs = live_locator.candidates({"tag": "div", "colId": "qty", "rowIndex": "0", "colHead": "Qty"})
+    assert cs[0]["sel"] == '[row-index="0"] [col-id="qty"]' and "line 1" in cs[0]["plain"]
+
+
+def test_company_box_suggests_a_chemist_company_for_patient_boxes():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    fn = html.split("function withCompany(go) {", 1)[1].split("\nfunction ", 1)[0]
+    assert "txtptmobile" in fn and "not QA Billing General" in fn

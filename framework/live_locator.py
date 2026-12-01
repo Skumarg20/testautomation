@@ -33,7 +33,12 @@ _DESCRIBE = r"""
   let group = '';
   const li1 = e.closest('li'), li2 = li1 && li1.parentElement ? li1.parentElement.closest('li') : null;
   if (li2) { const a = [...li2.children].find(c => c.tagName === 'A'); if (a) group = txt(a); }
+  // a cell of a grid (ag-grid): its column id and its line, and the column's heading
+  const cell = e.closest('[col-id]'), rowEl = e.closest('[row-index]');
+  const colId = cell ? cell.getAttribute('col-id') || '' : '', rowIndex = rowEl ? rowEl.getAttribute('row-index') || '' : '';
+  const head = colId ? document.querySelector('.ag-header-cell[col-id="' + CSS.escape(colId) + '"]') : null;
   return {
+    colId, rowIndex, inCell: !!cell && cell !== e, colHead: txt(head).slice(0, 40),
     group: group.slice(0, 60),
     tag: e.tagName.toLowerCase(), id: e.id || '', name: e.getAttribute('name') || '',
     fcn: e.getAttribute('formcontrolname') || '', title: e.getAttribute('title') || '',
@@ -104,6 +109,14 @@ def candidates(d: dict) -> list[dict]:
                     "plain": f"the “{own or tag}” right after “{d['prevText']}”"})
     if own and len(own) > 2:
         out.append({"kind": "xpath", "sel": f"//{tag}[normalize-space()={_xq(own)}]", "plain": f"its text “{own}”"})
+    if d.get("colId") and d.get("rowIndex") not in (None, "") and not _AUTO_ID.search(d["colId"]):
+        # a grid cell (often empty, no text of its own): the column by its id and the line by its number
+        col = d.get("colHead") or d["colId"]
+        cell = f'[row-index="{_css_q(d["rowIndex"])}"] [col-id="{_css_q(d["colId"])}"]'
+        sel = cell + (f" {tag}" if d.get("inCell") else "")
+        line = int(d["rowIndex"]) + 1 if str(d["rowIndex"]).isdigit() else d["rowIndex"]
+        out.append({"kind": "css", "sel": sel, "plain": f"the “{col}” cell in line {line}"})
+        out.append({"kind": "css", "sel": sel + " >> visible=true", "plain": f"the “{col}” cell in line {line} (on screen)"})
     if d.get("prevText") and d.get("prevTag"):
         # last: only what is on screen now (the menu the test has just opened); hidden menus do not count
         out.append({"kind": "xpath", "sel": f"//{after} >> visible=true",

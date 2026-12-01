@@ -245,6 +245,9 @@ def r_company(code: str, ctx: dict):
 POS = re.compile(r"nth-child\(|\.nth\(\d+\)|#mat-input-\d+|mat-input-\d+|\.first\(\)\.nth|xpath=/html|"
                  r"\.(?:first|last)\(\)\.(?:click|dblclick|fill|press|check|hover)\(|"
                  r"ag-row-(?:hover|odd|even|focus|no-focus|selected|position-absolute)\b|cdk-focused|mat-focused|"
+                 # a grid cell by the mouse over its column / its focus / edit state (gone when replayed)
+                 r"ag-column-hover\b|ag-cell-(?:focus|no-focus|range-selected|range-single-cell|inline-editing|"
+                 r"not-inline-editing|popup-editing)\b|"
                  # an id with a running number glued to its name changes every time the screen opens
                  # (#txtptmobile58, #txtptmobile73, #txtptmobile98 in three recordings of the same box)
                  r"#[A-Za-z][A-Za-z_]*[a-z]\d{2,}(?![\w-])")

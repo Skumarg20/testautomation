@@ -1163,9 +1163,14 @@ function withRecCompany(code) { const c = recCompany(); return c && !companyOf(c
 function withCompany(go) {
   const list = ST.qa_companies || [];
   if (!list.length || companyOf(rec.code) || /studio:\s*login test/.test(rec.code)) { go(); return; }
-  const cur = recCompany();
+  // patient / doctor / batch boxes exist only in a chemist or pharma company (QA Billing General has none)
+  const pharma = /txtptmobile|txtdrname|txtptname|patient|doctor|batch/i.test(rec.code);
+  const isPh = c => /chemist|pharma|medical/i.test(c);
+  let cur = recCompany();
+  if (pharma && !isPh(cur || '')) cur = list.find(isPh) || cur;
   modal('Which QA company is this test for?',
     `<p>Choose the QA company you recorded in. Fix it for me, the replay and later every run open it first, so the screens, settings and data are the same as when you recorded.</p>
+     ${pharma ? '<p class="hint"><b>This recording uses patient, doctor or batch boxes.</b> They are only in a chemist / pharma company, so choose one of those (not QA Billing General).</p>' : ''}
      <select id="needCo" class="inp">${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`,
     [{ label: 'Cancel' }, { label: 'Use this company', cls: 'g', fn: () => {
       const c = ($('#needCo') || {}).value || ''; if (!c) return;
