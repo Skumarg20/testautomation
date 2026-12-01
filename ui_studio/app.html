@@ -679,9 +679,9 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
   <div class="set-grid">
     <div class="card" id="teamCard" hidden>
       <h2>My MargBooks login</h2>
-      <p class="hint" style="margin-top:0">Your tests run with this login, so two QAs never log each other out. The password is stored encrypted on the server and is never shown again.</p>
+      <p class="hint" style="margin-top:0">Your tests run with this login, so two QAs never log each other out. The password is stored encrypted on the server; only you can see it again (Show).</p>
       <label class="f" for="myMbUser">MargBooks user ID (email or mobile)</label><input id="myMbUser" class="inp" autocomplete="off">
-      <label class="f" for="myMbPass">MargBooks password</label><input id="myMbPass" class="inp" type="password" autocomplete="new-password">
+      <label class="f" for="myMbPass">MargBooks password</label><div class="pw"><input id="myMbPass" class="inp" type="password" autocomplete="new-password"><button class="btn q" id="myMbEye" type="button" aria-label="Show my MargBooks password">Show</button></div>
       <p class="hint" id="myMbState"></p>
       <div class="row"><button class="btn p" id="btnMyMb">Save my MargBooks login</button><button class="btn" id="btnMyMbTest">Test my login</button><button class="btn q" data-fb='{"place":"login","kind":"login"}'>Login not working? Tell the admin</button></div>
       <h2 style="margin-top:16px">My Studio password</h2>
@@ -2118,7 +2118,7 @@ async function teamGate() {
   $('#teamCard').hidden = false; $('#usersCard').hidden = !isAdmin(); $('#usersLocal').hidden = true;
   $$('.nav[data-v="learn"]').forEach(b => { b.hidden = !isAdmin(); });
   if (!AUTH.local) $('#recIntro').textContent = AUTH.remote_record ? 'Click Record: the browser opens on this page. Test the screen in it, click Stop, then Verify, Replay and Save it.' : 'Record the test on your own PC (record.bat), paste the code here and click Use this code. Then Verify, Replay and Save it.';
-  if (!isAdmin()) $('#setIntro').textContent = 'Your own MargBooks login and your Studio password. The MargBooks password is stored encrypted on the server and never shown again.';
+  if (!isAdmin()) $('#setIntro').textContent = 'Your own MargBooks login and your Studio password. The MargBooks password is stored encrypted on the server; only you can see it again (Show).';
   renderMyAccount(); if (isAdmin()) renderUsers();
   if (!AUTH.user.mb_user) toast('Add your own MargBooks login in Settings before you run tests.');
   return true;
@@ -2159,7 +2159,21 @@ async function doLogin(ev) {
 function renderMyAccount() {
   const u = AUTH.user || {};
   $('#myMbUser').value = u.mb_user || '';
-  $('#myMbState').textContent = u.has_mb_password ? 'A password is saved (encrypted on the server). Leave it empty to keep it.' : 'No MargBooks password saved yet.';
+  const p = $('#myMbPass'); p.value = ''; p.type = 'password'; delete p.dataset.revealed;
+  p.placeholder = u.has_mb_password ? '•••••••••• (saved)' : ''; $('#myMbEye').textContent = 'Show';
+  $('#myMbState').textContent = u.has_mb_password ? 'A password is saved (encrypted on the server). Press Show to see it, or type a new one to change it.' : 'No MargBooks password saved yet.';
+}
+// Show: what was typed, or else the saved password (only your own; the look is in the activity log). Hide: hidden again.
+async function toggleMyMbPassword() {
+  const p = $('#myMbPass'), b = $('#myMbEye');
+  if (p.type === 'text') { if (p.dataset.revealed) { p.value = ''; delete p.dataset.revealed; } p.type = 'password'; b.textContent = 'Show'; return; }
+  if (!p.value && AUTH.user?.has_mb_password) {
+    b.disabled = true;
+    try { p.value = (await api('api/me/margbooks/reveal', {})).password || ''; p.dataset.revealed = '1'; }
+    catch (e) { toast(e.message); b.disabled = false; return; }
+    b.disabled = false;
+  }
+  p.type = 'text'; b.textContent = 'Hide';
 }
 async function saveMyMargbooks() {
   try { const r = await api('api/me/margbooks', { user: $('#myMbUser').value.trim(), password: $('#myMbPass').value });
@@ -2236,6 +2250,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#lgForm').addEventListener('submit', doLogin);
   $('#lgEye').onclick = () => { const p = $('#lgPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#lgEye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
   $('#btnMyMb').onclick = saveMyMargbooks;
+  $('#myMbEye').onclick = toggleMyMbPassword;
   $('#btnMyMbTest').onclick = async () => { const b = $('#btnMyMbTest'); b.disabled = true; b.textContent = 'Testing… (up to 2 min)';
     try { const r = await api('api/me/margbooks/test', {}); toast(r.message || (r.ok ? 'Logged in.' : 'Login failed.')); } catch (e) { toast(e.message); }
     b.disabled = false; b.textContent = 'Test my login'; }; $('#btnMyPw').onclick = changeMyPassword; $('#btnAddUser').onclick = addUser;

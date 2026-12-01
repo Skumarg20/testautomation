@@ -129,8 +129,9 @@ network in clear text: use plain HTTP only on a trusted internal network.
   disable a user (logs them out at once). The last admin cannot be disabled or demoted.
   Command line: `python -m ui_studio.accounts list | add | reset | disable | enable`.
 * **Every QA, once**: log in, open **Settings > My MargBooks login**, enter their own MargBooks user id and
-  password. Runs use it, so two QAs never log each other out. The password is stored encrypted and never shown
-  again. Change the Studio password in the same card.
+  password. Runs use it, so two QAs never log each other out. The password is stored encrypted; the field shows
+  dots, and **Show** lets the person see their OWN saved password (never anyone else's, not even an admin's view;
+  each look is written to the activity log as `mb_password_shown`). Change the Studio password in the same card.
 * Roles: `qa` writes, records, runs and reads reports. `admin` also changes the shared settings (App under test,
   AI, recorder), runs Learn app / code reading / Python scripts, and manages users.
 * 5 wrong passwords lock that login for 5 minutes. Sessions last 12 hours of inactivity.

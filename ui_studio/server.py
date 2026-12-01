@@ -281,6 +281,19 @@ def my_margbooks(b: dict) -> dict:
     return {"ok": True, "user": accounts.get_user(u["username"])}
 
 
+def my_margbooks_reveal(b=None) -> dict:
+    """The logged-in person's OWN saved MargBooks password, when they press Show on Settings > My MargBooks login.
+    Never anyone else's (no user is named: it is always the session's own), and every look is in the activity log."""
+    u = me()
+    if not u:
+        raise Denied("Log in first.")
+    creds = accounts.margbooks_login(u["username"])
+    if not creds or not creds[1]:
+        raise Bad("No MargBooks password is saved for you yet.")
+    team.log(u["username"], "mb_password_shown", u.get("mb_user") or creds[0], "Settings > My MargBooks login > Show")
+    return {"password": creds[1]}
+
+
 def my_password(b: dict) -> dict:
     u = me()
     if not u:
@@ -569,6 +582,7 @@ POST = {
     "/api/auth/setpw": set_password_from_link,
     "/api/me/password": my_password,
     "/api/me/margbooks/test": test_my_login,
+    "/api/me/margbooks/reveal": my_margbooks_reveal,
     "/api/users": _admin(users_save),
     "/api/feedback": feedback_add,
     "/api/feedback/update": _admin(feedback_update),
