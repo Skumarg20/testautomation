@@ -667,7 +667,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
       <div class="um-add" id="umAdd" hidden>
         <div><label class="f" for="nuUser">E-mail (their login)</label><input id="nuUser" class="inp" type="email" placeholder="name@margerp.net" autocomplete="off"></div>
         <div><label class="f" for="nuName">Full name</label><input id="nuName" class="inp" placeholder="Asha Verma" autocomplete="off"></div>
-        <div><label class="f" for="nuPass">Password <span class="hint">(optional)</span></label><input id="nuPass" class="inp" type="text" placeholder="empty: they set it from the link" autocomplete="off"></div>
+        <div><label class="f" for="nuPass">Password <span class="hint">(optional)</span></label><input id="nuPass" class="inp" type="password" placeholder="empty: they set it from the link (best)" autocomplete="new-password"></div>
         <div><label class="f" for="nuRole">Role</label><select id="nuRole" class="inp"><option value="qa">QA</option><option value="admin">Admin</option></select></div>
         <div class="row" style="gap:6px"><button class="btn" id="btnCancelAddUser" type="button">Cancel</button><button class="btn p" id="btnAddUser" type="button">Add user</button></div>
       </div>
@@ -747,7 +747,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
     </div>
     <form id="lgForm" class="login-form">
       <h2>Log in</h2>
-      <p class="hint">Use your Studio e-mail and password. Ask your Studio admin if you do not have an account.</p>
+      <p class="hint">Use your Studio e-mail and password. Ask your Studio admin if you do not have an account.<br><b>Forgot your password?</b> Ask your Studio admin to press <i>Reset password</i> for you: you get a link to set a new one.</p>
       <label class="f" for="lgUser">E-mail</label><input id="lgUser" class="inp" type="email" autocomplete="username" placeholder="name@margerp.net" required>
       <label class="f" for="lgPass">Password</label><div class="pw-wrap"><input id="lgPass" class="inp" type="password" autocomplete="current-password" required><button type="button" id="lgEye" aria-label="Show password">Show</button></div>
       <p id="lgErr" style="color:var(--bad,#C62828);min-height:1.2em;margin:8px 0 0"></p>
@@ -805,6 +805,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const low = s => String(s).toLowerCase().replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const enc = encodeURIComponent;
+function alike(a, b) {           // letter-pair likeness 0..1 (Dice): 'qty' ~ 'Quantity' passes, 'save' ~ 'Salt Required?' does not
+  const pairs = x => { x = String(x).toLowerCase().replace(/[^a-z0-9]/g, ''); const o = []; for (let i = 0; i < x.length - 1; i++) o.push(x.slice(i, i + 2)); return o; };
+  const A = pairs(a), B = pairs(b); if (!A.length || !B.length) return false;
+  const bb = [...B]; let hit = 0; A.forEach(p => { const k = bb.indexOf(p); if (k >= 0) { hit++; bb.splice(k, 1); } });
+  const lb = String(b).toLowerCase(), la = String(a).toLowerCase();
+  const sa = la.replace(/[^a-z0-9]/g, ''), sb = lb.replace(/[^a-z0-9]/g, '');   // 'qty' in 'quantity': letters in order
+  let j = 0; for (const ch of sb) if (ch === sa[j]) j++;
+  if (sa.length > 2 && sa[0] === sb[0] && j === sa.length) return true;
+  return 2 * hit / (A.length + B.length) >= 0.45 || lb.includes(la) || la.split(/\s+/).some(w => w.length > 2 && lb.includes(w));
+}
+function copyText(t) {
+  const ok = () => toast('Script copied.'), no = () => toast('The browser did not allow copying: select the text and press Ctrl+C.');
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, no); else no();
+}
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('#toast').prepend(t); setTimeout(() => t.remove(), 4500); }
 function modal(title, html, btns) {
   $('#mTitle').textContent = title; $('#mBody').innerHTML = html;
@@ -902,6 +916,7 @@ const newCase = () => ({ id: null, name: '', module: allModules()[0], author: me
 const KIND = { login: 'Log in', open: 'Open screen', pick: 'Select', search: 'Search', item: 'Add item', fill: 'Type value', click: 'Click', verify: 'Check', wait: 'Wait', bulk: 'Bulk bills' };
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 async function renderEditor() {
+  wDirty = false;                 // a case was opened / a new one started
   if (!cur) cur = newCase();
   $('#tMod').innerHTML = allModules([cur.module]).map(m => `<option ${m === cur.module ? 'selected' : ''}>${esc(m)}</option>`).join('');
   $('#tName').value = cur.name || ''; $('#tAuthor').textContent = (cur.author || meName()) + (cur.id ? ' · ' + cur.id : ' · new');
@@ -929,7 +944,7 @@ function metaHtml(p, i, line) {
   const local = [];
   (p.fixes || []).forEach(f => { local.push(p.term ? line.replace(new RegExp(reEsc(p.term), 'i'), f) : f); });
   (p.sugg || []).forEach(s => local.push(s));
-  if (local.length) h += `<div class="locsug"><span class="hint">Suggestion (0 tokens):</span>${local.map(l => `<button class="chip" data-use="${i}" data-text="${esc(l)}">${esc(l)}</button>`).join('')}${p.term && (p.fixes || []).length ? p.fixes.map(f => `<button class="chip fix" data-teach="${i}" data-field="${esc(f)}" title="Remember this word for everyone">Teach “${esc(p.term)}” = ${esc(f)}</button>`).join('') : ''}</div>`;
+  if (local.length) h += `<div class="locsug"><span class="hint">Suggestion (0 tokens):</span>${local.map(l => `<button class="chip" data-use="${i}" data-text="${esc(l)}">${esc(l)}</button>`).join('')}${p.term && isAdmin() && (p.fixes || []).length ? p.fixes.filter(f => alike(p.term, f)).map(f => `<button class="chip fix" data-teach="${i}" data-field="${esc(f)}" title="Remember this word for everyone">Teach “${esc(p.term)}” = ${esc(f)}</button>`).join('') : ''}</div>`;
   else {
     const s = aiSug[low(line)];
     h += !s ? '<div class="aisug pend">✦ AI will suggest a fix when you stop typing…</div>'
@@ -987,7 +1002,7 @@ async function saveTest() {
   if (!cur.name.trim()) { toast('Give the test case a name.'); $('#tName').focus(); return; }
   try {
     const r = await api('api/tests/save-draft', { id: cur.id, name: cur.name.trim(), module: cur.module, author: cur.author || meName(), lines });
-    cur.id = r.id; if (r.author) cur.author = r.author; $('#tAuthor').textContent = (cur.author || meName()) + ' · ' + cur.id; toast(`Draft ${cur.id} saved.`);
+    wDirty = false; cur.id = r.id; if (r.author) cur.author = r.author; $('#tAuthor').textContent = (cur.author || meName()) + ' · ' + cur.id; toast(`Draft ${cur.id} saved.`);
     await loadTests(); $('#tPick').innerHTML = '<option value="">Open a saved case…</option>' + TESTS.filter(t => t.lines).map(t => `<option value="${esc(t.id)}">${esc(t.id)} · ${esc(t.name)} (${esc(t.author)})</option>`).join('');
   } catch (e) { toast(e.message); }
 }
@@ -1167,13 +1182,16 @@ function withCompany(go) {
   const pharma = /txtptmobile|txtdrname|txtptname|patient|doctor|batch/i.test(rec.code);
   const isPh = c => /chemist|pharma|medical/i.test(c);
   let cur = recCompany();
-  if (pharma && !isPh(cur || '')) cur = list.find(isPh) || cur;
+  if (pharma && cur && !isPh(cur)) cur = '';
   modal('Which QA company is this test for?',
-    `<p>Choose the QA company you recorded in. Fix it for me, the replay and later every run open it first, so the screens, settings and data are the same as when you recorded.</p>
+    `<p>${rec.src === 'written' ? 'Choose the QA company this test is for. The replay and later every run open it first, so the screens, settings and data are always the same.' : 'Choose the QA company you recorded in. Fix it for me, the replay and later every run open it first, so the screens, settings and data are the same as when you recorded.'}</p>
      ${pharma ? '<p class="hint"><b>This recording uses patient, doctor or batch boxes.</b> They are only in a chemist / pharma company, so choose one of those (not QA Billing General).</p>' : ''}
-     <select id="needCo" class="inp">${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`,
-    [{ label: 'Cancel' }, { label: 'Use this company', cls: 'g', fn: () => {
-      const c = ($('#needCo') || {}).value || ''; if (!c) return;
+     <select id="needCo" class="inp"><option value="">Choose the QA company…</option>${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+     <p class="hint" id="needCoMsg" style="color:var(--bad, #c0392b)"></p>`,
+    [{ label: 'Cancel' }, { label: 'Use this company', cls: 'g', keep: true, fn: () => {
+      const c = ($('#needCo') || {}).value || '';
+      if (!c) { $('#needCoMsg').textContent = 'Choose a company first.'; return; }
+      $('#modal').hidden = true;
       try { localStorage.setItem('ts.recCompany', c); } catch (e) { /* storage blocked */ }
       setCode(setCompanyLine(rec.code, c)); renderRecord(); go();
     } }]);
@@ -1985,14 +2003,24 @@ async function saveSettings() {
 }
 
 /* ---------- bindings ---------- */
-function newBlankCase() { cur = newCase(); parsed = []; resetRec('written'); renderEditor(); $('#tName').focus(); }
+let wDirty = false;           // Write: typed but not saved as a draft
+function newBlankCase(force) {
+  if (wDirty && force !== true) {
+    modal('Throw away the steps you wrote?', '<p>They are not saved. Press <b>Save draft</b> first to keep them.</p>',
+      [{ label: 'Keep them' }, { label: 'Throw away', cls: 'r', fn: () => newBlankCase(true) }]);
+    return;
+  }
+  wDirty = false; cur = newCase(); parsed = []; resetRec('written'); renderEditor(); $('#tName').focus();
+}
 function boot() {
   $('#who').onchange = e => { me = e.target.value; try { localStorage.setItem('ts_me', me); } catch (er) { /* ignore */ } if (cur && !cur.id) cur.author = me; renderHome(); toast(`You are now ${me}.`); };
   // a screen opened from the nav is not "from Test cases" any more: drop the old back bar (it would point to a case the QA left)
   $$('.nav').forEach(b => b.onclick = () => { if (!$('#v-' + b.dataset.v)?.classList.contains('on')) RETURN = null; go(b.dataset.v); });
   $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   const TA = $('#tsrc');
-  TA.addEventListener('input', () => { if (!cur) cur = newCase(); refresh(); });
+  TA.addEventListener('input', () => { if (!cur) cur = newCase(); wDirty = true; refresh(); });
+  $('#tName').addEventListener('input', () => { wDirty = true; });
+  window.addEventListener('beforeunload', e => { if (wDirty && TA.value.trim()) { e.preventDefault(); e.returnValue = ''; } });
   ['click', 'keyup'].forEach(ev => TA.addEventListener(ev, () => { const i = caretLine(); $$('#tbands div').forEach((d, k) => d.classList.toggle('cur', k === i)); $$('#tcheck .ck').forEach(d => d.classList.toggle('cur', +d.dataset.line === i)); $(`#tcheck .ck[data-line="${i}"]`)?.scrollIntoView({ block: 'nearest' }); }));
   TA.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = TA.selectionStart; TA.setRangeText('  ', s, TA.selectionEnd, 'end'); refresh(); } });
   $('#tcheck').addEventListener('click', async e => {
@@ -2042,7 +2070,7 @@ function boot() {
   // script viewer / editor
   $('#svClose').onclick = closeSV; $('#svEdit').onclick = () => svMode(true); $('#svSave').onclick = saveSV; $('#svJump').onclick = svJump;
   $('#svCancel').onclick = () => { if (svDirty() && !confirm('Throw away your changes?')) return; $('#svText').value = SV.text; svMode(false); svDraw(); };
-  $('#svCopy').onclick = () => { navigator.clipboard?.writeText($('#svText').value); toast('Script copied.'); };
+  $('#svCopy').onclick = () => { copyText($('#svText').value); };
   $('#sv').addEventListener('click', e => { if (e.target.id === 'sv') closeSV(); });
   $('#svText').addEventListener('input', svDraw);
   $('#svText').addEventListener('keydown', e => {
@@ -2122,7 +2150,7 @@ function boot() {
     if (['failed', 'passed'].includes(rec.stage)) { rec.stage = 'reviewed'; rec.err = null; }   // replay it again in that company
     renderRecord(); toast(e.target.value ? `The test now opens ${e.target.value} first.` : 'The test uses the company MargBooks opens.');
   });
-  $('#btnCopy').onclick = () => { navigator.clipboard?.writeText($('#code').value); toast('Script copied.'); };
+  $('#btnCopy').onclick = () => { copyText($('#code').value); };
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o) { openRun(o.dataset.open); return; }
     const g3 = e.target.closest('[data-go3]'); if (g3) { e.preventDefault(); go(g3.dataset.go3); return; }
@@ -2419,7 +2447,13 @@ async function usersClick(e) {
       if (AUTH.user?.username === em.dataset.uemail) { setTimeout(() => location.reload(), 1200); return; }
       renderUsers(); return; }
     if (rs) { const r = await api('api/users', { username: rs.dataset.ureset, invite: true }); renderUsers(); shareAccess(r, '', 'reset'); return; }
-    if (off) { await api('api/users', { username: off.dataset.uoff, disabled: off.dataset.off === '1' }); renderUsers(); }
+    if (off) {
+      const go = async () => { try { await api('api/users', { username: off.dataset.uoff, disabled: off.dataset.off === '1' }); renderUsers(); } catch (e2) { toast(e2.message); } };
+      if (off.dataset.off === '1') {          // Disable logs the person out at once (also mid-run): ask first
+        modal('Disable ' + off.dataset.uoff + '?', '<p>They are logged out at once and cannot log in until you press Enable. Their open "set your password" link stops working.</p>',
+          [{ label: 'Cancel' }, { label: 'Disable', cls: 'r', fn: go }]);
+      } else await go();
+    }
   } catch (er) { toast(er.message); }
 }
 async function usersRole(e) {
@@ -2437,7 +2471,7 @@ function shareAccess(r, pw, why) {
   const u = r.user || {}, first = String(u.name || '').split(' ')[0] || 'there';
   const msg = `Hi ${first},\n\n${why === 'added' ? 'Your MargBooks Test Studio account is ready.' : 'Here is a link to set a new Test Studio password.'}\n\n`
     + `1. Set your password (link works once, for ${r.expires_hours} hours):\n${r.invite_url}\n\n`
-    + `2. Then log in at ${r.login_url}\n   E-mail: ${u.username}` + (pw ? `\n   Password: ${pw}  (or set your own with the link)` : '')
+    + `2. Then log in at ${r.login_url}\n   E-mail: ${u.username}` + (pw ? `\n   (or with the password your admin tells you separately)` : '')
     + `\n\n3. After the first login, add your own MargBooks login in Settings > My MargBooks login.`;
   modal(why === 'added' ? `Send this to ${u.name || u.username}` : `New password link for ${u.name || u.username}`,
     `<p class="hint" style="margin-top:0">Copy it and send it on WhatsApp, Teams or e-mail. The link works once and expires in ${esc(r.expires_hours)} hours; Reset password makes a new one.</p>

@@ -60,3 +60,43 @@ def test_admin_adds_a_person_and_sends_the_link(srv):  # noqa: F811
     qa = _client()
     _call(qa, base, "/api/auth/login", {"username": "qa1@qa.test", "password": "password123"})
     assert _call(qa, base, "/api/users", {"username": "neha@qa.test", "invite": True})[0] == 403        # admin only
+
+
+def test_disable_cancels_the_link_and_a_link_never_enables_an_account():
+    """QA agent 4, BUG-1: an old link set the password of a disabled person and turned the account on again."""
+    accounts.create_user("left@qa.test", "", "qa", "Left")
+    tok = accounts.create_invite("left@qa.test")
+    accounts.update_user("left@qa.test", disabled=True)
+    assert accounts.invite_user(tok) is None
+    with pytest.raises(accounts.AuthError):
+        accounts.use_invite(tok, "MyOwnPass#1")
+    assert accounts.get_user("left@qa.test")["disabled"]
+
+
+def test_the_first_link_stops_once_the_person_logged_in_or_changed_the_password():
+    """BUG-2: the add-user link kept working for 72 hours after the person used their password."""
+    accounts.create_user("new@qa.test", "Temp#Pass12", "qa", "New")
+    tok = accounts.create_invite("new@qa.test")
+    accounts.login("new@qa.test", "Temp#Pass12")
+    assert accounts.invite_user(tok) is None and "new@qa.test" not in accounts.pending_invites()
+    tok2 = accounts.create_invite("new@qa.test")
+    accounts.change_own_password("new@qa.test", "Temp#Pass12", "Other#Pass34")
+    assert accounts.invite_user(tok2) is None
+
+
+@pytest.mark.parametrize("pw", ["        ", "aaaaaaaa", "12345678", "password"])
+def test_easy_passwords_are_refused(pw):
+    """BUG-3: eight spaces were a valid password."""
+    with pytest.raises(accounts.AuthError):
+        accounts.create_user("easy@qa.test", pw)
+
+
+def test_a_lock_out_from_one_place_does_not_lock_the_person_out_elsewhere():
+    """BUG-4: five wrong passwords from anywhere locked the admin out everywhere for 5 minutes."""
+    accounts.create_user("boss@qa.test", "Boss#Pass12", "admin", "Boss")
+    for _ in range(5):
+        with pytest.raises(accounts.AuthError):
+            accounts.login("boss@qa.test", "wrong-one", ip="10.0.0.9")
+    with pytest.raises(accounts.AuthError):
+        accounts.login("boss@qa.test", "Boss#Pass12", ip="10.0.0.9")            # the attacker's address is locked
+    accounts.login("boss@qa.test", "Boss#Pass12", ip="10.0.0.1")                 # the admin's own still works

@@ -230,7 +230,7 @@ def test_slot_waits_for_same_login_and_same_company(monkeypatch):
     for t in (t2, t3, t4):
         t.start()
     time.sleep(0.3)
-    assert b.get("waiting", "").startswith("your other run") and "qa grocery" in c.get("waiting", "")
+    assert b.get("waiting", "").startswith("another run started with your Studio login") and "qa grocery" in c.get("waiting", "")
     assert ("in", "d") in order and ("in", "b") not in order and ("in", "c") not in order
     for t in (t1, t2, t3, t4):
         t.join(10)

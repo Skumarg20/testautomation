@@ -125,7 +125,8 @@ def _blocked(mb: str, co: str, me_: str) -> str:
         return "all browsers of the Studio are busy"
     if mb and _busy["mb"].get(mb):
         others = sorted({u for u in _busy["mb"][mb] if u and u != me_})
-        return ("your other run is still using your MargBooks login" if not others
+        return ("another run started with your Studio login (maybe in another tab or by someone sharing it) is "
+                "using your MargBooks login; one MargBooks login can be signed in only once at a time" if not others
                 else f"another run ({', '.join(others)}) is using the same MargBooks login")
     if co and co in _busy["co"]:
         return f"another run is using {co}"
@@ -162,6 +163,9 @@ def _slot(job: dict, case: dict):
                     break
                 job["waiting"] = why
                 job["title"] = "Waiting: " + why
+                if job.get("_max_wait") and time.time() - t_wait > job["_max_wait"]:
+                    job.pop("waiting", None)     # a quick check (Test my login) does not wait behind long runs
+                    raise Stopped("Busy: " + why)
                 _slot_cv.wait(timeout=5)
         finally:
             _waiting.pop(ticket, None)

@@ -104,9 +104,16 @@ def _uname(username) -> str:
     return _text(username, "Username").strip().lower()
 
 
+_COMMON = {"password", "12345678", "123456789", "1234567890", "qwertyui", "qwerty123", "password1", "admin123",
+           "margerp1", "abcdefgh", "11111111", "abcd1234", "iloveyou", "welcome1", "testtest", "margbooks"}
+
+
 def _check_strength(pw: str):
     if not isinstance(pw, str) or len(pw) < 8:
         raise AuthError("Password must have at least 8 characters.")
+    if not pw.strip() or len(set(pw)) < 4 or pw.lower() in _COMMON:
+        raise AuthError("This password is too easy to guess. Use at least 8 characters with letters and numbers "
+                        "(not only spaces or the same character).")
 
 
 # ------------------------------------------------------------------ secrets at rest (MargBooks passwords)
@@ -191,7 +198,7 @@ def create_user(username: str, password: str, role: str = "qa", name: str = "") 
     if not EMAIL.match(username) or len(username) > 120:
         raise AuthError("Use the person's e-mail address (for example name@margerp.net): it is their login.")
     if not isinstance(role, str) or role not in ROLES:
-        raise AuthError(f"Role must be one of {ROLES}.")
+        raise AuthError("Role must be admin or qa.")
     if password in (None, ""):          # set later by the person from their "set your password" link
         password = secrets.token_urlsafe(24)
     _check_strength(password)
@@ -210,7 +217,7 @@ def update_user(username: str, *, role: str | None = None, name: str | None = No
     if not u:
         raise AuthError("No such user.")
     if role is not None and (not isinstance(role, str) or role not in ROLES):
-        raise AuthError(f"Role must be one of {ROLES}.")
+        raise AuthError("Role must be admin or qa.")
     if name is not None:
         name = _text(name, "Name")
     if disabled is not None and not isinstance(disabled, (bool, int)):
@@ -232,6 +239,8 @@ def update_user(username: str, *, role: str | None = None, name: str | None = No
             c.execute("UPDATE users SET disabled=? WHERE username=?", (1 if disabled else 0, username))
             if disabled:
                 c.execute("DELETE FROM sessions WHERE username=?", (username,))
+                _invite_table(c)                         # an open "set your password" link must not let them back in
+                c.execute("DELETE FROM invites WHERE username=?", (username,))
         if password is not None:
             _check_strength(password)
             c.execute("UPDATE users SET pw=? WHERE username=?", (hash_password(password), username))
@@ -299,11 +308,21 @@ def use_invite(token: str, password: str) -> dict:
         raise AuthError("This link is not valid any more (it was used or it expired). Ask your Studio admin for a "
                         "new one.")
     _check_strength(password)
+    u = get_user(username)
+    if not u or u["disabled"]:
+        raise AuthError("This account is disabled. Ask your Studio admin.")
     with _Con() as c:
-        c.execute("UPDATE users SET pw=?, disabled=0 WHERE username=?", (hash_password(password), username))
+        c.execute("UPDATE users SET pw=? WHERE username=?", (hash_password(password), username))
         c.execute("DELETE FROM sessions WHERE username=?", (username,))
         c.execute("DELETE FROM invites WHERE username=?", (username,))
+    _clear_fails(username)                               # a new password also ends a lock-out
     return get_user(username)
+
+
+def _drop_invites(username: str):
+    with _Con() as c:
+        _invite_table(c)
+        c.execute("DELETE FROM invites WHERE username=?", (username,))
 
 
 def pending_invites() -> dict[str, float]:
@@ -328,41 +347,51 @@ def change_own_password(username: str, old: str, new: str):
     if not r or not check_password(old if isinstance(old, str) else "", r["pw"]):
         _fail(username)
         raise AuthError("The current password is not right.")
-    with _fail_lock:
-        _fails.pop(username, None)
+    _clear_fails(username)
     update_user(username, password=new)
+    _drop_invites(username)                              # the old "set your password" link must not work any more
 
 
 # ------------------------------------------------------------------ login / sessions
 
-def _locked(username: str) -> bool:
+def _key(username: str, ip: str = "") -> str:
+    return f"{username}|{ip}"
+
+
+def _locked(username: str, ip: str = "") -> bool:
     now = time.time()
     with _fail_lock:
-        f = [t for t in _fails.get(username, []) if now - t < LOCK_SECONDS]
-        _fails[username] = f
+        f = [t for t in _fails.get(_key(username, ip), []) if now - t < LOCK_SECONDS]
+        _fails[_key(username, ip)] = f
         return len(f) >= MAX_FAILS
 
 
-def _fail(username: str):
+def _fail(username: str, ip: str = ""):
     with _fail_lock:
-        _fails.setdefault(username, []).append(time.time())
+        _fails.setdefault(_key(username, ip), []).append(time.time())
 
 
-def login(username: str, password: str) -> tuple[str, dict]:
+def _clear_fails(username: str):
+    with _fail_lock:
+        for k in [k for k in _fails if k == username or k.startswith(username + "|")]:
+            _fails.pop(k, None)
+
+
+def login(username: str, password: str, ip: str = "") -> tuple[str, dict]:
     """(session token, user). One message for every kind of failure, so a username cannot be probed.
     The password hash is computed for an unknown username too, so the reply time does not tell either."""
     username = username.strip().lower() if isinstance(username, str) else ""
     password = password if isinstance(password, str) else ""
-    if _locked(username):
+    if _locked(username, ip):
         raise AuthError("Too many wrong passwords. Try again in a few minutes.")
     with _Con() as c:
         r = c.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone() if username else None
     ok = check_password(password, r["pw"] if r else _dummy_hash())
     if not r or r["disabled"] or not ok:
-        _fail(username)
+        _fail(username, ip)
         raise AuthError("Wrong username or password.")
-    with _fail_lock:
-        _fails.pop(username, None)
+    _clear_fails(username)
+    _drop_invites(username)          # they can log in: an old "set your password" link must not work any more
     token = secrets.token_urlsafe(32)
     now = time.time()
     with _Con() as c:

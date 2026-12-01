@@ -318,12 +318,17 @@ def test_my_login(b=None) -> dict:
     """Server mode: sign in to MargBooks with the QA's own saved login (in a separate process)."""
     import os
     o = _owner()
-    job = {"_owner": o, "title": ""}
-    # a login while the same QA's run is going would log that run out: wait for it like a run does
-    with executor._slot(job, {"steps": []}):
-        return test_login(dict(os.environ, STUDIO_RUN_CREDS="1", MARGBOOKS_USER=o["mb_user"],
-                               MARGBOOKS_PASS=o["mb_password"], USE_SAVED_SESSION="false", HEADLESS="true",
-                               PYTHONIOENCODING="utf-8"))
+    job = {"_owner": o, "title": "", "_max_wait": 20}
+    # a login while a run with the same MargBooks login is going would log that run out: wait a little, then say why
+    try:
+        with executor._slot(job, {"steps": []}):
+            return test_login(dict(os.environ, STUDIO_RUN_CREDS="1", MARGBOOKS_USER=o["mb_user"],
+                                   MARGBOOKS_PASS=o["mb_password"], USE_SAVED_SESSION="false", HEADLESS="true",
+                                   PYTHONIOENCODING="utf-8"))
+    except executor.Stopped as e:
+        why = str(e).replace("Busy: ", "")
+        return {"ok": False, "message": f"Not tested yet: {why}. Signing in now would log that run out of MargBooks. "
+                                        "Try again when it has finished (see Run > queue)."}
 
 
 def _invite_link(username: str) -> dict:
@@ -605,7 +610,7 @@ POST = {
 }
 # Changes the Studio, the shared environment or the app for everybody: admins only (server mode).
 for _k in ("/api/settings", "/api/settings/test-login", "/api/learn/start", "/api/learn/restore", "/api/code/read",
-           "/api/scripts/save", "/api/scripts/new", "/api/scripts/run", "/api/write/untaught"):
+           "/api/scripts/save", "/api/scripts/new", "/api/scripts/run", "/api/write/untaught", "/api/write/teach"):
     POST[_k] = _admin(POST[_k])
 
 
@@ -1068,7 +1073,10 @@ class Handler(BaseHTTPRequestHandler):
         if not mode.SERVER:
             return self._json({"ok": True, "user": None})
         try:
-            token, user = accounts.login(b.get("username", ""), b.get("password", ""))
+            # the address the person comes from (Caddy puts it first in X-Forwarded-For): a lock-out is per
+            # e-mail and address, so nobody can lock an admin out from somewhere else
+            ip = (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
+            token, user = accounts.login(b.get("username", ""), b.get("password", ""), ip=ip)
         except accounts.AuthError as e:
             return self._json({"error": str(e)}, 401)
         except Exception:  # noqa: BLE001
