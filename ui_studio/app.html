@@ -1165,9 +1165,9 @@ function withCompany(go) {
   if (!list.length || companyOf(rec.code) || /studio:\s*login test/.test(rec.code)) { go(); return; }
   const cur = recCompany();
   modal('Which QA company is this test for?',
-    `<p>Choose the QA company you recorded in. The replay (and later every run) opens it first, so the screens, settings and data are the same as when you recorded.</p>
+    `<p>Choose the QA company you recorded in. Fix it for me, the replay and later every run open it first, so the screens, settings and data are the same as when you recorded.</p>
      <select id="needCo" class="inp">${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`,
-    [{ label: 'Cancel' }, { label: 'Use it and replay', cls: 'g', fn: () => {
+    [{ label: 'Cancel' }, { label: 'Use this company', cls: 'g', fn: () => {
       const c = ($('#needCo') || {}).value || ''; if (!c) return;
       try { localStorage.setItem('ts.recCompany', c); } catch (e) { /* storage blocked */ }
       setCode(setCompanyLine(rec.code, c)); renderRecord(); go();
@@ -1202,6 +1202,8 @@ function liveFixHtml(f) {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function liveFix(id) {
+  // it runs the steps before the line, so in the test's QA company (else MargBooks' last company, other data)
+  if (!companyOf(rec.code) && (ST.qa_companies || []).length && !/studio:\s*login test/.test(rec.code)) { withCompany(() => liveFix(id)); return; }
   const mine = rec, f = mine.findings.find(x => x.id === id); if (!f || f.liveState === 'running') return;
   f.liveState = 'running'; f.liveMsg = ''; f.liveWait = ''; renderRecord();
   const found = [];
@@ -2072,7 +2074,7 @@ function boot() {
         : `Fix “${f.title}” first: change that line in the code, then press Verify script again.`); }
     else if (id === 'btnReplay') { const must = rec.findings.filter(f => f.sev === 'Must fix' && !rec.applied.has(f.id)).length;
       const go = () => withCompany(() => startReplay(false));
-      if (must) modal('Replay without fixes?', `<p>${must} “Must fix” suggestion(s) are not applied. The replay may fail; AI will then try to fix it.</p>`, [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: go }]); else go(); }
+      if (must) modal('Replay without fixes?', `<p>${must} “Must fix” suggestion(s) are not applied. The replay may fail; AI will then try to fix it.</p>`, [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: () => setTimeout(go, 0) }]); else go(); }
     else if (id === 'btnRetry') startReplay(true);
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
     else if (id === 'btnSaveRec') saveRecorded();
