@@ -378,7 +378,10 @@ def r_assert(code: str, ctx: dict):
                 "Reply JSON {\"text\":\"message text the app shows\"}.", "\n".join(lines[max(0, last_save - 4): last_save + 1]),
                 300, ctx.get("case_id", ""))
             text = re.sub(r"[^\w .,\-]", "", str((ans or {}).get("text", ""))).strip()
-            if 2 < len(text) < 60:
+            # "unknown" / "message" / "n/a": the AI did not know the message; a check for it would fail every run
+            junk = re.fullmatch(r"(?i)(unknown|none|null|n ?a|message|text|success message|the message|"
+                                r"message text.*|.*the app shows.*)", text)
+            if 2 < len(text) < 60 and not junk:
                 neu, src, manual = f"  await expect(page.getByText('{text}')).toBeVisible();", "AI", False
                 why = "The test passes even if the bill is not saved. AI proposed a check for the success message."
         except Exception as e:  # noqa: BLE001

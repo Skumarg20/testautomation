@@ -522,6 +522,14 @@ def get_toasts(page) -> list[dict]:
         return []
 
 
+def _in_popup(loc) -> bool:
+    """True when the element sits in an open popup (ngb-modal-window / .modal / a dialog)."""
+    try:
+        return bool(loc.evaluate("e => !!e.closest('ngb-modal-window, .modal, [role=dialog]')", timeout=3000))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def guarded_click(loc, key: str = "", inside_modal: bool = False, **kw):
     """
     Janch + hisaab + click -- ek hi jagah. Har page object yahi use kare.
@@ -547,6 +555,10 @@ def guarded_click(loc, key: str = "", inside_modal: bool = False, **kw):
     band karna galat hai. Jaanch (delete-guard, hisaab) phir bhi lagti hai.
     """
     page = getattr(loc, "page", None)
+    if page is not None and not inside_modal and read_modal(page) and _in_popup(loc):
+        # the element is in the popup itself (a party / item row of Select Party, a button of the popup): closing
+        # the popup first threw away what is to be clicked ('General Ledger' in Sale Bill > Select Party)
+        inside_modal = True
     if page is not None and not inside_modal and read_modal(page):
         if not (dismiss_modal(page) or force_close_modal(page, verbose=True)):
             m = read_modal(page) or {}

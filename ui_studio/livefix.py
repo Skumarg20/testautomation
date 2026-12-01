@@ -40,6 +40,16 @@ def new_line(old: str, res: dict) -> str:
     return f"{indent}await page.{expr}{tail}"
 
 
+_RUNNING_ID = re.compile(r"^#([A-Za-z][A-Za-z_-]*[a-z])\d{2,}$")
+
+
+def look_for(target: str) -> str:
+    """Where the field is in the live page. '#txtptmobile58': the number changes on every page load (58, 73, 98),
+    so the recorded id is not there any more; the box on screen whose id starts with 'txtptmobile' is."""
+    m = _RUNNING_ID.match(str(target).strip())
+    return f'[id^="{m.group(1)}"] >> visible=true' if m else target
+
+
 def start(code: str, line: str, owner: dict | None = None) -> str:
     conv = script.to_steps(code)
     steps = conv["steps"]
@@ -66,7 +76,7 @@ def _run(jid: str, before: list[dict], bad: dict, play=None):
     out = Path(job["dir"]) / "stable.json"
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
-        inspect = {"action": "inspect_locator", "target": bad["target"], "value": str(out),
+        inspect = {"action": "inspect_locator", "target": look_for(bad["target"]), "value": str(out),
                    "note": "Look at the field the recording found by its position"}
         case = {"id": "LIVEFIX", "name": "Fix it for me", "steps": [dict(s) for s in before] + [inspect],
                 "destructive": executor._writes(before)}

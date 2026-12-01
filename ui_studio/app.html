@@ -1207,9 +1207,12 @@ async function liveFix(id) {
   const mine = rec, f = mine.findings.find(x => x.id === id); if (!f || f.liveState === 'running') return;
   f.liveState = 'running'; f.liveMsg = ''; f.liveWait = ''; renderRecord();
   const found = [];
+  // each line is looked at after the steps before it, so the lines fixed already are used for those steps
+  // (else the old '+ .first()' opens another screen and the next line's field is never there)
+  let code = mine.code;
   for (const old of f.old || []) {
     let j;
-    try { j = await api('api/verify/livefix', { code: mine.code, line: old }); }
+    try { j = await api('api/verify/livefix', { code, line: old }); }
     catch (e) { f.liveState = 'failed'; f.liveMsg = e.message; if (rec === mine) renderRecord(); return; }
     let r;
     for (;;) {
@@ -1221,6 +1224,7 @@ async function liveFix(id) {
     }
     if (r.state !== 'done') { f.liveState = 'failed'; f.liveMsg = r.error || 'It could not be fixed automatically.'; renderRecord(); return; }
     found.push(r.result);
+    code = code.split('\n').map(l => l.trim() === String(old).trim() ? r.result.new : l).join('\n');
   }
   Object.assign(f, { liveState: 'done', live: true, manual: false, neu: found.map(x => x.new),
     src: found.some(x => x.how === 'ai') ? 'AI · checked in the app' : 'Checked in the app',

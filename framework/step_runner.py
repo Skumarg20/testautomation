@@ -261,6 +261,30 @@ class StepRunner:
                     except Exception:  # noqa: BLE001
                         pass
 
+    # A pharma item opens the batch window after it is picked. A recording made where it was not asked (one batch,
+    # another company) has no step for it, and the next field (the quantity) never comes. A user presses Enter
+    # there (the first, FIFO batch), and so does add_item; a recorded step that is in the window itself is left alone.
+    _BATCH_OPEN_JS = r"""() => [...document.querySelectorAll('ngb-modal-window, .modal.show')].some(m =>
+        m.getClientRects().length && m.querySelector('[col-id="batchName"], [col-id="BatchName"]'))"""
+
+    def _take_open_batch(self, target) -> None:
+        page = getattr(self.p, "page", None)
+        if page is None or not target:
+            return
+        try:
+            if not page.evaluate(self._BATCH_OPEN_JS):
+                return
+            loc = self.p._to_locator(str(target))
+            if loc.count() and loc.first.evaluate("e => !!e.closest('ngb-modal-window, .modal')", timeout=2000):
+                return                                  # the step picks in the batch window itself
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(900)
+            self.p.settle()
+            self.ctx.log.append("      the batch window opened after the item: took the first batch (Enter), "
+                                "as a user does")
+        except Exception:  # noqa: BLE001
+            pass
+
     _ERR_MISSING = re.compile(r"(not visible|timeout|not found|nahi mila|no visible)", re.I)
     _DATA_NAME = re.compile(r"QA_[A-Za-z0-9_]+|(?<![\d.])\d{8,13}(?![\d.])")
 
@@ -1340,6 +1364,7 @@ class StepRunner:
             case "save_form":
                 self._form().save()
             case "click":
+                self._take_open_batch(target)
                 if step.get("inside_modal"):            # a button inside the open popup: do not close it first
                     from framework import safety as _sf
                     _sf.guarded_click(self.p.find(target, want="click"), target, inside_modal=True)
@@ -1347,6 +1372,7 @@ class StepRunner:
                 else:
                     self.p.click(target)
             case "fill":
+                self._take_open_batch(target)
                 if step.get("inside_modal"):            # a field inside the open popup: do not close it first
                     from framework import safety as _sf
                     el = self.p.find(target, want="type")

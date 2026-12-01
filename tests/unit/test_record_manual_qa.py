@@ -295,3 +295,56 @@ def test_a_replay_asks_for_the_qa_company_when_the_script_has_none():
     assert "withCompany(() => startReplay(false))" in html
     fn = html.split("function withCompany(go) {", 1)[1].split("\nfunction ", 1)[0]
     assert "companyOf(rec.code)" in fn and "login test" in fn and "setCompanyLine" in fn
+
+
+def test_fix_it_for_me_uses_lines_fixed_before():
+    """Three position lines: the second is looked at after the steps before it, with the first already fixed
+    (the old '+ .first()' opened another screen, so 'General Ledger' was never there)."""
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    body = html[html.index("async function liveFix"):html.index("function replayScreen")]
+    assert "api('api/verify/livefix', { code, line: old })" in body
+    assert "r.result.new : l).join(" in body
+
+
+def test_click_in_party_list_does_not_close_the_list(monkeypatch):
+    """Sale Bill > Select Party: the guard closed the popup before clicking 'General Ledger' in it."""
+    from framework import safety
+    closed, clicked = [], []
+
+    class Loc:
+        page = object()
+        def evaluate(self, js, timeout=None):
+            return True                          # the row is inside ngb-modal-window
+        def click(self, **kw):
+            clicked.append(1)
+
+    monkeypatch.setattr(safety, "read_modal", lambda p: {"text": "Select Party Create/F2", "buttons": ["x"]})
+    monkeypatch.setattr(safety, "dismiss_modal", lambda p, **k: closed.append(1) or True)
+    monkeypatch.setattr(safety, "force_close_modal", lambda p, **k: closed.append(1) or True)
+    monkeypatch.setattr(safety, "assert_safe", lambda *a, **k: None)
+    monkeypatch.setattr(safety, "audit_click", lambda *a, **k: None)
+    safety.guarded_click(Loc(), "role=gridcell:General Ledger")
+    assert clicked and not closed
+
+
+def test_fix_it_for_me_finds_a_box_with_a_running_number():
+    from ui_studio import livefix
+    assert livefix.look_for("#txtptmobile58") == '[id^="txtptmobile"] >> visible=true'
+    assert livefix.look_for("#txt-itemLinkID-0") == "#txt-itemLinkID-0"
+    assert livefix.look_for("role=link:+ >> nth=0") == "role=link:+ >> nth=0"
+
+
+def test_ai_answer_unknown_is_not_added_as_a_check(monkeypatch):
+    from ui_studio import verify
+    monkeypatch.setattr(state, "ai_json", lambda *a, **k: ({"text": "unknown"}, 5, False))
+    code = "test('t', async ({ page }) => {\n  await page.getByRole('button', { name: 'F10 / End Save' }).click();\n});"
+    f = verify.r_assert(code, {"ai": True})
+    assert f.manual and "unknown" not in "\n".join(f.neu)
+
+
+def test_recorded_step_takes_the_batch_window_like_a_user():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[2] / "framework" / "step_runner.py").read_text(encoding="utf-8")
+    assert src.count("self._take_open_batch(target)") == 2
+    assert 'keyboard.press("Enter")' in src.split("def _take_open_batch", 1)[1].split("\n    def ", 1)[0]

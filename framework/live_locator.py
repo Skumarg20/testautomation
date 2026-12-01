@@ -64,6 +64,13 @@ def candidates(d: dict) -> list[dict]:
     """Stable ways to find the element, the most stable first (only what describes it, not where it sits)."""
     out: list[dict] = []
     tag, own = d.get("tag") or "*", d.get("own") or ""
+    if d.get("id") and re.search(r"[A-Za-z]\d+$", d["id"]) and not _RUNNING_NO.search(d["id"]):
+        # txtptmobile9 now, txtptmobile58 when recorded: the part that stays first; it is kept only when it finds
+        # this one box, else the full id below (txtQty1 / txtQty2 are two boxes)
+        stem = re.sub(r"\d+$", "", d["id"])
+        out.append({"kind": "css", "sel": f'{tag}[id^="{_css_q(stem)}"]', "plain": f"its id that starts with “{stem}”"})
+        out.append({"kind": "css", "sel": f'{tag}[id^="{_css_q(stem)}"] >> visible=true',
+                    "plain": f"its id that starts with “{stem}” (on screen)"})
     if d.get("id") and not _AUTO_ID.search(d["id"]) and not _RUNNING_NO.search(d["id"]):
         out.append({"kind": "css", "sel": f"#{d['id']}" if re.fullmatch(r"[A-Za-z][\w-]*", d["id"])
                     else f'[id="{_css_q(d["id"])}"]', "plain": f"its id “{d['id']}”"})
@@ -72,6 +79,8 @@ def candidates(d: dict) -> list[dict]:
     if d.get("id") and _RUNNING_NO.search(d["id"]):
         stem = re.sub(r"\d+$", "", d["id"])            # txtptmobile58 -> txtptmobile (the part that stays)
         out.append({"kind": "css", "sel": f'{tag}[id^="{_css_q(stem)}"]', "plain": f"its id that starts with “{stem}”"})
+        out.append({"kind": "css", "sel": f'{tag}[id^="{_css_q(stem)}"] >> visible=true',
+                    "plain": f"its id that starts with “{stem}” (on screen)"})
     if d.get("name") and not _AUTO_ID.search(d["name"]):
         out.append({"kind": "css", "sel": f'{tag}[name="{_css_q(d["name"])}"]', "plain": f"its name “{d['name']}”"})
     for attr, word in (("aria", "aria-label"), ("title", "title"), ("placeholder", "placeholder")):
