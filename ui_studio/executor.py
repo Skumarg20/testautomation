@@ -9,6 +9,7 @@ database, reports) is plain Python and does not need a browser.
 from __future__ import annotations
 
 import itertools
+import json
 import re
 import shutil
 import threading
@@ -676,6 +677,11 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                                     _res["fail_shot"] = fshot.name
                                 except Exception:  # noqa: BLE001
                                     pass
+                                try:                     # what is on the screen: the AI fix chooses from it
+                                    (out_dir / f"{case['id']}_SCREEN.json").write_text(
+                                        json.dumps(_bp.page.evaluate(SCREEN_JS)), encoding="utf-8")
+                                except Exception:  # noqa: BLE001
+                                    pass
                             _st.setdefault("fail", i)
                             on_step(_ci, i, "bad", round(time.time() - t0, 1), None)
                         raise
@@ -802,6 +808,53 @@ def diagnose(err: str, step_text: str = "") -> dict:
 _LOC = re.compile(r"""locator\('((?:[^'\\]|\\.)*)'\)""")
 
 
+# the elements a user can see and use at the failing step (what the AI fix may choose from)
+SCREEN_JS = r"""() => {
+  const t = n => ((n.innerText || n.value || '') + '').replace(/\s+/g, ' ').trim().slice(0, 50);
+  const top = [...document.querySelectorAll('ngb-modal-window, .modal.show')].filter(m => m.getClientRects().length).pop();
+  const root = top || document;
+  const els = [...root.querySelectorAll('a, button, input, textarea, select, [role=gridcell], [role=option], [col-id], li')]
+    .filter(e => e.getClientRects().length && !e.closest('.ag-header'));
+  const out = [], seen = new Set();
+  for (const e of els) {
+    const cell = e.closest('[col-id]'), row = e.closest('[row-index]');
+    // an id with a number glued to it (txtptmobile48) changes every time the screen opens: only its start is given
+    const idRun = /[a-z]\d+$/i.test(e.id || '');
+    const d = { tag: e.tagName.toLowerCase(), text: t(e), id: idRun ? '' : (e.id || ''),
+      idStart: idRun ? e.id.replace(/\d+$/, '') : '', name: e.getAttribute('name') || '',
+      fcn: e.getAttribute('formcontrolname') || '', placeholder: e.getAttribute('placeholder') || '',
+      title: e.getAttribute('title') || '', role: e.getAttribute('role') || '',
+      col: cell ? cell.getAttribute('col-id') : '', row: row ? row.getAttribute('row-index') : '' };
+    const k = JSON.stringify(d); if (seen.has(k)) continue; seen.add(k); out.push(d);
+    if (out.length >= 160) break;
+  }
+  return { popup: top ? t(top).slice(0, 80) : '', elements: out };
+}"""
+
+
+def _screen(job: dict) -> dict:
+    """What was on the screen when the replay failed (written by the runner next to the FAIL screenshot)."""
+    from pathlib import Path
+    files = sorted(Path(job.get("dir") or ".").rglob("*_SCREEN.json"), key=lambda f: f.stat().st_mtime)
+    try:
+        return json.loads(files[-1].read_text(encoding="utf-8")) if files else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _screen_ok(line: str, screen: dict) -> bool:
+    """Every locator of the AI line names something that was on the screen (an id, a form name, a text...)."""
+    words = set()
+    for e in screen.get("elements") or []:
+        for k in ("id", "idStart", "name", "fcn", "placeholder", "title", "text", "col"):
+            if e.get(k) and len(str(e[k])) > 1:
+                words.add(str(e[k]))
+    if not words:
+        return False
+    locs = _LOC.findall(line) + re.findall(r"getBy\w+\(([^)]*)\)", line)
+    return bool(locs) and all(any(w in x for w in words) for x in locs)
+
+
 def _memory_ok(line: str) -> bool:
     """An AI-written line may only use locators that exist in app memory (or none at all)."""
     sels = {f["sel"] for s in memory.build()["screens"].values() for f in s["fields"]}
@@ -834,23 +887,39 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
             if any(w.lower() in f["name"].lower() or w.lower() in f["sel"].lower() for w in words):
                 fields.append(f"{sname} / {f['name']}: {f['sel']}")
     fields = fields[:12]
+    screen = _screen(job)
+    on_screen = json.dumps(screen.get("elements") or [], ensure_ascii=False)[:9000]
     try:
         ans, tok, cached = state.ai_json(
             "replay.fix",
-            "You fix ONE failing Playwright line. Use only locators from the given list. "
-            "Never change expected values or assertions. Reply JSON {\"line\":\"<the full replacement line>\","
-            "\"why\":\"<one short sentence>\"}.",
+            "You fix ONE failing Playwright line of a MargBooks test. You get the elements that were on the screen "
+            "when it failed (JSON: tag, text, id, name, fcn = formcontrolname, placeholder, col = grid column id, row = "
+            "grid row index). Point the line at the element the recorded line meant, using what is on the screen: "
+            "getByRole / getByText with its text, locator('[formcontrolname=\"...\"]'), locator('#id') (ids with a number "
+            "that changes are left out; idStart is the part that stays: locator('[id^=\"<idStart>\"]')), locator('[row-index=\"0\"] [col-id=\"...\"]') for a grid cell. Never use position "
+            "(nth, first, last). Keep the same action and the same typed value. Never change checks. If the element is "
+            "not on the screen at all, answer {\"line\":\"\",\"why\":\"<what is missing, in plain words>\"}. "
+            "Reply JSON {\"line\":\"<the full replacement line>\",\"why\":\"<one short sentence>\"}.",
             f"error: {err[:500]}\ncode around the failing line (line {fail_line - max(0, fail_line - 3) + 1}):\n{around}\n"
-            f"known fields:\n" + "\n".join(fields), 500, job.get("case_id", ""))
+            f"popup open: {screen.get('popup') or 'none'}\nelements on the screen: {on_screen}\n"
+            f"known fields:\n" + "\n".join(fields), 700, job.get("case_id", ""))
     except Exception as e:  # noqa: BLE001
         return False, str(e)
     new = str((ans or {}).get("line", "")).rstrip()
+    if not new.strip():
+        return False, ("AI looked at the screen: " + str((ans or {}).get("why") or "the field is not there") +
+                       ". Changing this line will not help; see 'What to do' above.")
     if not new.strip().startswith("await") or "expect(" in lines[fail_line] != ("expect(" in new):
         return False, "AI did not return a usable line, or it tried to change a check."
     if not new.startswith(" "):
         new = "  " + new
-    if not _memory_ok(new):
-        return False, "AI used a locator that is not in app memory, so the answer was rejected."
+    if re.search(r"#[A-Za-z][\w-]*[A-Za-z]\d+(?![\w-])|\[id=[\\\"']*[A-Za-z][\w-]*[A-Za-z]\d+[\\\"']*\]", new):
+        return False, ("AI's line used an id with a number that changes every time the screen opens, so it was "
+                       "rejected. Use 'Fix it for me' in Verify for this line.")
+    if re.search(r"\.(?:nth|first|last)\(", new):
+        return False, "AI's line found the field by its position again, so it was rejected."
+    if not (_screen_ok(new, screen) or _memory_ok(new)):
+        return False, "AI used a field that was not on the screen, so the answer was rejected."
     if not _same_kind_of_step(lines[fail_line], new):
         return False, ("AI's line could not be replayed or did something else than the recorded step, so it was "
                        "rejected.")

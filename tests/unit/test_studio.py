@@ -354,7 +354,7 @@ def test_replay_rejects_an_ai_fix_that_invents_a_locator(fake_ai):
     jid = _job(CODE)
     executor._replay_thread(jid, play=_stub([{"outcome": "failed", "error": "Timeout", "failed_step": 1}]))
     j = executor.replay_status(jid)
-    assert j["state"] == "failed" and j["giveUp"] and "not in app memory" in j["err"]["fixText"]
+    assert j["state"] == "failed" and j["giveUp"] and "not on the screen" in j["err"]["fixText"]
     assert "made-up" not in j["code"]
 
 

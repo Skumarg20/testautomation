@@ -370,3 +370,16 @@ def test_company_box_suggests_a_chemist_company_for_patient_boxes():
     html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
     fn = html.split("function withCompany(go) {", 1)[1].split("\nfunction ", 1)[0]
     assert "txtptmobile" in fn and "not QA Billing General" in fn
+
+
+def test_replay_ai_fix_chooses_from_the_screen_and_not_a_changing_id(monkeypatch, tmp_path):
+    (tmp_path / "R_SCREEN.json").write_text(json.dumps({"elements": [
+        {"tag": "input", "idStart": "txtptmobile", "fcn": "patientMobileNo", "text": ""}]}), encoding="utf-8")
+    base = {"code": "test('t', async ({ page }) => {\n  await page.locator('#txtptmobile58').click();\n});",
+            "dir": str(tmp_path), "tokens": {"ai": 0}, "fixedLines": [], "case_id": ""}
+    for answer, ok in (("  await page.locator('#txtptmobile48').click();", False),
+                       ("  await page.locator('[formcontrolname=\"patientMobileNo\"]').click();", True),
+                       ("  await page.locator('#made_up').click();", False)):
+        monkeypatch.setattr(state, "ai_json", lambda *a, _l=answer, **k: ({"line": _l, "why": "x"}, 1, False))
+        job = dict(base, fixedLines=[])
+        assert executor.ai_fix(job, 1, "Timeout")[0] is ok, answer
