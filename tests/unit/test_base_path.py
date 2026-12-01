@@ -58,3 +58,13 @@ def test_run_row_checkbox_ticks_and_the_rest_opens_the_test_case():
     assert ".tc-ck" in handler and "caseFromRun" in handler
     fn = html.split("async function caseFromRun(id) {", 1)[1].split("\nasync function backToCases", 1)[0]
     assert "openCase(el)" in fn and "saveCS()" not in fn          # the search is for this view only
+
+
+def test_run_and_test_cases_lists_are_paged_and_run_ticks_survive_pages():
+    html = (ROOT / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    assert 'id="tcPager"' in html and 'id="csPager"' in html and "CS.limit" not in html and "csMore" not in html
+    assert "function pagerHtml(" in html and "function pageOf(" in html
+    # Run uses every tick of the module (all pages), not only the boxes on the page on screen
+    assert "runTests(runPicked())" in html and "RUNVIEW.forEach(id =>" in html
+    # coming back to a case opens the page it is on
+    assert "if (r) CS.focus = r.id;" in html and "function csPage(" in html

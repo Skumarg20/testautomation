@@ -286,6 +286,12 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .mod b.rd{color:var(--ok,#1E7B45);background:#E3F4EA}.mod .of{font-size:11px;color:var(--muted);font-weight:600}.mod.on b.rd{background:#ffffff33;color:#fff}.mod.on .of{color:#ffffffbb}
 .rfilt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.rfilt button{border:1px solid #CDD4E2;background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
 .rfilt button.on{background:var(--ink);border-color:var(--ink);color:#fff}.rfilt button b{margin-left:4px}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.pager .pg-info{color:var(--muted);font-size:12.5px;flex:1;min-width:140px}.pager .pg-nums{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pager button{min-width:32px;height:30px;padding:0 8px;border:1px solid #CDD4E2;background:#fff;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer}
+.pager button.on{background:var(--ink);border-color:var(--ink);color:#fff}.pager button:disabled{opacity:.4;cursor:default}
+.pager .pg-gap{color:var(--muted);padding:0 2px}.pager .pg-size{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.pager .pg-size select{height:30px;border:1px solid #CDD4E2;border-radius:7px;background:#fff;font-size:12.5px;padding:0 4px}
 .mod:disabled{opacity:.45;cursor:not-allowed}
 .cs-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start}
 .cs-nav{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:2px}
@@ -482,7 +488,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
       <p class="hint" id="csLine" style="margin:0 0 8px"></p>
       <div class="cs-warn" id="csProblem" hidden></div>
       <div id="csList"></div>
-      <div class="row" id="csMoreRow" hidden style="justify-content:center;margin-top:8px"><button class="btn" id="csMore">Show more</button></div>
+      <div class="pager" id="csPager" hidden></div>
     </div>
   </div>
 </section>
@@ -546,9 +552,10 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
     <div class="card">
       <h2>Which module do you want to run?</h2>
       <div class="mods" id="modPick" role="radiogroup" aria-label="Module"></div>
-      <div class="row" id="tcHead" hidden style="margin:12px 0 6px"><h2 class="grow" style="margin:0" id="tcTitle"></h2><label class="opt"><input type="checkbox" id="tcAll"> Select all</label></div>
+      <div class="row" id="tcHead" hidden style="margin:12px 0 6px"><h2 class="grow" style="margin:0" id="tcTitle"></h2><label class="opt"><input type="checkbox" id="tcAll"> <span id="tcAllLbl">Select all</span></label></div>
       <div class="rfilt" id="tcFilt" hidden role="radiogroup" aria-label="Show"></div>
       <div id="tcList"></div>
+      <div class="pager" id="tcPager" hidden></div>
       <h2 style="margin-top:12px">Include</h2>
       <div class="opts">
         <label class="opt"><input type="checkbox" checked id="oVideo"> Video recording</label>
@@ -1190,7 +1197,7 @@ async function saveRecorded() {
 }
 
 /* ---------- test cases, module wise ---------- */
-const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', limit: Infinity };   // every case of the module, no paging
+const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', page: 1, key: '', focus: '' };   // focus: a case to show (its page)
 let SCRIPTS = null, scriptProblem = '';
 try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'ver', 'gst', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); } catch (e) { /* no storage: defaults */ }
 const isDraft = t => t.draft && !t.steps;
@@ -1275,6 +1282,8 @@ async function renderCasesInner() {
     mods.map(m => `<button class="cs-mod ${CS.mod === m ? 'on' : ''}" data-csmod="${esc(m)}" aria-current="${CS.mod === m}"><span>${esc(m)}</span><b>${count(m)}</b></button>`).join('');
   $$('#csShow button').forEach(b => { b.classList.toggle('on', b.dataset.show === CS.show); b.setAttribute('aria-checked', b.dataset.show === CS.show); });
   const q = CS.find.toLowerCase();
+  const key = [CS.mod, CS.show, CS.trade, CS.ver, CS.gst, CS.find].join('|');
+  if (key !== CS.key) { CS.key = key; CS.page = 1; }                  // other module / filter / search: page 1
   const inMod = items.filter(t => CS.mod === '*' || t.module === CS.mod);
   const where = CS.mod === '*' ? 'All modules' : CS.mod;
   $('#csProblem').hidden = !(scr && scriptProblem); $('#csProblem').textContent = scr ? scriptProblem : '';
@@ -1282,11 +1291,12 @@ async function renderCasesInner() {
     const list = inMod.filter(s => !q || s.node.toLowerCase().includes(q) || s.title.toLowerCase().includes(q) || s.ids.some(i => i.toLowerCase().includes(q)) || s.cases.some(i => i.toLowerCase().includes(q)));
     $('#csTitle').textContent = `${where} · ${list.length} script${list.length === 1 ? '' : 's'}`;
     $('#csLine').textContent = `Python test scripts from ai-projects (e2e_scripts/). ${inMod.filter(s => s.skipped).length} are marked skip in their source. They run against premargbooks.com only.`;
-    $('#csList').innerHTML = list.slice(0, CS.limit).map(s => `<details class="cs-case" data-node="${esc(s.node)}"><summary>
+    const [rows, pg] = csPage(list, s => s.node);
+    $('#csList').innerHTML = rows.map(s => `<details class="cs-case" data-node="${esc(s.node)}"><summary>
         <span class="cs-t">${esc(s.title)}<br><span class="cs-node">${esc(s.node.replace(/^tests\/journeys\//, ''))}</span></span>
         <span class="cs-tags">${CS.mod === '*' ? `<span class="tag t-mute">${esc(s.module)}</span>` : ''}${s.priority ? `<span class="tag t-mute">${esc(s.priority.toUpperCase())}</span>` : ''}${s.params ? `<span class="tag t-mute">${esc(s.params)} variants</span>` : ''}${s.cases.length ? `<span class="tag t-ink">${esc(s.cases.length)} case${s.cases.length > 1 ? 's' : ''}</span>` : ''}${s.skipped ? '<span class="tag t-warn">skip in source</span>' : '<span class="tag t-ok">script</span>'}</span>
       </summary><div class="cs-body hint">Loading…</div></details>`).join('') || '<div class="tc-empty">No scripts match.</div>';
-    $('#csMoreRow').hidden = list.length <= CS.limit; $('#csMore').textContent = `Show more (${list.length - CS.limit} left)`;
+    csPager(list.length, pg);
     return;
   }
   const automated = t => !isDraft(t) || !!t.scripts;
@@ -1295,13 +1305,19 @@ async function renderCasesInner() {
   const nAuto = inMod.filter(t => !isDraft(t)).length, nScr = inMod.filter(t => t.scripts).length, nNone = inMod.filter(t => isDraft(t) && !t.scripts).length;
   $('#csTitle').textContent = `${where} · ${list.length} test case${list.length === 1 ? '' : 's'}`;
   $('#csLine').textContent = `${nAuto} with Studio steps · ${nScr} with a Python script · ${nNone} not automated yet. Click a case to read it as normal text, then Write it as text or as a script.`;
-  $('#csList').innerHTML = list.slice(0, CS.limit).map(t => `<details class="cs-case" data-csid="${esc(t.id)}"><summary>
+  const [rows, pg] = csPage(list, t => t.id);
+  $('#csList').innerHTML = rows.map(t => `<details class="cs-case" data-csid="${esc(t.id)}"><summary>
       <span class="cs-id">${esc(t.id)}</span><span class="cs-t">${esc(t.name)}</span>
       <span class="cs-tags">${CS.mod === '*' ? `<span class="tag t-mute">${esc(t.module)}</span>` : ''}<span class="tag t-mute">${esc((t.priority || 'p2').toUpperCase())}</span>${!isDraft(t) ? `<span class="tag t-ok">${esc(t.steps)} steps</span>` : ''}${t.scripts ? '<span class="tag t-ok">Python script</span>' : ''}${isDraft(t) && !t.scripts ? '<span class="tag t-warn">not automated</span>' : ''}${knownTag(t.id)}${(t.tags || []).includes('unverified') && !t.ver ? '<span class="tag t-mute">unverified</span>' : ''}${verTag(t.ver)}</span>
     </summary><div class="cs-body hint">Loading…</div></details>`).join('') || '<div class="tc-empty">No test cases match.</div>';
-  $('#csMoreRow').hidden = list.length <= CS.limit;
-  $('#csMore').textContent = `Show more (${list.length - CS.limit} left)`;
+  csPager(list.length, pg);
 }
+// the page of the Test cases list to draw; a case to come back to (CS.focus) opens on its own page
+function csPage(list, idOf) {
+  if (CS.focus) { const i = list.findIndex(x => idOf(x) === CS.focus); if (i >= 0) CS.page = Math.floor(i / pageSize('cases')) + 1; CS.focus = ''; }
+  const [rows, pg] = pageOf(list, CS.page, pageSize('cases')); CS.page = pg; return [rows, pg];
+}
+function csPager(total, pg) { $('#csPager').hidden = total <= PAGE_SIZES[0]; $('#csPager').innerHTML = pagerHtml(total, pg, pageSize('cases')); }
 function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, find: CS.find })); } catch (e) { /* ignore */ } }
 /* ---------- screenshot viewer (in-page, closable) ---------- */
 const LB = { list: [], i: 0 };
@@ -1325,7 +1341,7 @@ function showBackbars() {
 /* Run screen -> the same test case on Test cases, opened: filters cleared and its ID searched so it is never hidden */
 async function caseFromRun(id) {
   const t = TESTS.find(x => x.id === id);
-  Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', mod: (t && t.module) || '*', find: id });
+  Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', mod: (t && t.module) || '*', find: id, focus: id });
   ['#csTrade', '#csVer', '#csGst'].forEach(s => { if ($(s)) $(s).value = ''; }); $('#csFind').value = id;   // for this view only: not saved
   go('cases'); await renderCases.done;
   const el = [...$$('#csList .cs-case')].find(x => x.dataset.csid === id);
@@ -1334,7 +1350,7 @@ async function caseFromRun(id) {
   el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
 }
 async function backToCases() {
-  const r = RETURN; go('cases'); await renderCases.done;
+  const r = RETURN; if (r) CS.focus = r.id; go('cases'); await renderCases.done;
   if (!r) return;
   const el = [...$$('#csList .cs-case')].find(x => x.dataset.csid === r.id);
   if (el) { el.open = true; await openCase(el); el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
@@ -1503,21 +1519,52 @@ async function saveSV() {
 }
 
 /* ---------- run ---------- */
-let running = false, runMod = null, runFilt = 'ready';
-const RUNSEL = new Set();                  // the tests the QA ticked on the Run screen
+/* ---------- pages for long lists (Run, Test cases) ---------- */
+const PAGE_SIZES = [25, 50, 100, 200];
+function pageSize(key) { try { const n = +localStorage.getItem('ts.pg.' + key); return PAGE_SIZES.includes(n) ? n : 50; } catch (e) { return 50; } }
+function setPageSize(key, n) { try { localStorage.setItem('ts.pg.' + key, String(n)); } catch (e) { /* storage blocked */ } }
+// one page of a list: [rows of this page, the page actually shown (kept inside 1..pages)]
+function pageOf(list, page, size) {
+  const pages = Math.max(1, Math.ceil(list.length / size)), p = Math.min(Math.max(1, page || 1), pages);
+  return [list.slice((p - 1) * size, p * size), p];
+}
+function pagerHtml(total, page, size) {
+  const pages = Math.max(1, Math.ceil(total / size)), from = total ? (page - 1) * size + 1 : 0, to = Math.min(total, page * size);
+  const nums = [];
+  for (let n = 1; n <= pages; n++) {
+    if (n === 1 || n === pages || Math.abs(n - page) <= 1) nums.push(n); else if (nums[nums.length - 1] !== '…') nums.push('…');
+  }
+  return `<span class="pg-info">Showing ${from}–${to} of ${total}</span>`
+    + (pages > 1 ? `<span class="pg-nums"><button type="button" data-pg="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Previous page">‹ Prev</button>`
+      + nums.map(n => n === '…' ? '<span class="pg-gap">…</span>' : `<button type="button" data-pg="${n}" class="${n === page ? 'on' : ''}" ${n === page ? 'aria-current="page"' : ''} aria-label="Page ${n}">${n}</button>`).join('')
+      + `<button type="button" data-pg="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Next page">Next ›</button></span>` : '')
+    + `<label class="pg-size">Per page <select data-pgsize aria-label="Test cases per page">${PAGE_SIZES.map(s => `<option value="${s}" ${s === size ? 'selected' : ''}>${s}</option>`).join('')}</select></label>`;
+}
+
+let running = false, runMod = null, runFilt = 'ready', runPage = 1, runKey = '';
+const RUNSEL = new Set();                  // the tests the QA ticked on the Run screen (kept across pages)
+let RUNVIEW = [];                          // the ready-to-run tests of the module on screen: what Select all / Run use
 // ready to run here: it has steps the runner can play and no line that needs fixing
 // (not: written but not automated, a Python script (run from Test cases), or lines still to fix)
 const runReady = t => !(t.bad || 0) && !isDraft(t);
 async function renderRunList() {
   if (!running) resumeRun();             // after F5 the QA's live run comes back at once (not only after picking a module)
   await Promise.all([refreshState(), loadTests()]);
+  drawRunList();
+}
+// draws the Run list from the tests already loaded (a page, a filter or a module click needs no new fetch)
+function drawRunList() {
   const cnt = ts => [ts.length, ts.filter(runReady).length];
   const modBtn = (key, label, [n, r]) => `<button class="mod ${runMod === key ? 'on' : ''}" data-mod="${esc(key)}" role="radio" aria-checked="${runMod === key}" ${n ? '' : 'disabled'} title="${r} of ${n} test cases are ready to run">${esc(label)} <b class="rd">${r}</b><span class="of">/ ${n}</span></button>`;
   $('#modPick').innerHTML = modBtn('*', 'All modules', cnt(TESTS)) + allModules().map(m => modBtn(m, m, cnt(TESTS.filter(t => t.module === m)))).join('');
+  RUNVIEW = []; $('#tcPager').hidden = true;
   if (!TESTS.length) { $('#tcHead').hidden = true; $('#tcFilt').hidden = true; $('#tcList').innerHTML = '<div class="tc-empty">No test cases yet. Record or write one first, then come back here.</div>'; updRunBtn(); return; }
   if (!runMod) { $('#tcHead').hidden = true; $('#tcFilt').hidden = true; $('#tcList').innerHTML = '<div class="tc-empty">Pick a module above to see its test cases. The green number is how many are ready to run.</div>'; updRunBtn(); return; }
   const base = TESTS.filter(t => runMod === '*' || t.module === runMod), nReady = base.filter(runReady).length;
   const list = runFilt === 'ready' ? base.filter(runReady) : runFilt === 'todo' ? base.filter(t => !runReady(t)) : base;
+  RUNVIEW = base.filter(runReady).map(t => t.id);
+  $('#tcAllLbl').textContent = `Select all ready (${RUNVIEW.length})`;
+  if (runKey !== runMod + '|' + runFilt) { runKey = runMod + '|' + runFilt; runPage = 1; }     // another module / filter: page 1
   $('#tcFilt').hidden = false;
   $('#tcFilt').innerHTML = [['ready', 'Ready to run', nReady], ['todo', 'Not ready yet', base.length - nReady], ['all', 'All', base.length]]
     .map(([k, l, n]) => `<button type="button" data-rf="${k}" class="${runFilt === k ? 'on' : ''}" role="radio" aria-checked="${runFilt === k}">${l}<b>${n}</b></button>`).join('');
@@ -1528,17 +1575,22 @@ async function renderRunList() {
   }
   // Nothing is ticked until the QA ticks it (a whole module is hundreds of real tests), and their ticks are kept
   // when the list is drawn again (coming back to Run, a run finishing).
-  $('#tcList').innerHTML = list.map(t => { const bad = t.bad || 0, dr = isDraft(t);
+  const size = pageSize('run'), [rows, pg] = pageOf(list, runPage, size); runPage = pg;
+  $('#tcPager').hidden = list.length <= PAGE_SIZES[0]; $('#tcPager').innerHTML = pagerHtml(list.length, pg, size);
+  $('#tcList').innerHTML = rows.map(t => { const bad = t.bad || 0, dr = isDraft(t);
     // the checkbox ticks the test; the rest of the row opens the whole test case on Test cases
     return `<div class="tc" data-tcopen="${esc(t.id)}" title="Open ${esc(t.id)} on Test cases"><label class="tc-ck" title="Select for this run"><input type="checkbox" value="${esc(t.id)}" aria-label="Select ${esc(t.id)}" ${bad || dr ? 'disabled' : RUNSEL.has(t.id) ? 'checked' : ''}></label><span class="tc-t" tabindex="0" role="link"><b>${esc(t.id)} · ${esc(t.name)}</b> ${knownTag(t.id)}<span class="hint">${esc(t.module || '')} · by ${esc(t.author || '—')} · ${t.type === 'recorded' ? '<span class="tag t-ink">recorded</span>' : t.type === 'builtin' ? '<span class="tag t-mute">built-in</span> ' + esc(t.steps) + ' steps' : esc(t.steps) + ' steps'} ${bad ? '<span class="tag t-bad">' + esc(bad) + ' line(s) to fix</span>' : ''}${dr ? (t.scripts ? `<span class="tag t-ink">${isAdmin() ? 'Python script: run it from Test cases' : 'Python script: a Studio admin runs it'}</span>` : '<span class="tag t-warn">not automated</span>') : ''}</span></span><span class="tc-go" aria-hidden="true">›</span></div>`; }).join('') || '<div class="tc-empty">No test cases in this module yet.</div>';
   updRunBtn();
 }
 function updRunBtn() {
-  const all = $$('#tcList input:not(:disabled)'), on = all.filter(i => i.checked).length;
-  all.forEach(i => { if (i.checked) RUNSEL.add(i.value); else RUNSEL.delete(i.value); });
-  $('#tcAll').checked = !!all.length && on === all.length; $('#tcAll').indeterminate = on > 0 && on < all.length;
+  // the boxes on this page update the ticks; the ticks of the other pages are kept
+  $$('#tcList input:not(:disabled)').forEach(i => { if (i.checked) RUNSEL.add(i.value); else RUNSEL.delete(i.value); });
+  const on = runPicked().length;
+  $('#tcAll').checked = !!RUNVIEW.length && on === RUNVIEW.length; $('#tcAll').indeterminate = on > 0 && on < RUNVIEW.length;
   $('#btnRun').disabled = !on || running; $('#btnRun').textContent = on ? `▶ Run ${on} test${on > 1 ? 's' : ''}` : '▶ Run';
 }
+// what Run runs: the ticked tests of the module on screen, on every page (not ticks left in another module)
+const runPicked = () => RUNVIEW.filter(id => RUNSEL.has(id));
 function renderRun(d, withVideo) {
   const c = d.current, waiting = d.state === 'queued' || !!d.waiting, live = d.state === 'queued' || d.state === 'running';
   const saving = live && !waiting && d.phase === 'saving';
@@ -1773,10 +1825,12 @@ function boot() {
   $('#btnNew').onclick = newBlankCase;
   $('#btnSave').onclick = () => saveTest();
   $('#btnGen').onclick = generate;
-  $('#btnRun').onclick = () => runTests($$('#tcList input:checked').map(i => i.value));
+  $('#btnRun').onclick = () => runTests(runPicked());
+  $('#tcPager').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && !b.disabled) { runPage = +b.dataset.pg; drawRunList(); $('#tcHead').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+  $('#tcPager').addEventListener('change', e => { if (e.target.matches('[data-pgsize]')) { setPageSize('run', +e.target.value); runPage = 1; drawRunList(); } });
   $('#btnStopRun').onclick = stopRun;
-  $('#modPick').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b && !b.disabled) { runMod = b.dataset.mod; renderRunList(); } });
-  $('#tcFilt').addEventListener('click', e => { const b = e.target.closest('[data-rf]'); if (b) { runFilt = b.dataset.rf; renderRunList(); } });
+  $('#modPick').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b && !b.disabled) { runMod = b.dataset.mod; drawRunList(); } });
+  $('#tcFilt').addEventListener('click', e => { const b = e.target.closest('[data-rf]'); if (b) { runFilt = b.dataset.rf; drawRunList(); } });
   // Run list: the checkbox ticks; anywhere else on the row opens the whole test case on Test cases
   $('#tcList').addEventListener('click', e => {
     if (e.target.closest('.tc-ck, a, button')) return;
@@ -1809,7 +1863,8 @@ function boot() {
   $('#csTrade').value = CS.trade || ''; $('#csVer').value = CS.ver || ''; $('#csGst').value = CS.gst || ''; $('#csFind').value = CS.find || '';
   $('#csVer').addEventListener('change', e => { CS.ver = e.target.value; saveCS(); renderCases(); });
   $('#csGst').addEventListener('change', e => { CS.gst = e.target.value; saveCS(); renderCases(); });
-  $('#csMore').onclick = () => { CS.limit += 200; renderCases(); };
+  $('#csPager').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && !b.disabled) { CS.page = +b.dataset.pg; renderCases().then(() => $('#csTitle').scrollIntoView({ block: 'start', behavior: 'smooth' })); } });
+  $('#csPager').addEventListener('change', e => { if (e.target.matches('[data-pgsize]')) { setPageSize('cases', +e.target.value); CS.page = 1; renderCases(); } });
   $('#csList').addEventListener('toggle', e => { if (e.target.open) openCase(e.target); }, true);
   $('#csList').addEventListener('click', e => {
     const sr = e.target.closest('[data-srun]'); if (sr) { if (!sr.disabled) runScript(sr); return; }
@@ -1821,7 +1876,11 @@ function boot() {
     const rc = e.target.closest('[data-csrec]'); if (rc) { leaveCases(rc.closest('.cs-case')?.dataset.csid || '', 'record'); go('record'); toast(`Record the steps, then save it as “${rc.dataset.csrec}”.`); return; }
     const w = e.target.closest('[data-cswrite]'); if (w) { go('write'); newBlankCase(); $('#tName').value = w.dataset.cswrite; if (cur) cur.name = w.dataset.cswrite; const sel = $('#tMod'); if ([...sel.options].some(o => o.value === w.dataset.csmodule)) { sel.value = w.dataset.csmodule; if (cur) cur.module = w.dataset.csmodule; } }
   });
-  $('#tcAll').addEventListener('change', e => { $$('#tcList input:not(:disabled)').forEach(i => { i.checked = e.target.checked; }); updRunBtn(); });
+  // Select all: every ready test of the module, on all pages (not only the page on screen)
+  $('#tcAll').addEventListener('change', e => {
+    RUNVIEW.forEach(id => { if (e.target.checked) RUNSEL.add(id); else RUNSEL.delete(id); });
+    $$('#tcList input:not(:disabled)').forEach(i => { i.checked = e.target.checked; }); updRunBtn();
+  });
   // record + pipeline
   $('#recPanel').addEventListener('click', e => {
     const id = e.target.closest('button')?.id;
