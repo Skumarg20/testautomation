@@ -142,11 +142,14 @@ def arm_context(context):
 
     ALLOW_DESTRUCTIVE=true hone par guard nahi lagta (jaan-boojh kar).
     """
+    # The app's messages are always recorded (it only watches, never clicks): a check of a ~3 s toast after Save
+    # needs them, also when writes are allowed. They used to be recorded only with the guard on, so with writes
+    # on a correct "saved" check failed whenever the toast was gone by the time the check ran.
+    watch_toasts(context)
     if settings.ALLOW_DESTRUCTIVE:
         print("  [safety] ALLOW_DESTRUCTIVE=true -- guard OFF. Data badal sakta hai!")
         return False
     context.add_init_script(GUARD_JS)
-    watch_toasts(context)
     return True
 
 
@@ -474,16 +477,42 @@ TOAST_JS = r"""
       }
     });
   };
-  new MutationObserver(grab).observe(document.documentElement,
-                                     {childList: true, subtree: true});
-  grab();
+  // A message that is not a toast: a field's red tooltip ("Sales Type already exists !"), an inline note. Any short
+  // new text that reads like the app's answer is kept too, so a failed check can say what the app showed.
+  const said = /(saved|success|exist|error|invalid|required|fail|not allowed|already|please|cannot|can't|duplicate|deleted|updated|mandatory|wrong)/i;
+  const shown = new WeakMap();
+  const keep = e => {
+    if (!e || e.nodeType !== 1) return;
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) return;                         // only what is on screen now
+    const t = (e.innerText || '').replace(/\s+/g,' ').trim();
+    if (t && t.length <= 120 && said.test(t) && shown.get(e) !== t) {
+      shown.set(e, t);
+      window.__mbToasts.push({t, at: Date.now()});
+      if (window.__mbToasts.length > 300) window.__mbToasts.splice(0, 100);
+    }
+  };
+  // added elements, a hidden message made visible (class / style), or its text changed
+  const changed = muts => {
+    for (const m of muts) {
+      if (m.type === 'childList') m.addedNodes.forEach(n => keep(n.nodeType === 1 ? n : n.parentElement));
+      else if (m.type === 'attributes') keep(m.target);
+      else if (m.type === 'characterData') keep(m.target.parentElement);
+    }
+  };
+  // observe the document itself: when this runs (before the page's own scripts) <html> may not exist yet
+  new MutationObserver(muts => { grab(); changed(muts); }).observe(document,
+      {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden']});
+  if (document.body) grab();
 }
 """
 
 
 def watch_toasts(context):
-    """App ke saare toast/alert message record karo -- chupi hui galtiyan pakadne ke liye."""
-    context.add_init_script(TOAST_JS)
+    """App ke saare toast/alert message record karo -- chupi hui galtiyan pakadne ke liye.
+    TOAST_JS is a function: it must be CALLED. Given as it was, add_init_script only defined it and nothing was
+    ever recorded (a ~3 s "saved" toast could not be checked once it was gone)."""
+    context.add_init_script("(" + TOAST_JS.strip() + ")();")
 
 
 def get_toasts(page) -> list[dict]:

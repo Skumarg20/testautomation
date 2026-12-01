@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from playwright.sync_api import Page, Locator, TimeoutError as PWTimeout
 
 from config.settings import settings
@@ -374,7 +375,12 @@ class BasePage:
 
     def _to_locator(self, sel: str) -> Locator:
         """Support css=, xpath=, text=, role=NAME:label, label=, nearlabel=,
-        placeholder=, testid="""
+        placeholder=, testid=. A trailing ' >> nth=N' (a recorded .nth(N) / .first() / .last()) picks that match."""
+        m = re.search(r"\s>>\s*nth=(-?\d+)\s*$", sel)
+        if m:
+            n = int(m.group(1))
+            base = self._to_locator(sel[:m.start()])
+            return base.last if n == -1 else base.nth(n)
         if sel.startswith("role="):
             body = sel[5:]
             role, _, name = body.partition(":")

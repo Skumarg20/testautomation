@@ -404,8 +404,41 @@ def _slug_file(tid: str, name: str) -> str:
     return f"{tid.lower()}-{script.slug(name)}.spec.ts"
 
 
+def _spec_dir() -> Path:
+    """Where the .spec.ts files go (Settings > Recorder). A Windows path copied to a Linux server is not a folder
+    there: then the project's own tests_ts is used."""
+    import os
+    d = str(state.load_settings().get("out_dir") or "")
+    if not d or _windows_path_elsewhere(d, os.name):
+        return Path(state.ROOT) / "tests_ts"
+    return Path(d)
+
+
+def _windows_path_elsewhere(d: str, os_name: str) -> bool:
+    """A Windows folder ('C:\\...') on a system that is not Windows (the Linux server)."""
+    return os_name != "nt" and bool(re.match(r"^[A-Za-z]:[\\/]", d))
+
+
+def _free_seq() -> int:
+    """The next test number that is free EVERYWHERE: in the database and among the files on disk. The database
+    alone overwrote testcases/saved/TC_013.yaml when the files came from elsewhere (git, another Studio)."""
+    from ui import store
+    used = [state.next_seq() - 1]
+    for f in store.SAVED.glob("TC_*.yaml"):
+        m = re.fullmatch(r"TC_(\d+)\.yaml", f.name)
+        if m:
+            used.append(int(m.group(1)))
+    d = _spec_dir()
+    if d.is_dir():
+        for f in d.rglob("tc-*.spec.ts"):
+            m = re.match(r"tc-(\d+)-", f.name)
+            if m:
+                used.append(int(m.group(1)))
+    return max(used) + 1
+
+
 def _write_spec(tid: str, name: str, module: str, author: str, description: str, code: str) -> str:
-    out = Path(state.load_settings()["out_dir"]) / script.slug(module) / _slug_file(tid, name)
+    out = _spec_dir() / script.slug(module) / _slug_file(tid, name)
     out.parent.mkdir(parents=True, exist_ok=True)
     lines = code.split("\n")
     head = [f"// {tid} · {name} · module: {module}", f"// Written by: {author}"]
@@ -473,7 +506,7 @@ def save(code: str, name: str, module: str, priority: str, description: str, aut
     if old:
         tid, seq, author = old["id"], old["seq"], old["author"] or author
     else:
-        seq = state.next_seq()
+        seq = _free_seq()
         tid = state.tc_id(seq)
     steps = _clean(conv["steps"])
     writes = any(s.get("action") in ("save_form", "set_party", "add_item", "bulk_sale_bills", "retail_bill") for s in steps)
@@ -518,7 +551,7 @@ def save_draft(tid: str | None, name: str, module: str, author: str, lines: list
         tid, seq = old["id"], old["seq"]
         author = old["author"] or author
     else:
-        seq = state.next_seq()
+        seq = _free_seq()
         tid = state.tc_id(seq)
     priority = (old or {}).get("priority") or "Medium"
     description = (old or {}).get("description") or ""

@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from config.settings import ROOT, settings
-from ui_studio import accounts, e2e, executor, feedback, team, grammar, learn, memory, mode, recorder, remote_screen, script, state, tests, verify
+from ui_studio import accounts, e2e, executor, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, verify
 
 HERE = Path(__file__).resolve().parent
 PORT = mode.PORT
@@ -387,6 +387,7 @@ def get_state() -> dict:
                      "runs": rn["kpis"]["runs"],
                      "pass_rate": round(passed / rn["kpis"]["runs"] * 100) if rn["kpis"]["runs"] else None},
             "allow_writes": bool(env.get("allow_writes")),
+            "qa_companies": sorted(__import__("framework.qa_company", fromlist=["x"]).TEST_COMPANIES),
             "server": mode.SERVER, "me": me() if mode.SERVER else None,
             "feedback_open": feedback.open_count() if _is_admin() else 0}
 
@@ -518,6 +519,7 @@ GET = {
     "/api/learn/status": lambda q: learn.status(_q(q, "job"), int(_q(q, "since", "0") or 0)),
     "/api/record/feed": lambda q: recorder.feed(_my_recording(_q(q, "session")), int(_q(q, "since", "0") or 0)),
     "/api/replay/status": lambda q: executor.replay_status(_mine(_q(q, "job"))),
+    "/api/verify/livefix/status": lambda q: livefix.status(_mine(_q(q, "job"))),
     "/api/tests": lambda q: {"tests": tests.list_tests()},
     "/api/tests/open": lambda q: tests.open_test(_q(q, "id")),
     "/api/tests/case": lambda q: tests.case_detail(_q(q, "id")),
@@ -563,6 +565,7 @@ POST = {
                                                   _my_users()),
     "/api/verify": lambda b: verify.run(b.get("code", ""), b.get("src", "record")),
     "/api/verify/apply": lambda b: {"code": verify.apply(b.get("code", ""), b.get("ids") or [])},
+    "/api/verify/livefix": lambda b: {"job": livefix.start(b.get("code", ""), b.get("line", ""), owner=_owner())},
     "/api/replay": lambda b: {"job": executor.start_replay(b.get("code", ""), b.get("name", ""), b.get("module", ""),
                                                            _author(b), owner=_owner())},
     "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")))},

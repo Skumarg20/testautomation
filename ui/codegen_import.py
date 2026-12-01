@@ -81,7 +81,24 @@ ROLE_FILTER = re.compile(
     rf"get_?[bB]y_?[rR]ole\(\s*{_S}\s*\)\s*\.filter\(\s*(?:\{{\s*hasText\s*:|has_text\s*=)\s*{_S}")
 
 
+_NTH = re.compile(r"\)\.(?:nth\((-?\d+)\)|(first)\(\)|(last)\(\))\.(?:click|dblclick|fill|press|check|uncheck|"
+                  r"selectOption|hover|type|setInputFiles|focus)\(")
+
+
 def _locator_from(line: str) -> str | None:
+    """The locator of a recorded line. `.nth(1)` / `.first()` / `.last()` are kept (as ' >> nth=N'): without it
+    the runner took the first match, e.g. the '+' of Ledger instead of the second '+' (Sale) the QA clicked."""
+    sel = _locator_base(line)
+    if not sel:
+        return sel
+    m = _NTH.search(line)
+    if m:
+        n = m.group(1) if m.group(1) is not None else ("0" if m.group(2) else "-1")
+        sel = f"{sel} >> nth={n}"
+    return sel
+
+
+def _locator_base(line: str) -> str | None:
     """
     Line me se locator nikaalo.
 
@@ -217,7 +234,7 @@ def _one(line: str) -> dict | None:
             return {"action": "press", "target": loc or m.group(1),
                     "value": m.group(2)}
         if kind in ("click", "dblclick"):
-            return {"action": "click", "target": loc or m.group(1)}
+            return {"action": kind, "target": loc or m.group(1)}
 
     # locator('x').fill('y') / getByRole(...).click() --
     # locator alag call me hai, action alag me
@@ -228,6 +245,8 @@ def _one(line: str) -> dict | None:
             return {"action": "select", "target": loc, "value": m.group(1)}
         if ".click(" in line:
             return {"action": "click", "target": loc}
+        if ".dblclick(" in line:          # a double-click opens a row of a list (it was "cannot be replayed")
+            return {"action": "dblclick", "target": loc}
         m = re.search(rf"\.fill\(\s*{_S}", line)
         if m:
             return {"action": "fill", "target": loc, "value": m.group(1)}

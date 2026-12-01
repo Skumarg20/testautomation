@@ -69,7 +69,8 @@ def explain(err: str, step_text: str = "", result: str = "") -> dict:
         return out(f"{at} was stopped before it could save anything.",
                    "The test tried to save or change data in a company that is not a QA test company. Real "
                    "companies are read-only for tests, so nothing was written.",
-                   "Make the test open a QA test company first (for example QA Chemist), then run it again.", "test")
+                   "Choose a QA test company in “Run this test in” (Record screen: “Fix without code”), then run "
+                   "it again.", "test")
     if "rok diya gaya (suraksha)" in lo or "unsafeclick" in lo:
         return out(f"{at} was stopped by the safety check.",
                    "The step would click something dangerous (for example Delete) that the test is not allowed to.",
@@ -79,6 +80,21 @@ def explain(err: str, step_text: str = "", result: str = "") -> dict:
         return out("The test could not log in to MargBooks.",
                    "The MargBooks user id or password in Settings is wrong, or the login page changed.",
                    "Press Settings > Test login. Fix the login there and run again.", "login")
+    shown = re.search(r"The app showed: (.+)$", e, re.M)
+    shown_txt = shown.group(1).strip() if shown else ""
+    if shown and re.search(r"already exist|duplicate", shown_txt, re.I):
+        msg = next((t.strip(" '") for t in shown_txt.split(" / ") if re.search(r"already exist|duplicate", t, re.I)), "")
+        return out(f"MargBooks did not save: it said “{msg}”.",
+                   "The name the test types was already saved by an earlier run, and MargBooks does not allow the "
+                   "same name twice.",
+                   "Press “Make … new every run” below: the name gets a new number every run. Or change the name "
+                   "in the test by hand.", "test")
+    if shown and "expected text not on page" in lo:
+        want = _q(re.search(r"Expected text not on page: '([^']*)'", e))
+        return out(f"{at}: the test looks for “{want}”, but MargBooks showed {shown_txt}.",
+                   "The message the test checks is not the one MargBooks shows (or the action did not work).",
+                   "If MargBooks' message is right, press “Use the app's message” below. If it is an error, the "
+                   "steps before need a change.", "test")
     if re.search(r"(page\.goto|navigating to).{0,200}(timeout|exceeded)|timeout.{0,40}exceeded.{0,300}navigating to",
                  lo, re.S):
         return out("The Studio could not open MargBooks: the page did not load in time.",

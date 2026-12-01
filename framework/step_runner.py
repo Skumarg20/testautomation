@@ -26,11 +26,32 @@ from framework import data_factory
 from framework.safety import ModuleNotEnabled, UnsafeClick, dismiss_modal
 
 # Steps that can change data or settings. With "Allow writes" on they run only in a QA test company.
-WRITE_ACTIONS = {"save_form", "click", "click_text", "fill", "select", "press", "bulk_sale_bills",
+WRITE_ACTIONS = {"save_form", "click", "dblclick", "click_text", "fill", "select", "press", "bulk_sale_bills",
                  "require_setting", "retail_bill", "set_party", "fill_header", "add_item", "add_barcode",
                  "ensure_party", "set_bill_discount", "pick_batch", "set_setting"}
 
 _SIGN_IN_ACTIONS = {"click", "click_text", "fill", "press"}
+
+
+def _app_messages(page, within_ms: int = 60000, most: int = 3) -> list[str]:
+    """The app's toast / alert messages of the last minute, newest last (recorded by safety.TOAST_JS)."""
+    try:
+        now = float(page.evaluate("Date.now()"))
+        toasts = page.evaluate("() => window.__mbToasts || []")
+    except Exception:  # noqa: BLE001
+        return []
+    out: list[str] = []
+    for t in toasts:
+        txt = " ".join(str(t.get("t", "")).split())
+        # the app's answer, not page furniture ("Notification" button, a dashboard tag line)
+        if (txt and len(txt) <= 80 and _SAID.search(txt) and float(t.get("at", 0)) >= now - within_ms
+                and txt not in out):
+            out.append(txt)
+    return out[-most:]
+
+
+_SAID = re.compile(r"saved|success|exist|error|invalid|required|fail|not allowed|already|please|cannot|can't|"
+                   r"duplicate|deleted|updated|mandatory|wrong", re.I)
 
 
 def _before_company(p, action: str) -> bool:
@@ -890,6 +911,22 @@ class StepRunner:
                 if str(res["value"]).strip().lower() != want.strip().lower():
                     raise StepFailed(f"Setting {res['label']!r} is {res['value']!r}, expected {want.strip()!r}")
 
+            case "inspect_locator":
+                # "Fix it for me": the steps before have run; look at the element the recording found by its
+                # position and write a stable way to it (checked in this page) to the file in `value`. No click.
+                import json as _json
+                from framework import live_locator
+                try:
+                    el = self.p._to_locator(target)
+                    if el is not None and " >> nth=" not in str(target):
+                        el = el.first
+                    res = live_locator.stable_for(self.p.page, el)
+                except Exception as e:  # noqa: BLE001
+                    res = {"ok": False, "why": "The element was not on the page at this point of the test "
+                                               f"({str(e).splitlines()[0][:160]})."}
+                with open(value, "w", encoding="utf-8") as fh:
+                    _json.dump(res, fh)
+
             case "dblclick":
                 from framework import safety as _sf
                 el = self.p.find(target, want="click")
@@ -1357,7 +1394,10 @@ class StepRunner:
                     self.p.wait_for_text(value, step.get("timeout_ms"))
             case "assert_text":
                 if not self.p.page_has_text(value):
-                    raise StepFailed(f"Expected text not on page: {value!r}")
+                    shown = _app_messages(self.p.page)
+                    # what the app really said: a QA can then take that text ("Use the app's message")
+                    raise StepFailed(f"Expected text not on page: {value!r}"
+                                     + (" | The app showed: " + " / ".join(repr(t) for t in shown) if shown else ""))
             case "assert_no_text":
                 if self.p.page_has_text(value):
                     raise StepFailed(f"Unexpected text present: {value!r}")

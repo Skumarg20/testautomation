@@ -278,10 +278,10 @@ def r_position(code: str, ctx: dict):
     can = [(ln, re.sub(r"page\.(?:locator|getByRole)\([^)]*\)(?:\.nth\(\d+\))?", f"page.locator('{f['sel']}')", ln, 1))
            for _, ln, _, f in out if f]
     title = "Field found by page position" if len(out) == 1 else f"{len(out)} fields found by page position"
-    why = ("Position-based locators (nth-child, .nth(n), auto ids like mat-input-7) break when a field is added "
-           "or the page re-renders. ")
-    why += ("App memory has a stable locator for " + ", ".join(f"{f['name']}" for _, _, _, f in out if f) + "."
-            if can else "App memory could not tell which field this is - choose the field and edit the line.")
+    why = ("This step finds its field by its place on the page (for example “the 2nd +”). When MargBooks adds or "
+           "moves something on that page, the test clicks the wrong thing. ")
+    why += ("Studio knows a safer way to find " + ", ".join(f"{f['name']}" for _, _, _, f in out if f) + "."
+            if can else "Press “Fix it for me”: Studio opens MargBooks and finds it by its name or the text next to it.")
 
     def apply(c: str) -> str:
         for o, n in can:
@@ -289,7 +289,7 @@ def r_position(code: str, ctx: dict):
         return c
     return Finding("pos-" + _h("".join(o for _, o, _, _ in out)), "Must fix",
                    "AI" if ctx.get("ai_used_position") else "App memory", title, why, [o for _, o, _, _ in out],
-                   [n for _, n in can] or ["(edit by hand)"], apply, tokens=ctx.get("ai_tokens_position", 0),
+                   [n for _, n in can] or ["(press “Fix it for me” below)"], apply, tokens=ctx.get("ai_tokens_position", 0),
                    manual=not can)
 
 

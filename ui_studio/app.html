@@ -381,6 +381,13 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .steps li.ok .ic{color:var(--ok)}.steps li.bad .ic{color:var(--bad)}.steps li.now{background:var(--ink-l)}
 .fail{border:1px solid #F3C6C6;background:var(--bad-l);border-radius:10px;padding:12px;margin-top:12px}
 .fail h3{margin:0 0 6px;color:var(--bad);font-size:14px}
+.livefix{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}.livefix .hint{flex:1;min-width:220px}
+.livefix.run{border:1px solid #BFD3F7;background:#F2F7FF;border-radius:9px;padding:10px}.livefix.run b{display:block;font-size:13px}
+.spin{width:16px;height:16px;border:2px solid #BFD3F7;border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.quickfix{margin-top:10px;display:grid;gap:8px}.quickfix .qf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #BFD3F7;background:#F2F7FF;border-radius:9px;padding:10px}
+.quickfix .qf>div{flex:1;min-width:220px}.quickfix .qf b{display:block;font-size:13px}
+.company-row{margin-top:12px}.company-row .hint{display:block;margin-top:4px}
 .discard-row{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
 .btn.discard{color:var(--bad,#C62828)}.btn.discard:hover{background:#FDEDED}
 .fail.passbox{border-color:#BFE3CC;background:#EEF8F1}.fail.passbox h3{color:var(--ok,#1E7B45)}
@@ -1062,13 +1069,13 @@ function renderRecord() {
     h = stale + `<div class="row"><div class="grow"><b>${rec.findings.length ? rec.findings.length + ' suggestions' : 'No problems found ✓'}</b> <span class="hint">· ${local} from local checks (0 tokens) · ${rec.findings.length - local} from AI</span></div>${open.length ? '<button class="btn" id="btnAll">Confirm all</button>' : ''}<button class="btn g" id="btnReplay">▶ Replay</button></div>`
       + rec.findings.map(f => { const done = rec.applied.has(f.id); return `<div class="find ${done ? 'applied' : ''}"><div class="hd"><span class="tag ${f.sev === 'Must fix' ? 't-bad' : f.sev === 'Should fix' ? 't-warn' : 't-mute'}">${esc(f.sev)}</span>${esc(f.title)}<span class="grow"></span><span class="tag ${f.src === 'AI' ? 't-ai' : 't-mute'}">${esc(f.src)}${f.tokens ? ' · ' + esc(f.tokens) + ' tok' : ''}</span></div>
         <div class="hint" style="margin-top:4px">${esc(f.why)}${fbBtn({ place: 'verify', kind: 'studio', context: { Suggestion: f.title, Why: f.why, 'Lines': (f.old || []).join('\n'), 'Change to': (f.neu || []).join('\n') } }, 'Wrong suggestion?', 'fb-link')}</div><div class="diff">${(f.old || []).map(l => `<div class="m">- ${esc(String(l).trim())}</div>`).join('')}${(f.neu || []).map(l => `<div class="p">+ ${esc(String(l).trim())}</div>`).join('')}</div>
-        ${done ? (rec.skipped.has(f.id) ? '<span class="tag t-mute">Skipped</span>' : '<span class="tag t-ok">Applied ✓</span>') : f.manual ? '<span class="tag t-bad">Fix the code (or paste it again)</span>' : `<button class="btn" data-apply="${esc(f.id)}">Confirm change</button>${NO_SKIP.includes(f.id) ? ' <span class="hint">A password must never stay in a test, so this cannot be skipped.</span>' : ` <button class="btn q" data-skip="${esc(f.id)}">Skip</button>`}`}</div>`; }).join('');
+        ${done ? (rec.skipped.has(f.id) ? '<span class="tag t-mute">Skipped</span>' : '<span class="tag t-ok">Applied ✓</span>') : f.manual ? liveFixHtml(f) : `<button class="btn" data-apply="${esc(f.id)}">Confirm change</button>${NO_SKIP.includes(f.id) ? ' <span class="hint">A password must never stay in a test, so this cannot be skipped.</span>' : ` <button class="btn q" data-skip="${esc(f.id)}">Skip</button>`}`}</div>`; }).join('');
   }
   else if (['replaying', 'failed', 'fixing'].includes(rec.stage)) {
     const live = rec.stage === 'replaying', wt = live && rec.waiting;
     h = `<div class="status ${live && !wt ? 'live' : ''}"><span class="dot" style="${wt ? 'background:var(--warn)' : live ? '' : 'background:' + (rec.stage === 'failed' ? 'var(--bad)' : 'var(--ai)')}"></span><div><b>${wt ? 'Waiting in the queue…' : live ? `Replaying (attempt ${rec.attempt})…` : rec.stage === 'failed' ? 'Replay failed' : `AI is fixing (attempt ${rec.attempt} of ${rec.max})…`}</b><span class="hint">${wt ? 'Waiting: ' + esc(rec.waiting) + '. The replay starts by itself when it is free.' : live ? 'Running the script in a fresh browser.' : rec.stage === 'fixing' ? 'Sent only: the error, 3 lines around it and matching fields from app memory.' : ''}</span></div></div>
       <ul class="rsteps" id="rsteps">${rec.steps.length ? rec.steps.map(s => `<li class="${s.status === 'ok' ? 'ok' : s.status === 'bad' ? 'bad' : s.status === 'doing' ? 'now' : ''}"><span class="i">${s.status === 'ok' ? '✓' : s.status === 'bad' ? '✗' : s.status === 'skip' ? '–' : '·'}</span><span>${esc(String(s.text).replace(/^await\s+/, ''))}</span><span class="hint">${s.status === 'skip' ? 'skipped' : s.secs != null && s.status !== 'todo' ? esc(s.secs) + 's' : ''}</span></li>`).join('') : '<li><span class="i">·</span><span>Starting the browser…</span><span class="hint"></span></li>'}</ul>
-      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${rec.err.fixText ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
+      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
   }
   else if (rec.stage === 'passed') {
     const nm = rec.src === 'written' ? (cur?.name || '') : guessName(), md = rec.src === 'written' ? (cur?.module || '') : '';
@@ -1091,8 +1098,99 @@ function renderRecord() {
     h = `<div class="savebox"><b style="color:var(--ok);font-size:15px">${esc(t.id)} saved ✓</b><p style="margin:6px 0">${esc(t.name)} · ${esc(t.module)} · by ${esc(t.author)}</p><p class="hint" style="margin:0 0 10px">Script: <code>${esc(t.spec || '')}</code><br>Steps: <code>${esc(t.yaml || '')}</code></p>
       <div class="row">${rec.src === 'record' ? '<button class="btn r" id="btnAgain">● Record another</button>' : '<button class="btn p" id="btnWriteNew">+ Write another case</button>'}<button class="btn" id="btnRunSaved">▶ Run it</button><button class="btn" data-go2="report">See reports</button></div></div>`; }
   // every step after Record / Generate can be dropped: nothing is saved and no later step has to be done
+  if (['recorded', 'reviewed', 'failed'].includes(rec.stage) && (ST.qa_companies || []).length) h += `<div class="company-row">${companyPicker('recCompany')}</div>`;
   if (!['idle', 'saved'].includes(rec.stage)) h += `<div class="discard-row"><button class="btn q discard" id="btnDiscard" type="button">✕ Discard${rec.src === 'record' ? ' this recording' : ' this code'} – don't save</button></div>`;
   P.innerHTML = h; drawGutter();
+}
+/* ---------- one-click fixes after a failed replay (no code to write) ----------
+   The runner says what the app really showed ("| The app showed: 'X' / 'Y'"). From that:
+   - "already exists"  -> the name typed before Save gets a new number every run ({now}), then replay
+   - another success message than the check expects -> the check takes the app's message, then replay */
+function appShown() {
+  const m = String(rec.err?.err || '').match(/The app showed: (.+)$/m);
+  return m ? m[1].split(' / ').map(t => t.trim().replace(/^'|'$/g, '')).filter(Boolean) : [];
+}
+function quickFixes() {
+  if (rec.stage !== 'failed' || !rec.err) return [];
+  const shown = appShown(), lines = rec.code.split('\n'), out = [];
+  const at = lines.findIndex(l => rec.err.lineText && l.trim() === rec.err.lineText.trim());
+  const dup = shown.find(t => /already exist|duplicate/i.test(t));
+  if (dup) {
+    for (let i = (at >= 0 ? at : lines.length) - 1; i >= 0; i--) {
+      const m = lines[i].match(/\.fill\('([^']*[A-Za-z][^']*)'\)/);
+      if (m && !m[1].includes('{now}')) {
+        out.push({ id: 'unique', label: `Make “${m[1]}” new every run`, why: `MargBooks said “${dup}”: an earlier run already saved “${m[1]}”. The name gets a new number every run (e.g. “${m[1]} 01153012”).`,
+          apply: code => { const ls = code.split('\n'); ls[i] = ls[i].replace(`.fill('${m[1]}')`, `.fill('${m[1]} {now}')`); return ls.join('\n'); } });
+        break;
+      }
+    }
+  }
+  const real = String(rec.err.err || '').match(/the open company is '([^']*)', not a QA test company/i);
+  if (real) {
+    out.push({ id: 'company', label: 'Run it in this QA company & replay', picker: true,
+      why: `The test opened “${real[1] || 'no company'}”, which is a real company. Tests change data only in QA test companies, so nothing was saved. Choose one:`,
+      apply: code => setCompanyLine(code, ($('#qfCompany') || {}).value || '') });
+  }
+  const ok = shown.find(t => /saved|success|updated|created|added/i.test(t) && !/not|fail|error/i.test(t));
+  const exp = at >= 0 ? lines[at].match(/getByText\('([^']*)'\)/) : null;
+  if (ok && exp && exp[1] !== ok && !dup) {
+    out.push({ id: 'msg', label: `Use the app's message “${ok}”`, why: `The test checks for “${exp[1]}”, but MargBooks showed “${ok}”.`,
+      apply: code => { const ls = code.split('\n'); ls[at] = ls[at].replace(`getByText('${exp[1]}')`, `getByText('${ok.replace(/'/g, "\'")}')`); return ls.join('\n'); } });
+  }
+  return out;
+}
+/* the QA test company a test runs in: a '// studio: company NAME' line in the script (the runner opens it first) */
+function companyOf(code) { const m = String(code).match(/\/\/\s*studio:\s*company\s+(.+?)\s*$/m); return m ? m[1] : ''; }
+function setCompanyLine(code, name) {
+  code = String(code).replace(/^[ \t]*\/\/\s*studio:\s*company\s+.*(\r?\n)?/m, '');
+  if (!name) return code;
+  const ls = code.split('\n'), i = ls.findIndex(l => /test\(.*=>\s*\{\s*$/.test(l));
+  ls.splice(i >= 0 ? i + 1 : 0, 0, `  // studio: company ${name}`);
+  return ls.join('\n');
+}
+function companyPicker(id) {
+  const cur = companyOf(rec.code);
+  return `<label class="f" for="${id}">Run this test in</label><select id="${id}" class="inp" data-company><option value="">The company MargBooks opens after login</option>${(ST.qa_companies || []).map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><span class="hint">Tests change data only in a QA test company. Pick the one this test belongs to.</span>`;
+}
+function quickFixHtml() {
+  const fx = quickFixes(); if (!fx.length) return '';
+  return `<div class="quickfix">${fx.map(f => `<div class="qf"><div><b>Fix without code</b><span class="hint">${esc(f.why)}</span>${f.picker ? `<select id="qfCompany" class="inp" style="margin-top:6px">${(ST.qa_companies || []).map(c => `<option>${esc(c)}</option>`).join('')}</select>` : ''}</div><button class="btn p" data-qfix="${f.id}">${esc(f.label.replace(/ & replay$/, ''))} &amp; replay</button></div>`).join('')}</div>`;
+}
+function applyQuickFix(id) {
+  const f = quickFixes().find(x => x.id === id); if (!f) return;
+  setCode(f.apply(rec.code)); toast('Changed. Replaying…'); startReplay(false);
+}
+/* ---------- "Fix it for me": a line that finds a field by its position is fixed in the live app ---------- */
+function liveFixHtml(f) {
+  if (!String(f.id).startsWith('pos-')) return '<span class="tag t-bad">Fix the code (or paste it again)</span>';
+  if (f.liveState === 'running') return `<div class="livefix run"><span class="spin"></span><span><b>Opening MargBooks and looking at this field…</b><span class="hint">${esc(f.liveWait || 'Studio goes to this step of your test and finds the field by its name or by the text next to it. About a minute.')}</span></span></div>`;
+  const failed = f.liveState === 'failed' ? `<div class="hint" style="color:var(--bad);margin-bottom:6px">${esc(f.liveMsg || 'It could not be fixed automatically.')}</div>` : '';
+  return `${failed}<div class="livefix"><button class="btn p" data-livefix="${esc(f.id)}">✨ ${f.liveState === 'failed' ? 'Try again' : 'Fix it for me'}</button><span class="hint">Studio opens MargBooks, goes to this step and finds the field by its name or the text next to it, then shows you the change. You only confirm it. (Or record this click again on the field's own name.)</span></div>`;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function liveFix(id) {
+  const mine = rec, f = mine.findings.find(x => x.id === id); if (!f || f.liveState === 'running') return;
+  f.liveState = 'running'; f.liveMsg = ''; f.liveWait = ''; renderRecord();
+  const found = [];
+  for (const old of f.old || []) {
+    let j;
+    try { j = await api('api/verify/livefix', { code: mine.code, line: old }); }
+    catch (e) { f.liveState = 'failed'; f.liveMsg = e.message; if (rec === mine) renderRecord(); return; }
+    let r;
+    for (;;) {
+      await sleep(2500); if (rec !== mine) return;
+      try { r = await api('api/verify/livefix/status?job=' + enc(j.job)); } catch (e) { r = { state: 'failed', error: e.message }; }
+      const w = r.state === 'queued' ? 'Waiting for a free browser: ' + (r.waiting || 'another run is going') + '.' : '';
+      if (w !== f.liveWait) { f.liveWait = w; renderRecord(); }
+      if (!['queued', 'running'].includes(r.state)) break;
+    }
+    if (r.state !== 'done') { f.liveState = 'failed'; f.liveMsg = r.error || 'It could not be fixed automatically.'; renderRecord(); return; }
+    found.push(r.result);
+  }
+  Object.assign(f, { liveState: 'done', live: true, manual: false, neu: found.map(x => x.new),
+    src: found.some(x => x.how === 'ai') ? 'AI · checked in the app' : 'Checked in the app',
+    why: 'Found in MargBooks: ' + found.map(x => x.plain).join('; ') + '. This finds the same field even when the page changes. Confirm the change.' });
+  renderRecord(); toast('Fixed in the app. Confirm the change.');
 }
 function discardRec() {
   const recording = rec.stage === 'recording', busy = ['replaying', 'fixing', 'reviewing'].includes(rec.stage);
@@ -1171,6 +1269,14 @@ async function review() {
 }
 async function applyFindings(ids) {
   ids = ids.filter(id => !rec.applied.has(id)); if (!ids.length) return;
+  // fixes found in the live app ("Fix it for me") are applied here: the server's rules do not know them
+  const live = ids.filter(id => rec.findings.find(f => f.id === id)?.live);
+  if (live.length) {
+    let code = $('#code').value;
+    live.forEach(id => { const f = rec.findings.find(x => x.id === id); (f.old || []).forEach((o, k) => { code = code.replace(o, f.neu[k]); rec.fixedLines.add(String(f.neu[k]).trim()); }); rec.applied.add(id); });
+    setCode(code); ids = ids.filter(id => !live.includes(id));
+    if (!ids.length) { renderRecord(); return; }
+  }
   const before = $('#code').value, mine = rec; let r;
   try { r = await api('api/verify/apply', { code: before, ids }); } catch (e) { toast(e.message); return; }
   if (rec !== mine) return;                 // discarded meanwhile: the change belongs to nothing any more
@@ -1906,6 +2012,8 @@ function boot() {
   $('#recPanel').addEventListener('click', e => {
     const id = e.target.closest('button')?.id;
     if (id === 'btnDiscard') { discardRec(); return; }
+    const lf = e.target.closest('[data-livefix]'); if (lf) { liveFix(lf.dataset.livefix); return; }
+    const qf = e.target.closest('[data-qfix]'); if (qf) { applyQuickFix(qf.dataset.qfix); return; }
     if (id === 'btnRec') startRec();
     else if (id === 'btnPasteMode') { rec.pasteMode = true; renderRecord(); }
     else if (id === 'btnRecMode') { rec.pasteMode = false; renderRecord(); }
@@ -1941,6 +2049,12 @@ function boot() {
     drawGutter();
   });
   $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim(); });
+  $('#recPanel').addEventListener('change', e => {
+    if (!e.target.matches('[data-company]')) return;
+    setCode(setCompanyLine(rec.code, e.target.value));
+    if (['failed', 'passed'].includes(rec.stage)) { rec.stage = 'reviewed'; rec.err = null; }   // replay it again in that company
+    renderRecord(); toast(e.target.value ? `The test now opens ${e.target.value} first.` : 'The test uses the company MargBooks opens.');
+  });
   $('#btnCopy').onclick = () => { navigator.clipboard?.writeText($('#code').value); toast('Script copied.'); };
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o) { openRun(o.dataset.open); return; }

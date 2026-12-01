@@ -278,12 +278,16 @@ def to_steps(code: str) -> dict:
     if login_test:
         steps.append({"action": "sign_out", "note": "Sign out and open the login page (login test)", "_line": 0})
     started = False
+    company = ""
     for n, raw in enumerate(code.split("\n"), 1):
         ln = raw.strip()
         if not ln:
             continue
         if ln.startswith("//"):
-            if not ln.startswith("// studio: login test"):
+            mc = re.match(r"//\s*studio:\s*company\s+(.+?)\s*$", ln)
+            if mc:                                   # the QA test company this test runs in (Record screen)
+                company = mc.group(1)
+            elif not ln.startswith("// studio: login test"):
                 note = ln[2:].strip()
             continue
         if not ln.startswith("await"):
@@ -348,6 +352,11 @@ def to_steps(code: str) -> dict:
         note = ""
     if login_test and len(steps) == 1:
         steps = []                       # only the sign-out: the script has no actions
+    if company and steps and not login_test:
+        # the test opens its QA test company first (a login test picks its company itself); only a switch:
+        # the company's settings are not put back to the baseline for a recorded test
+        steps.insert(0, {"action": "use_company", "value": company, "no_baseline": True,
+                         "note": f"Open the QA test company {company}", "_line": 0})
     return {"steps": _merge_party(steps), "unknown": unknown, "login_test": login_test}
 
 
