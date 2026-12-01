@@ -804,6 +804,19 @@ def _memory_ok(line: str) -> bool:
     return all(script.unq(x) in sels for x in _LOC.findall(line))
 
 
+def _same_kind_of_step(old: str, new: str) -> bool:
+    """An AI fix may only change HOW the field is found: the new line must be replayable and do the same thing (same
+    action, same typed value). It once turned a party pick into a click on a batch box that could not be replayed."""
+    wrap = "test('t', async ({ page }) => {\n%s\n});"
+    a, b = script.to_steps(wrap % old.strip()), script.to_steps(wrap % new.strip())
+    if b["unknown"] or len(b["steps"]) != 1:
+        return False
+    if a["unknown"] or len(a["steps"]) != 1:
+        return True                       # the old line could not be read: only "replayable" can be checked
+    sa, sb = a["steps"][0], b["steps"][0]
+    return sa.get("action") == sb.get("action") and str(sa.get("value") or "") == str(sb.get("value") or "")
+
+
 def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
     """Ask AI for a replacement of ONE line. Sends: the error, 3 lines around it, matching memory entries."""
     lines = job["code"].split("\n")
@@ -834,6 +847,9 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
         new = "  " + new
     if not _memory_ok(new):
         return False, "AI used a locator that is not in app memory, so the answer was rejected."
+    if not _same_kind_of_step(lines[fail_line], new):
+        return False, ("AI's line could not be replayed or did something else than the recorded step, so it was "
+                       "rejected.")
     job["tokens"]["ai"] += tok
     job["fixText"] = (ans or {}).get("why", "")
     job["fixedLines"].append(new.strip())

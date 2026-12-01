@@ -114,6 +114,9 @@ def redact(code: str) -> str:
     for ln in code.split("\n"):
         if re.search(r"password", ln, re.I) and re.search(r"\.fill\(", ln):
             ln = re.sub(r"\.fill\((['\"]).*?\1\)", ".fill(process.env.MB_PASS!)", ln)
+        # the box with no name is MargBooks' password box: whatever was typed there (also a mistyped password that
+        # is no known secret) never stays, even when the login was not recognised
+        ln = script.mask_bare_box(ln)
         for s in secrets:
             ln = ln.replace(s, "***")
         out.append(ln)

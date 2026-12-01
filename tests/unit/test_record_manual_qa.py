@@ -179,3 +179,99 @@ def test_a_windows_spec_folder_on_a_linux_server_falls_back_to_tests_ts():
     assert tests._windows_path_elsewhere("C:/Users/someone/tests_ts", "posix") is True
     assert tests._windows_path_elsewhere(r"C:\Users\someone\tests_ts", "nt") is False
     assert tests._windows_path_elsewhere("/app/tests_ts", "posix") is False
+
+
+# ---------------------------------------------------------------- a second try at the login (wrong password first)
+
+def _retry_recording():
+    L = ["import { test, expect } from '@playwright/test';", "", "test('test', async ({ page }) => {",
+         "  await page.goto('https://books6.margbooks.com/');",
+         "  await page.getByRole('textbox', { name: 'Email address or mobile number' }).fill('qa.user@margerp.net');",
+         "  await page.getByRole('button', { name: 'SIGN IN' }).click();",
+         "  await page.getByRole('textbox').fill('First-Pass-000');",
+         "  await page.getByRole('button', { name: 'Continue' }).click();",
+         "  await page.locator('body').press('ArrowRight');", "  await page.getByRole('textbox').click();"]
+    L += ["  await page.getByRole('textbox').press('ArrowLeft');"] * 8 + ["  await page.getByRole('textbox').fill('Typo-Pass-222');"]
+    L += ["  await page.getByRole('textbox').press('ArrowRight');"] * 8 + ["  await page.getByRole('textbox').fill('Right-Pass-333');",
+          "  await page.getByRole('button', { name: 'Continue' }).click();",
+          "  await page.getByRole('link', { name: 'Sale Sale' }).click();",
+          "  await page.getByRole('textbox', { name: '0' }).fill('8');", "});"]
+    return "\n".join(L)
+
+
+def test_a_second_try_at_the_login_is_part_of_the_login():
+    """A wrong password, fixed with the arrow keys and typed again: 19 lines stayed that could not be replayed, and
+    the mistyped password with them (it is not the saved password, so it was not hidden)."""
+    from ui_studio import recorder
+    out = recorder.paste(_retry_recording(), [], False, [])["code"]
+    assert not [p for p in ("First-Pass-000", "Typo-Pass-222", "Right-Pass-333") if p in out]
+    assert script.to_steps(out)["unknown"] == []
+    acts = [ln.strip() for ln in out.split("\n") if ln.strip().startswith("await")]
+    assert acts[1].startswith("await login(page);") and "Sale Sale" in acts[2]
+    assert "getByRole('textbox', { name: '0' }).fill('8')" in out           # a box with a name in the app stays
+
+
+def test_whatever_is_typed_into_the_box_without_a_name_is_never_shown():
+    assert script.mask_bare_box("  await page.getByRole('textbox').fill('Aj@x1');") == "  await page.getByRole('textbox').fill('***');"
+    assert script.mask_bare_box("await page.getByRole('textbox').nth(1).fill(\"a'b\");") == "await page.getByRole('textbox').nth(1).fill('***');"
+    keep = "await page.getByRole('textbox', { name: '0' }).fill('8');"
+    assert script.mask_bare_box(keep) == keep
+    unk = script.to_steps("test('t', async ({ page }) => {\n  await page.getByRole('textbox').fill('Secret-9');\n});")["unknown"]
+    assert unk and "Secret-9" not in unk[0]["text"]
+
+
+# ---------------------------------------------------------------- Verify: position and passing states, no AI guess
+
+def test_verify_flags_first_last_and_a_row_found_while_the_mouse_was_over_it(monkeypatch):
+    from ui_studio import verify
+    code = ("import { test, expect } from '@playwright/test';\nimport { login } from '../helpers/mb';\n\n"
+            "test('t', async ({ page }) => {\n  await login(page);\n"
+            "  await page.getByRole('link', { name: 'Sale Sale' }).click();\n"
+            "  await page.getByRole('link', { name: '+' }).first().click();\n"
+            "  await page.locator('.ag-row.ag-row-no-focus.ag-row-odd.ag-row-level-0.ag-row-hover > .ag-cell').click();\n"
+            "  await page.getByRole('button', { name: 'Save' }).click();\n});\n")
+    monkeypatch.setattr(verify, "_ai_field", lambda *a, **k: pytest.fail("no AI guess for a position line"))
+    f = next(x for x in verify.run(code, "record")["findings"] if x["id"].startswith("pos-"))
+    assert f["manual"] is True and len(f["old"]) == 2 and f["neu"] == ["(press “Fix it for me” below)"]
+
+
+def test_fix_it_for_me_looks_for_the_row_without_the_mouse_over_it(page):
+    from framework.step_runner import StepRunner
+    import inspect
+    src = inspect.getsource(StepRunner)
+    assert "ag-row-(?:hover|focus|no-focus|selected)" in src
+
+
+# ---------------------------------------------------------------- quoted selectors, menus, AI fixes
+
+def test_a_selector_with_the_other_quote_inside_is_replayed_with_first_nth_and_dblclick():
+    for ln, act, tgt in [
+        ("await page.locator('[id^=\"txt-batchName-\"]').first().click();", "click", '[id^="txt-batchName-"] >> nth=0'),
+        ("await page.locator('[title=\"Sale\"]').nth(2).dblclick();", "dblclick", '[title="Sale"] >> nth=2'),
+        ("await page.locator('xpath=//a[normalize-space()=\"Bill\"]/following-sibling::a[normalize-space()=\"+\"] >> visible=true').click();",
+         "click", 'xpath=//a[normalize-space()="Bill"]/following-sibling::a[normalize-space()="+"] >> visible=true'),
+    ]:
+        st = _steps(ln)
+        assert st and st[0]["action"] == act and st[0]["target"] == tgt, ln
+
+
+MENUS = """<html><body><ul>
+ <li><a href="javascript:void(0)">Sale</a><ul><li class="parent"><a href="javascript:void(0)" title="Bill"><span>Bill</span></a><a href="javascript:void(0)" class="addLInks">+</a></li></ul></li>
+ <li><a href="javascript:void(0)">Purchase</a><ul style="display:none"><li class="parent"><a href="javascript:void(0)" title="Bill"><span>Bill</span></a><a href="javascript:void(0)" class="addLInks">+</a></li></ul></li>
+</ul></body></html>"""
+
+
+def test_the_same_label_in_two_menus_is_told_apart(page):
+    page.set_content(MENUS)
+    res = live_locator.stable_for(page, page.get_by_role("link", name="+").first)
+    assert res["ok"] and ("in “Sale”" in res["plain"] or "(on screen)" in res["plain"])
+    loc = page.locator("xpath=" + res["sel"])
+    assert loc.count() == 1 and loc.evaluate("e => e.closest('ul').parentElement.firstElementChild.innerText") == "Sale"
+
+
+def test_an_ai_fix_must_be_replayable_and_do_the_same_thing():
+    from ui_studio.executor import _same_kind_of_step as same
+    assert same("  await page.locator('#a').fill('8');", "  await page.locator('[formcontrolname=\"qty\"]').fill('8');")
+    assert not same("  await page.locator('#a').fill('8');", "  await page.locator('#b').fill('9');")      # value changed
+    assert not same("  await page.locator('#a').click();", "  await page.locator('#b').fill('x');")        # action changed
+    assert not same("  await page.locator('#a').click();", "  await page.lokator('#b').klik();")          # not replayable

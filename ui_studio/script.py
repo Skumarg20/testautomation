@@ -239,7 +239,46 @@ def login_block(code: str) -> set[int]:
                 typed = True
         else:
             typed = False
-    return out
+    return out | _login_retry(awaits, out)
+
+
+# The password box again (no name), keys on the page, the submit: a second try at the login (the first password was
+# wrong, the QA fixed it with the arrow keys and typed it again). It ended the block before, and the retyped
+# password stayed in the script, 19 lines that could not be replayed.
+_BARE_BOX = re.compile(r"getByRole\('textbox'\)(?:\.(?:nth\(\d+\)|first\(\)|last\(\)))?\.(?:click|dblclick|fill|press|type)\(")
+_PAGE_KEY = re.compile(r"locator\('(?:body|html)'\)\.press\(")
+
+
+_BARE_FILL = re.compile(r"(getByRole\('textbox'\)(?:\.(?:nth\(\d+\)|first\(\)|last\(\)))?\.(?:fill|type)\()(['\"])(?:\\.|(?!\2).)*\2(\))")
+
+
+def mask_bare_box(ln: str) -> str:
+    """Text typed into the box that has no name (MargBooks' password box) is shown as '***'."""
+    return _BARE_FILL.sub(r"\1'***'\3", ln)
+
+
+def _login_retry(awaits: list[tuple[int, str]], block: set[int]) -> set[int]:
+    """Lines right after a recorded login that are a retry of it: kept in the login only when the password box
+    (no name) is used again; they end at the first step that is not a login step."""
+    if not block:
+        return set()
+    pos = [k for k, (i, _) in enumerate(awaits) if i in block]
+    lo, hi = pos[0], pos[-1]
+    extra = {awaits[k][0] for k in range(lo, hi + 1) if _BARE_BOX.search(awaits[k][1])}   # holes inside the login
+    run, box = [], False
+    for k in range(hi + 1, len(awaits)):
+        ln = awaits[k][1]
+        if _BARE_BOX.search(ln):
+            box = True
+        elif not (_PAGE_KEY.search(ln) or _LOGIN_SUBMIT_BTN.search(ln) or _LOGIN_START.search(ln)):
+            break
+        run.append(awaits[k][0])
+        if box and _LOGIN_SUBMIT_BTN.search(ln):
+            extra.update(run)
+            run = []
+    if box:
+        extra.update(i for i in run if _BARE_BOX.search(dict(awaits)[i]) or _PAGE_KEY.search(dict(awaits)[i]))
+    return extra
 
 
 def replace_login(code: str) -> str:
@@ -348,7 +387,7 @@ def to_steps(code: str) -> dict:
             step["_line"] = n            # script line, so a failing step can be located; never saved to YAML
             steps.append(step)
         else:
-            unknown.append({"line": n, "text": ln[:110], "why": "This action cannot be replayed."})
+            unknown.append({"line": n, "text": mask_bare_box(ln)[:110], "why": "This action cannot be replayed."})
         note = ""
     if login_test and len(steps) == 1:
         steps = []                       # only the sign-out: the script has no actions

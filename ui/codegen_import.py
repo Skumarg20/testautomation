@@ -76,6 +76,7 @@ SKIP_LINE = re.compile(
 
 
 LOCATOR_CALL = re.compile(rf"\.locator\(\s*{_S}\s*\)")
+LOCATOR_QUOTED = re.compile(r"""\.locator\(\s*(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")\s*\)""")
 UNIQUE_ROLE = re.compile(r"get_?[bB]y_?[rR]ole\(\s*['\"](dialog|alertdialog)['\"]\s*\)")
 ROLE_FILTER = re.compile(
     rf"get_?[bB]y_?[rR]ole\(\s*{_S}\s*\)\s*\.filter\(\s*(?:\{{\s*hasText\s*:|has_text\s*=)\s*{_S}")
@@ -110,6 +111,10 @@ def _locator_base(line: str) -> str | None:
     m = LOCATOR_CALL.search(line)
     if m:
         return m.group(1)
+    # the selector may hold the other quote: locator('[id^="txt-batchName-"]'), locator('xpath=//a[.="Sale"]')
+    m = LOCATOR_QUOTED.search(line)
+    if m:
+        return (m.group(1) if m.group(1) is not None else m.group(2)).replace("\\'", "'").replace('\\"', '"')
     # getByRole('button').filter({ hasText: '×' }) -- a popup's close (×) button has no name
     m = ROLE_FILTER.search(line)
     if m:

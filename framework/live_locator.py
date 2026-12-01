@@ -27,7 +27,12 @@ _DESCRIBE = r"""
   if (e.id) { const l = document.querySelector('label[for="' + CSS.escape(e.id) + '"]'); if (l) label = txt(l); }
   if (!label && e.closest('label')) label = txt(e.closest('label'));
   const row = e.closest('li, tr, .form-group, .row, .col, td, div');
+  // the menu it sits in: the first link of the list item one level up ("Sale" for Sale > Bill +)
+  let group = '';
+  const li1 = e.closest('li'), li2 = li1 && li1.parentElement ? li1.parentElement.closest('li') : null;
+  if (li2) { const a = [...li2.children].find(c => c.tagName === 'A'); if (a) group = txt(a); }
   return {
+    group: group.slice(0, 60),
     tag: e.tagName.toLowerCase(), id: e.id || '', name: e.getAttribute('name') || '',
     fcn: e.getAttribute('formcontrolname') || '', title: e.getAttribute('title') || '',
     aria: e.getAttribute('aria-label') || '', placeholder: e.getAttribute('placeholder') || '',
@@ -72,6 +77,11 @@ def candidates(d: dict) -> list[dict]:
     # a symbol / short text ('+', '×', 'Add') is the same for many: take the text right before it
     if d.get("prevText") and d.get("prevTag"):
         me = f"[normalize-space()={_xq(own)}]" if own else ""
+        after = f"{d['prevTag']}[normalize-space()={_xq(d['prevText'])}]/following-sibling::{tag}{me}"
+        if d.get("group") and d["group"] != d["prevText"]:
+            # the same label is in other menus too (Bill in Sale, Purchase, Sale Return...): name the menu
+            out.append({"kind": "xpath", "sel": f"//li[a[normalize-space()={_xq(d['group'])}]]//{after}",
+                        "plain": f"the “{own or tag}” right after “{d['prevText']}” in “{d['group']}”"})
         out.append({"kind": "xpath",
                     "sel": f"//{d['prevTag']}[normalize-space()={_xq(d['prevText'])}]/following-sibling::{tag}{me}",
                     "plain": f"the “{own or tag}” right after “{d['prevText']}”"})
@@ -80,6 +90,10 @@ def candidates(d: dict) -> list[dict]:
                     "plain": f"the “{own or tag}” right after “{d['prevText']}”"})
     if own and len(own) > 2:
         out.append({"kind": "xpath", "sel": f"//{tag}[normalize-space()={_xq(own)}]", "plain": f"its text “{own}”"})
+    if d.get("prevText") and d.get("prevTag"):
+        # last: only what is on screen now (the menu the test has just opened); hidden menus do not count
+        out.append({"kind": "xpath", "sel": f"//{after} >> visible=true",
+                    "plain": f"the “{own or tag}” right after “{d['prevText']}” (on screen)"})
     return out
 
 

@@ -917,6 +917,9 @@ class StepRunner:
                 import json as _json
                 from framework import live_locator
                 try:
+                    # a class that exists only while the mouse is over a row / a box has focus is gone now
+                    target = re.sub(r"\.(?:ag-row-(?:hover|focus|no-focus|selected)|cdk-focused|mat-focused)(?![\w-])",
+                                    "", str(target))
                     el = self.p._to_locator(target)
                     if el is not None and " >> nth=" not in str(target):
                         el = el.first

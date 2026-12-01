@@ -240,7 +240,11 @@ def r_company(code: str, ctx: dict):
                    hit, new, lambda c: c.replace(f"'{comp}'", "process.env.MB_COMPANY!"))
 
 
-POS = re.compile(r"nth-child\(|\.nth\(\d+\)|#mat-input-\d+|mat-input-\d+|\.first\(\)\.nth|xpath=/html")
+# position or a passing state: the n-th match, .first()/.last() before an action, nth-child, auto ids, a list row by
+# its odd/even place or by the mouse being over it (ag-row-hover exists only while the mouse is there)
+POS = re.compile(r"nth-child\(|\.nth\(\d+\)|#mat-input-\d+|mat-input-\d+|\.first\(\)\.nth|xpath=/html|"
+                 r"\.(?:first|last)\(\)\.(?:click|dblclick|fill|press|check|hover)\(|"
+                 r"ag-row-(?:hover|odd|even|focus|no-focus|selected|position-absolute)\b|cdk-focused|mat-focused")
 
 
 def _screen_of(lines: list[str], upto: int, M: grammar.Memory) -> str | None:
@@ -270,18 +274,23 @@ def r_position(code: str, ctx: dict):
                 if any(re.search(rf"\b{re.escape(a)}\b", prev.lower()) for a in f["aliases"]):
                     field_ = f
                     break
-        if not field_ and scr and ctx.get("ai"):
-            field_ = _ai_field(lines, i, scr, M, ctx)
+        # No AI guess here: it named the wrong field (the Save button for a list row) and gave locators that were
+        # position-based themselves. A line without an exact mapping is fixed in the live app ("Fix it for me").
+        if field_ and POS.search(field_.get("sel", "") or "") or (field_ and "nth-of-type" in (field_.get("sel") or "")):
+            field_ = None
         out.append((i, ln, scr, field_))
     if not out:
         return None
-    can = [(ln, re.sub(r"page\.(?:locator|getByRole)\([^)]*\)(?:\.nth\(\d+\))?", f"page.locator('{f['sel']}')", ln, 1))
+    # the locator call with its quoted argument (a selector may contain ')', e.g. div:nth-child(2))
+    loc_call = r"page\.(?:locator|getByRole)\((?:'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|[^)'\"])*\)(?:\.(?:nth\(\d+\)|first\(\)|last\(\)))?"
+    can = [(ln, re.sub(loc_call, lambda _m, s=f['sel']: f"page.locator('{s}')", ln, count=1))
            for _, ln, _, f in out if f]
     title = "Field found by page position" if len(out) == 1 else f"{len(out)} fields found by page position"
     why = ("This step finds its field by its place on the page (for example “the 2nd +”). When MargBooks adds or "
            "moves something on that page, the test clicks the wrong thing. ")
+    every = len(can) == len(out)          # app memory knows a safer way for EVERY line; else the live fix does all
     why += ("Studio knows a safer way to find " + ", ".join(f"{f['name']}" for _, _, _, f in out if f) + "."
-            if can else "Press “Fix it for me”: Studio opens MargBooks and finds it by its name or the text next to it.")
+            if every else "Press “Fix it for me”: Studio opens MargBooks and finds it by its name or the text next to it.")
 
     def apply(c: str) -> str:
         for o, n in can:
@@ -289,8 +298,8 @@ def r_position(code: str, ctx: dict):
         return c
     return Finding("pos-" + _h("".join(o for _, o, _, _ in out)), "Must fix",
                    "AI" if ctx.get("ai_used_position") else "App memory", title, why, [o for _, o, _, _ in out],
-                   [n for _, n in can] or ["(press “Fix it for me” below)"], apply, tokens=ctx.get("ai_tokens_position", 0),
-                   manual=not can)
+                   [n for _, n in can] if every else ["(press “Fix it for me” below)"], apply,
+                   tokens=ctx.get("ai_tokens_position", 0), manual=not every)
 
 
 def _ai_field(lines, i, scr, M, ctx):
