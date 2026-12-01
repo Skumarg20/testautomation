@@ -50,6 +50,74 @@ def look_for(target: str) -> str:
     return f'[id^="{m.group(1)}"] >> visible=true' if m else target
 
 
+def start_all(code: str, lines: list[str], owner: dict | None = None) -> str:
+    """All the position lines of a test in ONE browser pass: at each one the field is looked at, the step is done
+    on it, and the test goes on to the next (8 lines took 8 browsers and about 8 minutes before)."""
+    from ui_studio import verify
+    nm = verify.r_new_mobile(code, {})
+    run_code = nm.apply(code) if nm else code       # a new patient every pass (the one made before is there already)
+    steps = script.to_steps(run_code)["steps"]
+    # the lines are matched as the QA sees them: with the recorded number or with the new-number change
+    norm = lambda ln: re.sub(r"\.fill\('(?:\d{10}|98\{now\})'\)", ".fill('#M#')", ln.strip())
+    want = [norm(ln) for ln in lines if ln.strip()]
+    idx = [k for k, s in enumerate(steps) if norm(s.get("note") or "") in want and "target" in s]
+    if not idx:
+        raise ValueError("Those lines are not in the script any more. Verify the script again.")
+    jid = executor._new_id("lf")
+    job = {"id": jid, "kind": "livefix", "state": "queued", "line": "", "lines": [steps[k]["note"] for k in idx],
+           "result": None, "results": [], "error": "", "log": "", "_owner": owner, "created": time.time(),
+           "_stop": threading.Event(), "dir": str(executor.RUNS_DIR / f"livefix_{jid}")}
+    executor.JOBS[jid] = job
+    executor._prune_jobs()
+    threading.Thread(target=_run_all, args=(jid, steps[:idx[-1] + 1], idx), daemon=True).start()
+    return jid
+
+
+def _run_all(jid: str, steps: list[dict], idx: list[int], play=None):
+    from pathlib import Path
+    job = executor.JOBS[jid]
+    play = play or executor._player(job)
+    outs = [Path(job["dir"]) / f"stable_{n}.json" for n in range(len(idx))]
+    try:
+        Path(job["dir"]).mkdir(parents=True, exist_ok=True)
+        run = [dict(s) for s in steps]
+        for n, k in enumerate(idx):
+            run[k] = {"action": "inspect_locator", "target": look_for(steps[k]["target"]), "value": str(outs[n]),
+                      "then": dict(steps[k]), "note": steps[k].get("note", "")}
+        case = {"id": "LIVEFIX", "name": "Fix it for me", "steps": run, "destructive": executor._writes(steps)}
+        job["state"] = "running"
+        with executor._slot(job, case):
+            res = play([case], {"dir": job["dir"], "label": "fix " + jid, "video": False, "shots": False,
+                                "trace": False}, lambda *a: None, lambda m: executor._log(job, m), job["_stop"])[0]
+        results, first_bad = [], ""
+        for n, k in enumerate(idx):
+            line = steps[k].get("note", "")
+            found = json.loads(outs[n].read_text(encoding="utf-8")) if outs[n].exists() else None
+            if found and found.get("ok"):
+                results.append({"line": line, "ok": True, "new": new_line(line, found), "plain": found.get("plain", ""),
+                                "how": found.get("how", "app")})
+            else:
+                why = (found or {}).get("why") or ""
+                if not found:
+                    why = ("The test stopped before this line: " + executor.diagnose(res.get("error") or "", "")["plain"]
+                           + (f" ({res['error'].splitlines()[0][:200]})" if res.get("error") else ""))
+                results.append({"line": line, "ok": False, "why": why})
+                first_bad = first_bad or why
+        job["results"] = results
+        if all(r["ok"] for r in results):
+            job["state"] = "done"
+        else:
+            if any(r["ok"] for r in results):        # some fixed: the reason for the rest is a note, not an error
+                job.update(state="partial", note=first_bad)
+            else:
+                job.update(state="failed", error=first_bad)
+    except executor.Stopped:
+        job.update(state="failed", error="Stopped.")
+    except Exception as e:  # noqa: BLE001
+        executor._log(job, traceback.format_exc()[-900:])
+        job.update(state="failed", error=str(e)[:300] or "Could not open the app to look at these fields.")
+
+
 def start(code: str, line: str, owner: dict | None = None) -> str:
     conv = script.to_steps(code)
     steps = conv["steps"]
@@ -104,7 +172,7 @@ def status(jid: str) -> dict:
     j = executor.JOBS.get(jid)
     if not j or j.get("kind") != "livefix":
         raise KeyError("not found")
-    out = {"state": j["state"], "error": j.get("error", ""), "result": j.get("result"),
+    out = {"state": j["state"], "error": j.get("error", ""), "result": j.get("result"), "results": j.get("results"), "note": j.get("note", ""),
            "waiting": j.get("waiting", "")}
     if out["waiting"] and out["state"] == "running":
         out["state"] = "queued"

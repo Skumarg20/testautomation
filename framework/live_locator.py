@@ -16,6 +16,9 @@ import re
 
 # ids that are made up by the app or the browser and change between builds / page loads
 _AUTO_ID = re.compile(r"(^|[-_])(mat|cdk|ng|mdc|ngb|ag)[-_]|\d{4,}|^[a-f0-9]{8,}$|^\d", re.I)
+# what an AI candidate may not use: the grid's own render numbers (comp-id 2029), a passing focus / hover, position
+_MADE_UP = re.compile(r"comp-id|ag-cell-focus|ag-row-focus|ag-column-hover|ag-row-hover|:focus|:hover|"
+                      r"nth-child|nth-of-type|:nth\(|>> ?nth=")
 # a running number glued to the name: txtptmobile58 / 73 / 98 for the same box in three recordings
 _RUNNING_NO = re.compile(r"[a-z]\d{2,}$")
 
@@ -39,6 +42,7 @@ _DESCRIBE = r"""
   const head = colId ? document.querySelector('.ag-header-cell[col-id="' + CSS.escape(colId) + '"]') : null;
   return {
     colId, rowIndex, inCell: !!cell && cell !== e, colHead: txt(head).slice(0, 40),
+    inPopup: !!e.closest('ngb-modal-window, .modal'),
     group: group.slice(0, 60),
     tag: e.tagName.toLowerCase(), id: e.id || '', name: e.getAttribute('name') || '',
     fcn: e.getAttribute('formcontrolname') || '', title: e.getAttribute('title') || '',
@@ -109,7 +113,9 @@ def candidates(d: dict) -> list[dict]:
                     "plain": f"the “{own or tag}” right after “{d['prevText']}”"})
     if own and len(own) > 2:
         out.append({"kind": "xpath", "sel": f"//{tag}[normalize-space()={_xq(own)}]", "plain": f"its text “{own}”"})
-    if d.get("colId") and d.get("rowIndex") not in (None, "") and not _AUTO_ID.search(d["colId"]):
+    # (not in a popup list: Select Item / the batch window show other lines every time, a line number there is a
+    # position again; such a line stays as recorded)
+    if d.get("colId") and d.get("rowIndex") not in (None, "") and not _AUTO_ID.search(d["colId"])             and not d.get("inPopup"):
         # a grid cell (often empty, no text of its own): the column by its id and the line by its number
         col = d.get("colHead") or d["colId"]
         cell = f'[row-index="{_css_q(d["rowIndex"])}"] [col-id="{_css_q(d["colId"])}"]'
@@ -168,6 +174,10 @@ def stable_for(page, el) -> dict:
         if _try(page, el, c):
             return {"ok": True, **c, "how": "app"}
     for c in _ai(d):
+        if d.get("inPopup") and re.search(r"row-index|aria-rowindex|nth|:first|:last", c["sel"]):
+            continue                                  # a line of a popup list is a position again
+        if _MADE_UP.search(c["sel"]):
+            continue                                  # numbers the grid makes up / a passing focus or hover
         if _try(page, el, c):
             return {"ok": True, **c, "plain": c.get("plain") or "found by AI, checked in the app", "how": "ai"}
     return {"ok": False, "why": "No way to find this element was found that does not depend on its position.",

@@ -421,7 +421,33 @@ def r_not_playwright(code: str, ctx: dict):
                    [], [], lambda c: c, manual=True)
 
 
-RULES = [r_not_playwright, r_login, r_host, r_wait, r_company, r_position, r_dup, r_date, r_name, r_assert]
+# a mobile number typed into the patient / customer mobile box, then a new patient made (#txtName ... Save)
+_MOBILE_FILL = re.compile(r"""(txtptmobile\d*|patientMobileNo|[Mm]obile[^'"]*)['"\]][^\n]*\.fill\(\s*'(\d{10})'\s*\)""")
+_NEW_PERSON = re.compile(r"#txtName'|formcontrolname=\"?(?:PatientName|name)\"?|name: '(?:Patient|Customer) Name'")
+
+
+def r_new_mobile(code: str, ctx: dict):
+    """The test makes a new patient for a mobile number. The 2nd run finds that patient already there: its name is
+    filled in, the box is greyed out and the 'new patient' form never opens. A new number every run fixes it."""
+    lines = code.split("\n")
+    hits = [i for i, ln in enumerate(lines) if _MOBILE_FILL.search(ln)]
+    if not hits or not any(_NEW_PERSON.search(ln) for ln in lines[hits[0] + 1:]):
+        return None
+    old = [lines[i] for i in hits]
+    neu = [re.sub(r"\.fill\(\s*'\d{10}'\s*\)", ".fill('98{now}')", ln) for ln in old]
+    why = ("This test makes a new patient with mobile " + _MOBILE_FILL.search(old[0]).group(2) + ". From the 2nd run "
+           "that patient already exists: MargBooks fills in the name, greys out the box and the 'new patient' form "
+           "never opens, so the test stops. With this change every run types a new number (98 + the date and time).")
+
+    def apply(c: str) -> str:
+        return "\n".join(re.sub(r"\.fill\(\s*'\d{10}'\s*\)", ".fill('98{now}')", ln) if _MOBILE_FILL.search(ln) else ln
+                         for ln in c.split("\n"))
+    return Finding("mobile", "Must fix", "Local check", "The same mobile number makes the patient again", why,
+                   old, neu, apply)
+
+
+RULES = [r_not_playwright, r_login, r_host, r_wait, r_company, r_position, r_new_mobile, r_dup, r_date, r_name,
+         r_assert]
 
 
 def run(code: str, src: str = "record", case_id: str = "") -> dict:

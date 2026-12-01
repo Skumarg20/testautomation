@@ -1211,29 +1211,29 @@ async function liveFix(id) {
   if (!companyOf(rec.code) && (ST.qa_companies || []).length && !/studio:\s*login test/.test(rec.code)) { withCompany(() => liveFix(id)); return; }
   const mine = rec, f = mine.findings.find(x => x.id === id); if (!f || f.liveState === 'running') return;
   f.liveState = 'running'; f.liveMsg = ''; f.liveWait = ''; renderRecord();
-  const found = [];
-  // each line is looked at after the steps before it, so the lines fixed already are used for those steps
-  // (else the old '+ .first()' opens another screen and the next line's field is never there)
-  let code = mine.code;
-  for (const old of f.old || []) {
-    let j;
-    try { j = await api('api/verify/livefix', { code, line: old }); }
-    catch (e) { f.liveState = 'failed'; f.liveMsg = e.message; if (rec === mine) renderRecord(); return; }
-    let r;
-    for (;;) {
-      await sleep(2500); if (rec !== mine) return;
-      try { r = await api('api/verify/livefix/status?job=' + enc(j.job)); } catch (e) { r = { state: 'failed', error: e.message }; }
-      const w = r.state === 'queued' ? 'Waiting for a free browser: ' + (r.waiting || 'another run is going') + '.' : '';
-      if (w !== f.liveWait) { f.liveWait = w; renderRecord(); }
-      if (!['queued', 'running'].includes(r.state)) break;
-    }
-    if (r.state !== 'done') { f.liveState = 'failed'; f.liveMsg = r.error || 'It could not be fixed automatically.'; renderRecord(); return; }
-    found.push(r.result);
-    code = code.split('\n').map(l => l.trim() === String(old).trim() ? r.result.new : l).join('\n');
+  // ONE pass in MargBooks for all the lines: each is looked at when the test reaches it, done, and the test goes on
+  const old = f.old || [];
+  let j, r;
+  try { j = await api('api/verify/livefix', { code: mine.code, lines: old }); }
+  catch (e) { f.liveState = 'failed'; f.liveMsg = e.message; if (rec === mine) renderRecord(); return; }
+  for (;;) {
+    await sleep(2500); if (rec !== mine) return;
+    try { r = await api('api/verify/livefix/status?job=' + enc(j.job)); } catch (e) { r = { state: 'failed', error: e.message }; }
+    const w = r.state === 'queued' ? 'Waiting for a free browser: ' + (r.waiting || 'another run is going') + '.' : '';
+    if (w !== f.liveWait) { f.liveWait = w; renderRecord(); }
+    if (!['queued', 'running'].includes(r.state)) break;
   }
-  Object.assign(f, { liveState: 'done', live: true, manual: false, neu: found.map(x => x.new),
-    src: found.some(x => x.how === 'ai') ? 'AI · checked in the app' : 'Checked in the app',
-    why: 'Found in MargBooks: ' + found.map(x => x.plain).join('; ') + '. This finds the same field even when the page changes. Confirm the change.' });
+  const res = r.results || [];
+  const good = res.filter(x => x.ok);
+  if (!good.length) { f.liveState = 'failed'; f.liveMsg = r.error || 'It could not be fixed automatically.'; renderRecord(); return; }
+  const ind = l => String(l).match(/^\s*/)[0];
+  const neu = old.map((o, k) => res[k] && res[k].ok ? ind(o) + String(res[k].new).trim() : o);
+  const left = res.filter(x => !x.ok).length;
+  Object.assign(f, { liveState: 'done', live: true, manual: false, neu,
+    src: good.some(x => x.how === 'ai') ? 'AI · checked in the app' : 'Checked in the app',
+    why: 'Found in MargBooks: ' + [...new Set(good.map(x => x.plain))].join('; ') + '. This finds the same field even when the page changes.'
+      + (left ? ` ${left} line(s) could not be changed (${esc(r.note || r.error || 'not found')}); they stay as recorded and usually still replay.` : '')
+      + ' Confirm the change.' });
   renderRecord(); toast('Fixed in the app. Confirm the change.');
 }
 /* what the replay browser shows: the newest step screenshot (the browser runs on the Studio's computer / server) */
@@ -1325,7 +1325,17 @@ async function applyFindings(ids) {
   const live = ids.filter(id => rec.findings.find(f => f.id === id)?.live);
   if (live.length) {
     let code = $('#code').value;
-    live.forEach(id => { const f = rec.findings.find(x => x.id === id); (f.old || []).forEach((o, k) => { code = code.replace(o, f.neu[k]); rec.fixedLines.add(String(f.neu[k]).trim()); }); rec.applied.add(id); });
+    // a line whose typed value another fix changed already ('98{now}') is still found: the value is kept
+    const val = l => (String(l).match(/\.fill\('((?:[^'\\]|\\.)*)'\)/) || [])[1];
+    const bare = l => String(l).trim().replace(/\.fill\('(?:[^'\\]|\\.)*'\)/, ".fill('')");
+    live.forEach(id => { const f = rec.findings.find(x => x.id === id); (f.old || []).forEach((o, k) => {
+      let n = f.neu[k];
+      if (code.includes(o)) code = code.replace(o, n);
+      else {
+        const ls = code.split('\n'), i = ls.findIndex(l => bare(l) === bare(o));
+        if (i >= 0) { const v = val(ls[i]); if (v !== undefined && val(n) !== undefined) n = n.replace(/\.fill\('(?:[^'\\]|\\.)*'\)/, ".fill('" + v + "')"); ls[i] = n; code = ls.join('\n'); }
+      }
+      rec.fixedLines.add(String(n).trim()); }); rec.applied.add(id); });
     setCode(code); ids = ids.filter(id => !live.includes(id));
     if (!ids.length) { renderRecord(); return; }
   }

@@ -267,6 +267,39 @@ class StepRunner:
     _BATCH_OPEN_JS = r"""() => [...document.querySelectorAll('ngb-modal-window, .modal.show')].some(m =>
         m.getClientRects().length && m.querySelector('[col-id="batchName"], [col-id="BatchName"]'))"""
 
+    # the box of a grid cell (#txt-itemLinkID-0: column itemLinkID, line 0) is there only while that cell is being
+    # edited. The recording clicked the cell first; a replay that arrives with the cursor in another cell (Barcode)
+    # does the same: it clicks the cell, and the box opens.
+    _GRID_EDITOR = re.compile(r"^#txt-([A-Za-z][A-Za-z0-9_]*)-(\d+)$")
+
+    def _open_grid_editor(self, target) -> bool:
+        """True when the cell was clicked (its box and the list it opens are there now)."""
+        m = self._GRID_EDITOR.match(str(target or "").strip())
+        if not m or self._still_there(target, 2500):
+            return False
+        try:
+            cell = self.p.page.locator(f'[role="row"][row-index="{m.group(2)}"] [col-id="{m.group(1)}"]')
+            for i in range(min(cell.count(), 4)):
+                if cell.nth(i).is_visible():
+                    from framework import safety as _sf
+                    _sf.guarded_click(cell.nth(i), f"grid.cell:{m.group(1)}")
+                    self.p.page.wait_for_timeout(700)
+                    self.ctx.log.append(f"      opened the '{m.group(1)}' cell of line {int(m.group(2)) + 1} "
+                                        "(its box is there only while the cell is edited)")
+                    return True
+            self.ctx.log.append(f"      grid cell '{m.group(1)}' of line {int(m.group(2)) + 1} not on the screen")
+        except Exception as e:  # noqa: BLE001
+            self.ctx.log.append(f"      could not open the grid cell: {str(e).splitlines()[0][:160]}")
+        return False
+
+    def _still_there(self, target, ms: int = 3000) -> bool:
+        try:
+            loc = self.p._to_locator(str(target))
+            loc.first.wait_for(state="visible", timeout=ms)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
     def _take_open_batch(self, target) -> None:
         page = getattr(self.p, "page", None)
         if page is None or not target:
@@ -953,6 +986,14 @@ class StepRunner:
                                                f"({str(e).splitlines()[0][:160]})."}
                 with open(value, "w", encoding="utf-8") as fh:
                     _json.dump(res, fh)
+                then = step.get("then")
+                if then:
+                    # one pass for all lines: do the recorded step on the element just found (the stable way when
+                    # one was found, else the recorded one) and go on to the next line
+                    t2 = then.get("target")
+                    if res.get("ok"):
+                        t2 = {"xpath": "xpath=", "label": "label="}.get(res.get("kind"), "") + str(res["sel"])
+                    self._dispatch_once(then.get("action"), t2, self.render(then.get("value")), then)
 
             case "dblclick":
                 from framework import safety as _sf
@@ -1364,7 +1405,13 @@ class StepRunner:
             case "save_form":
                 self._form().save()
             case "click":
+                if step.get("again") and not self._still_there(target):
+                    self.ctx.log.append("      clicked once already: the button is gone (the form closed), the "
+                                        "recording's second click is not needed")
+                    return
                 self._take_open_batch(target)
+                if self._open_grid_editor(target):
+                    return                              # the cell click was the recorded click (Select Item is open)
                 if step.get("inside_modal"):            # a button inside the open popup: do not close it first
                     from framework import safety as _sf
                     _sf.guarded_click(self.p.find(target, want="click"), target, inside_modal=True)
@@ -1373,6 +1420,7 @@ class StepRunner:
                     self.p.click(target)
             case "fill":
                 self._take_open_batch(target)
+                self._open_grid_editor(target)
                 if step.get("inside_modal"):            # a field inside the open popup: do not close it first
                     from framework import safety as _sf
                     el = self.p.find(target, want="type")

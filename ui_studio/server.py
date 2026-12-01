@@ -574,7 +574,9 @@ POST = {
                                                   _my_users()),
     "/api/verify": lambda b: verify.run(b.get("code", ""), b.get("src", "record")),
     "/api/verify/apply": lambda b: {"code": verify.apply(b.get("code", ""), b.get("ids") or [])},
-    "/api/verify/livefix": lambda b: {"job": livefix.start(b.get("code", ""), b.get("line", ""), owner=_owner())},
+    "/api/verify/livefix": lambda b: {"job": livefix.start_all(b.get("code", ""), b["lines"], owner=_owner())
+                                      if isinstance(b.get("lines"), list) else
+                                      livefix.start(b.get("code", ""), b.get("line", ""), owner=_owner())},
     "/api/replay": lambda b: {"job": executor.start_replay(b.get("code", ""), b.get("name", ""), b.get("module", ""),
                                                            _author(b), owner=_owner(), live=_replay_live())},
     "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")))},

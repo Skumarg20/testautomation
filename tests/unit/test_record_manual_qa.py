@@ -303,8 +303,7 @@ def test_fix_it_for_me_uses_lines_fixed_before():
     from pathlib import Path
     html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
     body = html[html.index("async function liveFix"):html.index("function replayScreen")]
-    assert "api('api/verify/livefix', { code, line: old })" in body
-    assert "r.result.new : l).join(" in body
+    assert "api('api/verify/livefix', { code: mine.code, lines: old })" in body   # one pass for all lines
 
 
 def test_click_in_party_list_does_not_close_the_list(monkeypatch):
@@ -383,3 +382,76 @@ def test_replay_ai_fix_chooses_from_the_screen_and_not_a_changing_id(monkeypatch
         monkeypatch.setattr(state, "ai_json", lambda *a, _l=answer, **k: ({"line": _l, "why": "x"}, 1, False))
         job = dict(base, fixedLines=[])
         assert executor.ai_fix(job, 1, "Timeout")[0] is ok, answer
+
+
+def test_fix_it_for_me_does_all_lines_in_one_pass(monkeypatch, tmp_path):
+    """8 position lines: one browser pass; each line is looked at, done, and the test goes on."""
+    monkeypatch.setattr(executor, "RUNS_DIR", tmp_path)
+    code = ("test('t', async ({ page }) => {\n  await page.locator('#txtptmobile10').click();\n"
+            "  await page.locator('#txtAge').fill('9');\n  await page.getByRole('gridcell').nth(1).click();\n});")
+    seen = []
+
+    def play(cases, opts, on_step, log, stop):
+        steps = cases[0]["steps"]
+        seen.extend(s["action"] for s in steps)
+        for s in steps:
+            if s["action"] == "inspect_locator":
+                json.dump({"ok": True, "kind": "css", "sel": "[formcontrolname=\"x\"]", "plain": "its form name"},
+                          open(s["value"], "w", encoding="utf-8"))
+                assert s["then"]["action"] == "click"
+        return [{"outcome": "passed", "error": ""}]
+    monkeypatch.setattr(executor, "_slot", lambda job, case: __import__("contextlib").nullcontext())
+    started = []
+
+    class NoThread:                                  # no real browser in a unit test: run it here with the stub
+        def __init__(self, target, args, daemon):
+            started.append(args)
+        def start(self):
+            pass
+    monkeypatch.setattr(livefix.threading, "Thread", NoThread)
+    jid = livefix.start_all(code, ["await page.locator('#txtptmobile10').click();",
+                                   "await page.getByRole('gridcell').nth(1).click();"])
+    job = executor.JOBS[jid]
+    livefix._run_all(*started[0], play=play)
+    assert seen.count("inspect_locator") == 2 and job["state"] == "done" and len(job["results"]) == 2
+
+
+def test_new_patient_gets_a_new_mobile_number_every_run():
+    from ui_studio import verify
+    code = ("test('t', async ({ page }) => {\n  await page.locator('#txtptmobile10').fill('9876543234');\n"
+            "  await page.locator('#txtName').fill('Kiuy');\n  await page.getByRole('button', { name: 'F10 Save' }).click();\n});")
+    f = verify.r_new_mobile(code, {})
+    assert f.sev == "Must fix" and "98{now}" in f.apply(code) and "9876543234" not in f.apply(code)
+    assert verify.r_new_mobile(code.replace("#txtName", "#txtOther"), {}) is None   # no new patient: left alone
+
+
+def test_a_repeated_click_on_the_same_button_is_done_only_if_still_there():
+    c = ("test('t', async ({ page }) => {\n  await page.getByRole('button', { name: 'F10 Save' }).click();\n"
+         "  await page.getByRole('button', { name: 'F10 Save' }).click();\n});")
+    st = script.to_steps(c)["steps"]
+    assert not st[0].get("again") and st[1].get("again")
+
+
+def test_a_grid_cell_with_only_a_position_can_be_replayed():
+    c = "test('t', async ({ page }) => {\n  await page.getByRole('gridcell').nth(1).press('Enter');\n});"
+    r = script.to_steps(c)
+    assert not r["unknown"] and r["steps"][0]["target"] == "role=gridcell >> nth=1"
+
+
+def test_fix_it_for_me_types_the_real_value_after_looking():
+    """'98{now}' was typed as it is by the step done after the look: the patient form got '98' and stopped."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[2] / "framework" / "step_runner.py").read_text(encoding="utf-8")
+    assert 'self._dispatch_once(then.get("action"), t2, self.render(then.get("value")), then)' in src
+
+
+def test_a_cell_of_a_popup_list_is_not_pinned_to_its_line():
+    """'the cell in line 22' of Select Item is a position again: the list shows other lines next time."""
+    assert not [c for c in live_locator.candidates({"tag": "div", "colId": "x", "rowIndex": "21", "inPopup": True})
+                if "row-index" in c["sel"]]
+
+
+def test_ai_candidates_with_made_up_grid_numbers_are_not_used():
+    for sel in ("div[col-id='multiunitdetails'][comp-id='2029']", "div[col-id='x'].ag-cell-focus"):
+        assert live_locator._MADE_UP.search(sel)
+    assert not live_locator._MADE_UP.search('[formcontrolname="patientMobileNo"]')

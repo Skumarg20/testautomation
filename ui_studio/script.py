@@ -396,7 +396,16 @@ def to_steps(code: str) -> dict:
         # the company's settings are not put back to the baseline for a recorded test
         steps.insert(0, {"action": "use_company", "value": company, "no_baseline": True,
                          "note": f"Open the QA test company {company}", "_line": 0})
-    return {"steps": _merge_party(steps), "unknown": unknown, "login_test": login_test}
+    return {"steps": _mark_again(_merge_party(steps)), "unknown": unknown, "login_test": login_test}
+
+
+def _mark_again(steps: list[dict]) -> list[dict]:
+    """The same button clicked twice in a row ('F10 Save', 'F10 Save'): in the recording the first click did not
+    take; in a replay it usually does and closes the form, so the second is done only when the button is still there."""
+    for a, b in zip(steps, steps[1:]):
+        if b.get("action") == "click" and a.get("action") == "click" and a.get("target") == b.get("target"):
+            b["again"] = True
+    return steps
 
 
 def _merge_party(steps: list[dict]) -> list[dict]:

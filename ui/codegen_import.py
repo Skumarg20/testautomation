@@ -77,6 +77,7 @@ SKIP_LINE = re.compile(
 
 LOCATOR_CALL = re.compile(rf"\.locator\(\s*{_S}\s*\)")
 LOCATOR_QUOTED = re.compile(r"""\.locator\(\s*(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")\s*\)""")
+BARE_ROLE_NTH = re.compile(rf"get_?[bB]y_?[rR]ole\(\s*{_S}\s*\)\s*\.(?:nth\(\s*-?\d+\s*\)|first\(\)|last\(\))")
 UNIQUE_ROLE = re.compile(r"get_?[bB]y_?[rR]ole\(\s*['\"](dialog|alertdialog)['\"]\s*\)")
 ROLE_FILTER = re.compile(
     rf"get_?[bB]y_?[rR]ole\(\s*{_S}\s*\)\s*\.filter\(\s*(?:\{{\s*hasText\s*:|has_text\s*=)\s*{_S}")
@@ -127,6 +128,11 @@ def _locator_base(line: str) -> str | None:
     # getByRole('dialog') -- a popup has no name, but there is only one open at a time.
     # (A bare textbox/button is NOT taken: it could be any of many on the page.)
     m = UNIQUE_ROLE.search(line)
+    if m:
+        return f"role={m.group(1)}"
+    # getByRole('gridcell').nth(1) -- no name, but the recording said which one (by position: Verify flags it and
+    # 'Fix it for me' finds a stable way to it)
+    m = BARE_ROLE_NTH.search(line)
     if m:
         return f"role={m.group(1)}"
     m = BY_LABEL.search(line)
