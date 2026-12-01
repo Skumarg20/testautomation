@@ -104,9 +104,11 @@ def test_login_button_shows_progress_and_cannot_be_clicked_twice():
 # ================================================================ runs
 
 def test_run_screen_resumes_the_live_run_before_any_early_return():
+    # renderRunList resumes the live run, then draws the list (drawRunList holds the early returns)
     f = _fn(APP, "renderRunList")
-    assert f.index("resumeRun()") < f.index("Pick a module above")
-    assert f.index("resumeRun()") < f.index("No test cases yet")
+    assert f.index("resumeRun()") < f.index("drawRunList()")
+    d = _fn(APP, "drawRunList")
+    assert "Pick a module above" in d and "No test cases yet" in d and "resumeRun()" not in d
 
 
 def test_second_run_in_the_same_tab_says_why():
