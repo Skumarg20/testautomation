@@ -220,6 +220,10 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None) -> list
     env = dict(os.environ, STUDIO_RUN_CREDS="1", MARGBOOKS_USER=owner.get("mb_user", ""),
                MARGBOOKS_PASS=owner.get("mb_password", ""), USE_SAVED_SESSION="false", HEADLESS="true",
                PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+    if opts.get("display"):              # a live replay on the server: its own screen, shown in the Studio page
+        env.update(DISPLAY=opts["display"], HEADLESS="false")
+    elif opts.get("headed"):             # a live replay on the QA's own PC: a real browser window
+        env["HEADLESS"] = "false"
     # Stop is a signal, not a kill: the worker sees this file appear, stops at its next step and still runs the
     # test's clean-up steps and setting undo (the QA company is shared). The kill is only a fallback after
     # STOP_GRACE seconds, for a worker that does not finish.
@@ -860,14 +864,16 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
 
 # ==================================================================== replay
 
-def start_replay(code: str, name: str, module: str, author: str, owner: dict | None = None) -> str:
+def start_replay(code: str, name: str, module: str, author: str, owner: dict | None = None,
+                 live: str = "") -> str:
+    """live: "screen" = on a server screen shown in the page, "window" = a browser window on this PC, "" = hidden."""
     jid = _new_id("r")
     s = state.load_settings()
     JOBS[jid] = {"id": jid, "kind": "replay", "state": "queued", "attempt": 0, "max": s["fix_attempts"],
                  "aiFixes": 0, "steps": [], "err": None, "code": code, "fixedLines": [], "giveUp": False,
                  "tokens": {"local": 0, "ai": 0}, "log": "", "name": name, "module": module, "author": author,
                  "case_id": "", "fixText": "", "dir": str(RUNS_DIR / f"replay_{jid}"), "_owner": owner,
-                 "created": time.time(), "_stop": threading.Event()}
+                 "created": time.time(), "_stop": threading.Event(), "live": live}
     _prune_jobs()
     threading.Thread(target=_replay_thread, args=(jid,), daemon=True).start()
     return jid
@@ -880,6 +886,25 @@ def retry(jid: str) -> str:
     j.update(state="queued", giveUp=False, err=None, attempt=0, aiFixes=0, _stop=threading.Event())
     threading.Thread(target=_replay_thread, args=(jid,), daemon=True).start()
     return jid
+
+
+def _live_screen(job: dict, opts: dict):
+    """A live replay: on the server a screen of its own (shown in the Studio page over noVNC), on this PC a visible
+    browser window. When no screen is free the replay runs hidden, with its step screenshots as before."""
+    if job.get("live") == "window":
+        opts["headed"] = True
+        return None
+    if job.get("live") != "screen":
+        return None
+    from ui_studio import remote_screen
+    try:
+        scr = remote_screen.open_screen((job.get("_owner") or {}).get("username", ""))
+    except Exception as e:  # noqa: BLE001
+        _log(job, f"No live screen for this replay ({e}); its step screenshots are shown.")
+        return None
+    opts["display"] = f":{scr['display']}"
+    job["screen"] = scr
+    return scr
 
 
 def stop_replay(jid: str) -> dict:
@@ -937,9 +962,15 @@ def _replay_thread(jid: str, play=None):
             case = {"id": "REPLAY", "name": job["name"], "steps": steps,
                     "destructive": any(s.get("destructive") for s in steps) or _writes(steps)}
             with _slot(job, case):
-                res = play([case],
-                           {"dir": job["dir"], "label": "replay " + jid, "video": False, "shots": True, "trace": False},
-                           on_step, lambda m: _log(job, m), stop)[0]
+                o = {"dir": job["dir"], "label": "replay " + jid, "video": False, "shots": True, "trace": False}
+                scr = _live_screen(job, o)
+                try:
+                    res = play([case], o, on_step, lambda m: _log(job, m), stop)[0]
+                finally:
+                    if scr:
+                        from ui_studio import remote_screen
+                        remote_screen.close_screen(scr)
+                        job["screen"] = None
             if stop.is_set():                              # discarded: no AI fix, no further attempt
                 job.update(state="stopped", giveUp=True)
                 return
@@ -1032,6 +1063,7 @@ def replay_status(jid: str) -> dict:
     out = {k: j[k] for k in keys}
     out["waiting"] = j.get("waiting", "")          # why it is still in the queue (DEPLOY.md section 5)
     out["shot_n"] = j.get("shot_n", 0)             # the newest step screenshot (api/run/shot?id=<job>)
+    out["screen"] = bool(j.get("screen") and not j["screen"].get("closed"))   # live: api/replay/screen?job=<job>
     if out["waiting"] and out["state"] == "running":
         out["state"] = "queued"
     return out

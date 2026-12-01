@@ -105,6 +105,15 @@ def _no_record_on_server(b: dict):
     return recorder.start(b.get("url", ""), bool(b.get("reuse_login")), bool(b.get("login_test")))
 
 
+def _replay_live() -> str:
+    """How the QA sees a replay running: on the server a live screen in the page, on the Studio's own PC a window."""
+    if mode.SERVER and not on_server_pc() and remote_screen.available():
+        return "screen"
+    if mode.SERVER and on_server_pc():
+        return "window"
+    return ""
+
+
 def _my_recording(sid: str) -> str:
     """Team mode: a recording (and its live screen) belongs to the QA who started it; an admin may see any."""
     owner = recorder.owner_of(sid)
@@ -567,7 +576,7 @@ POST = {
     "/api/verify/apply": lambda b: {"code": verify.apply(b.get("code", ""), b.get("ids") or [])},
     "/api/verify/livefix": lambda b: {"job": livefix.start(b.get("code", ""), b.get("line", ""), owner=_owner())},
     "/api/replay": lambda b: {"job": executor.start_replay(b.get("code", ""), b.get("name", ""), b.get("module", ""),
-                                                           _author(b), owner=_owner())},
+                                                           _author(b), owner=_owner(), live=_replay_live())},
     "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")))},
     "/api/replay/stop": lambda b: executor.stop_replay(_mine(b.get("job", ""))),
     "/api/save": save_test,
@@ -780,17 +789,18 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": "Please log in.", "login": True}, 401)
         return False
 
-    def _screen_socket(self, sid: str):
-        """WebSocket from the Studio page to the recording screen's VNC server (127.0.0.1 only, inside the server).
-        Only the QA who started the recording (or an admin) gets it."""
+    def _screen_socket(self, sid: str, scr: dict | None = None, replay: bool = False):
+        """WebSocket from the Studio page to a live screen's VNC server (127.0.0.1 only, inside the server): a
+        recording's, or a replay's (replay=True, scr given). Only the QA who started it (or an admin) gets it."""
         import base64
         import hashlib
         import socket as _socket
-        try:
-            sid = _my_recording(sid)
-            scr = (recorder.SESSIONS.get(sid) or {}).get("screen")
-        except KeyError:
-            scr = None
+        if not replay:
+            try:
+                sid = _my_recording(sid)
+                scr = (recorder.SESSIONS.get(sid) or {}).get("screen")
+            except KeyError:
+                scr = None
         key = self.headers.get("Sec-WebSocket-Key", "")
         if not scr or scr.get("closed") or "websocket" not in (self.headers.get("Upgrade") or "").lower() or not key:
             return self._json({"error": "No live recording screen here."}, 404)
@@ -916,6 +926,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (HERE / "app.html").read_bytes(), "text/html; charset=utf-8")
         if u.path == "/api/record/screen":               # the live recording screen (WebSocket <-> VNC)
             return self._screen_socket(_q(q, "session"))
+        if u.path == "/api/replay/screen":               # the live replay screen (WebSocket <-> VNC)
+            try:
+                scr = (executor.JOBS.get(_mine(_q(q, "job"))) or {}).get("screen")
+            except KeyError:
+                scr = None
+            return self._screen_socket("", scr, replay=True)
         if u.path.startswith("/novnc/"):                  # the noVNC client that shows it
             try:
                 data, ctype = remote_screen.novnc_file(u.path[len("/novnc/"):])

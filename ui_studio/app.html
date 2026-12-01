@@ -1041,6 +1041,7 @@ function renderRecord() {
   if (rec.stage === 'idle' && AUTH.server && !AUTH.local && (!AUTH.remote_record || rec.pasteMode)) {   // recorded on another PC: paste here
     h = `<div class="status"><span class="dot"></span><div><b>Record on your own PC</b><span class="hint">The Studio runs on a server, so its browser window is not on your screen.</span></div></div>
     <ol class="hint" style="padding-left:18px;line-height:1.7"><li>On your PC run: <code id="recCmd">python -m playwright codegen --target=playwright-test ${esc(defaultStart())}</code> (or <code id="recBat">record.bat ${esc(defaultStart())}</code>).</li><li>Test the screen by hand, then copy all the code from the Playwright Inspector.</li><li>Paste it below and click <b>Use this code</b>.</li></ol>
+    ${recCompanyPicker()}
     <label class="f" for="rPaste">Recorded code</label><textarea id="rPaste" class="inp mono" rows="8" placeholder="import { test, expect } from '@playwright/test';"></textarea>
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rLoginTest"> This test checks the login screen (wrong password, unknown user…) – keep my login steps</label><span class="hint" style="display:block;margin:2px 0 0 22px">Normal tests: leave it off, the runner signs in by itself. Login test: the runner signs out first, then runs your login steps. Your real password is never saved: it becomes MB_PASS.</span>
     <div class="row" style="margin-top:12px"><button class="btn p lg" id="btnPaste">Use this code</button>${AUTH.remote_record ? '<button class="btn" id="btnRecMode">Record here instead</button>' : ''}</div>`;
@@ -1049,6 +1050,7 @@ function renderRecord() {
     const u = rec.startUrl || defaultStart();
     h = `<div class="status"><span class="dot"></span><div><b>Ready to record</b><span class="hint">A browser window opens at this URL. Test the screen as you normally do.</span></div></div>
     <label class="f" for="rStart">Start URL (login page)</label><input id="rStart" class="inp mono" value="${esc(u)}" placeholder="https://books5.margbooks.com/login">
+    ${recCompanyPicker()}
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rReuse"> I am already logged in – reuse the saved login session</label>
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rLoginTest"> This test checks the login screen (wrong password, unknown user…) – keep my login steps</label><span class="hint" style="display:block;margin:2px 0 0 22px">Normal tests: leave it off, the runner signs in by itself. Login test: the runner signs out first, then runs your login steps. Your real password is never saved: it becomes MB_PASS.</span>
     <div class="row" style="margin-top:12px"><button class="btn r lg" id="btnRec">● Record automation case</button>${AUTH.remote_record && !AUTH.local ? '<button class="btn" id="btnPasteMode">Recorded on your own PC? Paste the code</button>' : ''}</div>
@@ -1128,6 +1130,12 @@ function quickFixes() {
     }
   }
   const real = String(rec.err.err || '').match(/the open company is '([^']*)', not a QA test company/i);
+  const otherCo = !real && !companyOf(rec.code) && /was not in the list on the screen|recorded in another company/i.test(JSON.stringify(rec.err.explain || {}));
+  if (otherCo) {
+    out.push({ id: 'company', label: 'Run it in this QA company & replay', picker: true,
+      why: 'The test does not say which company it belongs to, and this company does not have what it needs. Choose the QA company you recorded in:',
+      apply: code => setCompanyLine(code, ($('#qfCompany') || {}).value || '') });
+  }
   if (real) {
     out.push({ id: 'company', label: 'Run it in this QA company & replay', picker: true,
       why: `The test opened “${real[1] || 'no company'}”, which is a real company. Tests change data only in QA test companies, so nothing was saved. Choose one:`,
@@ -1142,6 +1150,14 @@ function quickFixes() {
   return out;
 }
 /* the QA test company a test runs in: a '// studio: company NAME' line in the script (the runner opens it first) */
+/* the QA test company the QA records in (chosen BEFORE recording; remembered in this browser) */
+function recCompany() { try { return localStorage.getItem('ts.recCompany') || ''; } catch (e) { return ''; } }
+function recCompanyPicker() {
+  const cur = recCompany(), list = ST.qa_companies || [];
+  if (!list.length) return '';
+  return `<label class="f" for="rCompany" style="margin-top:10px">Record in this QA company</label><select id="rCompany" class="inp" data-reccompany><option value="">Choose the QA company…</option>${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><span class="hint" style="display:block;margin-top:4px">In the browser, open this company first and use its parties and items (QA_Party_…, QA_Item_…). Replay and Run then use the same company, so the screens and the data are the same.</span>`;
+}
+function withRecCompany(code) { const c = recCompany(); return c && !companyOf(code) ? setCompanyLine(code, c) : code; }
 function companyOf(code) { const m = String(code).match(/\/\/\s*studio:\s*company\s+(.+?)\s*$/m); return m ? m[1] : ''; }
 function setCompanyLine(code, name) {
   code = String(code).replace(/^[ \t]*\/\/\s*studio:\s*company\s+.*(\r?\n)?/m, '');
@@ -1243,20 +1259,21 @@ async function finishRec() {
   const mine = rec; if (mine.busy) return; mine.busy = true; clearInterval(mine.clock);
   let r; try { r = await api('api/record/stop', { session: mine.session }); } catch (e) { mine.busy = false; toast(e.message); renderRecord(); return; }
   if (rec !== mine) return;
-  mine.stopPoll?.(); hideScreen(); mine.busy = false; mine.fed = r.actions ?? mine.fed; mine.stage = 'recorded'; setCode(r.code || ''); renderRecord(); toast(`Recording stopped – ${mine.fed} actions.`);
+  mine.stopPoll?.(); hideScreen(); mine.busy = false; mine.fed = r.actions ?? mine.fed; mine.stage = 'recorded'; setCode(withRecCompany(r.code || '')); renderRecord(); toast(`Recording stopped – ${mine.fed} actions.`);
 }
 /* the server's recording screen inside this page (noVNC over api/record/screen) */
 let RFB_ = null;
-async function showScreen(sid) {
-  const box = $('#recScreenBox'); box.hidden = false; $('#recScreenMsg').textContent = 'Connecting to the recording screen…';
+async function showScreen(sid, path, ready) {
+  const box = $('#recScreenBox'); box.hidden = false; $('#recScreenMsg').textContent = path ? 'Connecting to the replay browser…' : 'Connecting to the recording screen…';
+  const ttl = box.querySelector('b'); if (ttl) ttl.textContent = path ? '● Live replay' : '● Recording screen';
   try {
     const { default: RFB } = await import('./novnc/core/rfb.js');
-    const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'api/record/screen?session=' + enc(sid);
+    const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + (path || 'api/record/screen?session=') + enc(sid);
     hideScreen(true); box.hidden = false;
     RFB_ = new RFB($('#recScreen'), url);
     RFB_.scaleViewport = true; RFB_.resizeSession = false; RFB_.focusOnClick = true;
-    RFB_.addEventListener('connect', () => { $('#recScreenMsg').textContent = 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.'; RFB_.focus(); });
-    RFB_.addEventListener('disconnect', () => { if (rec.stage === 'recording' && rec.session === sid) $('#recScreenMsg').textContent = 'The screen disconnected. Click Stop recording to keep what was recorded.'; });
+    RFB_.addEventListener('connect', () => { $('#recScreenMsg').textContent = ready || 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.'; if (!path) RFB_.focus(); else RFB_.viewOnly = true; });
+    RFB_.addEventListener('disconnect', () => { if (!path && rec.stage === 'recording' && rec.session === sid) $('#recScreenMsg').textContent = 'The screen disconnected. Click Stop recording to keep what was recorded.'; });
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { $('#recScreenMsg').textContent = 'Could not show the recording screen: ' + e.message; }
 }
@@ -1313,6 +1330,9 @@ async function startReplay(retry) {
     const ns = { queued: 'replaying', running: 'replaying', fixing: 'fixing', passed: 'passed', failed: 'failed' }[d.state] || 'replaying';
     const sig = JSON.stringify([ns, mine.steps, mine.err, mine.attempt, mine.giveUp, mine.waiting, mine.shotN]);
     if (sig !== last) { last = sig; mine.stage = ns; renderRecord(); }
+    // live: the replay's browser on its server screen, shown above (like Record); gone when the replay ends
+    if (d.screen && !mine.liveOn) { mine.liveOn = true; showScreen(mine.job, 'api/replay/screen?job=', 'Live: this is the replay running in MargBooks now (watch only).'); }
+    else if (!d.screen && mine.liveOn) { mine.liveOn = false; hideScreen(); }
     if (d.state === 'passed') { toast('Replay passed ✓'); api('api/state').then(s => { ST.ai = s.ai; }).catch(() => { }); return false; }
     if (d.state === 'failed') { still++; if (mine.giveUp || still > 5 || (mine.max || 0) === 0) { mine.giveUp = true; mine.stage = 'failed'; renderRecord(); return false; } } else still = 0;
   }, 700);
@@ -2059,6 +2079,7 @@ function boot() {
   });
   $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim(); });
   $('#recPanel').addEventListener('change', e => {
+    if (e.target.matches('[data-reccompany]')) { try { localStorage.setItem('ts.recCompany', e.target.value); } catch (er) { /* storage blocked */ } return; }
     if (!e.target.matches('[data-company]')) return;
     setCode(setCompanyLine(rec.code, e.target.value));
     if (['failed', 'passed'].includes(rec.stage)) { rec.stage = 'reviewed'; rec.err = null; }   // replay it again in that company
@@ -2398,7 +2419,7 @@ async function usePastedCode() {
   // the agent checks it is Playwright TypeScript and swaps the recorded login (with its password) for login(page)
   const loginTest = !!$('#rLoginTest')?.checked;
   let r; try { r = await api('api/record/paste', { code: c, login_test: loginTest }); } catch (e) { toast(e.message); return; }
-  rec.src = 'record'; rec.pasted = true; rec.fed = r.actions || 0; rec.stage = 'recorded'; setCode(r.code); renderRecord();
+  rec.src = 'record'; rec.pasted = true; rec.fed = r.actions || 0; rec.stage = 'recorded'; setCode(withRecCompany(r.code)); renderRecord();
   if (r.login_test) toast('Login test: your login steps are kept; a real password became process.env.MB_PASS!.');
   else if (r.code !== c.replace(/\r\n/g, '\n')) toast('The recorded login was replaced by login(page): no password is kept in the script.');
 }

@@ -174,7 +174,18 @@ def explain(err: str, step_text: str = "", result: str = "") -> dict:
                    "Look at the screenshot of this step. If the screen is right, change the step; if MargBooks is "
                    "wrong, report it.", "test")
     if re.search(r"timeout|waiting for|not found|nahi mila", lo):
-        target = _readable_target(_q(re.search(r"waiting for (?:locator\()?['\"]?([^\n'\")]+)", e)))
+        raw = _q(re.search(r"waiting for (?:locator\()?(.+)", e))
+        target = _readable_target(raw)
+        row = re.search(r"get_by_role\(\s*[\"'](gridcell|row|option|cell|listitem)[\"']|role=(?:gridcell|row|option|cell)", raw)
+        name = _q(re.search(r"name=[\"']([^\"']+)", raw)) or _q(re.search(r"role=\w+:([^>]+?)(?:\s*>>|$)", raw))
+        if row and name and not re.match(r"QA[_ ]", name, re.I):
+            # a row of a list (a party, an item) that is not QA test data: the test was recorded elsewhere
+            return out(f"{at} failed: “{name}” was not in the list on the screen.",
+                       f"“{name}” is a row of a list (a party, an item...) that is not part of the QA test data "
+                       "(QA_Party_..., QA_Item_...). The test was probably recorded in another company: in this "
+                       "company that row does not exist, or the list did not open by itself.",
+                       "Choose the QA test company you recorded in (Run this test in), or record the test again in a "
+                       "QA test company using its parties and items.", "setup")
         return out(f"{at} failed: {target} was not found on the screen in time.",
                    "The screen was slow, a popup was in the way, or the button / box has a different name now.",
                    "Look at the screenshot of this step. If the screen looks right, the step must be updated.",
