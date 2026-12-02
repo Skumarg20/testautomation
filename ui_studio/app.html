@@ -474,7 +474,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
       <div class="row" style="margin-bottom:10px">
         <h2 class="grow" style="margin:0" id="csTitle">All test cases</h2>
         <div class="seg" role="radiogroup" aria-label="Show" id="csShow">
-          <button data-show="all" class="on" role="radio" aria-checked="true">All</button><button data-show="auto" role="radio" aria-checked="false">Automated</button><button data-show="draft" role="radio" aria-checked="false">Not automated</button><button data-show="scripts" role="radio" aria-checked="false">Scripts</button>
+          <button data-show="all" class="on" role="radio" aria-checked="true">All</button><button data-show="auto" role="radio" aria-checked="false">Automated</button><button data-show="draft" role="radio" aria-checked="false">Not automated</button><button data-show="needsfix" role="radio" aria-checked="false" title="Saved as failed: waiting for a developer to fix">Needs fix</button><button data-show="scripts" role="radio" aria-checked="false">Scripts</button>
         </div>
         <select id="csTrade" class="inp" style="width:200px" aria-label="Trade">
           <option value="">All trades</option><option value="chemist">Chemist [Pharmacy]</option><option value="pharma">Pharma Distribution</option>
@@ -1127,6 +1127,28 @@ function drawGutter() {
 function tokLine() { const h = rec.stage === 'idle' ? '' : `<span class="tag t-ok">Local checks: ${rec.tok.local} rules · 0 tokens</span> <span class="tag t-ai">AI: ${rec.tok.ai} tokens</span>`; $('#recTok').innerHTML = rec.src === 'record' ? h : ''; $('#wTok').innerHTML = rec.src === 'written' ? h : ''; }
 const defaultStart = () => ((ST.env?.app_url || '').replace(/\/+$/, '') || ST.env?.login_url || '').trim();
 const guessName = () => { const m = rec.code.match(/test\('([^']+)'/); return m && m[1] !== 'test' ? m[1] : ''; };
+/* the Save form: after a passing replay, or 'Save as failed' after a failed one (needs_fix) */
+function saveFormHtml(failed) {
+    const fm = rec.fixMeta || null;
+    const nm = fm ? fm.name : rec.src === 'written' ? (cur?.name || '') : guessName(), md = fm ? fm.module : rec.src === 'written' ? (cur?.module || '') : '';
+    const opened = rec.src === 'written' && cur?.id;          // re-saving an opened test keeps what it had
+    const ds = fm ? (fm.description || '') : opened && cur.description != null ? cur.description : rec.src === 'written' ? (cur?.lines || []).filter(l => l.trim()).join(' → ') : '';
+    const pr = ({ p1: 'High', p2: 'Medium', p3: 'Low', high: 'High', medium: 'Medium', low: 'Low' })[String((fm && fm.priority) || (opened && cur.priority) || 'Medium').toLowerCase()] || 'Medium';
+    return `<div class="savebox" ${failed ? 'style="border-color:var(--bad)"' : ''}>${failed
+      ? `<b style="font-size:15px;color:var(--bad)">Save as failed – a developer fixes it later</b>
+      <p class="hint" style="margin:4px 0 6px">It is saved with the tag <b>Needs fix</b> and why it failed${rec.err && rec.err.lineText ? ` (<code>${esc(String(rec.err.lineText).replace(/^\s*await\s+/, ''))}</code>)` : ''}. Find it on Test cases under <b>Needs fix</b>: anyone can open it there, fix it, replay it and save it, and the tag goes away. Until then a run of it fails.</p>`
+      : `<div class="row"><b class="grow" style="font-size:15px;color:var(--ok)">Replay passed ✓</b><span class="hint">attempt ${rec.attempt} · ${rec.aiFixes} AI fix</span></div>
+      <p class="hint" style="margin:4px 0 6px">Tell us what this test is so others can find it.</p>`}
+      <div class="two"><div><label class="f" for="svMod">Module *</label><select id="svMod" class="inp"><option value="">Choose…</option>${allModules([md]).map(m => `<option ${m === md ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
+      <div><label class="f" for="svPri">Priority</label><select id="svPri" class="inp">${['High', 'Medium', 'Low'].map(p => `<option ${p === pr ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
+      <label class="f" for="svName">Test case *</label><input id="svName" class="inp" value="${esc(nm)}">
+      <label class="f" for="svDesc">Description</label><textarea id="svDesc" class="inp" rows="3" placeholder="What does this test prove?">${esc(ds)}</textarea>
+      ${AUTH.server ? `<label class="f" for="svBy">Written by</label><input id="svBy" class="inp" value="${esc(rec.src === 'written' && cur?.id && cur?.author ? cur.author : (AUTH.user?.name || me))}" readonly style="background:#F6F8FB" title="Team mode: the logged-in user">`
+        : `<label class="f" for="svBy">Written by *</label><input id="svBy" class="inp" list="usersList" value="${esc(me)}" placeholder="Type your name"><datalist id="usersList">${(ST.users || []).map(u => `<option value="${esc(u)}"></option>`).join('')}</datalist>`}
+      ${rec.fixId ? `<p class="hint" style="margin:6px 0 0">Saving updates <b>${esc(rec.fixId)}</b>${failed ? ' (it stays Needs fix)' : ' and removes Needs fix'}.</p>` : rec.src === 'written' && cur?.id ? `<p class="hint" style="margin:6px 0 0">Saving updates <b>${esc(cur.id)}</b>.</p>` : ''}
+      <div class="hint" id="svErr" style="color:var(--bad)"></div>
+      <div class="row" style="margin-top:10px"><button class="btn ${failed ? 'p' : 'g'} lg" id="btnSaveRec">${failed ? 'Save as failed' : 'Save test case'}</button></div></div>`;
+}
 function renderRecord() {
   if (rec.stage !== TRK.stage) { track('record stage', { from: TRK.stage, to: rec.stage, findings: rec.stage === 'reviewed' ? (rec.findings || []).map(f => f.sev + ': ' + f.title) : undefined, error: rec.stage === 'failed' && rec.err ? (rec.err.plain || '') + ' | ' + (rec.err.lineText || '') : undefined, problem: rec.stage === 'failed' }); TRK.stage = rec.stage; }
   const S_ = SRC[rec.src], order = S_.steps.map(s => s[0]).concat('done'), ni = order.indexOf(stepOf());
@@ -1177,27 +1199,12 @@ function renderRecord() {
       ${['replaying', 'fixing'].includes(rec.stage) ? '<div class="row" style="margin:6px 0"><button class="btn" id="btnStopReplay">■ Stop replay (keep the script)</button></div>' : ''}
       ${replayScreen(live && !wt)}
       <ul class="rsteps" id="rsteps">${rec.steps.length ? rec.steps.map(s => `<li class="${s.status === 'ok' ? 'ok' : s.status === 'bad' ? 'bad' : s.status === 'doing' ? 'now' : ''}"><span class="i">${s.status === 'ok' ? '✓' : s.status === 'bad' ? '✗' : s.status === 'skip' ? '–' : '·'}</span><span>${esc(String(s.text).replace(/^await\s+/, ''))}</span><span class="hint">${s.status === 'skip' ? 'skipped' : s.secs != null && s.status !== 'todo' ? esc(s.secs) + 's' : ''}</span></li>`).join('') : '<li><span class="i">·</span><span>Starting the browser…</span><span class="hint"></span></li>'}</ul>
-      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
+      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button><button class="btn" id="btnSaveFailed" title="Keep this test with its failure so a developer can fix it later">💾 Save as failed – fix later</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
+    if (rec.stage === 'failed' && rec.giveUp && rec.saveFailed) h += saveFormHtml(true);
   }
-  else if (rec.stage === 'passed') {
-    const nm = rec.src === 'written' ? (cur?.name || '') : guessName(), md = rec.src === 'written' ? (cur?.module || '') : '';
-    const opened = rec.src === 'written' && cur?.id;          // re-saving an opened test keeps what it had
-    const ds = opened && cur.description != null ? cur.description : rec.src === 'written' ? (cur?.lines || []).filter(l => l.trim()).join(' → ') : '';
-    const pr = ({ p1: 'High', p2: 'Medium', p3: 'Low', high: 'High', medium: 'Medium', low: 'Low' })[String((opened && cur.priority) || 'Medium').toLowerCase()] || 'Medium';
-    h = stale + replayScreen(false, 'The last screen of the replay') + `<div class="savebox"><div class="row"><b class="grow" style="font-size:15px;color:var(--ok)">Replay passed ✓</b><span class="hint">attempt ${rec.attempt} · ${rec.aiFixes} AI fix</span></div>
-      <p class="hint" style="margin:4px 0 6px">Tell us what this test is so others can find it.</p>
-      <div class="two"><div><label class="f" for="svMod">Module *</label><select id="svMod" class="inp"><option value="">Choose…</option>${allModules([md]).map(m => `<option ${m === md ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
-      <div><label class="f" for="svPri">Priority</label><select id="svPri" class="inp">${['High', 'Medium', 'Low'].map(p => `<option ${p === pr ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
-      <label class="f" for="svName">Test case *</label><input id="svName" class="inp" value="${esc(nm)}">
-      <label class="f" for="svDesc">Description</label><textarea id="svDesc" class="inp" rows="3" placeholder="What does this test prove?">${esc(ds)}</textarea>
-      ${AUTH.server ? `<label class="f" for="svBy">Written by</label><input id="svBy" class="inp" value="${esc(rec.src === 'written' && cur?.id && cur?.author ? cur.author : (AUTH.user?.name || me))}" readonly style="background:#F6F8FB" title="Team mode: the logged-in user">`
-        : `<label class="f" for="svBy">Written by *</label><input id="svBy" class="inp" list="usersList" value="${esc(me)}" placeholder="Type your name"><datalist id="usersList">${(ST.users || []).map(u => `<option value="${esc(u)}"></option>`).join('')}</datalist>`}
-      ${rec.src === 'written' && cur?.id ? `<p class="hint" style="margin:6px 0 0">Saving updates <b>${esc(cur.id)}</b>.</p>` : ''}
-      <div class="hint" id="svErr" style="color:var(--bad)"></div>
-      <div class="row" style="margin-top:10px"><button class="btn g lg" id="btnSaveRec">Save test case</button></div></div>`;
-  }
+  else if (rec.stage === 'passed') h = stale + replayScreen(false, 'The last screen of the replay') + saveFormHtml(false);
   else if (rec.stage === 'saved') { const t = rec.saved || {};
-    h = `<div class="savebox"><b style="color:var(--ok);font-size:15px">${esc(t.id)} saved ✓</b><p style="margin:6px 0">${esc(t.name)} · ${esc(t.module)} · by ${esc(t.author)}</p><p class="hint" style="margin:0 0 10px">Script: <code>${esc(t.spec || '')}</code><br>Steps: <code>${esc(t.yaml || '')}</code></p>
+    h = `<div class="savebox">${t.needsFix ? `<b style="color:var(--bad);font-size:15px">${esc(t.id)} saved as Needs fix</b><p class="hint" style="margin:4px 0 0">A developer finds it on Test cases under <b>Needs fix</b>, with the step where it stopped and why.</p>` : `<b style="color:var(--ok);font-size:15px">${esc(t.id)} saved ✓</b>`}<p style="margin:6px 0">${esc(t.name)} · ${esc(t.module)} · by ${esc(t.author)}</p><p class="hint" style="margin:0 0 10px">Script: <code>${esc(t.spec || '')}</code><br>Steps: <code>${esc(t.yaml || '')}</code></p>
       <div class="row">${rec.src === 'record' ? '<button class="btn r" id="btnAgain">● Record another</button>' : '<button class="btn p" id="btnWriteNew">+ Write another case</button>'}<button class="btn" id="btnRunSaved">▶ Run it</button><button class="btn" data-go2="report">See reports</button></div></div>`; }
   // every step after Record / Generate can be dropped: nothing is saved and no later step has to be done
   if (['recorded', 'reviewed', 'failed'].includes(rec.stage) && (ST.qa_companies || []).length) h += `<div class="company-row">${companyPicker('recCompany')}</div>`;
@@ -1468,7 +1475,7 @@ async function applyFindings(ids) {
 
 /* --- replay with AI auto-fix (the agent loops; the UI follows the job) --- */
 async function startReplay(retry) {
-  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.steps = []; rec.attempt = 1; renderRecord();
+  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.saveFailed = false; rec.steps = []; rec.attempt = 1; renderRecord();
   const mine = rec; let r;
   try {
     r = retry && mine.job ? await api('api/replay/retry', { job: mine.job }).catch(e => {
@@ -1504,15 +1511,17 @@ async function saveRecorded() {
   if (e.length) { $('#svErr').textContent = e.join(' '); (!mod ? $('#svMod') : !name ? $('#svName') : $('#svBy')).focus(); return; }
   const body = { code: $('#code').value, name, module: mod, priority: $('#svPri').value, description: $('#svDesc').value, author: by, source: rec.src === 'written' ? 'written' : 'record' };
   if (rec.src === 'written') { body.lines = (cur?.lines || []).filter(l => l.trim()); if (cur?.id) body.id = cur.id; }   // re-saving an opened test updates it
+  if (rec.fixId) body.id = rec.fixId;                // Needs fix > Fix this test: the same test is updated
+  if (rec.stage === 'failed') body.needs_fix = { step: rec.err?.lineText || '', error: rec.err?.err || '', plain: rec.err?.plain || '', job: rec.job || '', company: companyOf(rec.code) };
   if (saveRecorded.busy) return;                     // a double-click saved the test twice (TC-034 + TC-035)
   saveRecorded.busy = true; const sb = $('#btnSaveRec'); if (sb) sb.disabled = true;
   let r; try { r = await api('api/save', body); } catch (er) { $('#svErr').textContent = er.message; return; }
   finally { saveRecorded.busy = false; if (sb) sb.disabled = false; }
   const author = r.author || by;                     // what the server stored (team mode: the logged-in user)
   if (!AUTH.server) { me = by; try { localStorage.setItem('ts_me', me); } catch (er) { /* ignore */ } }
-  rec.saved = { id: r.id, name, module: mod, author, spec: r.spec, yaml: r.yaml }; rec.stage = 'saved';
+  rec.saved = { id: r.id, name, module: mod, author, spec: r.spec, yaml: r.yaml, needsFix: !!r.needs_fix }; rec.stage = 'saved';
   if (rec.src === 'written' && cur) { cur.id = r.id; cur.author = author; cur.name = name; cur.module = mod; cur.priority = body.priority; cur.description = body.description; $('#tAuthor').textContent = author + ' · ' + r.id; }
-  renderRecord(); toast(`${r.id} ${r.updated ? 'updated' : 'saved'} · written by ${author}.`); refreshState();
+  renderRecord(); toast(`${r.id} ${r.needs_fix ? 'saved as Needs fix' : r.updated ? 'updated' : 'saved'} · written by ${author}.`); refreshState();
   loadTests();                                        // Test cases / Run / Write show the saved name, module and priority at once
 }
 
@@ -1620,7 +1629,7 @@ async function renderCasesInner() {
     return;
   }
   const automated = t => !isDraft(t) || !!t.scripts;
-  const list = inMod.filter(t => (CS.show === 'all' || (CS.show === 'draft') !== automated(t))
+  const list = inMod.filter(t => (CS.show === 'all' || (CS.show === 'needsfix' ? !!t.needsFix : (CS.show === 'draft') !== automated(t)))
     && (!q || t.id.toLowerCase().includes(q) || (t.name || '').toLowerCase().includes(q)));
   const nAuto = inMod.filter(t => !isDraft(t)).length, nScr = inMod.filter(t => t.scripts).length, nNone = inMod.filter(t => isDraft(t) && !t.scripts).length;
   $('#csTitle').textContent = `${where} · ${list.length} test case${list.length === 1 ? '' : 's'}`;
@@ -1628,7 +1637,7 @@ async function renderCasesInner() {
   const [rows, pg] = csPage(list, t => t.id);
   $('#csList').innerHTML = rows.map(t => `<details class="cs-case" data-csid="${esc(t.id)}"><summary>
       <span class="cs-id">${esc(t.id)}</span><span class="cs-t">${esc(t.name)}</span>
-      <span class="cs-tags">${CS.mod === '*' ? `<span class="tag t-mute">${esc(t.module)}</span>` : ''}<span class="tag t-mute">${esc((t.priority || 'p2').toUpperCase())}</span>${!isDraft(t) ? `<span class="tag t-ok">${esc(t.steps)} steps</span>` : ''}${t.scripts ? '<span class="tag t-ok">Python script</span>' : ''}${isDraft(t) && !t.scripts ? '<span class="tag t-warn">not automated</span>' : ''}${knownTag(t.id)}${(t.tags || []).includes('unverified') && !t.ver ? '<span class="tag t-mute">unverified</span>' : ''}${verTag(t.ver)}</span>
+      <span class="cs-tags">${CS.mod === '*' ? `<span class="tag t-mute">${esc(t.module)}</span>` : ''}<span class="tag t-mute">${esc((t.priority || 'p2').toUpperCase())}</span>${!isDraft(t) ? `<span class="tag t-ok">${esc(t.steps)} steps</span>` : ''}${t.scripts ? '<span class="tag t-ok">Python script</span>' : ''}${isDraft(t) && !t.scripts ? '<span class="tag t-warn">not automated</span>' : ''}${t.needsFix ? '<span class="tag t-bad">Needs fix</span>' : ''}${knownTag(t.id)}${(t.tags || []).includes('unverified') && !t.ver ? '<span class="tag t-mute">unverified</span>' : ''}${verTag(t.ver)}</span>
     </summary><div class="cs-body hint">Loading…</div></details>`).join('') || '<div class="tc-empty">No test cases match.</div>';
   csPager(list.length, pg);
 }
@@ -1692,7 +1701,7 @@ async function openCase(el) {
       : '<span class="tag t-warn">not automated yet</span> <span class="hint">The test is written below in normal text. Use Write to automate it.</span>';
     body.innerHTML = `<div class="cs-text">
         <p style="margin:0 0 8px">${status}</p>
-        ${verBlock(d)}
+        ${needsFixBlock(d)}${verBlock(d)}
         <div class="cs-paper"><b>${esc(d.id)} · ${esc(d.name)}</b>
           ${d.detail && d.detail.preconditions.length ? `<h4>Before you start</h4>${liOf(d.detail.preconditions)}` : ''}
           <h4>Test steps</h4><ol>${d.text_steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
@@ -1712,6 +1721,27 @@ async function openCase(el) {
       ${d.notes.length ? `<details class="cs-more"><summary>Where it came from</summary>${liOf(d.notes)}</details>` : ''}
       <p class="hint" style="margin:8px 0 0">${d.destructive ? 'Writes data · ' : ''}${esc(d.file)}</p>`;
   } catch (e) { body.textContent = e.message; }
+}
+/* a test saved as failed: why it failed, and the button that opens it in Record to fix it */
+function needsFixBlock(d) {
+  const n = d.needs_fix; if (!n) return '';
+  return `<div class="cs-paper" style="margin-bottom:8px;border-left:4px solid var(--bad)">
+    <b style="color:var(--bad)">Needs fix</b> <span class="hint">· saved as failed by ${esc(n.by || '—')} on ${esc(n.at || '')}${n.company ? ' · company ' + esc(n.company) : ''}</span>
+    ${n.step ? `<p style="margin:6px 0 0"><b>Stopped at:</b> <code>${esc(n.step)}</code></p>` : ''}
+    ${n.plain ? `<p style="margin:4px 0 0">${esc(n.plain)}</p>` : ''}
+    ${n.error ? `<details class="cs-more"><summary>Technical message</summary><pre style="white-space:pre-wrap">${esc(n.error)}</pre></details>` : ''}
+    <div class="row" style="margin-top:8px">${d.fix_code ? `<button class="btn p sm" data-csfix="${esc(d.id)}">🔧 Fix this test</button>` : ''}${n.job ? `<button class="btn sm" data-nfpack="${esc(n.job)}">Bug pack</button>` : ''}
+    <span class="hint">Opens the script in Record: change it, Verify, Replay. Saving after a passing replay updates ${esc(d.id)} and removes Needs fix.</span></div>
+  </div>`;
+}
+/* Test cases > Needs fix > Fix this test: the saved script goes into Record as pasted code; Save updates the same test */
+function fixLater(id) {
+  const d = CASE_TEXT[id]; if (!d || !d.fix_code) { toast('Open the test again: its script was not loaded.'); return; }
+  leaveCases(id, 'fixing'); go('record'); resetRec('record');
+  Object.assign(rec, { pasted: true, stage: 'recorded', fixId: d.id, fixMeta: { name: d.name, module: d.module, priority: d.priority, description: d.description || '' } });
+  rec.fed = d.fix_code.split('\n').filter(l => l.trim().startsWith('await')).length;
+  setCode(d.fix_code); renderRecord();
+  toast(`${d.id} is open in Record. Fix it, Verify, Replay, then Save: it updates ${d.id}.`);
 }
 function verBlock(d) {
   const v = d.verification;
@@ -1899,7 +1929,7 @@ function drawRunList() {
   $('#tcPager').hidden = list.length <= PAGE_SIZES[0]; $('#tcPager').innerHTML = pagerHtml(list.length, pg, size);
   $('#tcList').innerHTML = rows.map(t => { const bad = t.bad || 0, dr = isDraft(t);
     // the checkbox ticks the test; the rest of the row opens the whole test case on Test cases
-    return `<div class="tc" data-tcopen="${esc(t.id)}" title="Open ${esc(t.id)} on Test cases"><label class="tc-ck" title="Select for this run"><input type="checkbox" value="${esc(t.id)}" aria-label="Select ${esc(t.id)}" ${bad || dr ? 'disabled' : RUNSEL.has(t.id) ? 'checked' : ''}></label><span class="tc-t" tabindex="0" role="link"><b>${esc(t.id)} · ${esc(t.name)}</b> ${knownTag(t.id)}<span class="hint">${esc(t.module || '')} · by ${esc(t.author || '—')} · ${t.type === 'recorded' ? '<span class="tag t-ink">recorded</span>' : t.type === 'builtin' ? '<span class="tag t-mute">built-in</span> ' + esc(t.steps) + ' steps' : esc(t.steps) + ' steps'} ${bad ? '<span class="tag t-bad">' + esc(bad) + ' line(s) to fix</span>' : ''}${dr ? (t.scripts ? `<span class="tag t-ink">${isAdmin() ? 'Python script: run it from Test cases' : 'Python script: a Studio admin runs it'}</span>` : '<span class="tag t-warn">not automated</span>') : ''}</span></span><span class="tc-go" aria-hidden="true">›</span></div>`; }).join('') || '<div class="tc-empty">No test cases in this module yet.</div>';
+    return `<div class="tc" data-tcopen="${esc(t.id)}" title="Open ${esc(t.id)} on Test cases"><label class="tc-ck" title="Select for this run"><input type="checkbox" value="${esc(t.id)}" aria-label="Select ${esc(t.id)}" ${bad || dr ? 'disabled' : RUNSEL.has(t.id) ? 'checked' : ''}></label><span class="tc-t" tabindex="0" role="link"><b>${esc(t.id)} · ${esc(t.name)}</b> ${t.needsFix ? '<span class="tag t-bad" title="Saved as failed: it fails until a developer fixes it">Needs fix</span> ' : ''}${knownTag(t.id)}<span class="hint">${esc(t.module || '')} · by ${esc(t.author || '—')} · ${t.type === 'recorded' ? '<span class="tag t-ink">recorded</span>' : t.type === 'builtin' ? '<span class="tag t-mute">built-in</span> ' + esc(t.steps) + ' steps' : esc(t.steps) + ' steps'} ${bad ? '<span class="tag t-bad">' + esc(bad) + ' line(s) to fix</span>' : ''}${dr ? (t.scripts ? `<span class="tag t-ink">${isAdmin() ? 'Python script: run it from Test cases' : 'Python script: a Studio admin runs it'}</span>` : '<span class="tag t-warn">not automated</span>') : ''}</span></span><span class="tc-go" aria-hidden="true">›</span></div>`; }).join('') || '<div class="tc-empty">No test cases in this module yet.</div>';
   updRunBtn();
 }
 function updRunBtn() {
@@ -2213,6 +2243,8 @@ function boot() {
     const ws = e.target.closest('[data-wscript]'); if (ws) { if (!ws.disabled) writeAsScript(ws.dataset.wscript, ws); return; }
     const sv = e.target.closest('[data-sview]'); if (sv) { openSV(sv.dataset.sview, false); return; }
     const se = e.target.closest('[data-sedit]'); if (se) { openSV(se.dataset.sedit, true); return; }
+    const fx = e.target.closest('[data-csfix]'); if (fx) { fixLater(fx.dataset.csfix); return; }
+    const nfp = e.target.closest('[data-nfpack]'); if (nfp) { download('bugpack', nfp.dataset.nfpack); toast('Bug pack downloading.'); return; }
     const r = e.target.closest('[data-csrun]'); if (r) { if (running) { toast('A run is already going in this tab. Wait for it to finish or stop it on the Run screen (or use another tab).'); return; } leaveCases(r.dataset.csrun, 'run'); runTests([r.dataset.csrun]); return; }
     const rc = e.target.closest('[data-csrec]'); if (rc) { leaveCases(rc.closest('.cs-case')?.dataset.csid || '', 'record'); go('record'); toast(`Record the steps, then save it as “${rc.dataset.csrec}”.`); return; }
     const w = e.target.closest('[data-cswrite]'); if (w) { go('write'); newBlankCase(); $('#tName').value = w.dataset.cswrite; if (cur) cur.name = w.dataset.cswrite; const sel = $('#tMod'); if ([...sel.options].some(o => o.value === w.dataset.csmodule)) { sel.value = w.dataset.csmodule; if (cur) cur.module = w.dataset.csmodule; } }
@@ -2264,6 +2296,7 @@ function boot() {
     else if (id === 'btnRetry') startReplay(true);
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
     else if (id === 'btnSaveRec') saveRecorded();
+    else if (id === 'btnSaveFailed') { rec.saveFailed = true; renderRecord(); setTimeout(() => { const n = $('#svName'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 50); }
     else if (id === 'btnRunSaved') runTests([rec.saved.id]);
     else if (id === 'btnRegen') generate();
     else if (id === 'btnEditSteps') { $('#tsrc').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); }

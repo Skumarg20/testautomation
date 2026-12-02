@@ -301,8 +301,9 @@ def test_resave_form_gets_the_opened_tests_priority_and_description(store_tmp):
     a = studio_tests.save(code, "Smoke", "Sale", "High", "R2 desc keep me", "QA Four", "written", LINES)
     o = studio_tests.open_test(a["id"])
     assert o["priority"] == "High" and o["description"] == "R2 desc keep me"
-    f = _fn(APP, "renderRecord")
+    f = _fn(APP, "saveFormHtml")                      # the Save form (renderRecord draws it through this)
     assert "<option selected>Medium</option>" not in f and "cur.description" in f and "cur.priority" in f
+    assert "saveFormHtml(false)" in _fn(APP, "renderRecord")
     assert "priority: d.priority, description: d.description" in APP
 
 

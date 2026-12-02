@@ -237,6 +237,8 @@ def _may_change_test(tid) -> None:
     u = me() or {}
     if owner is None or u.get("role") == "admin" or not owner or owner in (u.get("name"), u.get("username")):
         return
+    if tests.needs_fix_of(tid):          # saved as failed: whoever fixes it (a developer, another QA) may save it
+        return
     raise Denied(f"{tid} was written by {owner}. Only {owner} or a Studio admin can change it. "
                  f"Click “+ New case” to write your own copy.")
 
@@ -295,9 +297,15 @@ def save_test(b: dict) -> dict:
     lines = b.get("lines")
     if lines is not None and (not isinstance(lines, list) or not all(isinstance(x, str) for x in lines)):
         raise Bad("“lines” must be a list of text lines.")
+    nf = b.get("needs_fix")
+    if nf is not None:
+        if not isinstance(nf, dict) or not all(isinstance(v, (str, int, float, type(None))) for v in nf.values()):
+            raise Bad("“needs_fix” must be an object of text values.")
+        nf = {k: "" if v is None else str(v) for k, v in nf.items()}
+        nf["by"] = (me() or {}).get("name") or (me() or {}).get("username") or nf.get("by", "")
     return tests.save(_str(b, "code"), _str(b, "name"), _str(b, "module"), _str(b, "priority"),
                       _str(b, "description"), _author(b), _str(b, "source", "written"), lines, tid=tid,
-                      extra_secrets=_my_secrets())
+                      extra_secrets=_my_secrets(), needs_fix=nf or None)
 
 
 def save_draft(b: dict) -> dict:

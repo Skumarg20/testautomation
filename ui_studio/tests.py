@@ -259,7 +259,7 @@ def _build_list(cases, with_script, M, metas) -> list[dict]:
                     "priority": (store.PRIORITY.get(str(meta["priority"] or "").lower()) if meta else None)
                     or c.priority,
                     "tags": [t for t in (c.tags or []) if t != "imported"], "scripts": len(with_script.get(c.id, [])),
-                    "ver": ver_summary(c)})
+                    "ver": ver_summary(c), "needsFix": NEEDS_FIX_TAG in (c.tags or [])})
     # drafts that still have red lines exist only in the database
     have = {t["id"] for t in out}
     for r in [m for m in metas.values() if m["kind"] == "draft"]:
@@ -342,7 +342,9 @@ def case_detail(tid: str) -> dict:
                       for s in c.steps], "file": c.source_file, "scripts": e2e.scripts_for_case(c.id),
             "text_steps": text_test(c), "source": next((p for p in pre if p.startswith("Source:")), ""),
             "url": case_url(c), "where": case_where(c), "verification": _ver_detail(c),
-            "detail": _detail_of(c)}
+            "detail": _detail_of(c), "needs_fix": needs_fix_of(tid) if NEEDS_FIX_TAG in (c.tags or []) else None,
+            "fix_code": (_meta(tid) or {}).get("code") if NEEDS_FIX_TAG in (c.tags or []) else None,
+            "description": (_meta(tid) or {}).get("description") or ""}
 
 
 def _detail_of(c) -> dict | None:
@@ -500,9 +502,14 @@ def _created_of(tid: str) -> str | None:
 
 @_one_at_a_time
 def save(code: str, name: str, module: str, priority: str, description: str, author: str, source: str,
-         lines: list[str] | None = None, tid: str | None = None, extra_secrets: list[str] | None = None) -> dict:
+         lines: list[str] | None = None, tid: str | None = None, extra_secrets: list[str] | None = None,
+         needs_fix: dict | None = None) -> dict:
     """Save a replayed test. tid: update that test (Write > Open > ... > Save) instead of making a new one; its
-    author stays the one who first wrote it."""
+    author stays the one who first wrote it.
+
+    needs_fix: the replay FAILED and the QA saves it anyway for a developer to fix later ({step, error, plain, job,
+    by, company}). The test gets the 'needs-fix' tag and the failure is kept with it. A save after a passing replay
+    (needs_fix None) clears it."""
     from ui import store
     name, author = (name or "").strip(), (author or "").strip()
     if not module or not name or not author:
@@ -522,7 +529,8 @@ def save(code: str, name: str, module: str, priority: str, description: str, aut
     res = store.save(name=name, description=description, module=MODULE_YAML.get(module, module.lower().replace(" ", "_")),
                      steps=steps, author=author,
                      tags=["studio", f"priority-{(priority or 'Medium').lower()}"]
-                     + (["login-test", "breaks_session"] if conv.get("login_test") else []),
+                     + (["login-test", "breaks_session"] if conv.get("login_test") else [])
+                     + ([NEEDS_FIX_TAG] if needs_fix else []),
                      destructive=writes, case_id=yaml_id(tid), created=_created_of(tid) if old else None,
                      priority=priority or "Medium")
     spec = _write_spec(tid, name, module, author, description, code)
@@ -534,8 +542,50 @@ def save(code: str, name: str, module: str, priority: str, description: str, aut
                    "record" if source == "record" else "written",
                    (old["created"] if old and old["created"] else time.strftime("%d-%b-%Y")),
                    json.dumps(lines) if lines else None, code, spec, seq))
+        if needs_fix:
+            nf = {k: _hide(str(needs_fix.get(k) or ""), extra_secrets)[:4000] for k in _NF_KEYS}
+            c.execute("INSERT OR REPLACE INTO needs_fix VALUES(?,?,?,?,?,?,?,?)",
+                      (tid, nf["step"], nf["error"], nf["plain"], nf["job"], nf["by"] or author, nf["company"],
+                       time.strftime("%d-%b-%Y %H:%M")))
+        else:
+            c.execute("DELETE FROM needs_fix WHERE tid=?", (tid,))
     invalidate_list()
-    return {"id": tid, "yaml": res["file"], "spec": spec, "author": author, "updated": bool(old)}
+    return {"id": tid, "yaml": res["file"], "spec": spec, "author": author, "updated": bool(old),
+            "needs_fix": bool(needs_fix)}
+
+
+# ------------------------------------------------------------------ saved as failed ("Needs fix")
+
+NEEDS_FIX_TAG = "needs-fix"
+_NF_KEYS = ("step", "error", "plain", "job", "by", "company")
+
+
+def _nf_tables(con):
+    con.execute("CREATE TABLE IF NOT EXISTS needs_fix(tid TEXT PRIMARY KEY, step TEXT, error TEXT, plain TEXT, "
+                "job TEXT, by TEXT, company TEXT, at TEXT)")
+
+
+state.add_schema(_nf_tables)
+
+
+def _hide(text: str, extra_secrets: list[str] | None) -> str:
+    for sec in sorted({x for x in (extra_secrets or []) if isinstance(x, str) and len(x) > 3}, key=len, reverse=True):
+        text = text.replace(sec, "***")
+    return text
+
+
+def needs_fix_of(tid: str | None) -> dict | None:
+    """Why a test was saved as failed (None: it is not waiting for a fix)."""
+    if not tid:
+        return None
+    with state.db() as c:
+        r = c.execute("SELECT * FROM needs_fix WHERE tid=?", (tid,)).fetchone()
+    return dict(r) if r else None
+
+
+def _all_needs_fix() -> dict:
+    with state.db() as c:
+        return {r["tid"]: dict(r) for r in c.execute("SELECT * FROM needs_fix").fetchall()}
 
 
 @_one_at_a_time
