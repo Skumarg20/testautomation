@@ -507,7 +507,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
 <!-- RECORD -->
 <section class="view" id="v-record">
   <div class="backbar" hidden><button class="btn sm" data-back>&#8592; Back to test cases</button> <span class="hint backwhat"></span></div>
-  <div class="ph"><div><h1>Record automation case</h1><p id="recIntro">Enter the start URL, click Record, test the screen by hand in the window that opens, then click Stop. The script appears here.</p></div><span class="sp"></span><span class="hint" id="recTok"></span></div>
+  <div class="ph"><div><h1>Record automation case</h1><p id="recIntro">Enter the start URL, click Record, test the screen by hand in the window that opens, then click Stop. The script appears here.</p></div><span class="sp"></span><span class="hint" id="recTok"></span><button class="btn sm" id="btnTracker" type="button" title="Everything you do here and what Studio answered: buttons, messages, errors, replay results (no typed text, no passwords)">● Tracker</button></div>
   <div class="card" id="recScreenBox" hidden>
     <div class="row"><b>● Recording screen</b><span class="hint" id="recScreenMsg">Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.</span><span class="grow"></span><button class="btn sm" id="btnScreenFull" type="button">Full screen</button></div>
     <div id="recScreen"></div>
@@ -823,12 +823,68 @@ function copyText(t) {
 window.addEventListener('beforeunload', e => {
   try { if (typeof rec !== 'undefined' && rec.stage && !['idle', 'saved'].includes(rec.stage) && (rec.code || rec.stage === 'recording')) { e.preventDefault(); e.returnValue = ''; } } catch (x) { /* never block a close */ }
 });
-function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('#toast').prepend(t); setTimeout(() => t.remove(), 4500); }
+/* ---------- tracker: what the QA did and what the Studio answered (Record tab and the rest), for finding real
+   problems found while testing by hand. Typed text and passwords are never kept: for typing only the box and the
+   number of characters. Sent to the server in small batches (api/track). ---------- */
+const TRK = { q: [], last: {}, stage: '', on: true, sent: 0 };
+function track(type, data) {
+  if (!TRK.on) return;
+  const v = (location.hash || '#home').slice(1).split('=')[0];
+  const e = Object.assign({ type, at: new Date().toTimeString().slice(0, 8), view: v }, data || {});
+  if (typeof rec !== 'undefined' && rec && v === 'record') { e.stage = rec.stage; if (rec.job) e.job = rec.job; }
+  TRK.q.push(e); if (TRK.q.length > 400) TRK.q.splice(0, TRK.q.length - 400);
+}
+async function trackFlush(beacon) {
+  const batch = TRK.q.splice(0, 200); if (!batch.length) return;
+  try {
+    await fetch('api/track', { method: 'POST', keepalive: !!beacon, headers: { 'Content-Type': 'application/json', 'X-Studio': '1' }, body: JSON.stringify({ events: batch }) });
+    TRK.sent += batch.length;
+  } catch (e) { TRK.q.unshift(...batch); }
+}
+setInterval(() => { trackFlush(false); }, 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') trackFlush(true); });
+window.addEventListener('pagehide', () => trackFlush(true));
+const trkLabel = el => (el.getAttribute('aria-label') || el.textContent || el.value || el.title || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+document.addEventListener('click', e => {
+  const el = e.target.closest('button, a, [data-v], .nav, .tc, .cs-case, tr.click, summary, label.opt, [role=radio], [data-qfix], [data-livefix]');
+  if (!el || el.closest('#trkBox')) return;
+  track('click', { what: trkLabel(el), id: el.id || '', on: el.closest('[id]')?.id || '' });
+}, true);
+document.addEventListener('change', e => {
+  const el = e.target; if (!el || !el.matches || el.closest('#trkBox')) return;
+  if (el.matches('select')) track('choose', { box: el.id || el.name || '', value: (el.options[el.selectedIndex] || {}).text || '' });
+  else if (el.matches('input[type=checkbox], input[type=radio]')) track('tick', { box: el.id || el.name || '', checked: el.checked });
+  else if (el.matches('input, textarea')) track('typed', { box: el.id || el.name || '', chars: String(el.value || '').length, lines: String(el.value || '').split('\n').length });
+}, true);
+window.addEventListener('error', e => track('page error', { message: String(e.message || '').slice(0, 300), where: (e.filename || '').split('/').pop() + ':' + (e.lineno || ''), problem: true }));
+window.addEventListener('unhandledrejection', e => track('page error', { message: String((e.reason && e.reason.message) || e.reason || '').slice(0, 300), problem: true }));
+async function showTracker(day, who, only) {
+  let d; try { d = await api('api/track?' + new URLSearchParams(Object.assign({}, day ? { day } : {}, who ? { user: who } : {}, only ? { problems: '1' } : {}))); } catch (e) { toast(e.message); return; }
+  await trackFlush(false);
+  const rows = d.events.slice().reverse().map(e => {
+    const rest = Object.entries(e).filter(([k]) => !['type', 'at', 'view', 'user', 'got', 'problem'].includes(k)).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
+    return `<tr class="${e.problem ? 'bad' : ''}"><td class="mono">${esc(e.at || e.got || '')}</td><td>${esc(e.view || '')}</td><td><b>${esc(e.type)}</b></td><td style="word-break:break-word">${esc(rest)}</td></tr>`;
+  }).join('');
+  modal(`Tracker · ${d.user} · ${d.day}`,
+    `<div id="trkBox"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+       ${(d.people || []).length ? `<select id="trkWho" class="inp" style="width:auto">${d.people.map(u => `<option ${u === d.user ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>` : ''}
+       <select id="trkDay" class="inp" style="width:auto">${(d.days.length ? d.days : [d.day]).map(x => `<option ${x === d.day ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+       <label class="opt"><input type="checkbox" id="trkOnly" ${only ? 'checked' : ''}> Only problems (${d.problems})</label>
+       <button class="btn sm" id="trkDl" type="button">Download</button>
+       <span class="hint">${d.events.length} events · newest first · red = a problem (an error, a failure, a refusal…)</span></div>
+     <div style="max-height:60vh;overflow:auto"><table class="tb" style="font-size:12.5px"><thead><tr><th>Time</th><th>Tab</th><th>What</th><th>Details</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Nothing tracked yet.</td></tr>'}</tbody></table></div></div>`,
+    [{ label: 'Close' }]);
+  const re = () => showTracker($('#trkDay').value, $('#trkWho')?.value || who, $('#trkOnly').checked);
+  $('#trkDay').onchange = re; $('#trkOnly').onchange = re; if ($('#trkWho')) $('#trkWho').onchange = re;
+  $('#trkDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = `tracker_${d.user}_${d.day}.json`; a.click(); };
+}
+function toast(m) { track('message', { text: String(m).slice(0, 400) }); const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('#toast').prepend(t); setTimeout(() => t.remove(), 4500); }
 function modal(title, html, btns) {
+  if (!String(title).startsWith('Tracker')) track('popup', { title: String(title).slice(0, 160), buttons: btns.map(b => b.label) });
   $('#mTitle').textContent = title; $('#mBody').innerHTML = html;
   $('#mFoot').innerHTML = btns.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('');
   $('#modal').hidden = false;
-  $$('#mFoot button').forEach(el => { el.onclick = () => { const b = btns[+el.dataset.i]; if (!b.keep) $('#modal').hidden = true; b.fn?.(); }; });
+  $$('#mFoot button').forEach(el => { el.onclick = () => { const b = btns[+el.dataset.i]; if (!String(title).startsWith('Tracker')) track('popup answer', { title: String(title).slice(0, 160), pressed: b.label }); if (!b.keep) $('#modal').hidden = true; b.fn?.(); }; });
   $('#mFoot button:last-child').focus();
 }
 
@@ -837,9 +893,18 @@ async function api(path, body) {
   // X-Studio: the server (team mode) accepts changes only from this page (CSRF guard)
   const opt = body === undefined ? { headers: { 'X-Studio': '1' } } : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Studio': '1' }, body: JSON.stringify(body) };
   if (opt.body && new Blob([opt.body]).size > 20 * 1024 * 1024) throw new Error('This is too large to send (the limit is 20 MB). Paste only the test you recorded.');
-  let r, d;
-  try { r = await fetch(path, opt); } catch (e) { throw new Error('Cannot reach the Test Studio agent. Is it still running?'); }
+  let r, d; const t0 = performance.now(), call = String(path).split('?')[0], quiet = call === 'api/track';
+  try { r = await fetch(path, opt); } catch (e) { if (!quiet) track('server call failed', { call, error: 'cannot reach the Studio', problem: true }); throw new Error('Cannot reach the Test Studio agent. Is it still running?'); }
   try { d = await r.json(); } catch (e) { d = { error: 'The agent sent an unreadable reply (' + r.status + ').' }; }
+  const ms = Math.round(performance.now() - t0);
+  if (!quiet) {
+    if (!r.ok || (d && d.error)) track('server said no', { call, status: r.status, error: String((d && d.error) || '').slice(0, 400), ms, problem: r.status >= 500 || r.status === 0 });
+    else if (/status|^api\/run$|^api\/replay$/.test(call) && opt.method !== 'POST') {
+      const key = call + '|' + (String(path).split('?')[1] || ''), st = d && (d.state || d.stage);
+      const sig = JSON.stringify([st, d && d.waiting, d && d.attempt, (d && d.err && d.err.plain) || '', (d && d.steps || []).filter(x => x.status === 'bad').length]);
+      if (TRK.last[key] !== sig) { TRK.last[key] = sig; track('status', { call, state: st, waiting: d && d.waiting || '', attempt: d && d.attempt, failed: d && d.err ? (d.err.plain || '') + ' ' + (d.err.lineText || '') : '', problem: st === 'failed' || st === 'error' }); }
+    } else if (opt.method === 'POST' || ms > 8000) track('server call', { call, ms, ...(call === 'api/verify' ? { findings: (d.findings || []).map(f => f.sev + ': ' + f.title) } : {}), ...(d && d.job ? { job: d.job } : {}), ...(d && d.run_id ? { run: d.run_id } : {}), ...(ms > 8000 ? { slow: true } : {}) });
+  }
   if (r.status === 401 && d && d.login) { showLogin(); throw new Error('Please log in.'); }
   if (!r.ok || (d && d.error)) throw new Error((d && d.error) || ('Error ' + r.status));
   return d;
@@ -1052,6 +1117,7 @@ function tokLine() { const h = rec.stage === 'idle' ? '' : `<span class="tag t-o
 const defaultStart = () => ((ST.env?.app_url || '').replace(/\/+$/, '') || ST.env?.login_url || '').trim();
 const guessName = () => { const m = rec.code.match(/test\('([^']+)'/); return m && m[1] !== 'test' ? m[1] : ''; };
 function renderRecord() {
+  if (rec.stage !== TRK.stage) { track('record stage', { from: TRK.stage, to: rec.stage, findings: rec.stage === 'reviewed' ? (rec.findings || []).map(f => f.sev + ': ' + f.title) : undefined, error: rec.stage === 'failed' && rec.err ? (rec.err.plain || '') + ' | ' + (rec.err.lineText || '') : undefined, problem: rec.stage === 'failed' }); TRK.stage = rec.stage; }
   const S_ = SRC[rec.src], order = S_.steps.map(s => s[0]).concat('done'), ni = order.indexOf(stepOf());
   $('#stepper').innerHTML = S_.steps.map(([k, label], i) => `<div class="st${i < ni ? ' done' : i === ni ? ' now' : ''}"><i>${i < ni ? '✓' : i + 1}</i>${esc(label)}</div>`).join('');
   $('#pipe').hidden = rec.src === 'written' && rec.stage === 'idle';
@@ -2076,6 +2142,7 @@ function boot() {
       parsed = []; resetRec('written'); renderEditor(); } catch (er) { toast(er.message); }
   };
   $('#btnNew').onclick = newBlankCase;
+  $('#btnTracker').onclick = () => showTracker();
   $('#btnSave').onclick = () => saveTest();
   $('#btnGen').onclick = generate;
   $('#btnRun').onclick = () => runTests(runPicked());

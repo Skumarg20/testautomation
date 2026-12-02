@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from config.settings import ROOT, settings
-from ui_studio import accounts, e2e, executor, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, verify
+from ui_studio import accounts, e2e, executor, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
 
 HERE = Path(__file__).resolve().parent
 PORT = mode.PORT
@@ -43,6 +43,22 @@ class Denied(Exception):
 
 def me() -> dict | None:
     return getattr(_req, "user", None)
+
+
+def _track_user() -> str:
+    return (me() or {}).get("username") or "local"
+
+
+def track_read(q) -> dict:
+    """My tracker of a day; an admin may read another person's (?user=)."""
+    who = _q(q, "user") if q.get("user") else _track_user()
+    if who != _track_user() and mode.SERVER and (me() or {}).get("role") != "admin":
+        raise Denied("Only a Studio admin can read another person's tracker.")
+    out = tracker.read(who, _q(q, "day") if q.get("day") else "", only_problems=_q(q, "problems") == "1"
+                       if q.get("problems") else False)
+    if (me() or {}).get("role") == "admin" or not mode.SERVER:
+        out["people"] = tracker.users(out["day"])
+    return out
 
 
 def _author(b: dict, key: str = "author") -> str:
@@ -551,6 +567,7 @@ GET = {
     "/api/scripts/detail": lambda q: e2e.script_detail(_q(q, "node")),
     "/api/scripts/status": lambda q: e2e.status(_q(q, "job")),
     "/api/scripts/current": lambda q: e2e.current(me() if mode.SERVER else None),
+    "/api/track": track_read,
     "/api/scripts/new/status": lambda q: e2e.new_script_status(_q(q, "job")),
     "/api/scripts/source": lambda q: e2e.source(_q(q, "node")),
     "/api/run": lambda q: executor.run_status(_mine(_q(q, "id"))),
@@ -614,6 +631,7 @@ POST = {
     "/api/me/margbooks/reveal": my_margbooks_reveal,
     "/api/users": _admin(users_save),
     "/api/feedback": feedback_add,
+    "/api/track": lambda b: tracker.add(_track_user(), b.get("events")),
     "/api/feedback/update": _admin(feedback_update),
     "/api/explain/ai": explain_ai,
 }
