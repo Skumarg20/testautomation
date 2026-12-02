@@ -831,8 +831,16 @@ function track(type, data) {
   if (!TRK.on) return;
   const v = (location.hash || '#home').slice(1).split('=')[0];
   const e = Object.assign({ type, at: new Date().toTimeString().slice(0, 8), view: v }, data || {});
-  if (typeof rec !== 'undefined' && rec && v === 'record') { e.stage = rec.stage; if (rec.job) e.job = rec.job; }
+  if (typeof rec !== 'undefined' && rec && v === 'record') {
+    e.stage = rec.stage; if (rec.job) e.job = rec.job;
+    const co = (typeof companyOf === 'function' && companyOf(rec.code || '')) || ($('#rCompany') || {}).value || (typeof recCompany === 'function' ? recCompany() : '');
+    if (co) { e.company = co; e.trade = tradeOf(co); }
+  }
   TRK.q.push(e); if (TRK.q.length > 400) TRK.q.splice(0, TRK.q.length - 400);
+}
+function tradeOf(co) {           // 'QA GST Chemist' -> 'Chemist (GST)', 'QA Billing General' -> 'Billing General'
+  const c = String(co).replace(/^QA\s+/i, '').trim(), gst = /^GST\s+/i.test(c);
+  return c.replace(/^GST\s+/i, '') + (gst ? ' (GST)' : '');
 }
 async function trackFlush(beacon) {
   const batch = TRK.q.splice(0, 200); if (!batch.length) return;
@@ -858,25 +866,28 @@ document.addEventListener('change', e => {
 }, true);
 window.addEventListener('error', e => track('page error', { message: String(e.message || '').slice(0, 300), where: (e.filename || '').split('/').pop() + ':' + (e.lineno || ''), problem: true }));
 window.addEventListener('unhandledrejection', e => track('page error', { message: String((e.reason && e.reason.message) || e.reason || '').slice(0, 300), problem: true }));
-async function showTracker(day, who, only) {
+async function showTracker(day, who, only, trade) {
   let d; try { d = await api('api/track?' + new URLSearchParams(Object.assign({}, day ? { day } : {}, who ? { user: who } : {}, only ? { problems: '1' } : {}))); } catch (e) { toast(e.message); return; }
   await trackFlush(false);
-  const rows = d.events.slice().reverse().map(e => {
-    const rest = Object.entries(e).filter(([k]) => !['type', 'at', 'view', 'user', 'got', 'problem'].includes(k)).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
-    return `<tr class="${e.problem ? 'bad' : ''}"><td class="mono">${esc(e.at || e.got || '')}</td><td>${esc(e.view || '')}</td><td><b>${esc(e.type)}</b></td><td style="word-break:break-word">${esc(rest)}</td></tr>`;
+  const trades = [...new Set(d.events.map(e => e.trade).filter(Boolean))].sort();
+  const shown = trade ? d.events.filter(e => e.trade === trade) : d.events;
+  const rows = shown.slice().reverse().map(e => {
+    const rest = Object.entries(e).filter(([k]) => !['type', 'at', 'view', 'user', 'got', 'problem', 'trade', 'company'].includes(k)).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
+    return `<tr class="${e.problem ? 'bad' : ''}"><td class="mono">${esc(e.at || e.got || '')}</td><td>${esc(e.trade || e.view || '')}</td><td><b>${esc(e.type)}</b></td><td style="word-break:break-word">${esc(rest)}</td></tr>`;
   }).join('');
   modal(`Tracker · ${d.user} · ${d.day}`,
     `<div id="trkBox"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
        ${(d.people || []).length ? `<select id="trkWho" class="inp" style="width:auto">${d.people.map(u => `<option ${u === d.user ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>` : ''}
        <select id="trkDay" class="inp" style="width:auto">${(d.days.length ? d.days : [d.day]).map(x => `<option ${x === d.day ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
-       <label class="opt"><input type="checkbox" id="trkOnly" ${only ? 'checked' : ''}> Only problems (${d.problems})</label>
+       <select id="trkTrade" class="inp" style="width:auto"><option value="">All trades</option>${trades.map(t => `<option ${t === trade ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+       <label class="opt"><input type="checkbox" id="trkOnly" ${only ? 'checked' : ''}> Only problems (${shown.filter(e => e.problem).length})</label>
        <button class="btn sm" id="trkDl" type="button">Download</button>
-       <span class="hint">${d.events.length} events · newest first · red = a problem (an error, a failure, a refusal…)</span></div>
-     <div style="max-height:60vh;overflow:auto"><table class="tb" style="font-size:12.5px"><thead><tr><th>Time</th><th>Tab</th><th>What</th><th>Details</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Nothing tracked yet.</td></tr>'}</tbody></table></div></div>`,
+       <span class="hint">${shown.length} events · newest first · red = a problem (an error, a failure, a refusal…)</span></div>
+     <div style="max-height:60vh;overflow:auto"><table class="tb" style="font-size:12.5px"><thead><tr><th>Time</th><th>Trade / tab</th><th>What</th><th>Details</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Nothing tracked yet.</td></tr>'}</tbody></table></div></div>`,
     [{ label: 'Close' }]);
-  const re = () => showTracker($('#trkDay').value, $('#trkWho')?.value || who, $('#trkOnly').checked);
-  $('#trkDay').onchange = re; $('#trkOnly').onchange = re; if ($('#trkWho')) $('#trkWho').onchange = re;
-  $('#trkDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = `tracker_${d.user}_${d.day}.json`; a.click(); };
+  const re = () => showTracker($('#trkDay').value, $('#trkWho')?.value || who, $('#trkOnly').checked, $('#trkTrade').value);
+  $('#trkDay').onchange = re; $('#trkOnly').onchange = re; $('#trkTrade').onchange = re; if ($('#trkWho')) $('#trkWho').onchange = re;
+  $('#trkDl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({}, d, { trade: trade || 'all', events: shown }), null, 1)], { type: 'application/json' })); a.download = `tracker_${d.user}_${d.day}${trade ? '_' + trade.replace(/\W+/g, '-') : ''}.json`; a.click(); };
 }
 function toast(m) { track('message', { text: String(m).slice(0, 400) }); const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('#toast').prepend(t); setTimeout(() => t.remove(), 4500); }
 function modal(title, html, btns) {
