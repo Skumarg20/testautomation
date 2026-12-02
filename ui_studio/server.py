@@ -89,6 +89,15 @@ def _no_record_on_server(b: dict):
     if mode.SERVER and not on_server_pc() and remote_screen.available():
         # the recording window runs on a screen of its own on the server; the QA uses it inside the Studio page
         who = (me() or {}).get("username", "")
+        # one recording per person: an old one this person left open (tab closed without Stop) is closed first,
+        # else 3 forgotten ones blocked every recording for 90 minutes
+        for sid, s in list(recorder.SESSIONS.items()):
+            if who and s.get("owner") == who and s.get("screen"):
+                try:
+                    recorder.stop(sid)
+                except Exception:  # noqa: BLE001  (nothing recorded in it: "Nothing was recorded" is fine here)
+                    recorder.SESSIONS.pop(sid, None)
+                    remote_screen.close_screen(s.get("screen"))
         scr = remote_screen.open_screen(who)
         try:
             r = recorder.start(b.get("url", ""), bool(b.get("reuse_login")), bool(b.get("login_test")),
