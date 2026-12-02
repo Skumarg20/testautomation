@@ -292,6 +292,39 @@ class StepRunner:
             self.ctx.log.append(f"      could not open the grid cell: {str(e).splitlines()[0][:160]}")
         return False
 
+    # A chemist bill with a patient mobile MargBooks does not know yet opens "Create Patient" at the name. A recording
+    # made with a known number has no such window: its "type the patient name" goes into that window's Name box and
+    # the window is saved (F10), as a person does; the bill then goes on with the new patient.
+    _PATIENT_NAME = re.compile(r"PatientName|txtptname|Patient Name", re.I)
+
+    def _fill_in_create_patient(self, target, value) -> bool:
+        if not self._PATIENT_NAME.search(str(target or "")):
+            return False
+        page = self.p.page
+        try:
+            win = page.locator("ngb-modal-window").filter(has_text=re.compile(r"Create Patient", re.I))
+            if not (win.count() and win.last.is_visible()):
+                return False
+            win = win.last
+            name = win.locator("#txtName, input[formcontrolname='name'], input[formcontrolname='Name']").or_(
+                win.locator("xpath=.//*[normalize-space()='Name']/following::input[not(@type='hidden')][1]")).first
+            name.wait_for(state="visible", timeout=5000)
+            name.click()
+            name.fill("")
+            name.type(str(value), delay=20)
+            page.wait_for_timeout(400)
+            save = win.get_by_role("button", name=re.compile(r"save", re.I)).first
+            from framework import safety as _sf
+            _sf.guarded_click(save, "create patient: save", inside_modal=True)
+            page.wait_for_timeout(1500)
+            self.p.settle()
+            self.ctx.log.append(f"      MargBooks asked to create the patient (new mobile): typed the name {value!r} "
+                                "in Create Patient and saved it")
+            return True
+        except Exception as e:  # noqa: BLE001
+            self.ctx.log.append(f"      Create Patient could not be filled: {str(e).splitlines()[0][:150]}")
+            return False
+
     def _open_party_list(self, target) -> None:
         """A row picked by name ('Online Store') while no list is open: on a bill the party list opens from the
         party box (the recording had it open: a click or Space there was not written down)."""
@@ -1448,6 +1481,8 @@ class StepRunner:
                 else:
                     self.p.click(target)
             case "fill":
+                if self._fill_in_create_patient(target, value):
+                    return
                 self._take_open_batch(target)
                 self._open_grid_editor(target)
                 if step.get("inside_modal"):            # a field inside the open popup: do not close it first
