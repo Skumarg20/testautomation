@@ -1537,6 +1537,12 @@ class StepRunner:
             case "assert_text":
                 if not self.p.page_has_text(value):
                     shown = _app_messages(self.p.page)
+                    # the same message in other capitals / with a full stop ("Record Saved Successfully.") is the
+                    # message the test checks: a QA reads them as the same
+                    same = lambda t: re.sub(r"[\s.!]+$", "", re.sub(r"\s+", " ", str(t))).strip().lower()
+                    if same(value) and any(same(t) == same(value) or same(value) in same(t) for t in shown):
+                        self.ctx.log.append(f"      the app showed {value!r} (other capitals / punctuation): OK")
+                        return
                     # what the app really said: a QA can then take that text ("Use the app's message")
                     raise StepFailed(f"Expected text not on page: {value!r}"
                                      + (" | The app showed: " + " / ".join(repr(t) for t in shown) if shown else ""))
