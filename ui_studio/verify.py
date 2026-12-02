@@ -250,7 +250,9 @@ POS = re.compile(r"nth-child\(|\.nth\(\d+\)|#mat-input-\d+|mat-input-\d+|\.first
                  r"not-inline-editing|popup-editing)\b|"
                  # an id with a running number glued to its name changes every time the screen opens
                  # (#txtptmobile58, #txtptmobile73, #txtptmobile98 in three recordings of the same box)
-                 r"#[A-Za-z][A-Za-z_]*[a-z]\d{2,}(?![\w-])")
+                 r"#[A-Za-z][A-Za-z_]*[a-z]\d{2,}(?![\w-])|"
+                 # the patient / doctor boxes of a chemist bill: even one digit changes (#txtptname4 -> 7)
+                 r"#txt(?:pt|dr)[a-z]+\d+(?![\w-])")
 
 
 def _screen_of(lines: list[str], upto: int, M: grammar.Memory) -> str | None:
@@ -292,7 +294,7 @@ def r_position(code: str, ctx: dict):
     can = [(ln, re.sub(loc_call, lambda _m, s=f['sel']: f"page.locator('{s}')", ln, count=1))
            for _, ln, _, f in out if f]
     title = "Field found by page position" if len(out) == 1 else f"{len(out)} fields found by page position"
-    running = [ln for _, ln, _, _ in out if re.search(r"#[A-Za-z][A-Za-z_]*[a-z]\d{2,}(?![\w-])", ln)]
+    running = [ln for _, ln, _, _ in out if re.search(r"#[A-Za-z][A-Za-z_]*[a-z]\d{2,}(?![\w-])|#txt(?:pt|dr)[a-z]+\d+(?![\w-])", ln)]
     if len(running) == len(out):     # only ids with a number that changes (#txtptname40): say that, not "position"
         title = ("Field found by a number that changes" if len(out) == 1
                  else f"{len(out)} fields found by a number that changes")
@@ -441,14 +443,16 @@ def r_new_mobile(code: str, ctx: dict):
     if not hits or not any(_NEW_PERSON.search(ln) for ln in lines[hits[0] + 1:]):
         return None
     old = [lines[i] for i in hits]
-    neu = [re.sub(r"\.fill\(\s*'\d{10}'\s*\)", ".fill('98{now}')", ln) for ln in old]
+    neu = [re.sub(r"\.fill\(\s*'\d{10}'\s*\)", ".fill('97{now}')" if re.search(r"dr|doctor", ln, re.I) else ".fill('98{now}')", ln)
+           for ln in old]
     why = ("This test makes a new patient with mobile " + _MOBILE_FILL.search(old[0]).group(2) + ". From the 2nd run "
            "that patient already exists: MargBooks fills in the name, greys out the box and the 'new patient' form "
            "never opens, so the test stops. With this change every run types a new number (98 + the date and time).")
 
     def apply(c: str) -> str:
-        return "\n".join(re.sub(r"\.fill\(\s*'\d{10}'\s*\)", ".fill('98{now}')", ln) if _MOBILE_FILL.search(ln) else ln
-                         for ln in c.split("\n"))
+        return "\n".join(re.sub(r"\.fill\(\s*'\d{10}'\s*\)",
+                                 ".fill('97{now}')" if re.search(r"dr|doctor", ln, re.I) else ".fill('98{now}')", ln)
+                         if _MOBILE_FILL.search(ln) else ln for ln in c.split("\n"))
     return Finding("mobile", "Must fix", "Local check", "The same mobile number makes the patient again", why,
                    old, neu, apply)
 

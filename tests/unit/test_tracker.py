@@ -6,7 +6,7 @@ def test_events_are_kept_per_person_and_problems_marked(tmp_path, monkeypatch):
     monkeypatch.setattr(tracker, "DIR", tmp_path)
     tracker.add("asha@qa.test", [
         {"type": "click", "what": "Verify script", "view": "record"},
-        {"type": "server said no", "call": "api/replay", "error": "Fix the red lines first."},
+        {"type": "server said no", "call": "api/replay", "error": "replay not found"},
         {"type": "record stage", "to": "failed", "problem": True},
         {"type": "typed", "box": "lgPass", "password": "secret123", "chars": 9},
         "not an event",

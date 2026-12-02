@@ -69,7 +69,19 @@ class BasePage:
         pinned = str(key).startswith(self.PINNED)
         if self.looks_like_selector(key) and not pinned:
             loc = self._to_locator(key)
-            loc.first.wait_for(state="attached", timeout=max(probe_ms, 5000))
+            try:
+                loc.first.wait_for(state="attached", timeout=max(probe_ms, 5000))
+            except Exception:
+                # #txtptname4 when recorded, #txtptname7 now: the box whose id starts with the same name
+                m = re.fullmatch(r"#([A-Za-z][A-Za-z_]*[a-z])\d+", str(key).strip())
+                if not m:
+                    raise
+                alt = self.page.locator(f'[id^="{m.group(1)}"]:visible')
+                alt.first.wait_for(state="attached", timeout=8000)
+                if alt.count() != 1:
+                    raise
+                log.info(f"  [locator] {key} -> [id^={m.group(1)}] (its number changed)")
+                return alt.first
             return self._first_visible(loc)
         try:
             candidates = store.candidates(key)

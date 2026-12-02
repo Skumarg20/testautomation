@@ -292,6 +292,27 @@ class StepRunner:
             self.ctx.log.append(f"      could not open the grid cell: {str(e).splitlines()[0][:160]}")
         return False
 
+    def _open_party_list(self, target) -> None:
+        """A row picked by name ('Online Store') while no list is open: on a bill the party list opens from the
+        party box (the recording had it open: a click or Space there was not written down)."""
+        t = str(target or "")
+        if not t.startswith("role=gridcell:") or self._still_there(t, 3000):
+            return
+        page = self.p.page
+        try:
+            if page.locator("ngb-modal-window").count():
+                return
+            box = page.locator('[formcontrolname="ledgerName"]:visible')
+            if not box.count():
+                return
+            from framework import safety as _sf
+            _sf.guarded_click(box.first, "party box")
+            page.keyboard.press("Space")
+            page.wait_for_timeout(1500)
+            self.ctx.log.append("      the party list was not open: opened it from the party box (Space)")
+        except Exception:  # noqa: BLE001
+            pass
+
     def _still_there(self, target, ms: int = 3000) -> bool:
         try:
             loc = self.p._to_locator(str(target))
@@ -1412,6 +1433,7 @@ class StepRunner:
             case "save_form":
                 self._form().save()
             case "click":
+                self._open_party_list(target)
                 if step.get("again") and not self._still_there(target):
                     self.ctx.log.append("      clicked once already: the button is gone (the form closed), the "
                                         "recording's second click is not needed")

@@ -2245,7 +2245,12 @@ function boot() {
     }
     else if (id === 'btnReplay') { const must = rec.findings.filter(f => f.sev === 'Must fix' && !rec.applied.has(f.id)).length;
       const go = () => withCompany(() => startReplay(false));
-      if (must) modal('Replay without fixes?', `<p>${must} “Must fix” suggestion(s) are not applied. The replay may fail; AI will then try to fix it.</p>`, [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: () => setTimeout(go, 0) }]); else go(); }
+      const left = rec.findings.filter(f => f.sev === 'Must fix' && !rec.applied.has(f.id));
+      // data problems (the same patient / name every run) cannot be fixed by the AI during the replay: say so
+      const data = left.filter(f => /mobile|already|same name|new every run/i.test(f.title + ' ' + (f.why || '')));
+      if (must) modal('Replay without fixes?', `<p>These “Must fix” items are not applied:</p><ul>${left.map(f => `<li><b>${esc(f.title)}</b></li>`).join('')}</ul>`
+        + (data.length ? `<p class="hint" style="color:var(--bad,#c0392b)"><b>${esc(data[0].title)}</b> will make the replay fail: MargBooks already has that patient / record from your recording, so its form does not open again. The AI cannot fix that during the replay – press <b>Confirm change</b> on it first.</p>` : '<p>The replay may fail; AI will then try to fix it.</p>'),
+        [{ label: 'Go back' }, { label: 'Replay anyway', cls: data.length ? '' : 'g', fn: () => setTimeout(go, 0) }]); else go(); }
     else if (id === 'btnRetry') startReplay(true);
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
     else if (id === 'btnSaveRec') saveRecorded();

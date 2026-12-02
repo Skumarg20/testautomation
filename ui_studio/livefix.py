@@ -40,14 +40,16 @@ def new_line(old: str, res: dict) -> str:
     return f"{indent}await page.{expr}{tail}"
 
 
-_RUNNING_ID = re.compile(r"^#([A-Za-z][A-Za-z_-]*[a-z])\d{2,}$")
+# a running number glued to the id: 2+ digits anywhere, and even 1 digit on a chemist bill's patient / doctor boxes
+# (#txtptmobile4 when recorded, #txtptmobile7 in the replay)
+_RUNNING_ID = re.compile(r"^#([A-Za-z][A-Za-z_-]*[a-z])\d{2,}$|^#(txt(?:pt|dr)[a-z]+)\d+$")
 
 
 def look_for(target: str) -> str:
     """Where the field is in the live page. '#txtptmobile58': the number changes on every page load (58, 73, 98),
     so the recorded id is not there any more; the box on screen whose id starts with 'txtptmobile' is."""
     m = _RUNNING_ID.match(str(target).strip())
-    return f'[id^="{m.group(1)}"] >> visible=true' if m else target
+    return f'[id^="{m.group(1) or m.group(2)}"] >> visible=true' if m else target
 
 
 def start_all(code: str, lines: list[str], owner: dict | None = None) -> str:
@@ -58,7 +60,7 @@ def start_all(code: str, lines: list[str], owner: dict | None = None) -> str:
     run_code = nm.apply(code) if nm else code       # a new patient every pass (the one made before is there already)
     steps = script.to_steps(run_code)["steps"]
     # the lines are matched as the QA sees them: with the recorded number or with the new-number change
-    norm = lambda ln: re.sub(r"\.fill\('(?:\d{10}|98\{now\})'\)", ".fill('#M#')", ln.strip())
+    norm = lambda ln: re.sub(r"\.fill\('(?:\d{10}|9[78]\{now\})'\)", ".fill('#M#')", ln.strip())   # patient 98, doctor 97
     want = [norm(ln) for ln in lines if ln.strip()]
     idx = [k for k, s in enumerate(steps) if norm(s.get("note") or "") in want and "target" in s]
     if not idx:

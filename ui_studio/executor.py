@@ -875,7 +875,11 @@ def _same_kind_of_step(old: str, new: str) -> bool:
     if a["unknown"] or len(a["steps"]) != 1:
         return True                       # the old line could not be read: only "replayable" can be checked
     sa, sb = a["steps"][0], b["steps"][0]
-    return sa.get("action") == sb.get("action") and str(sa.get("value") or "") == str(sb.get("value") or "")
+    if sa.get("action") != sb.get("action") or str(sa.get("value") or "") != str(sb.get("value") or ""):
+        return False
+    # a row picked by its name (a party, an item, a batch): the new line must still pick that name
+    m = re.match(r"role=(?:gridcell|row|option|cell|listitem):(.+?)(?:\s*>>.*)?$", str(sa.get("target") or ""))
+    return not m or m.group(1).strip() in new
 
 
 def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:

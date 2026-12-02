@@ -26,6 +26,10 @@ _BAD = re.compile(r"error|fail|not found|cannot|could not|timeout|refused|denied
                   r"too many|not valid|crash", re.I)
 
 
+# messages that only look like problems
+_OK = re.compile(r"recording stopped – \d+ actions|replay stopped\. your script is kept|stopped\. saving", re.I)
+
+
 def _file(user: str, day: str) -> Path:
     return DIR / day / (_SAFE.sub("_", user or "local") + ".jsonl")
 
@@ -57,7 +61,9 @@ def add(user: str, events) -> dict:
         row = _clean(e)
         row["user"] = user
         row["got"] = time.strftime("%H:%M:%S")
-        row["problem"] = bool(e.get("problem")) or bool(_BAD.search(json.dumps(row, ensure_ascii=False)))
+        said = " ".join(str(row.get(k) or "") for k in ("text", "error", "message"))
+        row["problem"] = bool(e.get("problem")) or (e.get("type") in ("message", "server said no", "page error")
+                                                    and bool(_BAD.search(said)) and not _OK.search(said))
         rows.append(json.dumps(row, ensure_ascii=False))
     if rows:
         with _lock:
