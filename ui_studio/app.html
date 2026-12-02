@@ -1471,7 +1471,9 @@ async function startReplay(retry) {
   rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.steps = []; rec.attempt = 1; renderRecord();
   const mine = rec; let r;
   try {
-    r = retry && mine.job ? await api('api/replay/retry', { job: mine.job })
+    r = retry && mine.job ? await api('api/replay/retry', { job: mine.job }).catch(e => {
+          if (/not found/i.test(e.message)) return api('api/replay', { code: mine.code, name: guessName() || 'Untitled case', module: 'General', author: meName() });
+          throw e; })
       : await api('api/replay', { code: mine.code, name: (rec.src === 'written' ? cur?.name : guessName()) || 'Untitled case', module: (rec.src === 'written' ? cur?.module : '') || 'General', author: meName() });
   } catch (e) { toast(e.message); mine.stage = 'reviewed'; if (!mine.findings.length) mine.stage = 'recorded'; renderRecord(); return; }
   if (rec !== mine) { api('api/replay/stop', { job: r.job }).catch(() => { }); return; }   // discarded while it started

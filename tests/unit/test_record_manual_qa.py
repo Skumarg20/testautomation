@@ -483,3 +483,17 @@ def test_run_and_record_screen_fixes_are_in_the_page():
     assert "ids.length > 10 && !sure" in html                              # a big run is confirmed
     assert "id=\"btnStopReplay\"" in html and "d.state === 'stopped'" in html
     assert "btnReconnect" in html                                          # the recording screen comes back
+
+
+def test_create_doctor_window_steps_run_only_when_the_window_opens():
+    """A known doctor: MargBooks does not open Create Doctor, so its recorded steps must not fail the replay."""
+    from framework.step_runner import mark_window_steps
+    st = [{"action": "click", "target": "#txtptname4"}, {"action": "fill", "target": "#txtptname4", "value": "A"},
+          {"action": "click", "target": "#txtdrmobile4"}, {"action": "fill", "target": "#txtdrmobile4", "value": "9"},
+          {"action": "click", "target": "#txtdrname4"},
+          {"action": "fill", "target": "#txtRegno", "value": "1"}, {"action": "press", "target": "#txtName", "value": "Enter"},
+          {"action": "click", "target": "role=button:F10 Save"},
+          {"action": "press", "target": "#txt-itemLinkID-0", "value": "Enter"}]
+    mark_window_steps(st)
+    assert [bool(s.get("_window")) for s in st] == [False] * 5 + [True] * 3 + [False]
+    assert st[5]["_window"] == "Create Doctor"

@@ -114,6 +114,36 @@ def _side_number(v: str):
     return _last_number(t)
 
 
+# The boxes of a chemist bill itself (not of a window it opens)
+_BILL_BOX = re.compile(r"txtpt|txtdr|patientMobileNo|PatientName|doctorMobileNo|DoctorName|ledgerName|#txt-|gridcell|"
+                       r"End Save|itemLinkID", re.I)
+# a click on the patient / doctor NAME box opens "Create Patient / Create Doctor" when MargBooks does not know them yet
+_WINDOW_OPENER = re.compile(r"(?:txtpt|txtdr)name\d*|PatientName|DoctorName", re.I)
+
+
+def mark_window_steps(steps: list[dict]) -> None:
+    """Mark the steps that were done inside a Create Patient / Create Doctor window during the recording: from the
+    first step after the click on the name box that is not a box of the bill, up to and with that window's own
+    'F10 Save'. They run only when the window opens again (a person MargBooks does not know yet)."""
+    i = 0
+    while i < len(steps):
+        s = steps[i]
+        if s.get("action") == "click" and _WINDOW_OPENER.search(str(s.get("target") or "")):
+            who = "Create Doctor" if re.search(r"dr|doctor", str(s.get("target")), re.I) else "Create Patient"
+            j = i + 1
+            while j < len(steps) and _WINDOW_OPENER.search(str(steps[j].get("target") or "")):
+                j += 1                                        # typing into the same name box is the bill's own step
+            first = steps[j] if j < len(steps) else {}
+            if first and not _BILL_BOX.search(str(first.get("target") or "")):
+                end = next((k for k in range(j, min(len(steps), j + 40))
+                            if str(steps[k].get("target") or "").strip() in ("role=button:F10 Save", "role=button:Save")), -1)
+                if end >= 0:
+                    for k in range(j, end + 1):
+                        steps[k]["_window"] = who
+                    i = end
+        i += 1
+
+
 class StepFailed(AssertionError):
     pass
 
@@ -184,6 +214,7 @@ class StepRunner:
         import json as _json
         self._case_text = _json.dumps(steps, default=str).lower()      # what this test itself mentions
         self._steps_seen = []
+        mark_window_steps(steps)
         try:
             self._run_steps(steps)
         except EnvironmentNotReady as env:
@@ -324,6 +355,24 @@ class StepRunner:
             return True
         except Exception as e:  # noqa: BLE001
             self.ctx.log.append(f"      Create Patient could not be filled: {str(e).splitlines()[0][:150]}")
+            return False
+
+    def _window_open(self) -> bool:
+        try:
+            return bool(self.p.page.evaluate(
+                "() => [...document.querySelectorAll('ngb-modal-window, .modal.show')].some(m => m.getClientRects().length)"))
+        except Exception:  # noqa: BLE001
+            return True                      # not sure: run the step as before
+
+    def _filled_by_app(self, target) -> bool:
+        try:
+            loc = self.p._to_locator(str(target))
+            if loc.count() == 0:
+                return False
+            el = loc.first
+            return bool(el.evaluate("e => (e.disabled || e.readOnly || e.getAttribute('aria-disabled') === 'true') "
+                                    "&& 'value' in e && String(e.value || '').trim().length > 0", timeout=1500))
+        except Exception:  # noqa: BLE001
             return False
 
     def _open_party_list(self, target) -> None:
@@ -644,6 +693,19 @@ class StepRunner:
             return False
 
     def _dispatch(self, action, target, value, step):
+        # Data other runs left behind changes the screen (the state is never the same twice):
+        # - the steps of a "Create Doctor / Create Patient" window run only when that window opened (a new person);
+        #   for a person MargBooks already knows the window does not come, and its steps are not needed
+        if step.get("_window") and not self._window_open():
+            if not getattr(self, "_skip_note", None) == step["_window"]:
+                self.ctx.log.append(f"      the {step['_window']} window did not open (MargBooks already knows them): "
+                                    "its steps are not needed this time")
+                self._skip_note = step["_window"]
+            return None
+        # - a box MargBooks filled in itself and greyed out (a known patient's name) is left as it is
+        if action in ("click", "fill") and target and self._filled_by_app(target):
+            self.ctx.log.append(f"      {target}: MargBooks filled it in and locked it (already known): left as it is")
+            return None
         # A step that depends on what the app shows: "if_text" runs it only when that text is on the screen (a popup
         # that comes only sometimes), "unless_text" skips it when the text is there (the next screen already came).
         if step.get("if_text") and not self._text_on_screen(step["if_text"]):
@@ -1499,6 +1561,10 @@ class StepRunner:
             case "select":
                 self.p.select(target, value)
             case "press":
+                if target and str(value).lower() == "enter" and self._open_grid_editor(target):
+                    # the cell was not open (a skipped window left the cursor elsewhere): clicking it opened the
+                    # item list, which is what this Enter did in the recording
+                    return None
                 if target:
                     self.p.press(target, value)
                 else:                                   # Test Studio: a key with no target
