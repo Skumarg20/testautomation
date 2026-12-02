@@ -1367,7 +1367,15 @@ async function startRec() {
   }
   const reuse = !!$('#rReuse')?.checked, loginTest = !!$('#rLoginTest')?.checked; let r;
   if (reuse && loginTest) { toast('A login test starts signed out: untick “reuse the saved login session”.'); return; }
-  try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); return; }
+  // the recording browser starts in the company the MargBooks login used last: open the chosen one first
+  const co = ($('#rCompany') || {}).value || '';
+  if (co && !loginTest) {
+    const btn = $('#btnRec'); if (btn) { btn.disabled = true; btn.textContent = `Opening ${co} in MargBooks… (about a minute)`; }
+    toast(`Opening ${co} in MargBooks with your login, so the recording starts in it…`);
+    try { await api('api/record/prepare', { company: co }); }
+    catch (e) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
+  }
+  try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); const btn = $('#btnRec'); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
   resetRec('record'); rec.startUrl = u; rec.session = r.session; rec.stage = 'recording'; rec.t0 = Date.now();
   setCode(''); renderRecord();
   if (r.screen) { rec.screen = true; showScreen(r.session); toast('Recording started – the browser is open below. Click inside it to use it.'); }

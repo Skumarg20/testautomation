@@ -101,6 +101,33 @@ def on_server_pc() -> bool:
     return bool(getattr(_req, "local", False))
 
 
+def record_prepare(b: dict) -> dict:
+    """Before a recording: open the chosen QA company in MargBooks with this QA's own login. MargBooks opens the
+    company a login used last, so the recording browser then starts in it. Without this the recording was made in
+    whatever company the login had open before (QA GST Chemist) while the replay ran in the chosen one (QA Chemist),
+    and the screens and data did not match."""
+    import threading as _th
+    co = str(b.get("company") or "").strip()
+    if not co:
+        return {"ok": True, "skipped": True}
+    if co not in (get_state().get("qa_companies") or []):
+        raise Bad(f"“{co}” is not a QA test company.")
+    owner = _owner() if mode.SERVER else None
+    jid = executor._new_id("p")
+    job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {co}", "_stop": _th.Event(),
+           "dir": str(executor.RUNS_DIR / f"prepare_{jid}")}
+    case = {"id": "PREPARE", "name": f"Open {co}", "destructive": False,
+            "steps": [{"action": "use_company", "value": co, "no_baseline": True, "note": f"Open {co}"}]}
+    play = executor._player(job)
+    with executor._slot(job, case):
+        res = play([case], {"dir": job["dir"], "label": "prepare " + jid, "video": False, "shots": False,
+                            "trace": False}, lambda *a: None, lambda m: None, job["_stop"])[0]
+    if res.get("outcome") != "passed":
+        raise Bad(f"MargBooks could not open “{co}” for your login: "
+                  + executor.diagnose(res.get("error") or "", "")["plain"])
+    return {"ok": True, "company": co}
+
+
 def _no_record_on_server(b: dict):
     if mode.SERVER and not on_server_pc() and remote_screen.available():
         # the recording window runs on a screen of its own on the server; the QA uses it inside the Studio page
@@ -600,6 +627,7 @@ POST = {
     "/api/write/generate": lambda b: script.generate(b.get("name", ""), b.get("module", ""), _author(b),
                                                       b.get("lines") or []),
     "/api/record/start": _no_record_on_server,
+    "/api/record/prepare": record_prepare,
     "/api/record/stop": lambda b: recorder.stop(_my_recording(b.get("session", "")), _my_secrets(), _my_users()),
     "/api/record/paste": lambda b: recorder.paste(b.get("code", ""), _my_secrets(), b.get("login_test") is True,
                                                   _my_users()),
