@@ -309,7 +309,8 @@ class StepRunner:
             name = win.locator("#txtName, input[formcontrolname='name'], input[formcontrolname='Name']").or_(
                 win.locator("xpath=.//*[normalize-space()='Name']/following::input[not(@type='hidden')][1]")).first
             name.wait_for(state="visible", timeout=5000)
-            name.click()
+            from framework import safety as _sf
+            _sf.guarded_click(name, "create patient: name", inside_modal=True)
             name.fill("")
             name.type(str(value), delay=20)
             page.wait_for_timeout(400)
