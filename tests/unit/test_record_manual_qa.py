@@ -455,3 +455,31 @@ def test_ai_candidates_with_made_up_grid_numbers_are_not_used():
     for sel in ("div[col-id='multiunitdetails'][comp-id='2029']", "div[col-id='x'].ag-cell-focus"):
         assert live_locator._MADE_UP.search(sel)
     assert not live_locator._MADE_UP.search('[formcontrolname="patientMobileNo"]')
+
+
+def test_someone_elses_script_is_not_my_run():
+    """QA agent 2, BUG-1: the Run tab showed another person's running script as 'my run' and blocked Run."""
+    from ui_studio import e2e
+    e2e.JOBS["x1"] = {"id": "x1", "node": "n", "state": "running", "_owner": {"username": "other@qa.test"}}
+    try:
+        assert e2e.current({"username": "me@qa.test"}) == {}
+        assert e2e.current({"username": "other@qa.test"})["job"] == "x1"
+    finally:
+        e2e.JOBS.pop("x1", None)
+
+
+def test_a_refused_save_is_explained_by_what_margbooks_asked():
+    """QA agent 1, BUG-09: 'press Use the app's message' was advised for 'Please Enter Patient Name'."""
+    from ui_studio.explain import explain
+    r = explain("Step 9 failed: Expected text not on page: 'Record saved successfully' | The app showed: "
+                "'Please Enter Patient Name'", "expect")
+    assert "did not save" in r["what"] and "Patient Name" in r["what"] and "Use the app" not in r["next"]
+
+
+def test_run_and_record_screen_fixes_are_in_the_page():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[2] / "ui_studio" / "app.html").read_text(encoding="utf-8")
+    assert "if (saveRecorded.busy) return;" in html                       # one click saves once
+    assert "ids.length > 10 && !sure" in html                              # a big run is confirmed
+    assert "id=\"btnStopReplay\"" in html and "d.state === 'stopped'" in html
+    assert "btnReconnect" in html                                          # the recording screen comes back

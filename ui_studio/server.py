@@ -541,7 +541,7 @@ GET = {
                                "problem": e2e.setup_problem()},
     "/api/scripts/detail": lambda q: e2e.script_detail(_q(q, "node")),
     "/api/scripts/status": lambda q: e2e.status(_q(q, "job")),
-    "/api/scripts/current": lambda q: e2e.current(),
+    "/api/scripts/current": lambda q: e2e.current(me() if mode.SERVER else None),
     "/api/scripts/new/status": lambda q: e2e.new_script_status(_q(q, "job")),
     "/api/scripts/source": lambda q: e2e.source(_q(q, "node")),
     "/api/run": lambda q: executor.run_status(_mine(_q(q, "id"))),
@@ -851,6 +851,19 @@ class Handler(BaseHTTPRequestHandler):
                     pass
 
         threading.Thread(target=pump, daemon=True).start()
+        alive = {"on": True}
+
+        def keepalive():                                    # a ping every 25 s: no proxy closes a quiet screen
+            while alive["on"]:
+                __import__("time").sleep(25)
+                if not alive["on"]:
+                    break
+                try:
+                    send(9, b"ka")
+                except OSError:
+                    break
+
+        threading.Thread(target=keepalive, daemon=True).start()
         rf = self.rfile
         try:                                                # page -> screen
             while True:
@@ -876,6 +889,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
         finally:
+            alive["on"] = False
             for x in (up,):
                 try:
                     x.close()

@@ -689,9 +689,12 @@ def explain(log: list[str]) -> str:
     return next((msg for pat, msg in _EXPLAIN if pat.search(text)), "")
 
 
-def current() -> dict:
-    """The script run that is going now ({} when none): the Run screen follows it after a reload."""
-    j = next((j for j in JOBS.values() if j.get("state") == "running"), None)
+def current(user: dict | None = None) -> dict:
+    """The script run of THIS person that is going now ({} when none): the Run screen follows it after a reload.
+    Someone else's script must not show up as "my run" and block my Run button (QA agent 2, BUG-1)."""
+    name = (user or {}).get("username")
+    j = next((j for j in JOBS.values() if j.get("state") == "running"
+              and (not name or ((j.get("_owner") or {}).get("username") == name))), None)
     return {"job": j["id"], "node": j["node"]} if j else {}
 
 

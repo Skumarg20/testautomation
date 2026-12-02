@@ -820,6 +820,9 @@ function copyText(t) {
   const ok = () => toast('Script copied.'), no = () => toast('The browser did not allow copying: select the text and press Ctrl+C.');
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, no); else no();
 }
+window.addEventListener('beforeunload', e => {
+  try { if (typeof rec !== 'undefined' && rec.stage && !['idle', 'saved'].includes(rec.stage) && (rec.code || rec.stage === 'recording')) { e.preventDefault(); e.returnValue = ''; } } catch (x) { /* never block a close */ }
+});
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; $('#toast').prepend(t); setTimeout(() => t.remove(), 4500); }
 function modal(title, html, btns) {
   $('#mTitle').textContent = title; $('#mBody').innerHTML = html;
@@ -875,6 +878,7 @@ async function refreshState() {
   if ($('#recCmd')) $('#recCmd').textContent = `python -m playwright codegen --target=playwright-test ${defaultStart()}`.trim();
   if ($('#recBat')) $('#recBat').textContent = `record.bat ${defaultStart()}`.trim();
   if ($('#rStart') && !$('#rStart').value && defaultStart()) $('#rStart').value = defaultStart();
+  if (typeof rec !== 'undefined' && rec.stage === 'idle' && !rec.pasteMode && $('#rStart') && !$('#rCompany') && (ST.qa_companies || []).length) renderRecord();
   fbBadge(ST.feedback_open || 0);
 }
 const aiLine = () => `AI this month: ${(ST.ai?.used || 0).toLocaleString('en-IN')} tokens`;
@@ -897,7 +901,7 @@ function go(v, fromHistory) {
     const had = JSON.stringify(KNOWN);
     loadKnown().then(k => { if (JSON.stringify(k) !== had && $('#v-' + v).classList.contains('on')) (v === 'cases' ? renderCases : renderRunList)(); });
   }
-  ({ home: renderHome, cases: renderCases, write: renderEditor, run: renderRunList, report: renderReport, learn: renderMemory, feedback: renderFeedback, team: renderTeam, record: renderRecord, settings: loadSettings })[v]?.();
+  ({ home: renderHome, cases: renderCases, write: renderEditor, run: renderRunList, report: renderReport, learn: renderMemory, feedback: renderFeedback, team: renderTeam, record: () => { renderRecord(); if (!ST.env || !(ST.qa_companies || []).length) refreshState(); }, settings: loadSettings })[v]?.();   // a direct #record load had no Start URL / company list (QA agent 1, BUG-04)
   window.scrollTo(0, 0);
 }
 async function renderHome() {
@@ -1093,6 +1097,7 @@ function renderRecord() {
   else if (['replaying', 'failed', 'fixing'].includes(rec.stage)) {
     const live = rec.stage === 'replaying', wt = live && rec.waiting;
     h = `<div class="status ${live && !wt ? 'live' : ''}"><span class="dot" style="${wt ? 'background:var(--warn)' : live ? '' : 'background:' + (rec.stage === 'failed' ? 'var(--bad)' : 'var(--ai)')}"></span><div><b>${wt ? 'Waiting in the queue…' : live ? `Replaying (attempt ${rec.attempt})…` : rec.stage === 'failed' ? 'Replay failed' : `AI is fixing (attempt ${rec.attempt} of ${rec.max})…`}</b><span class="hint">${wt ? 'Waiting: ' + esc(rec.waiting) + '. The replay starts by itself when it is free.' : live ? 'Running the script in a fresh browser.' : rec.stage === 'fixing' ? 'Sent only: the error, 3 lines around it and matching fields from app memory.' : ''}</span></div></div>
+      ${['replaying', 'fixing'].includes(rec.stage) ? '<div class="row" style="margin:6px 0"><button class="btn" id="btnStopReplay">■ Stop replay (keep the script)</button></div>' : ''}
       ${replayScreen(live && !wt)}
       <ul class="rsteps" id="rsteps">${rec.steps.length ? rec.steps.map(s => `<li class="${s.status === 'ok' ? 'ok' : s.status === 'bad' ? 'bad' : s.status === 'doing' ? 'now' : ''}"><span class="i">${s.status === 'ok' ? '✓' : s.status === 'bad' ? '✗' : s.status === 'skip' ? '–' : '·'}</span><span>${esc(String(s.text).replace(/^await\s+/, ''))}</span><span class="hint">${s.status === 'skip' ? 'skipped' : s.secs != null && s.status !== 'todo' ? esc(s.secs) + 's' : ''}</span></li>`).join('') : '<li><span class="i">·</span><span>Starting the browser…</span><span class="hint"></span></li>'}</ul>
       ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
@@ -1278,8 +1283,11 @@ function doDiscard() {
 
 /* --- record --- */
 async function startRec() {
-  const u = ($('#rStart')?.value || '').trim();
-  if (!/^https?:\/\/\S+\.\S+/.test(u)) { toast('Enter a valid start URL, e.g. https://books5.margbooks.com/login'); $('#rStart')?.focus(); return; }
+  const u = ($('#rStart')?.value || '').trim() || defaultStart();
+  if (!/^https?:\/\/\S+\.\S+/.test(u)) { toast('Enter a valid start URL, e.g. ' + (defaultStart() || 'https://books6.margbooks.com/login')); $('#rStart')?.focus(); return; }
+  if ((ST.qa_companies || []).length && $('#rCompany') && !$('#rCompany').value && !$('#rLoginTest')?.checked) {
+    toast('Choose the QA company you will record in first: tests may save data only in a QA company.'); $('#rCompany').focus(); return;
+  }
   const reuse = !!$('#rReuse')?.checked, loginTest = !!$('#rLoginTest')?.checked; let r;
   if (reuse && loginTest) { toast('A login test starts signed out: untick “reuse the saved login session”.'); return; }
   try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); return; }
@@ -1318,7 +1326,14 @@ async function showScreen(sid, path, ready) {
     RFB_ = new RFB($('#recScreen'), url);
     RFB_.scaleViewport = true; RFB_.resizeSession = false; RFB_.focusOnClick = true;
     RFB_.addEventListener('connect', () => { $('#recScreenMsg').textContent = ready || 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.'; if (!path) RFB_.focus(); else RFB_.viewOnly = true; });
-    RFB_.addEventListener('disconnect', () => { if (!path && rec.stage === 'recording' && rec.session === sid) $('#recScreenMsg').textContent = 'The screen disconnected. Click Stop recording to keep what was recorded.'; });
+    RFB_.addEventListener('connect', () => { showScreen.tries = 0; });
+    RFB_.addEventListener('disconnect', () => {
+      if (path || rec.stage !== 'recording' || rec.session !== sid) return;
+      // the recording browser is still there: connect again by itself (a few times), else offer a button
+      showScreen.tries = (showScreen.tries || 0) + 1;
+      if (showScreen.tries <= 5) { $('#recScreenMsg').textContent = `The screen connection dropped – connecting again (${showScreen.tries})…`; setTimeout(() => { if (rec.stage === 'recording' && rec.session === sid) showScreen(sid, path, ready); }, 1500 * showScreen.tries); }
+      else $('#recScreenMsg').innerHTML = 'The screen keeps dropping. <button class="btn sm" id="btnReconnect">Reconnect</button> or click Stop recording to keep what was recorded.';
+    });
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { $('#recScreenMsg').textContent = 'Could not show the recording screen: ' + e.message; }
 }
@@ -1388,6 +1403,10 @@ async function startReplay(retry) {
     // live: the replay's browser on its server screen, shown above (like Record); gone when the replay ends
     if (d.screen && !mine.liveOn) { mine.liveOn = true; showScreen(mine.job, 'api/replay/screen?job=', 'Live: this is the replay running in MargBooks now (watch only).'); }
     else if (!d.screen && mine.liveOn) { mine.liveOn = false; hideScreen(); }
+    if (d.state === 'stopped') {        // ■ Stop replay: back to the checked script, nothing lost
+      if (mine.liveOn) { mine.liveOn = false; hideScreen(); }
+      mine.stage = mine.findings.length ? 'reviewed' : 'recorded'; mine.job = null; renderRecord(); return false;
+    }
     if (d.state === 'passed') { toast('Replay passed ✓'); api('api/state').then(s => { ST.ai = s.ai; }).catch(() => { }); return false; }
     if (d.state === 'failed') { still++; if (mine.giveUp || still > 5 || (mine.max || 0) === 0) { mine.giveUp = true; mine.stage = 'failed'; renderRecord(); return false; } } else still = 0;
   }, 700);
@@ -1398,7 +1417,10 @@ async function saveRecorded() {
   if (e.length) { $('#svErr').textContent = e.join(' '); (!mod ? $('#svMod') : !name ? $('#svName') : $('#svBy')).focus(); return; }
   const body = { code: $('#code').value, name, module: mod, priority: $('#svPri').value, description: $('#svDesc').value, author: by, source: rec.src === 'written' ? 'written' : 'record' };
   if (rec.src === 'written') { body.lines = (cur?.lines || []).filter(l => l.trim()); if (cur?.id) body.id = cur.id; }   // re-saving an opened test updates it
+  if (saveRecorded.busy) return;                     // a double-click saved the test twice (TC-034 + TC-035)
+  saveRecorded.busy = true; const sb = $('#btnSaveRec'); if (sb) sb.disabled = true;
   let r; try { r = await api('api/save', body); } catch (er) { $('#svErr').textContent = er.message; return; }
+  finally { saveRecorded.busy = false; if (sb) sb.disabled = false; }
   const author = r.author || by;                     // what the server stored (team mode: the logged-in user)
   if (!AUTH.server) { me = by; try { localStorage.setItem('ts_me', me); } catch (er) { /* ignore */ } }
   rec.saved = { id: r.id, name, module: mod, author, spec: r.spec, yaml: r.yaml }; rec.stage = 'saved';
@@ -1828,7 +1850,13 @@ function renderRun(d, withVideo) {
     const img = $('#scrImg'); img.src = `api/run/shot?id=${enc(renderRun.rid)}&n=${d.shot_n}`; img.hidden = false; $('#scrHint').hidden = true;
   }
 }
-async function runTests(ids) {
+async function runTests(ids, sure) {
+  if (ids.length > 10 && !sure) {
+    const mins = Math.round(ids.length * 3);
+    modal(`Run ${ids.length} tests?`, `<p>This starts <b>${ids.length} real tests</b> in MargBooks, one after another. That takes roughly <b>${mins >= 120 ? Math.round(mins / 60) + ' hours' : mins + ' minutes'}</b> (about 3 minutes a test), and other people's runs wait while the browsers are busy.</p>`,
+      [{ label: 'Cancel' }, { label: `Run ${ids.length} tests`, cls: 'g', fn: () => runTests(ids, true) }]);
+    return;
+  }
   if (running) { toast('A run is already going in this tab. Wait for it to finish or stop it on the Run screen (or use another tab).'); return; } if (!ids.length) { toast('Pick at least one test.'); return; }
   const body = { ids, video: $('#oVideo').checked, shots: $('#oShot').checked, bugpack: $('#oTrace').checked, stop_first: $('#oStop').checked, who: meName() };   // who ran it: Reports and the Team view
   let r; try { r = await api('api/run', body); } catch (e) { toast(e.message); return; }
@@ -1839,13 +1867,17 @@ async function followRun(rid, video, stay) {
   if (!stay && !$('#v-run').classList.contains('on')) go('run');
   renderRun.rid = rid; renderRun.lastShot = 0; $('#scrImg').hidden = true; $('#scrHint').hidden = false;
   try { sessionStorage.setItem('ts.followRun', rid); } catch (e) { /* storage blocked */ }
-  $('#runSteps').innerHTML = ''; $('#prog').style.width = '0%';
+  $('#runSteps').innerHTML = ''; $('#prog').style.width = '0%'; $('#prog').style.background = '';
   await new Promise(res => {
     poller(async () => {
       const d = await api('api/run?id=' + enc(rid)); renderRun(d, video);
       if (d.state === 'queued' || d.state === 'running') return;
       running = false; $('#recl').hidden = true; $('#btnStopRun').hidden = true; $('#runWait').hidden = true;
-      $('#runTitle').textContent = d.state === 'error' ? 'Run stopped' : d.state === 'stopped' ? (d.title || 'Run stopped') : 'Run finished'; updRunBtn();
+      const rs_ = d.results || [], nBad = rs_.filter(x => x.result === 'Fail').length;
+      $('#runTitle').textContent = d.state === 'error' ? 'Run stopped' : d.state === 'stopped' ? (d.title || 'Run stopped')
+        : nBad ? `Run finished · ${nBad} of ${rs_.length} failed` + (rs_.length === 1 && rs_[0].id ? ` (${rs_[0].id})` : '')
+        : rs_.length ? `Run finished · all ${rs_.length} passed` : 'Run finished';
+      if (nBad) $('#prog').style.background = 'var(--bad, #c0392b)'; updRunBtn();
       finishRun(d, rid).then(res); return false;
     }, 700);
   });
@@ -2111,15 +2143,28 @@ function boot() {
     if (id === 'btnRec') startRec();
     else if (id === 'btnPasteMode') { rec.pasteMode = true; renderRecord(); }
     else if (id === 'btnRecMode') { rec.pasteMode = false; renderRecord(); }
-    else if (id === 'btnAgain') { resetRec('record'); renderRecord(); }
+    else if (id === 'btnAgain') {
+      const again = () => { resetRec('record'); renderRecord(); };
+      if (rec.stage !== 'saved' && (rec.code || '').trim()) modal('Start again?', '<p>The script on the screen is thrown away and <b>nothing is saved</b>.</p>', [{ label: 'Keep working' }, { label: 'Start again', cls: 'r', fn: again }]);
+      else again();
+    }
     else if (id === 'btnStop') stopRec();
+    else if (id === 'btnReconnect') { showScreen.tries = 0; if (rec.session) showScreen(rec.session); }
+    else if (id === 'btnStopReplay') {
+      const j = rec.job; if (!j) return;
+      api('api/replay/stop', { job: j }).catch(e => toast(e.message));
+      toast('Replay stopped. Your script is kept: fix something or press Replay again.');
+    }
     else if (id === 'btnReview') review();
     else if (id === 'btnAll') applyFindings(rec.findings.filter(f => !f.manual).map(f => f.id));
     else if (id === 'btnReplay' && rec.findings.some(f => (f.manual || NO_SKIP.includes(f.id)) && f.sev === 'Must fix' && !rec.applied.has(f.id))) {
       const f = rec.findings.find(x => (x.manual || NO_SKIP.includes(x.id)) && x.sev === 'Must fix' && !rec.applied.has(x.id));
-      toast(f.id === 'no-actions' ? 'There is nothing to replay: paste the Playwright TypeScript code first.'
-        : NO_SKIP.includes(f.id) ? 'Confirm the login change first: a password must never stay in a test.'
-        : `Fix “${f.title}” first: change that line in the code, then press Verify script again.`); }
+      if (f.id === 'no-actions') toast('There is nothing to replay: paste the Playwright TypeScript code first.');
+      else if (NO_SKIP.includes(f.id)) toast('Confirm the login change first: a password must never stay in a test.');
+      else if (f.livefix || /position|number that changes/i.test(f.title) || String(f.id).startsWith('pos')) modal('Replay before fixing?', `<p>“${esc(f.title)}” is not fixed yet. Press <b>✨ Fix it for me</b> on it (recommended), or replay as it is: it may work today and break when MargBooks changes.</p>`,
+        [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: () => setTimeout(() => withCompany(() => startReplay(false)), 0) }]);
+      else toast(`“${f.title}” must be fixed first: press its button above (or record that step again), then Verify script.`);
+    }
     else if (id === 'btnReplay') { const must = rec.findings.filter(f => f.sev === 'Must fix' && !rec.applied.has(f.id)).length;
       const go = () => withCompany(() => startReplay(false));
       if (must) modal('Replay without fixes?', `<p>${must} “Must fix” suggestion(s) are not applied. The replay may fail; AI will then try to fix it.</p>`, [{ label: 'Go back' }, { label: 'Replay anyway', cls: 'g', fn: () => setTimeout(go, 0) }]); else go(); }

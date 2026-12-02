@@ -251,7 +251,7 @@ def _build_list(cases, with_script, M, metas) -> list[dict]:
             bad = sum(1 for r in res if r["status"] == "bad")
         kind = (meta["kind"] if meta else ("written" if c.source_file.startswith("saved") else "builtin"))
         out.append({"id": d, "name": c.title, "module": module_label(c.module),
-                    "author": (meta["author"] if meta else a) or a or "unknown", "date": (meta["created"] if meta else dt) or dt,
+                    "author": (meta["author"] if meta else a) or a or "test-case sheet (imported)", "date": (meta["created"] if meta else dt) or dt,
                     "type": "recorded" if kind == "record" else kind, "steps": len(c.steps), "bad": bad,
                     "lines": lines, "editable": c.source_file.startswith("saved"),
                     "draft": bool(getattr(c, "draft", False)),
@@ -324,7 +324,16 @@ def case_detail(tid: str) -> dict:
     from ui_studio import e2e
     c = store.get(yaml_id(tid))
     if not c:
-        raise KeyError("test not found")
+        meta = _meta(tid)
+        if not meta:
+            raise KeyError("test not found")
+        # a Write draft whose lines are not all understood yet has no runnable steps (no YAML): show its lines
+        lines = json.loads(meta["lines"] or "[]")
+        return {"id": tid, "name": meta["name"], "module": meta["module"], "priority": meta["priority"] or "Medium",
+                "tags": ["draft"], "destructive": False, "draft": True, "expected": [], "notes": [
+                    "Draft from Write: some lines are not understood yet. Open it in Write to finish it."],
+                "steps": [], "file": "", "scripts": [], "text_steps": lines, "source": "", "url": "",
+                "where": "", "verification": None, "detail": None, "author": meta["author"]}
     pre = [p for p in (c.preconditions or []) if not p.startswith("DRAFT")]
     return {"id": tid, "name": c.title, "module": module_label(c.module), "priority": c.priority,
             "tags": [t for t in (c.tags or []) if t != "imported"], "destructive": bool(c.destructive),
@@ -388,7 +397,7 @@ def load_cases(ids: list[str]) -> list[dict]:
         meta = _meta(disp)
         a, _ = _author(c)
         cases.append({"id": c.id, "display_id": disp, "name": c.title, "module": module_label(c.module),
-                      "author": (meta["author"] if meta else a) or a or "unknown",
+                      "author": (meta["author"] if meta else a) or a or "test-case sheet (imported)",
                       # made independent of what earlier tests left in the company (framework.test_env)
                       "steps": test_env.prepare_steps({"steps": c.steps, "preconditions": c.preconditions,
                                                        "verification": c.verification}),

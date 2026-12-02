@@ -91,10 +91,18 @@ def explain(err: str, step_text: str = "", result: str = "") -> dict:
                    "in the test by hand.", "test")
     if shown and "expected text not on page" in lo:
         want = _q(re.search(r"Expected text not on page: '([^']*)'", e))
+        need = next((t.strip(" '") for t in shown_txt.split(" / ")
+                     if re.search(r"please (enter|select|choose)|required|mandatory|cannot be (empty|blank)", t, re.I)), "")
+        if need:      # MargBooks refused to save: a box it needs is empty (Patient Name, Mode of Payment...)
+            return out(f"{at}: MargBooks did not save. It asked: “{need}”.",
+                       "A box MargBooks needs is empty in this company, so the bill / form was not saved and the "
+                       "success message never came.",
+                       "Record the test again and fill that box before Save (or choose the QA company where it "
+                       "is not needed).", "test")
         return out(f"{at}: the test looks for “{want}”, but MargBooks showed {shown_txt}.",
                    "The message the test checks is not the one MargBooks shows (or the action did not work).",
-                   "If MargBooks' message is right, press “Use the app's message” below. If it is an error, the "
-                   "steps before need a change.", "test")
+                   "If MargBooks' message is the right one, press “Use the app's message” below (when it is "
+                   "offered) or record the check again. If it is an error, the steps before need a change.", "test")
     if re.search(r"(page\.goto|navigating to).{0,200}(timeout|exceeded)|timeout.{0,40}exceeded.{0,300}navigating to",
                  lo, re.S):
         return out("The Studio could not open MargBooks: the page did not load in time.",

@@ -292,8 +292,15 @@ def r_position(code: str, ctx: dict):
     can = [(ln, re.sub(loc_call, lambda _m, s=f['sel']: f"page.locator('{s}')", ln, count=1))
            for _, ln, _, f in out if f]
     title = "Field found by page position" if len(out) == 1 else f"{len(out)} fields found by page position"
-    why = ("This step finds its field by its place on the page (for example “the 2nd +”). When MargBooks adds or "
-           "moves something on that page, the test clicks the wrong thing. ")
+    running = [ln for _, ln, _, _ in out if re.search(r"#[A-Za-z][A-Za-z_]*[a-z]\d{2,}(?![\w-])", ln)]
+    if len(running) == len(out):     # only ids with a number that changes (#txtptname40): say that, not "position"
+        title = ("Field found by a number that changes" if len(out) == 1
+                 else f"{len(out)} fields found by a number that changes")
+        why = ("This step finds its box by an id with a number at the end (for example #txtptmobile58). MargBooks "
+               "gives that box a new number every time the screen opens, so the replay will not find it. ")
+    else:
+        why = ("This step finds its field by its place on the page (for example “the 2nd +”) or by a number that "
+               "changes. When MargBooks adds or moves something on that page, the test clicks the wrong thing. ")
     every = len(can) == len(out)          # app memory knows a safer way for EVERY line; else the live fix does all
     why += ("Studio knows a safer way to find " + ", ".join(f"{f['name']}" for _, _, _, f in out if f) + "."
             if every else "Press “Fix it for me”: Studio opens MargBooks and finds it by its name or the text next to it.")
