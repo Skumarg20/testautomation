@@ -627,6 +627,9 @@ class StepRunner:
     # A "key:<Key>" button presses that key instead (Select Store: Main Store is the highlighted first row; it
     # appears once another test made a second store, TC_SALE_048).
     UNASKED_POPUPS = ((("net loss", "loss amt"), "loss", "#btnYes"),
+                      # the same warning as "Details / Cost / Loss Amt. / Margin Loss NaN%" (an item whose rate or
+                      # cost is 0 after other tests): Yes goes on with the bill
+                      (("margin loss", "loss amt"), "loss", "#btnYes"),
                       (("select store", "store name"), "store", "key:Enter"),
                       # "Discount / Item Discount %: 0.00" after the party, when a bill setting another test changed
                       # asks for it (TC_PUR_024): Enter keeps 0.00
@@ -637,7 +640,7 @@ class StepRunner:
         if page is None:
             return False
         try:
-            text = page.evaluate("""() => [...document.querySelectorAll('ngb-modal-window, .modal.show')]
+            text = page.evaluate("""() => [...document.querySelectorAll('ngb-modal-window, .modal.show, [role=dialog]')]
                 .filter(e => e.getClientRects().length).map(e => (e.innerText || '').toLowerCase()).join(' | ')""")
         except Exception:  # noqa: BLE001
             return False
@@ -652,7 +655,11 @@ class StepRunner:
                 btn = page.locator(button)
                 try:
                     if not (btn.count() and btn.first.is_visible()):
-                        continue
+                        # the popup's own "Yes" when its id is another one
+                        btn = page.locator("ngb-modal-window, .modal.show, [role=dialog]").last.get_by_role(
+                            "button", name=re.compile(r"^\s*yes\s*$", re.I))
+                        if not (btn.count() and btn.first.is_visible()):
+                            continue
                     from framework import safety as _sf
                     _sf.guarded_click(btn.first, f"unasked:{topic}", inside_modal=True)
                     page.wait_for_timeout(800)
