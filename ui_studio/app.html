@@ -1512,7 +1512,7 @@ async function saveRecorded() {
   const body = { code: $('#code').value, name, module: mod, priority: $('#svPri').value, description: $('#svDesc').value, author: by, source: rec.src === 'written' ? 'written' : 'record' };
   if (rec.src === 'written') { body.lines = (cur?.lines || []).filter(l => l.trim()); if (cur?.id) body.id = cur.id; }   // re-saving an opened test updates it
   if (rec.fixId) body.id = rec.fixId;                // Needs fix > Fix this test: the same test is updated
-  if (rec.stage === 'failed') body.needs_fix = { step: rec.err?.lineText || '', error: rec.err?.err || '', plain: rec.err?.plain || '', job: rec.job || '', company: companyOf(rec.code) };
+  if (rec.stage === 'failed') body.needs_fix = { step: rec.err?.lineText || '', error: rec.err?.err || '', plain: [rec.err?.explain?.what, rec.err?.explain?.why].filter(Boolean).join(' ') || rec.err?.plain || '', job: rec.job || '', company: companyOf(rec.code) };
   if (saveRecorded.busy) return;                     // a double-click saved the test twice (TC-034 + TC-035)
   saveRecorded.busy = true; const sb = $('#btnSaveRec'); if (sb) sb.disabled = true;
   let r; try { r = await api('api/save', body); } catch (er) { $('#svErr').textContent = er.message; return; }
