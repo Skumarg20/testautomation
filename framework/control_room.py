@@ -323,6 +323,39 @@ def click_card_button(bp: BasePage, title: str, verbose: bool = False) -> bool:
         return False
 
 
+STATS = {"opens": 0, "saves": 0}       # Control Room trips and saves in this process (timing of a run)
+
+# The rows read at the start of a case (baseline + preconditions). A later read of a setting in the same case
+# (assert_setting) uses them instead of opening the Control Room again, as long as nothing could have changed a
+# setting: any save forgets them, and so does every step that is not a read-only one (StepRunner).
+_ROWS = {"co": None, "rows": None, "t": 0.0}
+ROWS_TTL = 600
+
+
+def remember_rows(bp: BasePage, rows: list[dict]):
+    from framework import qa_company
+    try:
+        co = qa_company.current(bp.page)
+    except Exception:  # noqa: BLE001
+        co = None
+    _ROWS.update(co=co, rows=[dict(r) for r in rows] if co and len(rows) > 50 else None, t=time.time())
+
+
+def forget_rows():
+    _ROWS.update(co=None, rows=None, t=0.0)
+
+
+def cached_rows(bp: BasePage) -> list[dict] | None:
+    if not _ROWS["rows"] or time.time() - _ROWS["t"] > ROWS_TTL:
+        return None
+    from framework import qa_company
+    try:
+        return _ROWS["rows"] if qa_company.current(bp.page) == _ROWS["co"] else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+
 def open_control_room(bp: BasePage, verbose: bool = False) -> bool:
     """
     Settings icon -> Control Room wala card -> uska Configure
@@ -340,6 +373,7 @@ def open_control_room(bp: BasePage, verbose: bool = False) -> bool:
     except Exception:  # noqa: BLE001
         pass
     safety.dismiss_modal(page)
+    STATS["opens"] += 1                     # a real trip to the Control Room (the run's timing line counts them)
 
     # 1. Settings
     try:
@@ -686,6 +720,8 @@ def _save_setting(bp: BasePage, verbose: bool = False) -> dict:
     Yaani settings badalna kaamyab tha, par uske baad ka poora crawl mar
     gaya -- sirf isliye ki maine aakhri do kadam chhod diye the.
     """
+    STATS["saves"] += 1
+    forget_rows()
     page = bp.page
     steps = {"escape": False, "save": False, "reload": False}
 
@@ -1133,10 +1169,16 @@ def read_setting(bp: BasePage, label: str) -> dict:
             if "with a Configure button" not in str(e):
                 raise
     lab, nth = _split_nth(label)
+    rows = cached_rows(bp)
+    if rows is not None:                    # read at the start of this case and nothing changed since
+        r = _pick_row(rows, lab, nth)
+        return {"label": r["label"], "value": r.get("value", ""), "options": r.get("options", []), "css": r["css"]}
     if not open_control_room(bp):
         raise ControlRoomNotOpen("Control Room khul nahi paya")
     try:
-        r = _pick_row(_rows_live(bp), lab, nth)
+        rows = _rows_live(bp)
+        remember_rows(bp, rows)
+        r = _pick_row(rows, lab, nth)
     finally:
         safety.force_close_modal(bp.page)
     return {"label": r["label"], "value": r.get("value", ""), "options": r.get("options", []), "css": r["css"]}

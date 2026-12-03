@@ -162,6 +162,11 @@ class RunContext:
     log: list[str] = field(default_factory=list)
 
 
+# Steps that cannot change a Control Room setting: the rows read at the start of the case stay valid across them
+_READ_ONLY = {"use_company", "ensure_setting", "assert_setting", "sleep", "note", "screenshot", "wait_text",
+              "assert_text", "assert_no_text", "assert_visible", "assert_hidden", "assert_value", "assert_options"}
+
+
 class StepRunner:
     def __init__(self, page: BasePage, ctx: RunContext | None = None):
         self.p = page
@@ -503,10 +508,15 @@ class StepRunner:
     _SELECTOR = re.compile(r"^(xpath=|css=|role=|text=|exact_text=|#|\[|//)")
 
     def _not_on_screen(self, target: str, ms: int) -> bool:
-        """An optional step's element is not visible within `ms` (only for plain selectors; a registry key is left
-        to the step itself)."""
+        """An optional step's element is not visible within `ms` (any selector, e.g. "button[id^=btnEsc][title=Close]
+        >> visible=true"; a registry key "page.element" is left to the step itself)."""
+        from framework.base_page import BasePage as _BP
         if not self._SELECTOR.match(target):
-            return False
+            tag = re.split(r"[.#\[:\s>]", target.lower(), maxsplit=1)[0]
+            if _BP._KEY_RE.match(target) and tag not in _BP._HTML_TAGS:
+                return False                                     # a registry key
+            if not target.lower().startswith(_BP._SEL_START) and tag not in _BP._HTML_TAGS:
+                return False
         try:
             loc = self.p._to_locator(target)
             end = time.time() + ms / 1000
@@ -556,6 +566,11 @@ class StepRunner:
             desc = step.get("note") or f"{action} {target or ''} {shown or ''}".strip()   # never the password
             if hasattr(self, "_steps_seen"):
                 self._steps_seen.append(step)
+            if action not in _READ_ONLY:
+                # a step that may change a setting (a click in the Control Room, a key, a save): the rows read
+                # at the start of the case are no longer trusted
+                from framework import control_room as _crr
+                _crr.forget_rows()
             try:
                 if settings.ALLOW_DESTRUCTIVE and action in WRITE_ACTIONS and not _before_company(self.p, action):
                     # Writes are on: they may only happen inside a QA test company, never a real one.

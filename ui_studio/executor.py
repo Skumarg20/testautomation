@@ -238,10 +238,11 @@ def _player(job: dict):
     owner = job.get("_owner")
     if not (mode.SERVER and owner):
         return _play
-    return lambda cases, opts, on_step, on_log, stop=None: _play_isolated(cases, opts, on_step, on_log, owner, stop)
+    return lambda cases, opts, on_step, on_log, stop=None, on_case=None: _play_isolated(
+        cases, opts, on_step, on_log, owner, stop, on_case)
 
 
-def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None) -> list[dict]:
+def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case=None) -> list[dict]:
     import json
     import os
     import subprocess
@@ -294,7 +295,7 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None) -> list
         threading.Thread(target=_watch, daemon=True).start()
     errs: list[dict] = []
     try:
-        results = _read_worker(proc, worker.MARK, on_step, on_log, errs)
+        results = _read_worker(proc, worker.MARK, on_step, on_log, errs, on_case)
     finally:
         done.acquire()                    # waits for a stop file being written right now, blocks later writes
         for _ in range(20):           # Windows: a virus scanner may hold a just-written file for a moment
@@ -316,7 +317,7 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None) -> list
 STOP_GRACE = 240         # seconds a stopped worker gets for its clean-up steps before it is ended
 
 
-def _read_worker(proc, mark: str, on_step, on_log, errs: list | None = None):
+def _read_worker(proc, mark: str, on_step, on_log, errs: list | None = None, on_case=None):
     import json
     results = None
     for line in proc.stdout:
@@ -332,6 +333,8 @@ def _read_worker(proc, mark: str, on_step, on_log, errs: list | None = None):
             on_step(ev["ci"], ev["si"], ev["status"], ev.get("secs"), ev.get("shot"))
         elif ev.get("ev") == "log":
             on_log(ev.get("m", ""))
+        elif ev.get("ev") == "case" and on_case is not None:
+            on_case(ev["ci"], ev.get("res") or {})
         elif ev.get("ev") == "result":
             results = ev.get("results")
         elif ev.get("ev") == "error" and errs is not None:
@@ -613,15 +616,20 @@ def ffmpeg_ready() -> bool:
     return any(r and Path(r).is_dir() and any(Path(r).glob("ffmpeg-*")) for r in roots)
 
 
-def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event | None = None) -> list[dict]:
+def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event | None = None,
+          on_case=None) -> list[dict]:
     """
     Run cases in one browser. cases = [{"id","name","steps":[...],"destructive":bool}].
     on_step(case_index, step_index, status, secs, shot_path|None) is called live.
     Returns one result per case: {"outcome","error","failed_step","seconds","video","trace","shots":[]}.
+
+    opts["case_dirs"] (one folder per case): a run of several tests signs in ONCE and each test still gets its own
+    folder, trace.zip and run.webm (a new tab of the same login per test). on_case(case_index, result) is called
+    as each test ends, so the Run screen saves it at once. Without case_dirs: one folder, as before.
     """
     from playwright.sync_api import sync_playwright
     from framework import safety, netguard
-    from framework.auth import login, app_ready
+    from framework.auth import login, app_ready, new_tab
     from framework.browser import launch
     from framework.test_env import EnvironmentNotReady
     from framework.step_runner import StepRunner, RunContext, StepFailed, TradeMismatch
@@ -639,16 +647,21 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
     safety.CLICK_LOG.clear()
     netguard.BLOCKED.clear()
     results: list[dict] = []
+    case_dirs = opts.get("case_dirs") if len(opts.get("case_dirs") or []) == len(cases) else None
+    tabs: list[tuple] = []          # (page, [case indexes]) - each tab's video belongs to the cases run in it
     with sync_playwright() as pw:
         browser, ctx = launch(pw, record_video=bool(opts.get("video", True)))
+        chunk_open = False
         try:
             on_log("Signing in...")
+            t_in = time.time()
             bp = _sign_in(ctx, on_log, stop=stop)
-            on_log("Signed in")
+            on_log(f"Signed in ({time.time() - t_in:.0f} s)")
             # The trace starts AFTER the login: it keeps request bodies and typed values, and the login has the
             # MargBooks password in both. (A later re-login is scrubbed out of trace.zip below.)
             if opts.get("trace", True):
                 ctx.tracing.start(screenshots=True, snapshots=True, sources=False)
+                chunk_open = True
             for ci, case in enumerate(cases):
                 if stop is not None and stop.is_set():
                     break
@@ -656,10 +669,15 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                        "seconds": 0.0, "shots": []}
                 results.append(res)
                 steps = case["steps"]
+                if case_dirs:
+                    out_dir = Path(case_dirs[ci])
+                    out_dir.mkdir(parents=True, exist_ok=True)
                 if case.get("destructive") and not settings.ALLOW_DESTRUCTIVE:
                     res.update(outcome="skipped", error="Not run: this test saves or changes data and “Allow tests that create or change data” is off in Settings. Turn it on to run it; writes are still allowed only inside the QA test companies (the safety guard stops any write in a real company).")
                     for i in range(len(steps)):
                         on_step(ci, i, "skip", 0, None)
+                    if on_case:
+                        on_case(ci, res)
                     continue
                 if not _session_alive(bp, app_ready):
                     on_log("Session ended, signing in again")
@@ -668,6 +686,35 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     except Exception:  # noqa: BLE001
                         pass
                     bp = _sign_in(ctx, on_log, stop=stop)
+                elif case_dirs and tabs and opts.get("video", True):
+                    # the next test of the run: a new tab of the same login (its own video), no second sign-in
+                    # (MargBooks allows one tab: the old one is closed first, then the new one opens)
+                    old_pg = bp.page
+                    url = old_pg.url
+                    try:
+                        old_pg.close()
+                        if tabs and tabs[-1][0] is old_pg and old_pg.video:
+                            # the test(s) of the closed tab get their video now, not at the end of the run
+                            old_pg.video.save_as(str(Path(case_dirs[tabs[-1][1][-1]]) / "run.webm"))
+                            old_pg.video.delete()
+                            tabs.pop()
+                    except Exception:  # noqa: BLE001  (kept in `tabs`: moved at the end)
+                        pass
+                    nb = new_tab(ctx, url)
+                    if nb is None:
+                        on_log("A new tab did not open signed in; signing in again")
+                        nb = _sign_in(ctx, on_log, stop=stop)
+                    bp = nb
+                if case_dirs:
+                    if not tabs or tabs[-1][0] is not bp.page:
+                        tabs.append((bp.page, []))
+                    tabs[-1][1].append(ci)
+                    if opts.get("trace", True) and not chunk_open:
+                        try:
+                            ctx.tracing.start_chunk()
+                            chunk_open = True
+                        except Exception:  # noqa: BLE001
+                            pass
                 ensure_neutral(bp)
                 runner = StepRunner(bp, RunContext())
                 orig = runner._dispatch
@@ -747,6 +794,8 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     for j in range(_n):
                         on_step(_ci, j, "todo", None, None)
                 runner.on_restart = restart
+                from framework import control_room as _crs
+                cr0 = dict(_crs.STATS)
                 t0 = time.time()
                 try:
                     runner.run(steps)
@@ -767,6 +816,10 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     res.update(outcome="skipped", failed_step=-1,
                                error=f"Stopped by the user at step {state_i['stopped'] + 1}; the rest was not run.")
                 res["seconds"] = round(time.time() - t0, 1)
+                res["cr_opens"] = _crs.STATS["opens"] - cr0["opens"]
+                res["cr_saves"] = _crs.STATS["saves"] - cr0["saves"]
+                on_log(f"Timing {case['id']}: {res['seconds']:.0f} s, Control Room opened {res['cr_opens']}x, "
+                       f"saved {res['cr_saves']}x")
                 if res["outcome"] == "failed":
                     fi = max(res["failed_step"], 0)
                     shot = out_dir / f"{case['id']}_FAIL.png"
@@ -781,35 +834,61 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                         if j != fi and j not in state_i["ran"]:
                             on_step(ci, j, "skip", 0, None)
                     if opts.get("stop_first"):
-                        break
+                        state_i["halt"] = True       # after its trace is saved below
                 else:
                     for j in range(len(steps)):
                         if j not in state_i["ran"]:
                             on_step(ci, j, "skip" if res["outcome"] in ("skipped", "blocked") else "ok", 0, None)
                 ensure_neutral(bp)
-                if state_i.get("stopped") is not None:
+                if case_dirs:
+                    if chunk_open:                  # this test's own trace.zip
+                        try:
+                            tz = out_dir / "trace.zip"
+                            ctx.tracing.stop_chunk(path=str(tz))
+                            chunk_open = False
+                            scrub_trace(tz)
+                        except Exception:  # noqa: BLE001
+                            pass
+                    if on_case:
+                        on_case(ci, res)
+                if state_i.get("stopped") is not None or state_i.get("halt"):
                     break
         finally:
             if opts.get("trace", True) or opts.get("video", True):
                 on_log(SAVING_MSG)          # the Run screen says so (this can take a while on a busy machine)
             try:
                 if opts.get("trace", True):
-                    tz = out_dir / "trace.zip"
-                    ctx.tracing.stop(path=str(tz))
-                    scrub_trace(tz)
+                    if case_dirs:
+                        if chunk_open:
+                            ctx.tracing.stop()
+                    else:
+                        tz = out_dir / "trace.zip"
+                        ctx.tracing.stop(path=str(tz))
+                        scrub_trace(tz)
             except Exception:  # noqa: BLE001
                 pass
-            vpath = None
+            vids = []
             try:
-                vid = ctx.pages[0].video if ctx.pages else None
+                if case_dirs:
+                    vids = [(pg.video, idx) for pg, idx in tabs if pg.video]
+                else:
+                    vid = ctx.pages[0].video if ctx.pages else None
+                    vids = [(vid, None)] if vid else []
                 ctx.close()
-                if vid:
-                    vpath = vid.path()
             except Exception:  # noqa: BLE001
                 pass
             browser.close()
-            if vpath and Path(vpath).exists():
-                shutil.move(str(vpath), str(out_dir / "run.webm"))
+            for vid, idx in vids:
+                try:
+                    vpath = vid.path()
+                except Exception:  # noqa: BLE001
+                    continue
+                if not (vpath and Path(vpath).exists()):
+                    continue
+                # a tab that ran one test: that test's video; one that ran several (no new tab could open):
+                # the last of them keeps it
+                dest = Path(case_dirs[idx[-1]]) if idx else out_dir
+                shutil.move(str(vpath), str(dest / "run.webm"))
     return results
 
 
@@ -1268,28 +1347,19 @@ def _run_thread(rid: str, play=None):
         o = {"dir": job["dir"], "label": rid, "video": job["opts"].get("video", True),
              "shots": job["opts"].get("shots", True), "trace": job["opts"].get("bugpack", True),
              "stop_first": job["opts"].get("stop_first", False)}
-        # one browser run per test keeps each test's steps, video and trace separate
+        # Tests in a row that use the same company run in ONE browser with ONE sign-in (each still gets its own
+        # folder, steps, video and trace: opts["case_dirs"]). Before, every test started a browser and signed in
+        # again (30 s here, 60-90 s on the busy server). A group is at most GROUP_MAX tests, so other QAs waiting
+        # for the same company or login get their turn.
         all_res = []
-        for ci, c in enumerate(cases):
-            if stop.is_set():
-                break
-            sub = dict(o, dir=str(Path(job["dir"]) / c["id"]))
-            job["next_title"] = f"{c['display_id']} · {c['name']} (starting the browser…)"
-            job["current"] = None                     # no step of this case runs yet (the screen shows the note)
-            job["steps"] = []
-            if not str(job.get("title", "")).startswith(("Waiting", "Queued")):
-                job["title"] = job["next_title"]
-            try:
-                with _slot(job, c):
-                    shown["ci"] = -1
-                    r = _call_play(play, [c], sub, lambda _ci, si, st, sc, sh, _real=ci: on_step(_real, si, st, sc, sh),
-                                   lambda m: _run_log(job, m), stop)
-            except Stopped:
-                break
-            finally:
-                job.pop("phase", None)
-                job.pop("note", None)
-            res = r[0] if r else {"outcome": "failed", "error": "No result", "failed_step": 0, "shots": [], "seconds": 0}
+        saved: set[int] = set()
+        halt = {"stop": False}
+
+        def finish(ci, res):
+            if ci in saved:
+                return
+            saved.add(ci)
+            c = cases[ci]
             note_company(job, c, res)
             n = len(c["steps"])
             passed = sum(1 for s in job["steps"] if s["status"] == "ok") if shown["ci"] == ci else (n if res["outcome"] == "passed" else 0)
@@ -1298,7 +1368,42 @@ def _run_thread(rid: str, play=None):
             job["done"] += 1
             all_res.append(res)
             if res["outcome"] == "failed" and o["stop_first"]:
+                halt["stop"] = True
+            if ci + 1 < len(cases) and not stop.is_set():
+                nxt = cases[ci + 1]
+                job["title"] = f"{nxt['display_id']} · {nxt['name']} (getting the screen ready…)"
+        for group in _groups(cases):
+            if stop.is_set() or halt["stop"]:
                 break
+            c = cases[group[0]]
+            dirs = [str(Path(job["dir"]) / cases[k]["id"]) for k in group]
+            sub = dict(o, dir=dirs[0], case_dirs=dirs)
+            job["next_title"] = f"{c['display_id']} · {c['name']} (starting the browser…)"
+            job["current"] = None                     # no step of this case runs yet (the screen shows the note)
+            job["steps"] = []
+            if not str(job.get("title", "")).startswith(("Waiting", "Queued")):
+                job["title"] = job["next_title"]
+            r = None
+            try:
+                with _slot(job, c):
+                    shown["ci"] = -1
+                    r = _call_play(play, [cases[k] for k in group], sub,
+                                   lambda _ci, si, st, sc, sh, _g=group: on_step(_g[_ci], si, st, sc, sh),
+                                   lambda m: _run_log(job, m), stop,
+                                   on_case=lambda _ci, res, _g=group: finish(_g[_ci], res))
+            except Stopped:
+                break
+            finally:
+                job.pop("phase", None)
+                job.pop("note", None)
+            r = r or []
+            for k, real in enumerate(group):          # a player that did not report each test as it ended
+                if real in saved:
+                    continue
+                if k < len(r):
+                    finish(real, r[k])
+                elif not stop.is_set() and not halt["stop"]:
+                    finish(real, {"outcome": "failed", "error": "No result", "failed_step": 0, "shots": [], "seconds": 0})
         if stop.is_set():
             left = len(cases) - job["done"]
             job.update(state="stopped", title=f"Run stopped{' by ' + job['stopped_by'] if job.get('stopped_by') else ''}"
@@ -1328,15 +1433,48 @@ _NOTE_PREFIXES = ("Signing in", "Signed in", "Session ended", "Sign-in try", "St
                   "Video skipped")
 
 
-def _call_play(play, cases, opts, on_step, on_log, stop):
-    """Players take an optional stop event (test doubles may not)."""
+def _call_play(play, cases, opts, on_step, on_log, stop, on_case=None):
+    """Players take an optional stop event and on_case callback (test doubles may not)."""
     import inspect
     try:
-        params = inspect.signature(play).parameters.values()
-        takes = any(p.kind == p.VAR_POSITIONAL for p in params) or len(list(params)) >= 5
+        params = list(inspect.signature(play).parameters.values())
+        takes = any(p.kind == p.VAR_POSITIONAL for p in params) or len(params) >= 5
+        kw = on_case is not None and any(p.name == "on_case" or p.kind == p.VAR_KEYWORD for p in params)
     except (TypeError, ValueError):
-        takes = False
-    return play(cases, opts, on_step, on_log, stop) if takes else play(cases, opts, on_step, on_log)
+        takes = kw = False
+    if not kw:
+        opts = {k: v for k, v in opts.items() if k != "case_dirs"}     # one folder: the player cannot report per test
+        if len(cases) > 1:
+            out = []
+            for k, c in enumerate(cases):     # a player without per-test results: one test at a time, as before
+                sub = dict(opts, dir=str(Path(opts["dir"]).parent / c["id"]))
+                step = (lambda _ci, si, st, sc, sh, _k=k: on_step(_k, si, st, sc, sh))
+                r = play([c], sub, step, on_log, stop) if takes else play([c], sub, step, on_log)
+                out.extend(r or [])
+                if on_case and r:
+                    on_case(k, r[0])
+                if stop is not None and stop.is_set():
+                    break
+            return out
+        return play(cases, opts, on_step, on_log, stop) if takes else play(cases, opts, on_step, on_log)
+    return play(cases, opts, on_step, on_log, stop, on_case=on_case)
+
+
+GROUP_MAX = 10      # tests run in one browser before the company and login are free for others a moment
+
+
+def _groups(cases: list[dict]) -> list[list[int]]:
+    """Indexes of tests in a row that use the same company, at most GROUP_MAX each."""
+    out: list[list[int]] = []
+    last = object()
+    for k, c in enumerate(cases):
+        co = _case_company(c)
+        if out and co == last and len(out[-1]) < GROUP_MAX:
+            out[-1].append(k)
+        else:
+            out.append([k])
+        last = co
+    return out
 
 
 def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> dict:

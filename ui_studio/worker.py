@@ -7,7 +7,7 @@ framework's process-wide state (settings, safety logs, Control Room change list)
 
 stdin : {"cases": [...], "opts": {...}}               (JSON)
 stdout: lines "@@STUDIO@@ {json}" with
-        {"ev": "step", "ci", "si", "status", "secs", "shot"}  |  {"ev": "log", "m"}  |  {"ev": "result", "results"}
+        {"ev": "step", "ci", "si", "status", "secs", "shot"}  |  {"ev": "log", "m"}  |  {"ev": "case", "ci", "res"}  |  {"ev": "result", "results"}
         Everything else on stdout/stderr is the framework's own console output (kept in the run log).
 """
 from __future__ import annotations
@@ -52,7 +52,8 @@ def main() -> int:
         res = executor._play(job.get("cases") or [], job.get("opts") or {},
                              lambda ci, si, st, secs, shot: _emit({"ev": "step", "ci": ci, "si": si, "status": st,
                                                                    "secs": secs, "shot": shot}),
-                             lambda m: _emit({"ev": "log", "m": str(m)}), stop)
+                             lambda m: _emit({"ev": "log", "m": str(m)}), stop,
+                             on_case=lambda ci, r: _emit({"ev": "case", "ci": ci, "res": r}))
     except Exception as e:  # noqa: BLE001  (the server shows the reason in plain words, the traceback goes to the log)
         import traceback
         traceback.print_exc()

@@ -76,9 +76,26 @@ def test_wording_that_is_not_an_option_is_left_to_baseline(fake):
     assert "skip" in done["barcode required"]
 
 
-def test_unknown_label_is_left_to_its_own_step(fake):
-    done = test_env.prepare_company(BP(), "QA Chemist", ["No Such Setting = Yes"], [])
-    assert "no such setting" not in done
+def test_unknown_or_repeated_label_is_settled_in_the_same_visit(fake):
+    # its own step would open the Control Room twice more and then leave it to the baseline anyway
+    fake.rows["#d"] = {"css": "#d", "label": "Calculation Type in Sale", "value": "Item Wise", "options": ["Item Wise", "Bill Wise"]}
+    fake.rows["#e"] = {"css": "#e", "label": "Calculation Type in Sale", "value": "Item Wise", "options": ["Item Wise", "Bill Wise"]}
+    done = test_env.prepare_company(BP(), "QA Chemist", ["No Such Setting = Yes", "Calculation type = Bill Wise"], [])
+    assert "skip" in done["no such setting"] and "skip" in done["calculation type"]
+    assert fake.opens == 1 and fake.saves == 0
+
+
+def test_a_later_read_uses_the_rows_of_the_start_until_something_may_change(fake, monkeypatch):
+    monkeypatch.setattr(qa_company, "current", lambda page: "QA Chemist")
+    fake.rows.update({f"#x{i}": {"css": f"#x{i}", "label": f"Other {i}", "value": "No", "options": ["Yes", "No"]}
+                      for i in range(60)})                  # a real Control Room has > 50 rows
+    test_env.prepare_company(BP(), "QA Chemist", [], [])
+    assert fake.opens == 1
+    assert cr.read_setting(BP(), "Barcode Required")["value"] == "No"
+    assert fake.opens == 1                                   # no second trip
+    cr.forget_rows()                                         # e.g. a click or key step ran
+    cr.read_setting(BP(), "Barcode Required")
+    assert fake.opens == 2
 
 
 def test_prepare_steps_hands_preconditions_to_the_company_step():

@@ -431,6 +431,41 @@ def sync_app_host(page: Page, verbose: bool = False) -> str | None:
     return origin
 
 
+def on_dialog(d):
+    """Dialog handling: delete/remove wale popup CANCEL, baaki ACCEPT.
+    (Pehle sab cancel karte the -- usse "company kholein?" wala confirm bhi cancel ho jata tha aur login aage nahi
+    badhta tha.)"""
+    msg = (d.message or "").lower()
+    danger = any(w in msg for w in ("delete", "remove", "permanently", "hata", "mita"))
+    print(f"  [dialog] {'CANCEL' if danger else 'OK'}: {d.message[:90]}")
+    d.dismiss() if danger else d.accept()
+
+
+def new_tab(context, url: str, timeout_ms: int = 30000) -> BasePage | None:
+    """A new tab of the SAME signed-in browser (cookies and local storage are shared: no second login), opened
+    AFTER the old tab was closed. Gives each test of a run its own video while the run signs in once.
+
+    MargBooks allows one tab at a time: a tab writes 'app-tab-lock' every few seconds and a new tab that finds it
+    shows "MargBooks is open in another tab/window". The closed tab cannot remove it, so the new tab removes it
+    before the app starts (there is no other tab: the old one is closed). None when the app does not come up
+    (the caller signs in again)."""
+    page = context.new_page()
+    try:
+        page.add_init_script("try { localStorage.removeItem('app-tab-lock') } catch (e) {}")
+        page.on("dialog", on_dialog)
+        page.goto(url if url.startswith("http") else settings.BASE_URL, wait_until="domcontentloaded",
+                  timeout=timeout_ms)
+        if app_ready(page, timeout_ms):
+            return BasePage(page)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        page.close()
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def login(page: Page, verbose: bool = False) -> BasePage:
     bp = BasePage(page)
 
@@ -441,16 +476,7 @@ def login(page: Page, verbose: bool = False) -> BasePage:
         fit_window(page, verbose=True)     # hamesha dikhao, artifacts/window.txt me bhi
     except Exception:  # noqa: BLE001
         pass
-    # Dialog handling: delete/remove wale popup CANCEL, baaki ACCEPT.
-    # (Pehle sab cancel karte the -- usse "company kholein?" wala confirm bhi
-    #  cancel ho jata tha aur login aage nahi badhta tha.)
-    def _on_dialog(d):
-        msg = (d.message or "").lower()
-        danger = any(w in msg for w in ("delete", "remove", "permanently", "hata", "mita"))
-        print(f"  [dialog] {'CANCEL' if danger else 'OK'}: {d.message[:90]}")
-        d.dismiss() if danger else d.accept()
-
-    page.on("dialog", _on_dialog)
+    page.on("dialog", on_dialog)
 
     def say(m):
         if verbose:

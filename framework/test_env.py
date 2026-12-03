@@ -101,7 +101,9 @@ def apply_values(bp, wanted: list[tuple[str, str, str]], log=None, rows: list[di
         cr._save_setting(bp)
         if not cr.open_control_room(bp):
             raise EnvironmentNotReady("Control Room did not reopen to check the saved settings.")
-        now = {r["css"]: r.get("value", "") for r in cr._rows_live(bp)}
+        rows_now = cr._rows_live(bp)
+        cr.remember_rows(bp, rows_now)
+        now = {r["css"]: r.get("value", "") for r in rows_now}
         for c in changed:
             if str(now.get(c["css"], "")).strip().lower() != str(c["to"]).strip().lower():
                 failed.append(f"{c['label']}: asked {c['to']!r}, after save it is {now.get(c['css'])!r}")
@@ -157,6 +159,7 @@ def prepare_company(bp, company: str, preconds: list[str] | None = None, log=Non
             raise EnvironmentNotReady("Control Room did not open, so the company settings could not be checked.")
         return {}
     rows = cr._rows_live(bp)
+    cr.remember_rows(bp, rows)
     live = {r["css"]: r for r in rows}
     target: dict[str, tuple[str, str]] = {}
     if base:
@@ -177,8 +180,11 @@ def prepare_company(bp, company: str, preconds: list[str] | None = None, log=Non
                     l2, nth = cr._split_nth(lab + ENV_NOTE_SETTINGS[key])      # the Sale row of a repeated label
                     r = cr._pick_row(rows, l2, nth)
                 else:
-                    continue
-        except Exception:  # noqa: BLE001  (its own step reports it, as before)
+                    raise
+        except Exception as e:  # noqa: BLE001
+            # unknown or repeated label: its own step would read, try to set and then leave it to the baseline
+            # (two more Control Room trips for the same result)
+            done[key] = {"label": lab, "skip": str(e)[:160]}
             continue
         opts = r.get("options") or []
         hit = max((o for o in opts if want.lower().startswith(str(o).lower())), key=len, default=None)
