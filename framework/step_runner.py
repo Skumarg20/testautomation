@@ -12,6 +12,7 @@ assert_no_text, assert_visible, assert_not_visible, sleep, screenshot, note.
 """
 from __future__ import annotations
 
+import os
 import re
 
 from framework.test_env import EnvironmentNotReady
@@ -498,6 +499,26 @@ class StepRunner:
         gone = [n for n in names if n not in made and n not in body]
         return ", ".join(sorted(gone)) if gone else None
 
+    _SELECTOR = re.compile(r"^(xpath=|css=|role=|text=|exact_text=|#|\[|//)")
+
+    def _not_on_screen(self, target: str, ms: int) -> bool:
+        """An optional step's element is not visible within `ms` (only for plain selectors; a registry key is left
+        to the step itself)."""
+        if not self._SELECTOR.match(target):
+            return False
+        try:
+            loc = self.p._to_locator(target)
+            end = time.time() + ms / 1000
+            while True:
+                n = min(loc.count(), 10)
+                if any(loc.nth(k).is_visible() for k in range(n)):
+                    return False
+                if time.time() > end:
+                    return True
+                self.p.page.wait_for_timeout(250)
+        except Exception:  # noqa: BLE001  (an odd selector: let the step decide, as before)
+            return False
+
     def _remember_setting(self, label: str, res: dict):
         """First time a test touches a setting, remember its value from before the test."""
         key = label.strip().lower()
@@ -540,6 +561,8 @@ class StepRunner:
                     from framework import qa_company
                     qa_company.require_test_company(self.p.page, f"run '{action}'")
                 if step.get("optional") and getattr(self.p, "page", None) is not None:
+                    if action in ("click", "dblclick") and target and self._not_on_screen(str(target), 2500):
+                        raise StepFailed("not on the screen")      # e.g. "Close button of the bill, if still open"
                     self.p.page.set_default_timeout(8000)          # an optional step must not wait 60 s
                     try:
                         self._dispatch(action, target, value, step)
@@ -1049,8 +1072,14 @@ class StepRunner:
                 if step.get("optional_env"):
                     # Read from the case's own words ("= No for the test"): use the option the words start with.
                     try:
-                        opts = _cr.read_setting(self.p, lab.strip()).get("options") or []
+                        now = _cr.read_setting(self.p, lab.strip())
+                        opts = now.get("options") or []
                         hit = max((o for o in opts if want.strip().lower().startswith(o.lower())), key=len, default=None)
+                        if hit and str(now.get("value", "")).strip().lower() == hit.strip().lower():
+                            # already what the test needs: the Control Room is not opened a second time to "set" it
+                            self._remember_setting(lab, {"label": now["label"], "changed": False, "value": now["value"]})
+                            self.ctx.log.append(f"      precondition {now['label']}: already {now['value']}")
+                            return
                         if hit:
                             want = hit
                         elif opts:
@@ -1623,7 +1652,19 @@ class StepRunner:
                 if self.p.is_visible(target, timeout_ms=2000):
                     raise StepFailed(f"Should be hidden but visible: {target}")
             case "sleep":
-                time.sleep(float(value or 1))
+                secs = float(value or 1)
+                pg = getattr(self.p, "page", None)
+                if pg is None or secs <= 1 or os.environ.get("STUDIO_EXACT_SLEEP"):
+                    time.sleep(secs)
+                else:
+                    # the cases have ~11,800 fixed sleeps (1.5-5 s): most of it was waiting for nothing. The app's own
+                    # network traffic decides the rest: still loading -> keep waiting up to the full time.
+                    t0 = time.time()
+                    pg.wait_for_timeout(int(max(1.0, secs * 0.5) * 1000))
+                    left = secs - (time.time() - t0)
+                    if left > 0.1:
+                        from framework import net_wait
+                        net_wait.wait_quiet(pg, 400, int(left * 1000), min_wait_ms=0)
             case "screenshot":
                 self.p.screenshot(str(value or "shot"))
                 import os as _os
