@@ -442,6 +442,11 @@ def _helper_step(ln: str):
         return {"action": "add_item", "value": " | ".join(parts)}
     if ln == "await saveForm(page);":
         return {"action": "save_form"}
+    if ln == "await closePopup(page);":            # a window that covers the screen (e.g. Batch): close it
+        return {"action": "close_popup"}
+    m = re.fullmatch(rf"await ensureSetting\(page, {_S}\);", ln)
+    if m:                                          # a Control Room setting the screen needs (undone after the test)
+        return {"action": "ensure_setting", "value": unq(m.group(1))}
     if ln == "await closeForm(page);":
         return {"action": "close_form"}
     m = re.fullmatch(r"await randomSaleBills\(page, \{ bills: (\d+), itemsPerBill: (\d+) \}\);", ln)

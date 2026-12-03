@@ -163,7 +163,7 @@ class RunContext:
 
 
 # Steps that cannot change a Control Room setting: the rows read at the start of the case stay valid across them
-_READ_ONLY = {"use_company", "ensure_setting", "assert_setting", "sleep", "note", "screenshot", "wait_text",
+_READ_ONLY = {"use_company", "ensure_setting", "close_popup", "assert_setting", "sleep", "note", "screenshot", "wait_text",
               "assert_text", "assert_no_text", "assert_visible", "assert_hidden", "assert_value", "assert_options"}
 
 
@@ -1584,6 +1584,18 @@ class StepRunner:
 
             case "close_form":
                 self._form().close()
+
+            case "close_popup":
+                # a window that opened over the screen (Batch, a Yes/No question...): close it without saving
+                # anything. Nothing open: nothing to do.
+                from framework import safety as _sf
+                if _sf.read_modal(self.p.page):
+                    if not _sf.dismiss_modal(self.p.page):
+                        _sf.force_close_modal(self.p.page)
+                    self.p.page.wait_for_timeout(400)
+                else:
+                    self.p.page.keyboard.press("Escape")   # an overlay that is not an app popup (a list, a picker)
+                    self.p.page.wait_for_timeout(300)
 
             case "save_form":
                 self._form().save()

@@ -942,9 +942,12 @@ SCREEN_SIG_JS = r"""() => {
 
 SCREEN_JS = r"""() => {
   const t = n => ((n.innerText || n.value || '') + '').replace(/\s+/g, ' ').trim().slice(0, 50);
+  const mods = [...document.querySelectorAll('ngb-modal-window, .modal.show, .cdk-overlay-pane, .swal2-popup')]
+    .filter(m => m.getClientRects().length);
   const top = [...document.querySelectorAll('ngb-modal-window, .modal.show')].filter(m => m.getClientRects().length).pop();
-  const root = top || document;
-  const els = [...root.querySelectorAll('a, button, input, textarea, select, [role=gridcell], [role=option], [col-id], li')]
+  const sel = 'a, button, input, textarea, select, [role=gridcell], [role=option], [col-id], li';
+  // the top popup's elements first, then what is behind it (marked behind: true)
+  const els = [...(top ? top.querySelectorAll(sel) : []), ...document.querySelectorAll(sel)]
     .filter(e => e.getClientRects().length && !e.closest('.ag-header'));
   const out = [], seen = new Set();
   for (const e of els) {
@@ -956,10 +959,15 @@ SCREEN_JS = r"""() => {
       fcn: e.getAttribute('formcontrolname') || '', placeholder: e.getAttribute('placeholder') || '',
       title: e.getAttribute('title') || '', role: e.getAttribute('role') || '',
       col: cell ? cell.getAttribute('col-id') : '', row: row ? row.getAttribute('row-index') : '' };
+    if (e.disabled) d.disabled = true;
+    if (e.readOnly) d.readonly = true;
+    if (top && !top.contains(e)) d.behind = true;
     const k = JSON.stringify(d); if (seen.has(k)) continue; seen.add(k); out.push(d);
-    if (out.length >= 160) break;
+    if (out.length >= 200) break;
   }
-  return { popup: top ? t(top).slice(0, 80) : '', elements: out };
+  const title = m => t(m.querySelector('.modal-title, .modal-header, h4, h5, .swal2-title') || m).slice(0, 60);
+  return { popup: top ? t(top).slice(0, 80) : '', popups: mods.map(title).filter(Boolean).slice(0, 5),
+           title: document.title || '', elements: out };
 }"""
 
 
@@ -1009,12 +1017,96 @@ def _same_kind_of_step(old: str, new: str) -> bool:
     return not m or m.group(1).strip() in new
 
 
+# Lines a fix may ADD before the failing line (anything else must replace the failing line itself)
+_INSERTABLE = re.compile(r"""\s*await (?:closePopup\(page\);|page\.keyboard\.press\('Escape'\);"""
+                         r"""|page\.waitForTimeout\((\d+)\);|ensureSetting\(page, '([^'=]+)=\s*([^']+)'\);)\s*$""")
+
+
+def _insertable(line: str) -> str:
+    """'' when the line may be added by a fix, else why not."""
+    m = _INSERTABLE.fullmatch(line)
+    if not m:
+        return "only a close-popup, Escape, short wait or a known setting may be added"
+    if m.group(1) and int(m.group(1)) > 5000:
+        return "a wait longer than 5 seconds"
+    if m.group(2):
+        from framework import control_room
+        if not control_room.find_by_phrase(m.group(2).strip()):
+            return f"'{m.group(2).strip()}' is not a Control Room setting the Studio knows"
+    return ""
+
+
+def _is_check(line: str) -> bool:
+    return "expect(" in line
+
+
+def _setting_line(step_text: str, line: str) -> str:
+    """The ensureSetting line that turns on the Control Room setting a disabled field depends on, or ''."""
+    from framework import control_room
+    words = re.sub(r"(?i)\b(fill|click|type|enter|select|press|into|in|the|field|box)\b", " ", step_text or "")
+    idm = re.search(r"#?\[?id\^?=?[\\\"']*([a-z]+?)(?:\d|[\\\"'\]])", line or "", re.I)
+    for phrase in (words, re.sub(r"^txt|^ddl|^chk", "", idm.group(1)) if idm else ""):
+        key = control_room.find_by_phrase(phrase.strip()) if phrase and phrase.strip() else None
+        if key:
+            info = control_room.KNOWN.get(key) or {}
+            lab = (info.get("labels") or [key])[0]
+            return f"  await ensureSetting(page, '{lab} = {info.get('enable', 'Yes')}');"
+    return ""
+
+
+def auto_fix(job: dict, fail_line: int, err: str, step_text: str = "") -> tuple[bool, str]:
+    """Fixes that need no AI, tried first:
+      - the field is covered by a window (Batch, a question) or a popup is open over a step that is not in it:
+        close the popup before the step
+      - the field is disabled: turn on the Control Room setting it depends on, at the start of the test
+    (False, '') when none applies."""
+    lines = job["code"].split("\n")
+    if not (0 <= fail_line < len(lines)):
+        return False, ""
+    line = lines[fail_line]
+    prev = lines[fail_line - 1].strip() if fail_line else ""
+    screen = _screen(job)
+    covered = re.search(r"intercepts pointer|covered by|element is outside of the viewport", err or "", re.I)
+    popup_over = (screen.get("popup") and not _is_check(line)
+                  and re.search(r"Timeout|not visible|waiting for", err or "", re.I)
+                  and not any(not e.get("behind") and _screen_ok(line, {"elements": [e]})
+                              for e in screen.get("elements") or []))
+    if (covered or popup_over) and prev != "await closePopup(page);":
+        lines.insert(fail_line, "  await closePopup(page);")
+        why = (f"A window ({screen.get('popup')[:40]}) was open over the screen" if screen.get("popup")
+               else "Another window covered the field") + ": it is now closed before this step."
+        return _apply_lines(job, lines, "  await closePopup(page);", why)
+    if re.search(r"disabled|not enabled|readonly|not editable", err or "", re.I):
+        add = _setting_line(step_text, line)
+        if add and add.strip() not in [x.strip() for x in lines]:
+            at = next((k + 1 for k, x in enumerate(lines) if "await login(page)" in x), 0)
+            if not at:
+                at = next((k + 1 for k, x in enumerate(lines) if "async ({ page })" in x), 0)
+            lines.insert(at, add)
+            return _apply_lines(job, lines, add, "The field was switched off by a Control Room setting: the test "
+                                                 "now turns that setting on first (and puts it back after).")
+    return False, ""
+
+
+def _apply_lines(job: dict, lines: list[str], added: str, why: str) -> tuple[bool, str]:
+    job["fixText"] = why
+    job["fixedLines"].append(added.strip())
+    job["code"] = "\n".join(lines)
+    return True, added
+
+
+AI_TRIES = 3        # answers asked for one failure: a rejected answer is sent back with the reason
+
+
 def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
-    """Ask AI for a replacement of ONE line. Sends: the error, 3 lines around it, matching memory entries."""
+    """Ask AI to fix the failing line. It may replace the line (a better way to find the same element) or add ONE
+    safe line before it (close a popup, Escape, a short wait, a known Control Room setting). A rejected answer is
+    sent back with the reason, up to AI_TRIES answers."""
     lines = job["code"].split("\n")
     if fail_line < 0 or fail_line >= len(lines):
         return False, "The failing line could not be located in the script."
-    around = "\n".join(lines[max(0, fail_line - 3): fail_line + 4])
+    lo = max(0, fail_line - 8)
+    around = "\n".join(f"{'>>' if k == fail_line else '  '} {x}" for k, x in enumerate(lines[lo: fail_line + 4], lo))
     words = set(re.findall(r"[A-Za-z]{3,}", lines[fail_line] + " " + err[:200]))
     fields = []
     for sname, s in memory.build()["screens"].items():
@@ -1023,47 +1115,88 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
                 fields.append(f"{sname} / {f['name']}: {f['sel']}")
     fields = fields[:12]
     screen = _screen(job)
-    on_screen = json.dumps(screen.get("elements") or [], ensure_ascii=False)[:9000]
-    try:
-        ans, tok, cached = state.ai_json(
-            "replay.fix",
-            "You fix ONE failing Playwright line of a MargBooks test. You get the elements that were on the screen "
-            "when it failed (JSON: tag, text, id, name, fcn = formcontrolname, placeholder, col = grid column id, row = "
-            "grid row index). Point the line at the element the recorded line meant, using what is on the screen: "
-            "getByRole / getByText with its text, locator('[formcontrolname=\"...\"]'), locator('#id') (ids with a number "
-            "that changes are left out; idStart is the part that stays: locator('[id^=\"<idStart>\"]')), locator('[row-index=\"0\"] [col-id=\"...\"]') for a grid cell. Never use position "
-            "(nth, first, last). Keep the same action and the same typed value. Never change checks. If the element is "
-            "not on the screen at all, answer {\"line\":\"\",\"why\":\"<what is missing, in plain words>\"}. "
-            "Reply JSON {\"line\":\"<the full replacement line>\",\"why\":\"<one short sentence>\"}.",
-            f"error: {err[:500]}\ncode around the failing line (line {fail_line - max(0, fail_line - 3) + 1}):\n{around}\n"
-            f"popup open: {screen.get('popup') or 'none'}\nelements on the screen: {on_screen}\n"
-            f"known fields:\n" + "\n".join(fields), 700, job.get("case_id", ""))
-    except Exception as e:  # noqa: BLE001
-        return False, str(e)
-    new = str((ans or {}).get("line", "")).rstrip()
-    if not new.strip():
-        return False, ("AI looked at the screen: " + str((ans or {}).get("why") or "the field is not there") +
-                       ". Changing this line will not help; see 'What to do' above.")
-    if not new.strip().startswith("await") or "expect(" in lines[fail_line] != ("expect(" in new):
-        return False, "AI did not return a usable line, or it tried to change a check."
-    if not new.startswith(" "):
-        new = "  " + new
+    on_screen = json.dumps(screen.get("elements") or [], ensure_ascii=False)[:10000]
+    system = (
+        "You fix ONE failing step of a MargBooks Playwright test. You get the error, the script around the failing "
+        "line (marked >>; the lines before it already ran), the popups that were open, and the elements on the "
+        "screen when it failed (JSON: tag, text, id, name, fcn = formcontrolname, placeholder, col = grid column id, "
+        "row = grid row index, disabled, readonly, behind = behind the open popup).\n"
+        "Choose ONE fix:\n"
+        " kind \"replace\": the element is on the screen but found the wrong way. Give the full replacement line, "
+        "same action and same typed value, using getByRole / getByText with its text, "
+        "locator('[formcontrolname=\"...\"]'), locator('#id') (ids with a number that changes are left out; idStart "
+        "is the part that stays: locator('[id^=\"<idStart>\"]')), locator('[row-index=\"0\"] [col-id=\"...\"]') for a "
+        "grid cell. Never use position (nth, first, last). Never turn an action into a check or a check into an action, "
+        "and never change the text or value a check expects (that would hide a real bug).\n"
+        " kind \"insert_before\": something must happen first. Give ONE line, one of exactly: "
+        "await closePopup(page);  await page.keyboard.press('Escape');  await page.waitForTimeout(<ms up to 5000>);  "
+        "await ensureSetting(page, '<Control Room setting label> = <value>');\n"
+        " kind \"cannot_fix\": the cause is test data, the company, or an earlier step that did not do its job "
+        "(e.g. a check fails because the save before it did not work). Say what in plain words for a manual tester.\n"
+        "Reply JSON {\"kind\":\"replace|insert_before|cannot_fix\",\"line\":\"<the line>\",\"why\":\"<one short "
+        "sentence in plain words>\"}.")
+    user = (f"error: {err[:600]}\nscript around the failing line:\n{around}\n"
+            f"popups open: {', '.join(screen.get('popups') or []) or screen.get('popup') or 'none'}\n"
+            f"page title: {screen.get('title') or ''}\nelements on the screen: {on_screen}\n"
+            f"known fields:\n" + "\n".join(fields))
+    rejected: list[str] = []
+    last = "AI did not return a usable fix."
+    for k in range(AI_TRIES):
+        ask = user + ("".join(f"\nYour answer {n + 1} was rejected: {r}" for n, r in enumerate(rejected))
+                      + (f"\nThis is try {k + 1}: give a different fix." if rejected else ""))
+        try:
+            ans, tok, cached = state.ai_json("replay.fix", system, ask, 700, job.get("case_id", ""))
+        except Exception as e:  # noqa: BLE001
+            return False, str(e)
+        job["tokens"]["ai"] += tok
+        ans = ans or {}
+        kind = str(ans.get("kind") or ("replace" if ans.get("line") else "cannot_fix")).strip()
+        new = str(ans.get("line", "")).rstrip()
+        why = str(ans.get("why") or "").strip()
+        if kind == "cannot_fix" or not new.strip():
+            return False, ("AI looked at the screen: " + (why or "the field is not there") +
+                           ". Changing this line will not help; see 'What to do' above.")
+        bad = _check_fix(kind, new, lines[fail_line], screen)
+        if bad:
+            rejected.append(bad)
+            last = bad
+            continue
+        if not new.startswith(" "):
+            new = "  " + new
+        if kind == "insert_before":
+            if lines[fail_line - 1].strip() == new.strip() if fail_line else False:
+                rejected.append("that line is already right before the failing one")
+                continue
+            lines.insert(fail_line, new)
+        else:
+            lines[fail_line] = new
+        job["fixText"] = why
+        job["fixedLines"].append(new.strip())
+        job["code"] = "\n".join(lines)
+        return True, new
+    return False, last + f" (AI tried {len(rejected)} time{'s' if len(rejected) != 1 else ''})."
+
+
+def _check_fix(kind: str, new: str, old: str, screen: dict) -> str:
+    """'' when the AI's line may be used, else why it was rejected (sent back to the AI)."""
+    if kind not in ("replace", "insert_before"):
+        return f"unknown kind {kind!r}"
+    if not new.strip().startswith("await"):
+        return "the line must start with await"
+    if kind == "insert_before":
+        return _insertable(new)
+    if _is_check(old) != _is_check(new):
+        return "it turned an action into a check or a check into an action"
     if re.search(r"#[A-Za-z][\w-]*[A-Za-z]\d+(?![\w-])|\[id=[\\\"']*[A-Za-z][\w-]*[A-Za-z]\d+[\\\"']*\]", new):
-        return False, ("AI's line used an id with a number that changes every time the screen opens, so it was "
-                       "rejected. Use 'Fix it for me' in Verify for this line.")
+        return ("it used an id with a number that changes every time the screen opens; use [id^=\"<idStart>\"] "
+                "or another attribute")
     if re.search(r"\.(?:nth|first|last)\(", new):
-        return False, "AI's line found the field by its position again, so it was rejected."
+        return "it found the field by its position (nth/first/last)"
     if not (_screen_ok(new, screen) or _memory_ok(new)):
-        return False, "AI used a field that was not on the screen, so the answer was rejected."
-    if not _same_kind_of_step(lines[fail_line], new):
-        return False, ("AI's line could not be replayed or did something else than the recorded step, so it was "
-                       "rejected.")
-    job["tokens"]["ai"] += tok
-    job["fixText"] = (ans or {}).get("why", "")
-    job["fixedLines"].append(new.strip())
-    lines[fail_line] = new
-    job["code"] = "\n".join(lines)
-    return True, new
+        return "it used a field that was not on the screen"
+    if not _same_kind_of_step(old, new):
+        return "the line could not be replayed or did something else than the recorded step"
+    return ""
 
 
 # ==================================================================== replay
@@ -1194,14 +1327,17 @@ def _replay_thread(jid: str, play=None):
             job["err"] = {"plain": dg["plain"], "err": res["error"] or "", "lineText": lines[line_no].strip() if 0 <= line_no < len(lines) else "",
                           "fixText": "", "explain": explain(res["error"] or "", _step_text(st))}
             job["tokens"]["local"] += 1
-            if dg["setting"]:
-                job.update(state="failed", giveUp=True)       # a setting, not code: AI cannot fix it
-                return
             if job["aiFixes"] >= job["max"]:
                 job.update(state="failed", giveUp=True)
                 return
             job["state"] = "fixing"
-            ok, msg = ai_fix(job, line_no, res["error"] or "")
+            # first the fixes that need no AI (a covering window, a field switched off by a setting)
+            ok, msg = auto_fix(job, line_no, res["error"] or "", _step_text(st))
+            if not ok and dg["setting"]:
+                job.update(state="failed", giveUp=True)       # a setting the Studio cannot name: AI cannot fix it
+                return
+            if not ok:
+                ok, msg = ai_fix(job, line_no, res["error"] or "")
             if not ok:
                 job["err"]["fixText"] = msg
                 job.update(state="failed", giveUp=True)
