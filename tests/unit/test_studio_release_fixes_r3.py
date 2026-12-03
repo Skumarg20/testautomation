@@ -103,7 +103,7 @@ def test_list_tests_answers_from_the_fresh_list_without_the_lock(store_tmp, monk
 
 
 def test_saving_from_write_reloads_the_test_list():
-    assert "loadTests()" in _fn(APP, "saveRecorded")
+    assert "loadTests()" in _fn(APP, "sendSave")
 
 
 def test_save_invalidates_the_list(store_tmp):   # noqa: F811

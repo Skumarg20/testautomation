@@ -500,10 +500,127 @@ def _created_of(tid: str) -> str | None:
     return (_author(c)[1] or None) if c else None
 
 
+# ------------------------------------------------------------------ the same test saved twice
+
+SAME_STEPS = 0.85         # this share of the steps alike (data ignored): "a very similar test exists"
+SAME_TITLE = 0.8          # word overlap of two titles: a built-in case with the same name
+_STOP = {"the", "a", "an", "and", "or", "of", "in", "on", "to", "for", "with", "is", "it", "by", "at", "test", "case",
+         "check", "verify", "should", "be", "when", "then"}
+# Word pairs that make two look-alike tests different on purpose (a sale vs a purchase, with vs without)
+_OPPOSITE = [("sale", "purchase"), ("with", "without"), ("yes", "no"), ("increase", "decrease"), ("credit", "debit"),
+             ("payment", "receipt"), ("on", "off"), ("inclusive", "exclusive"), ("before", "after"),
+             ("delete", "modify"), ("allowed", "not allowed"), ("order", "return"), ("first", "last")]
+
+
+def _step_sig(st: dict) -> str | None:
+    """A step without its data: numbers, dates and the changing number at the end of an id do not count."""
+    a = st.get("action")
+    if a in ("note", "sleep", "screenshot", None):
+        return None
+    t = re.sub(r"(?<=[A-Za-z_-])\d+(?=[\"'\]]|$)", "", str(st.get("target") or "")).strip().lower()
+    v = re.sub(r"\d+", "#", str(st.get("value") or "")).strip().lower()
+    return f"{a}|{t}|{v}"
+
+
+def _step_raw(st: dict) -> str:
+    return " ".join(str(x) for x in (st.get("action"), st.get("target") or "", st.get("value") or "") if x).strip()
+
+
+def _steps_of(code: str) -> list[dict]:
+    try:
+        return [x for x in script.to_steps(code or "")["steps"] if _step_sig(x)]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _words(t: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", str(t or "").lower())) - _STOP
+
+
+def _title_alike(a: str, b: str) -> float:
+    A, B = _words(a), _words(b)
+    if not A or not B:
+        return 0.0
+    la, lb = str(a).lower(), str(b).lower()
+    for x, y in _OPPOSITE:
+        for p, q in ((la, lb), (lb, la)):
+            if re.search(rf"\b{x}\b", p) and not re.search(rf"\b{x}\b", q) and re.search(rf"\b{y}\b", q):
+                return 0.0
+    return len(A & B) / len(A | B)
+
+
+def _differences(mine: list[dict], other: list[dict], n: int = 3) -> list[str]:
+    """What is different, in a few short lines ("Step 4: fill Qty 5 -> 10")."""
+    import difflib
+    a, b = [_step_raw(x) for x in mine], [_step_raw(x) for x in other]
+    out = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == "equal":
+            continue
+        if op == "replace":
+            for k in range(min(i2 - i1, j2 - j1)):
+                out.append(f"Step {i1 + k + 1}: yours “{a[i1 + k][:60]}”, theirs “{b[j1 + k][:60]}”")
+        elif op == "delete":
+            out.append(f"Only in yours, step {i1 + 1}: “{a[i1][:60]}”" + (f" (+{i2 - i1 - 1} more)" if i2 - i1 > 1 else ""))
+        else:
+            out.append(f"Only in theirs, step {j1 + 1}: “{b[j1][:60]}”" + (f" (+{j2 - j1 - 1} more)" if j2 - j1 > 1 else ""))
+        if len(out) >= n:
+            break
+    return out[:n] or ["Same steps; only the typed data differs."]
+
+
+def find_similar(code: str, name: str, exclude: str | None = None, limit: int = 3) -> list[dict]:
+    """Saved tests this one repeats, best first: {id, name, author, created, score, kind, diff}.
+    kind: "same" = the same steps (data aside), "similar" = most steps alike, "same name" = a built-in case
+    with the same title. Many QAs (and developers) write tests: one is warned before a second copy is saved."""
+    import difflib
+    mine = _steps_of(code)
+    msig = [_step_sig(x) for x in mine]
+    found = []
+    with state.db() as c:
+        rows = c.execute("SELECT id, name, author, created, code FROM tests").fetchall()
+    for r in rows:
+        if r["id"] == exclude or not r["code"] or not msig:
+            continue
+        other = _steps_of(r["code"])
+        osig = [_step_sig(x) for x in other]
+        if not osig:
+            continue
+        if osig == msig:
+            score, kind = 1.0, "same"
+        else:
+            # the flow (what is done where) without the typed data: "Cash" or "Ravi", 5 or 10 is the same test
+            flow = lambda sig: [x.rsplit("|", 1)[0] for x in sig]
+            score, kind = difflib.SequenceMatcher(None, flow(msig), flow(osig), autojunk=False).ratio(), "similar"
+            if _title_alike(name, r["name"]) == 0.0 and _OPPOSITE_IN(name, r["name"]):
+                continue                                   # "... sale" vs "... purchase": different on purpose
+        if score >= SAME_STEPS:
+            found.append({"id": r["id"], "name": r["name"], "author": r["author"] or "", "created": r["created"] or "",
+                          "score": round(score, 2), "kind": kind, "diff": _differences(mine, other)})
+    seen = {f["id"] for f in found}
+    if name and len(_words(name)) >= 3:
+        for t in list_tests():
+            if t.get("type") != "builtin" or t["id"] in seen or t["id"] == exclude:
+                continue
+            sc = _title_alike(name, t.get("name", ""))
+            if sc >= SAME_TITLE:
+                found.append({"id": t["id"], "name": t["name"], "author": t.get("author") or "", "created": "",
+                              "score": round(sc, 2), "kind": "same name",
+                              "diff": ["A test case with nearly the same name is already in the test-case sheet."]})
+    found.sort(key=lambda f: (-f["score"], f["kind"] != "same"))
+    return found[:limit]
+
+
+def _OPPOSITE_IN(a: str, b: str) -> bool:
+    la, lb = str(a).lower(), str(b).lower()
+    return any((re.search(rf"\b{x}\b", p) and re.search(rf"\b{y}\b", q))
+               for x, y in _OPPOSITE for p, q in ((la, lb), (lb, la)))
+
+
 @_one_at_a_time
 def save(code: str, name: str, module: str, priority: str, description: str, author: str, source: str,
          lines: list[str] | None = None, tid: str | None = None, extra_secrets: list[str] | None = None,
-         needs_fix: dict | None = None) -> dict:
+         needs_fix: dict | None = None, variant_of: str | None = None) -> dict:
     """Save a replayed test. tid: update that test (Write > Open > ... > Save) instead of making a new one; its
     author stays the one who first wrote it.
 
@@ -530,7 +647,8 @@ def save(code: str, name: str, module: str, priority: str, description: str, aut
                      steps=steps, author=author,
                      tags=["studio", f"priority-{(priority or 'Medium').lower()}"]
                      + (["login-test", "breaks_session"] if conv.get("login_test") else [])
-                     + ([NEEDS_FIX_TAG] if needs_fix else []),
+                     + ([NEEDS_FIX_TAG] if needs_fix else [])
+                     + ([f"variant-of:{variant_of}"] if variant_of else []),
                      destructive=writes, case_id=yaml_id(tid), created=_created_of(tid) if old else None,
                      priority=priority or "Medium")
     spec = _write_spec(tid, name, module, author, description, code)

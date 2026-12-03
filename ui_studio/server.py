@@ -310,9 +310,24 @@ def save_test(b: dict) -> dict:
             raise Bad("“needs_fix” must be an object of text values.")
         nf = {k: "" if v is None else str(v) for k, v in nf.items()}
         nf["by"] = (me() or {}).get("name") or (me() or {}).get("username") or nf.get("by", "")
+    desc = _str(b, "description")
+    variant = None
+    if not tid:
+        # a new test that repeats a saved one: the QA chooses (open it, replace it, or save as new with a reason)
+        if not b.get("dup_ok"):
+            sims = tests.find_similar(_str(b, "code"), _str(b, "name"))
+            if sims:
+                return {"ok": False, "duplicate": sims}
+        else:
+            variant = _str(b, "variant_of") or None
+            why = _str(b, "dup_reason")
+            if variant and not why:
+                raise Bad("Say in a few words how this test differs from " + variant + ".")
+            if variant:
+                desc = (desc + "\n" if desc else "") + f"Differs from {variant}: {why}"
     return tests.save(_str(b, "code"), _str(b, "name"), _str(b, "module"), _str(b, "priority"),
-                      _str(b, "description"), _author(b), _str(b, "source", "written"), lines, tid=tid,
-                      extra_secrets=_my_secrets(), needs_fix=nf or None)
+                      desc, _author(b), _str(b, "source", "written"), lines, tid=tid,
+                      extra_secrets=_my_secrets(), needs_fix=nf or None, variant_of=variant)
 
 
 def save_draft(b: dict) -> dict:

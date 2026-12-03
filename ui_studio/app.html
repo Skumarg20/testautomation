@@ -1524,16 +1524,46 @@ async function saveRecorded() {
   if (rec.src === 'written') { body.lines = (cur?.lines || []).filter(l => l.trim()); if (cur?.id) body.id = cur.id; }   // re-saving an opened test updates it
   if (rec.fixId) body.id = rec.fixId;                // Needs fix > Fix this test: the same test is updated
   if (rec.stage === 'failed') body.needs_fix = { step: rec.err?.lineText || '', error: rec.err?.err || '', plain: [rec.err?.explain?.what, rec.err?.explain?.why].filter(Boolean).join(' ') || rec.err?.plain || '', job: rec.job || '', company: companyOf(rec.code) };
+  return sendSave(body, by, name, mod);
+}
+async function sendSave(body, by, name, mod) {
   if (saveRecorded.busy) return;                     // a double-click saved the test twice (TC-034 + TC-035)
   saveRecorded.busy = true; const sb = $('#btnSaveRec'); if (sb) sb.disabled = true;
   let r; try { r = await api('api/save', body); } catch (er) { $('#svErr').textContent = er.message; return; }
   finally { saveRecorded.busy = false; if (sb) sb.disabled = false; }
+  if (r.duplicate) { askDuplicate(r.duplicate, body, by, name, mod); return; }
   const author = r.author || by;                     // what the server stored (team mode: the logged-in user)
   if (!AUTH.server) { me = by; try { localStorage.setItem('ts_me', me); } catch (er) { /* ignore */ } }
   rec.saved = { id: r.id, name, module: mod, author, spec: r.spec, yaml: r.yaml, needsFix: !!r.needs_fix }; rec.stage = 'saved';
   if (rec.src === 'written' && cur) { cur.id = r.id; cur.author = author; cur.name = name; cur.module = mod; cur.priority = body.priority; cur.description = body.description; $('#tAuthor').textContent = author + ' · ' + r.id; }
   renderRecord(); toast(`${r.id} ${r.needs_fix ? 'saved as Needs fix' : r.updated ? 'updated' : 'saved'} · written by ${author}.`); refreshState();
   loadTests();                                        // Test cases / Run / Write show the saved name, module and priority at once
+}
+
+// Another QA (or a developer) already saved this test, or nearly this one: open it, replace it, or save a new
+// one with a reason (tagged "variant of" so the duplicates list finds it).
+function askDuplicate(list, body, by, name, mod) {
+  const top = list[0], what = { same: 'the same steps', similar: Math.round(top.score * 100) + '% the same steps', 'same name': 'nearly the same name' };
+  const rows = list.map(d => `<div class="dup-row" style="margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px">
+      <b>${esc(d.id)} · ${esc(d.name)}</b><div class="hint">${esc(what[d.kind] || d.kind)}${d.kind === 'similar' ? '' : ''} · by ${esc(d.author || '—')}${d.created ? ' on ' + esc(d.created) : ''}</div>
+      <ul style="margin:6px 0 0 18px">${(d.diff || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  modal(top.kind === 'same' ? 'This test already exists' : 'A very similar test exists',
+    `<p>${top.kind === 'same' ? 'A saved test has the same steps (only the typed data may differ).' : 'Check whether yours is really a new test.'}</p>${rows}`,
+    [{ label: 'Cancel' },
+     { label: 'Save as new', fn: () => askVariantReason(top, body, by, name, mod) },
+     { label: `Replace ${top.id}`, fn: () => { if (top.kind === 'same name') { toast(`${top.id} is a built-in case: it cannot be replaced from here.`); return; } sendSave({ ...body, id: top.id }, by, name, mod); } },
+     { label: `Open ${top.id}`, cls: 'pri', fn: () => caseFromRun(top.id) }]);
+}
+function askVariantReason(top, body, by, name, mod) {
+  modal('How is yours different?', `<p>Say in a few words how this test differs from <b>${esc(top.id)}</b> (for example “Chemist trade”, “negative case: no stock”).</p>
+    <input id="dupWhy" class="inp" style="width:100%" maxlength="160" placeholder="It differs because…">`,
+    [{ label: 'Cancel' },
+     { label: 'Save as new', cls: 'pri', keep: true, fn: () => {
+        const why = ($('#dupWhy').value || '').trim();
+        if (!why) { $('#dupWhy').focus(); return; }
+        $('#modal').hidden = true;
+        sendSave({ ...body, dup_ok: true, variant_of: top.id, dup_reason: why }, by, name, mod); } }]);
+  setTimeout(() => $('#dupWhy')?.focus(), 0);
 }
 
 /* ---------- test cases, module wise ---------- */
