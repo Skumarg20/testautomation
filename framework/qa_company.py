@@ -70,7 +70,7 @@ def switch(page, name: str) -> None:
     page.goto(settings.BASE_URL + "/user-company", wait_until="domcontentloaded")
     cells = page.locator('[role=row] [col-id="compname"]')
     cells.first.wait_for(timeout=90000)
-    page.wait_for_timeout(2000)
+    page.wait_for_timeout(700)                            # the grid fills its first rows
     # The company list is an ag-Grid: only the rows in view exist in the page, so scroll until the name shows.
     hits, texts = [], []
     for _ in range(40):
@@ -88,10 +88,10 @@ def switch(page, name: str) -> None:
     cells.nth(hits[0]).dblclick()
     page.wait_for_url(re.compile(r"/dashboard"), timeout=120000)
     got = ""
-    for _ in range(12):                                   # the header fills in late on a slow server
-        page.wait_for_timeout(5000)
+    for _ in range(60):                                   # the header fills in late on a slow server (up to 60 s)
+        page.wait_for_timeout(1000)                       # was a fixed 5 s before the first look
         got = current(page)
-        if got:
+        if got == name or (got and _ > 8):              # an old header from before the switch: look again a while
             break
     if got != name:
         raise RuntimeError(f"header shows {got!r} after switching to {name!r}")

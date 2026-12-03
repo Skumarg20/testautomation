@@ -113,6 +113,8 @@ def record_prepare(b: dict) -> dict:
     if co not in (get_state().get("qa_companies") or []):
         raise Bad(f"“{co}” is not a QA test company.")
     owner = _owner() if mode.SERVER else None
+    if owner and executor.login_is_in(owner.get("mb_user", ""), co):
+        return {"ok": True, "company": co, "skipped": True}     # a replay just left this login in it: no sign-in
     jid = executor._new_id("p")
     job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {co}", "_stop": _th.Event(),
            "dir": str(executor.RUNS_DIR / f"prepare_{jid}")}
@@ -122,6 +124,7 @@ def record_prepare(b: dict) -> dict:
     with executor._slot(job, case):
         res = play([case], {"dir": job["dir"], "label": "prepare " + jid, "video": False, "shots": False,
                             "trace": False}, lambda *a: None, lambda m: None, job["_stop"])[0]
+    executor.note_company(job, case, res)
     if res.get("outcome") != "passed":
         raise Bad(f"MargBooks could not open “{co}” for your login: "
                   + executor.diagnose(res.get("error") or "", "")["plain"])
@@ -129,6 +132,10 @@ def record_prepare(b: dict) -> dict:
 
 
 def _no_record_on_server(b: dict):
+    try:                                   # the QA may open another company while recording: forget where it was
+        executor.LAST_CO.pop(str((_owner() or {}).get("mb_user") or ""), None)
+    except Bad:
+        pass
     if mode.SERVER and not on_server_pc() and remote_screen.available():
         # the recording window runs on a screen of its own on the server; the QA uses it inside the Studio page
         who = (me() or {}).get("username", "")

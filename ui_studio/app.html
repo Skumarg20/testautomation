@@ -388,7 +388,7 @@ code,.mono{font-family:var(--mono);font-size:12px}
 .quickfix{margin-top:10px;display:grid;gap:8px}.quickfix .qf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #BFD3F7;background:#F2F7FF;border-radius:9px;padding:10px}
 .quickfix .qf>div{flex:1;min-width:220px}.quickfix .qf b{display:block;font-size:13px}
 .company-row{margin-top:12px}.company-row .hint{display:block;margin-top:4px}
-.rscreen{margin:10px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0f1524}.rscreen .rs-head{display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--card,#f6f8fc);border-bottom:1px solid var(--line)}.rscreen .rs-head b{font-size:13px}.rscreen img{display:block;width:100%;height:auto}.rscreen.empty{display:flex;gap:10px;align-items:center;padding:14px;color:#c9d1e8;font-size:13px}
+.rscreen{margin:10px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0f1524}.rscreen .rs-head{display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--card,#f6f8fc);border-bottom:1px solid var(--line)}.rscreen .rs-head b{font-size:13px}.rscreen img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0f1524}.rscreen.empty{display:flex;gap:10px;align-items:center;padding:14px;color:#c9d1e8;font-size:13px}
 .discard-row{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
 .btn.discard{color:var(--bad,#C62828)}.btn.discard:hover{background:#FDEDED}
 .fail.passbox{border-color:#BFE3CC;background:#EEF8F1}.fail.passbox h3{color:var(--ok,#1E7B45)}
@@ -1347,6 +1347,7 @@ async function liveFix(id) {
 /* what the replay browser shows: the newest step screenshot (the browser runs on the Studio's computer / server) */
 function replayScreen(live, title) {
   if (!rec.job) return '';
+  if (live && rec.liveBox) return '<p class="hint" style="margin:8px 0">Watch the replay on the live screen above.</p>';
   if (!rec.shotN) return live ? '<div class="rscreen empty"><span class="spin"></span>Opening the browser and signing in… the screen shows here after the first step.</div>' : '';
   const src = `api/run/shot?id=${enc(rec.job)}&n=${rec.shotN}`;
   return `<div class="rscreen"><div class="rs-head"><b>${esc(title || (rec.stage === 'failed' ? 'Where the replay stopped' : 'Live screen of the replay'))}</b>${live ? '<span class="recl">● LIVE</span>' : ''}<span class="grow"></span><a href="${src}" target="_blank" rel="noopener" class="hint">Open large</a></div><a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Screenshot of the replay browser after the latest step"></a></div>`;
@@ -1377,10 +1378,13 @@ async function startRec() {
   // the recording browser starts in the company the MargBooks login used last: open the chosen one first
   const co = ($('#rCompany') || {}).value || '';
   if (co && !loginTest) {
-    const btn = $('#btnRec'); if (btn) { btn.disabled = true; btn.textContent = `Opening ${co} in MargBooks… (about a minute)`; }
-    toast(`Opening ${co} in MargBooks with your login, so the recording starts in it…`);
+    const btn = $('#btnRec'), t0 = Date.now();
+    const tick = () => { const b = $('#btnRec'); if (b) { b.disabled = true; b.textContent = `Opening ${co} in MargBooks… ${Math.round((Date.now() - t0) / 1000)} s`; } };
+    tick(); const tk = setInterval(tick, 1000);
+    toast(`Opening ${co} in MargBooks with your login, so the recording starts in it (about 20 seconds)…`);
     try { await api('api/record/prepare', { company: co }); }
     catch (e) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
+    finally { clearInterval(tk); }
   }
   try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); const btn = $('#btnRec'); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
   resetRec('record'); rec.startUrl = u; rec.session = r.session; rec.stage = 'recording'; rec.t0 = Date.now();
@@ -1408,7 +1412,12 @@ async function finishRec() {
 }
 /* the server's recording screen inside this page (noVNC over api/record/screen) */
 let RFB_ = null;
-async function showScreen(sid, path, ready) {
+/* the replay has ended: the live screen goes, and the result (with the last screenshot) is brought into view once */
+function liveEnded() {
+  hideScreen();
+  setTimeout(() => { const p = $('#recPanel'); if (p) { const r = p.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 60);
+}
+async function showScreen(sid, path, ready, noScroll) {
   const box = $('#recScreenBox'); box.hidden = false; $('#recScreenMsg').textContent = path ? 'Connecting to the replay browser…' : 'Connecting to the recording screen…';
   const ttl = box.querySelector('b'); if (ttl) ttl.textContent = path ? '● Live replay' : '● Recording screen';
   try {
@@ -1423,10 +1432,10 @@ async function showScreen(sid, path, ready) {
       if (path || rec.stage !== 'recording' || rec.session !== sid) return;
       // the recording browser is still there: connect again by itself (a few times), else offer a button
       showScreen.tries = (showScreen.tries || 0) + 1;
-      if (showScreen.tries <= 5) { $('#recScreenMsg').textContent = `The screen connection dropped – connecting again (${showScreen.tries})…`; setTimeout(() => { if (rec.stage === 'recording' && rec.session === sid) showScreen(sid, path, ready); }, 1500 * showScreen.tries); }
+      if (showScreen.tries <= 5) { $('#recScreenMsg').textContent = `The screen connection dropped – connecting again (${showScreen.tries})…`; setTimeout(() => { if (rec.stage === 'recording' && rec.session === sid) showScreen(sid, path, ready, true); }, 1500 * showScreen.tries); }
       else $('#recScreenMsg').innerHTML = 'The screen keeps dropping. <button class="btn sm" id="btnReconnect">Reconnect</button> or click Stop recording to keep what was recorded.';
     });
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!noScroll) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { $('#recScreenMsg').textContent = 'Could not show the recording screen: ' + e.message; }
 }
 function hideScreen(keepBox) {
@@ -1495,14 +1504,16 @@ async function startReplay(retry) {
     const sig = JSON.stringify([ns, mine.steps, mine.err, mine.attempt, mine.giveUp, mine.waiting, mine.shotN]);
     if (sig !== last) { last = sig; mine.stage = ns; renderRecord(); }
     // live: the replay's browser on its server screen, shown above (like Record); gone when the replay ends
-    if (d.screen && !mine.liveOn) { mine.liveOn = true; showScreen(mine.job, 'api/replay/screen?job=', 'Live: this is the replay running in MargBooks now (watch only).'); }
-    else if (!d.screen && mine.liveOn) { mine.liveOn = false; hideScreen(); }
+    const ended = ['passed', 'failed', 'stopped'].includes(d.state) && (d.state !== 'failed' || mine.giveUp || (mine.max || 0) === 0);
+    if (d.screen && !mine.liveOn && !ended) { const again = mine.liveBox; mine.liveOn = mine.liveBox = true; showScreen(mine.job, 'api/replay/screen?job=', 'Live: this is the replay running in MargBooks now (watch only).', again); }
+    else if (!d.screen && mine.liveOn && !ended) { mine.liveOn = false; hideScreen(true); const m = $('#recScreenMsg'); if (m) m.textContent = d.state === 'fixing' ? 'AI is fixing the script… the live screen comes back here when the next attempt starts.' : 'The next attempt is starting… the live screen comes back here by itself.'; }
+    if (ended && mine.liveBox) { mine.liveOn = mine.liveBox = false; liveEnded(); }
     if (d.state === 'stopped') {        // ■ Stop replay: back to the checked script, nothing lost
-      if (mine.liveOn) { mine.liveOn = false; hideScreen(); }
+      if (mine.liveBox) { mine.liveOn = mine.liveBox = false; hideScreen(); }
       mine.stage = mine.findings.length ? 'reviewed' : 'recorded'; mine.job = null; renderRecord(); return false;
     }
     if (d.state === 'passed') { toast('Replay passed ✓'); api('api/state').then(s => { ST.ai = s.ai; }).catch(() => { }); return false; }
-    if (d.state === 'failed') { still++; if (mine.giveUp || still > 5 || (mine.max || 0) === 0) { mine.giveUp = true; mine.stage = 'failed'; renderRecord(); return false; } } else still = 0;
+    if (d.state === 'failed') { still++; if (mine.giveUp || still > 5 || (mine.max || 0) === 0) { mine.giveUp = true; mine.stage = 'failed'; if (mine.liveBox) { mine.liveOn = mine.liveBox = false; liveEnded(); } renderRecord(); return false; } } else still = 0;
   }, 700);
 }
 async function saveRecorded() {

@@ -114,6 +114,31 @@ def _case_company(case: dict) -> str:
     return str(((case.get("ver") or {}).get("company")) or "").strip().lower()
 
 
+# MargBooks opens the company a login used last. Which company the Studio's own browser last left each login in
+# (login -> (company, time)): Record > prepare skips its sign-in when the login is still there (a replay just ran
+# in it). Only a passed run counts; anything unsure forgets it, and it is trusted only for LAST_CO_TTL seconds
+# because the QA may also open MargBooks by hand.
+LAST_CO: dict[str, tuple[str, float]] = {}
+LAST_CO_TTL = 600
+
+
+def note_company(job: dict, case: dict, res: dict | None) -> None:
+    mb = str((job.get("_owner") or {}).get("mb_user") or "")
+    if not mb:
+        return
+    co = next((str(st["value"]).strip() for st in case.get("steps") or []
+               if st.get("action") == "use_company" and st.get("value")), "")
+    if co and (res or {}).get("outcome") == "passed":
+        LAST_CO[mb] = (co, time.time())
+    else:
+        LAST_CO.pop(mb, None)
+
+
+def login_is_in(mb: str, co: str) -> bool:
+    got = LAST_CO.get(mb or "")
+    return bool(got and got[0] == co and time.time() - got[1] < LAST_CO_TTL)
+
+
 _tickets = itertools.count()
 _waiting: dict = {}          # ticket -> (MargBooks login, company) of runs waiting for a browser, oldest first
 
@@ -1043,6 +1068,7 @@ def _replay_thread(jid: str, play=None):
                 scr = _live_screen(job, o)
                 try:
                     res = play([case], o, on_step, lambda m: _log(job, m), stop)[0]
+                    note_company(job, case, res)
                 finally:
                     if scr:
                         from ui_studio import remote_screen
@@ -1241,6 +1267,7 @@ def _run_thread(rid: str, play=None):
                 job.pop("phase", None)
                 job.pop("note", None)
             res = r[0] if r else {"outcome": "failed", "error": "No result", "failed_step": 0, "shots": [], "seconds": 0}
+            note_company(job, c, res)
             n = len(c["steps"])
             passed = sum(1 for s in job["steps"] if s["status"] == "ok") if shown["ci"] == ci else (n if res["outcome"] == "passed" else 0)
             record = _save_run(job, c, res, [dict(s) for s in job["steps"]], passed)

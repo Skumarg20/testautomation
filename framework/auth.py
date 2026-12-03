@@ -130,6 +130,33 @@ def _settle(page: Page, timeout_ms: int = 15000) -> None:
         page.wait_for_load_state("domcontentloaded", timeout=_budget_ms(30000))
 
 
+def _next_login_screen(bp: BasePage, timeout_ms: int) -> None:
+    """After the user id: wait until the password box or an OTP screen shows (at most timeout_ms)."""
+    end = _time.time() + _budget_ms(timeout_ms) / 1000
+    _pause(bp.page, 600)
+    while _time.time() < end:
+        if bp.is_visible("login.password", timeout_ms=400):
+            return
+        try:
+            if "OTP" in (bp.page.inner_text("body") or ""):
+                return
+        except Exception:  # noqa: BLE001  (the page is changing)
+            pass
+        _pause(bp.page, 300)
+
+
+def _left_password(page: Page, before: str, timeout_ms: int) -> None:
+    """After CONTINUE: wait until the page leaves the password screen (new address, the app, or the Organisation
+    List), then a short settle. A wrong password stays: then this ends after timeout_ms, as the fixed wait did."""
+    end = _time.time() + _budget_ms(timeout_ms) / 1000
+    _pause(page, 500)
+    while _time.time() < end:
+        if (page.url or "") != before or app_ready(page, 300) or on_org_page(page):
+            break
+        _pause(page, 300)
+    _settle(page, 3000)
+
+
 def app_ready(page: Page, timeout_ms: int = 20000) -> bool:
     """Company chuni ja chuki hai aur app poora load ho gaya hai?"""
     timeout_ms = _budget_ms(timeout_ms)
@@ -441,14 +468,17 @@ def login(page: Page, verbose: bool = False) -> BasePage:
     # --- 1. Mobile / Email ---
     say(f"opening {settings.LOGIN_URL}")
     bp.goto(settings.LOGIN_URL)
-    _settle(page)
+    # the login box is what we need, not a quiet network: MargBooks keeps polling, so "networkidle" waited its
+    # full 15 s on every sign-in (every Record, Replay and Run)
+    if not bp.is_visible("login.username", timeout_ms=_budget_ms(15000)):
+        _settle(page)
     if verbose:
         bp.screenshot("login_1_signin")
 
     say(f"user = {settings.USER}")
     bp.fill("login.username", settings.USER)
     bp.click("login.submit")
-    _pause(page, 3500)
+    _next_login_screen(bp, 8000)          # was a fixed 3.5 s: go on as soon as the password (or OTP) screen shows
     if verbose:
         bp.screenshot("login_2_password")
 
@@ -459,9 +489,9 @@ def login(page: Page, verbose: bool = False) -> BasePage:
             raise LoginBlocked("Password screen aa gayi par .env me PASS/PIN nahi hai")
         say("password bhar rahe hain -> CONTINUE")
         bp.fill("login.password", secret)
+        before = page.url
         bp.click("login.continue")
-        _settle(page)
-        _pause(page, 4000)
+        _left_password(page, before, 15000)   # was network-idle + a fixed 4 s: go on once the page moved on
     elif bp.page_has_text("OTP") and not bp.page_has_text("Login With OTP"):
         bp.screenshot("login_otp_blocked")
         raise LoginBlocked(
