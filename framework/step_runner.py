@@ -544,6 +544,20 @@ class StepRunner:
             return
         todo = [(lab, orig) for key, (lab, orig) in getattr(self, "_setting_orig", {}).items()
                 if orig is not None and str(self._setting_last.get(key, "")).strip().lower() != str(orig).strip().lower()]
+        if getattr(self, "defer_undo", False):
+            # The next test of this run uses the same company: its start (one Control Room visit, baseline +
+            # its own preconditions) puts these back, or keeps them when it needs them too. Putting them back
+            # here would be a Control Room save of its own (40-50 s on the server) for nothing. The caller puts
+            # the company back itself when the next test does not start.
+            keep = []
+            for lab, orig in todo:
+                d = getattr(self, "_pre_done", {}).get(lab.strip().lower())
+                if d and d.get("css"):
+                    self.deferred = getattr(self, "deferred", []) + [(lab, orig)]
+                    self.ctx.log.append(f"  SETTING KEPT {lab} (the next test's start puts it back)")
+                else:
+                    keep.append((lab, orig))
+            todo = keep
         if not todo:
             return
         from framework import control_room as _cr

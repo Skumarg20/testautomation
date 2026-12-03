@@ -649,6 +649,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
     results: list[dict] = []
     case_dirs = opts.get("case_dirs") if len(opts.get("case_dirs") or []) == len(cases) else None
     tabs: list[tuple] = []          # (page, [case indexes]) - each tab's video belongs to the cases run in it
+    pending = {"co": None}          # a company whose settings a test left for the next test's start to put back
     with sync_playwright() as pw:
         browser, ctx = launch(pw, record_video=bool(opts.get("video", True)))
         chunk_open = False
@@ -794,6 +795,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     for j in range(_n):
                         on_step(_ci, j, "todo", None, None)
                 runner.on_restart = restart
+                runner.defer_undo = bool(case_dirs) and _next_starts_same(cases, ci)
                 from framework import control_room as _crs
                 cr0 = dict(_crs.STATS)
                 t0 = time.time()
@@ -816,6 +818,11 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     res.update(outcome="skipped", failed_step=-1,
                                error=f"Stopped by the user at step {state_i['stopped'] + 1}; the rest was not run.")
                 res["seconds"] = round(time.time() - t0, 1)
+                if pending["co"] and _company_value(case) == pending["co"] and any(
+                        k in state_i["ran"] for k, st in enumerate(steps) if st.get("action") == "use_company"):
+                    pending["co"] = None            # this test's start put the company back (baseline)
+                if getattr(runner, "deferred", None):
+                    pending["co"] = _company_value(case)
                 res["cr_opens"] = _crs.STATS["opens"] - cr0["opens"]
                 res["cr_saves"] = _crs.STATS["saves"] - cr0["saves"]
                 on_log(f"Timing {case['id']}: {res['seconds']:.0f} s, Control Room opened {res['cr_opens']}x, "
@@ -854,6 +861,16 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 if state_i.get("stopped") is not None or state_i.get("halt"):
                     break
         finally:
+            if pending["co"]:
+                # the next test did not start (stopped, failed to sign in, last of the group): put it back now
+                try:
+                    from framework import test_env as _te
+                    lines: list[str] = []
+                    _te.restore_baseline(bp, pending["co"], lines)
+                    on_log(f"Company settings of {pending['co']} put back after the run")
+                except Exception as e:  # noqa: BLE001
+                    on_log(f"Company settings of {pending['co']} could not be put back now ({str(e)[:160]}); "
+                           f"the next test in it does it at its start")
             if opts.get("trace", True) or opts.get("video", True):
                 on_log(SAVING_MSG)          # the Run screen says so (this can take a while on a busy machine)
             try:
@@ -1594,6 +1611,30 @@ def _call_play(play, cases, opts, on_step, on_log, stop, on_case=None):
             return out
         return play(cases, opts, on_step, on_log, stop) if takes else play(cases, opts, on_step, on_log)
     return play(cases, opts, on_step, on_log, stop, on_case=on_case)
+
+
+def _company_value(case: dict) -> str:
+    """The company a case switches to, as written (the baseline file is found by it)."""
+    for st in case.get("steps") or []:
+        if st.get("action") == "use_company" and (st.get("value") or st.get("target")):
+            return str(st.get("value") or st.get("target")).strip()
+    return ""
+
+
+def _next_starts_same(cases: list[dict], ci: int) -> bool:
+    """The test after this one starts in the same company with its baseline check: settings this one changed as
+    preconditions are put back by that start (or kept, when it needs them too), not by a save of their own."""
+    from framework import test_env
+    if ci + 1 >= len(cases) or not settings.ALLOW_DESTRUCTIVE:
+        return False
+    nxt = cases[ci + 1]
+    co = _company_value(cases[ci])
+    first = next((st for st in nxt.get("steps") or [] if st.get("action") == "use_company"), None)
+    if not co or not first or first.get("no_baseline") or _company_value(nxt) != co:
+        return False
+    if nxt.get("destructive") and not settings.ALLOW_DESTRUCTIVE:
+        return False
+    return test_env.load_baseline(co) is not None
 
 
 GROUP_MAX = 10      # tests run in one browser before the company and login are free for others a moment

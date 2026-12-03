@@ -124,3 +124,32 @@ def test_runner_skips_a_precondition_already_done(fake, monkeypatch):
                      {"action": "ensure_setting", "optional_env": True})
     assert fake.opens == opens and not calls           # no second visit
     assert r._setting_orig["sale backdate billing"][1] == "No"     # undone after the test
+
+
+def test_a_precondition_is_left_for_the_next_test_in_the_same_company(fake, monkeypatch):
+    from framework.step_runner import StepRunner, RunContext
+    calls = []
+    monkeypatch.setattr(cr, "set_setting", lambda *a, **k: calls.append(a) or {"label": "x", "changed": True, "value": "No"})
+    r = StepRunner.__new__(StepRunner)
+    r.p, r.ctx = BP(), RunContext()
+    r._pre_done = {"sale backdate billing": {"label": "Sale BackDate Billing", "value": "Yes", "from": "No",
+                                             "changed": True, "css": "#b"}}
+    r._setting_orig = {"sale backdate billing": ("Sale BackDate Billing", "No"),
+                       "barcode required": ("Barcode Required", "No")}
+    r._setting_last = {"sale backdate billing": "Yes", "barcode required": "Yes"}
+    r.defer_undo = True
+    r._undo_settings()
+    assert [a[1] for a in calls] == ["Barcode Required"]          # set by a step: put back now
+    assert r.deferred == [("Sale BackDate Billing", "No")]        # a precondition: the next start does it
+
+
+def test_next_test_in_the_same_company_with_a_baseline(monkeypatch):
+    from ui_studio import executor
+    from config.settings import settings as s
+    monkeypatch.setattr(s, "ALLOW_DESTRUCTIVE", True, raising=False)
+    monkeypatch.setattr(test_env, "load_baseline", lambda co: {"settings": []} if co == "QA Chemist" else None)
+    c = lambda co: {"steps": [{"action": "use_company", "value": co}]}
+    assert executor._next_starts_same([c("QA Chemist"), c("QA Chemist")], 0)
+    assert not executor._next_starts_same([c("QA Chemist"), c("QA Garment")], 0)
+    assert not executor._next_starts_same([c("QA Chemist")], 0)
+    assert not executor._next_starts_same([c("QA Grocery"), c("QA Grocery")], 0)      # no baseline file
