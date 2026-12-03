@@ -210,6 +210,7 @@ class StepRunner:
         """Run the steps. Steps marked `always: true` (clean-up: put settings back, delete test data) still run
         after an earlier step failed; the first failure is raised afterwards."""
         self._at = 0
+        self._pre_done = {}
         if getattr(self, "auto_undo", True) or not hasattr(self, "_setting_orig"):
             self._setting_orig, self._setting_last = {}, {}
         import json as _json
@@ -1069,6 +1070,17 @@ class StepRunner:
                 from framework.test_env import EnvironmentNotReady
                 lab, _, want = str(value).rpartition("=")
                 from framework.test_env import ENV_NOTE_SETTINGS
+                done = getattr(self, "_pre_done", {}).get(lab.strip().lower()) if step.get("optional_env") else None
+                if done is not None:
+                    # already set (or left to the baseline) together with the company switch: no second visit
+                    if done.get("skip"):
+                        self.ctx.log.append(f"      precondition left to the company baseline: {value} ({done['skip']})")
+                        return
+                    self._remember_setting(lab, {"label": done["label"], "changed": done["changed"],
+                                                 "from": done["from"], "value": done["value"]})
+                    self.ctx.log.append(f"      precondition {done['label']}: "
+                                        + (f"{done['from']} -> {done['value']}" if done["changed"] else f"already {done['value']}"))
+                    return
                 if step.get("optional_env"):
                     # Read from the case's own words ("= No for the test"): use the option the words start with.
                     try:
@@ -1351,9 +1363,12 @@ class StepRunner:
                 from framework import qa_company
                 qa_company.switch(self.p.page, str(value or target))
                 self.ctx.vars["_company"] = qa_company.current(self.p.page)
-                if settings.ALLOW_DESTRUCTIVE and not step.get("no_baseline"):
+                use_base = settings.ALLOW_DESTRUCTIVE and not step.get("no_baseline")
+                if use_base or step.get("preconds"):
+                    # baseline + the case's preconditions in ONE Control Room visit (test_env.prepare_company)
                     from framework import test_env
-                    test_env.restore_baseline(self.p, str(value or target), self.ctx.log)
+                    self._pre_done = test_env.prepare_company(self.p, str(value or target), step.get("preconds"),
+                                                              self.ctx.log, use_baseline=use_base)
 
             case "click_text":
                 # A visible element with exactly this text (tab, link, menu item, button label)

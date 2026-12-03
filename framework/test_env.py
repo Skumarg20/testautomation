@@ -71,16 +71,19 @@ def capture_baseline(bp, company: str, overrides: dict | None = None) -> dict:
     return out
 
 
-def apply_values(bp, wanted: list[tuple[str, str, str]], log=None) -> list[dict]:
+def apply_values(bp, wanted: list[tuple[str, str, str]], log=None, rows: list[dict] | None = None) -> list[dict]:
     """Set several Control Room controls in ONE open + save. wanted = [(css, label, value)].
+    rows: the Control Room is already open and these are its rows (read just now): not opened and read again.
     Returns what changed. Raises EnvironmentNotReady when a value does not stick."""
     from framework import control_room as cr, safety, qa_company
     if not wanted:
         return []
     qa_company.require_test_company(bp.page, "put settings back to the company baseline")
-    if not cr.open_control_room(bp):
-        raise EnvironmentNotReady("Control Room did not open, so the company settings could not be checked.")
-    live = {r["css"]: r for r in cr._rows_live(bp)}
+    if rows is None:
+        if not cr.open_control_room(bp):
+            raise EnvironmentNotReady("Control Room did not open, so the company settings could not be checked.")
+        rows = cr._rows_live(bp)
+    live = {r["css"]: r for r in rows}
     changed, failed = [], []
     for css, label, value in wanted:
         row = live.get(css)
@@ -131,6 +134,89 @@ def restore_baseline(bp, company: str, log=None) -> list[dict]:
         log.append(f"      {len(diff)} setting(s) differ from the baseline; putting them back")
     safety.force_close_modal(bp.page)
     return apply_values(bp, diff, log)
+
+
+def prepare_company(bp, company: str, preconds: list[str] | None = None, log=None,
+                    use_baseline: bool = True) -> dict:
+    """The start of a case in ONE Control Room visit: the company's baseline AND the case's own preconditions
+    ("Label = Value") are read once, merged (a precondition wins over the baseline for its row) and saved once.
+    Before, the baseline check and each precondition opened the Control Room on their own (up to 6 opens and
+    2 saves a case, 40-50 s each on the server).
+
+    Returns {label.lower(): {...}} for the preconditions it took care of, so their ensure_setting steps do not
+    open the Control Room again:  {"label","value","from","changed"}  or  {"label","skip":why}  (left to the
+    baseline, as ensure_setting did). Preconditions it cannot place (unknown or repeated label, a Configure
+    window, a one-way setting) are not in the result: their own steps handle them as before."""
+    from framework import control_room as cr, safety
+    base = load_baseline(company) if use_baseline else None
+    pre = [p for p in (preconds or []) if "=" in p and ">" not in p.split("=")[0]]
+    if not base and not pre:
+        return {}
+    if not cr.open_control_room(bp):
+        if base:
+            raise EnvironmentNotReady("Control Room did not open, so the company settings could not be checked.")
+        return {}
+    rows = cr._rows_live(bp)
+    live = {r["css"]: r for r in rows}
+    target: dict[str, tuple[str, str]] = {}
+    if base:
+        for s in base["settings"]:
+            if s["css"] in live:
+                target[s["css"]] = (s["label"], s["value"])
+    done: dict[str, dict] = {}
+    for v in pre:
+        lab, _, want = v.rpartition("=")
+        lab, want = lab.strip(), want.strip()
+        key = lab.lower()
+        try:
+            l2, nth = cr._split_nth(lab)
+            try:
+                r = cr._pick_row(rows, l2, nth)
+            except cr.ControlRoomNotOpen as e:
+                if "settings match" in str(e) and key in ENV_NOTE_SETTINGS:
+                    l2, nth = cr._split_nth(lab + ENV_NOTE_SETTINGS[key])      # the Sale row of a repeated label
+                    r = cr._pick_row(rows, l2, nth)
+                else:
+                    continue
+        except Exception:  # noqa: BLE001  (its own step reports it, as before)
+            continue
+        opts = r.get("options") or []
+        hit = max((o for o in opts if want.lower().startswith(str(o).lower())), key=len, default=None)
+        if not hit:
+            if opts:
+                done[key] = {"label": r["label"], "skip": f"not one of {opts}"}
+            continue
+        if cr._is_one_way(r["label"]):
+            continue                                       # its step raises SettingLocked, as before
+        start = target.get(r["css"], (r["label"], r.get("value", "")))[1]
+        target[r["css"]] = (r["label"], hit)
+        done[key] = {"label": r["label"], "value": hit, "from": start, "css": r["css"]}
+    diff = [(css, lab, val) for css, (lab, val) in target.items()
+            if str(live[css].get("value", "")).strip().lower() != str(val).strip().lower()]
+    for d in done.values():
+        if "value" in d:
+            d["changed"] = str(d["from"]).strip().lower() != str(d["value"]).strip().lower()
+    if not diff:
+        safety.force_close_modal(bp.page)
+        if log is not None:
+            log.append("      company settings and preconditions already right (one Control Room visit)")
+        return done
+    if log is not None:
+        log.append(f"      {len(diff)} setting(s) to change for this case; one Control Room save")
+    try:
+        apply_values(bp, diff, log, rows=rows)
+    except EnvironmentNotReady:
+        if not any("value" in d for d in done.values()):
+            raise
+        # a precondition value did not stick: put the baseline back alone and let the precondition steps
+        # decide on their own (a precondition read from the case's words must never block it - TC_CSAL_067)
+        safety.force_close_modal(bp.page)
+        if log is not None:
+            log.append("      a precondition could not be set with the baseline; setting them one by one")
+        if base:
+            restore_baseline(bp, company, log)
+        return {}
+    return done
 
 
 # ---------------------------------------------------------------- preparing a case's steps
@@ -220,6 +306,8 @@ def prepare_steps(case: dict, today: _dt.date | None = None) -> list[dict]:
     if extra:
         at = next((i + 1 for i, s in enumerate(steps) if s.get("action") == "use_company"), 0)
         steps[at:at] = extra
+        if at:          # the company switch sets them together with the baseline (prepare_company): one visit
+            steps[at - 1]["preconds"] = [e["value"] for e in extra]
     # 4. fixed dates
     ver = (case.get("verification") or {}).get("date") or ""
     creates = _creates_data(steps)
