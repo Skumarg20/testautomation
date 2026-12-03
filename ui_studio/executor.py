@@ -717,12 +717,20 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     _st["depth"] -= 1
                     shot = None
                     if opts.get("shots", True):
+                        # only when the screen changed (a sleep, a setting check, a key that moved nothing: no new
+                        # picture, the last one still shows the screen); the first step always has one
                         try:
-                            shot = out_dir / f"{case['id']}_step{i + 1:02d}.png"
-                            _bp.page.screenshot(path=str(shot), timeout=4000)
-                            _res["shots"].append(shot.name)
-                        except Exception:  # noqa: BLE001
-                            shot = None
+                            sig = _bp.page.evaluate(SCREEN_SIG_JS)
+                        except Exception:  # noqa: BLE001  (the page is changing: take the picture)
+                            sig = None
+                        if sig is None or sig != _st.get("sig") or not _res["shots"]:
+                            try:
+                                shot = out_dir / f"{case['id']}_step{i + 1:02d}.png"
+                                _bp.page.screenshot(path=str(shot), timeout=4000)
+                                _res["shots"].append(shot.name)
+                                _st["sig"] = sig
+                            except Exception:  # noqa: BLE001
+                                shot = None
                     on_step(_ci, i, "ok", round(time.time() - t0, 1), shot.name if shot else None)
                     return r
                 runner._dispatch = dispatch
@@ -731,6 +739,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     # shared test data was put back (framework.test_data): the test runs again from step 1
                     _st["i"] = -1
                     _st["ran"] = set()
+                    _st.pop("sig", None)
                     _st.pop("fail", None)
                     _res.pop("fail_shot", None)
                     _res["data_repaired"] = True
@@ -838,6 +847,20 @@ _LOC = re.compile(r"""locator\('((?:[^'\\]|\\.)*)'\)""")
 
 
 # the elements a user can see and use at the failing step (what the AI fix may choose from)
+# A small fingerprint of what the screen shows: address, visible text, the values in visible boxes and how many
+# popups are open. A step screenshot is taken only when it changed (focus moving alone does not count).
+SCREEN_SIG_JS = r"""() => {
+  let h = 5381;
+  const add = s => { s = String(s == null ? '' : s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; h = (h ^ 124) | 0; };
+  add(location.href);
+  add(document.body ? document.body.innerText : '');
+  document.querySelectorAll('input, textarea, select').forEach(e => {
+    if (e.offsetParent !== null) add((e.id || e.name || '') + '=' + ((e.type === 'checkbox' || e.type === 'radio') ? e.checked : e.value));
+  });
+  add(document.querySelectorAll('ngb-modal-window, .modal.show, .cdk-overlay-pane, .swal2-container').length);
+  return h;
+}"""
+
 SCREEN_JS = r"""() => {
   const t = n => ((n.innerText || n.value || '') + '').replace(/\s+/g, ' ').trim().slice(0, 50);
   const top = [...document.querySelectorAll('ngb-modal-window, .modal.show')].filter(m => m.getClientRects().length).pop();
