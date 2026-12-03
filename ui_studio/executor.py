@@ -1171,7 +1171,7 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
         new = str(ans.get("line", "")).rstrip()
         why = str(ans.get("why") or "").strip()
         if kind == "cannot_fix" or not new.strip():
-            return False, ("AI looked at the screen: " + (why or "the field is not there") +
+            return False, ("AI looked at the screen: " + (why or "the field is not there").rstrip(". ") +
                            ". Changing this line will not help; see 'What to do' above.")
         bad = _check_fix(kind, new, lines[fail_line], screen)
         if bad:
