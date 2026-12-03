@@ -69,7 +69,11 @@ class Memory:
                          for name, s in self.screens.items() if s["fields"]))
         return [name for _, name in scored[:n]]
 
-    def find_field(self, screen: str, term: str) -> dict:
+    def find_field(self, screen: str, term: str, kind: str | None = None) -> dict:
+        """The field a step means. Order: a word a tester taught, the exact field name, then a word of the field
+        (alias). Only fields that fit the step's verb are taken (typing goes into a box, not a button). When two
+        or more fit equally, nothing is guessed: {"choices": [...]} for the tester to pick from.
+        Not found: {"near", "other"}; found only with the wrong verb: {"wrong_kind": field}."""
         t = re.sub(r"\s*(field|box|button)$", "", re.sub(r"^the\s+", "", memory.norm(term)))
         ta = self.taught.get(f"{screen}::{t}")
         fields = (self.screens.get(screen) or {}).get("fields", [])
@@ -77,19 +81,41 @@ class Memory:
             f = next((x for x in fields if x["name"] == ta["field"]), None)
             if f:
                 return {"f": f, "learned": True}
-        f = next((x for x in fields if t in x["aliases"] or memory.norm(x["name"]) == t), None)
-        if f:
-            return {"f": f}
+        fits = (lambda x: _fits(kind, x["kind"]))
+        named = [x for x in fields if memory.norm(x["name"]) == t]
+        if [x for x in named if fits(x)]:
+            return {"f": next(x for x in named if fits(x))}
+        by_word = [x for x in fields if t in x["aliases"]]
+        ok = {x["sel"]: x for x in by_word if fits(x)}
+        if len(ok) == 1:
+            return {"f": next(iter(ok.values()))}
+        if len(ok) > 1:
+            return {"choices": sorted(ok.values(), key=lambda x: x["name"])[:4]}
+        if named or by_word:
+            return {"wrong_kind": (named or by_word)[0]}
         cand = []
         for x in fields:
             d = min(_dist(t, a) for a in (x["aliases"] + [memory.norm(x["name"])]))
             cand.append((d, x))
         cand.sort(key=lambda p: p[0])
         limit = max(2, len(t) // 3)
-        near = [x["name"] for d, x in cand if d <= limit][:3]
+        near = [x["name"] for d, x in cand if d <= limit and fits(x)][:3]
         other = next((n for n, s in self.screens.items()
                       if n != screen and any(t in x["aliases"] for x in s["fields"])), None)
         return {"near": near, "other": other}
+
+
+# What a step's verb can act on (memory._kind): typing goes into a box, never into a button or a link.
+_FITS = {"fill": {"input", "date", "grid", "select"}, "search": {"input", "grid"},
+         "pick": {"input", "select", "grid", "date"}, "item": {"input", "grid"}}
+
+
+def _fits(step_kind: str | None, field_kind: str) -> bool:
+    allowed = _FITS.get(step_kind or "")
+    return not allowed or field_kind in allowed
+
+
+_VERB_WORD = {"fill": "type into", "search": "search in", "pick": "pick a value in", "item": "add an item in"}
 
 
 def _field_out(f: dict) -> dict:
@@ -109,7 +135,18 @@ def _field_step(M: Memory, ctx: dict, term: str, kind: str, value=None) -> dict:
         return _bad("Open a screen first",
                     why="Which screen should this happen on? Add a line like “Open Sale Bill” above.",
                     sugg=["Open Sale Bill", "Open Purchase Bill"])
-    r = M.find_field(ctx["screen"], term)
+    r = M.find_field(ctx["screen"], term, kind)
+    if r.get("choices"):
+        names = [c["name"] for c in r["choices"]]
+        return _bad(f"Which “{term}”?", term=term, screen=ctx["screen"], fixes=names,
+                    choices=[{"name": c["name"], "sel": c["sel"], "kind": c["kind"]} for c in r["choices"]],
+                    why=f"{ctx['screen']} has {len(names)} fields called “{term}”: " + ", ".join(
+                        f"{c['name']} ({c['kind']})" for c in r["choices"]) + ". Pick the one you mean.")
+    if r.get("wrong_kind"):
+        f = r["wrong_kind"]
+        return _bad(f"“{term}” is a {f['kind']}", term=term, screen=ctx["screen"],
+                    why=f"“{f['name']}” on {ctx['screen']} is a {f['kind']}; you cannot "
+                        f"{_VERB_WORD.get(kind, kind)} it. Did you mean “Click {f['name']}”?")
     if r.get("f"):
         f = r["f"]
         out = _ok(kind=kind, screen=ctx["screen"], field=_field_out(f), learned=bool(r.get("learned")),

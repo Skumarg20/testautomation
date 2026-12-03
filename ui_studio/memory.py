@@ -33,10 +33,13 @@ SEED_ALIASES = {
     "bill discount": ["bill discount", "bill disc"],
     "search": ["search", "search box", "search bar"],
     "mobile": ["mobile", "phone", "mobile number"],
+    "mobile no": ["mobile", "phone", "mobile number", "patient mobile", "customer mobile"],
+    "doctor mob./id": ["doctor mobile", "doctor phone"],
 }
 
 GRID_FIELDS = [  # name, CELL_IDS key, aliases
-    ("Product", "item", ["product", "item", "item name", "barcode"]),
+    ("Product", "item", ["product", "item", "item name"]),
+    ("Barcode", "barcode", ["barcode", "barcode no", "scan barcode"]),
     ("Qty", "qty", ["qty", "quantity", "unit-1", "unit 1"]),
     ("Free", "free", ["free", "free qty"]),
     ("Rate", "rate", ["rate", "price"]),
@@ -205,6 +208,8 @@ def build(force: bool = False) -> dict:
             # Rows of data the crawler happened to see (a party's edit button, a bare number) are not fields.
             if re.fullmatch(r"[\d\s.,:/-]*", name) or (eid or "").startswith(("Gridedit", "grid-edit")):
                 continue
+            if _not_a_field(el, name):
+                continue
             sel, stab, loc = _locator(el)
             if not sel:
                 continue
@@ -230,7 +235,7 @@ def build(force: bool = False) -> dict:
                     "sel": f'[id^="{base}-"]', "xpath": "", "seen": 0,
                     "loc": {"fcn": "", "id": f"{base}-0", "css": f'[id^="{base}-"]', "xpath": ""}})
         screens[title] = {"key": key, "aliases": sorted(a for a in aliases if a),
-                          "route": cfg.get("url") or "", "fields": sorted(fields.values(), key=lambda f: f["name"])}
+                          "route": cfg.get("url") or "", "fields": _one_per_element(fields.values())}
 
     t = _load_taught()
     for ent in t.values():
@@ -245,6 +250,34 @@ def build(force: bool = False) -> dict:
     data = {"learned_on": learned, "trade": _trade(), "screens": screens, "taught": t}
     _cache.update(stamp=stamps, data=data)
     return data
+
+
+# A Control Room setting drawn on the screen (a select with a numeric id: ddl3022) or a value the crawler saw
+# (a test item "QA_Item_NoStock", "Total no of items: 5") is not a field a tester types into or clicks.
+_SETTING_ID = re.compile(r"^ddl\d+$", re.I)
+_DATA_NAME = re.compile(r"^qa[_ ]|:\s*\d", re.I)
+
+
+def _not_a_field(el: dict, name: str) -> bool:
+    if el.get("tag") == "select" and _SETTING_ID.match(el.get("id", "") or ""):
+        return True
+    return bool(_DATA_NAME.search(name or ""))
+
+
+def _one_per_element(fields) -> list[dict]:
+    """Two names for the same element (Mobile No. / Patient Mob./ID on one box): one field, the best-known name,
+    with the words of both."""
+    best: dict[str, dict] = {}
+    for f in fields:
+        old = best.get(f["sel"])
+        if not old:
+            best[f["sel"]] = f
+            continue
+        keep, drop = (f, old) if (f["stab"], f["seen"], -len(f["name"])) > (old["stab"], old["seen"], -len(old["name"])) \
+            else (old, f)
+        keep["aliases"] = sorted(set(keep["aliases"]) | set(drop["aliases"]) | {norm(drop["name"])})
+        best[f["sel"]] = keep
+    return sorted(best.values(), key=lambda f: f["name"])
 
 
 def _trade() -> str:
