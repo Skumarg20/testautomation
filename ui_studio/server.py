@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from config.settings import ROOT, settings
-from ui_studio import accounts, e2e, executor, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
+from ui_studio import accounts, e2e, executor, fb_ai, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
 
 HERE = Path(__file__).resolve().parent
 PORT = mode.PORT
@@ -269,7 +269,30 @@ def feedback_list(q: dict) -> dict:
         viewer = None
     out = feedback.list_feedback(viewer, _q(q, "status"), _q(q, "kind"), _q(q, "q"))
     out["admin"] = _is_admin()
+    ai = fb_ai.all_results()
+    for it in out["items"]:
+        r = ai.get(it["id"])
+        if r and out["admin"]:
+            it["ai"] = r
+        elif r:                                  # the QA sees the verdict and the reason, not the change
+            it["ai"] = {k: r[k] for k in ("verdict", "verdictName", "categoryName", "reason", "status", "at")}
+    if out["admin"]:
+        out["aiReport"] = fb_ai.report()
     return out
+
+
+def feedback_analyze(b: dict) -> dict:
+    """Admin: ask AI whether a feedback is valid and what change would fix it (nothing is changed)."""
+    return fb_ai.analyze(b.get("id"))
+
+
+def feedback_apply(b: dict) -> dict:
+    """Admin approved the AI's change: write it (checked, backed up, logged) and mark the feedback fixed."""
+    return fb_ai.apply(b.get("id"), _author(b, "who"))
+
+
+def feedback_reject(b: dict) -> dict:
+    return fb_ai.reject(b.get("id"), _author(b, "who"), _str(b, "note"))
 
 
 def _who_key(b: dict) -> str:
@@ -691,6 +714,9 @@ POST = {
     "/api/feedback": feedback_add,
     "/api/track": lambda b: tracker.add(_track_user(), b.get("events")),
     "/api/feedback/update": _admin(feedback_update),
+    "/api/feedback/analyze": _admin(feedback_analyze),
+    "/api/feedback/apply": _admin(feedback_apply),
+    "/api/feedback/reject": _admin(feedback_reject),
     "/api/explain/ai": explain_ai,
 }
 # Changes the Studio, the shared environment or the app for everybody: admins only (server mode).

@@ -646,7 +646,12 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
     <input id="fbFind" class="inp" style="width:240px" placeholder="Search text, test, run or name" aria-label="Search feedback">
     <label class="opt" id="fbMineWrap" hidden><input type="checkbox" id="fbMine"> Only mine</label>
     <span class="hint" id="fbCount"></span>
+    <span class="sp"></span>
+    <select id="fbVerdictF" class="inp" style="width:190px" aria-label="AI verdict" hidden><option value="">All AI verdicts</option><option value="valid">Valid</option><option value="invalid">Not valid</option><option value="needs_info">Needs more information</option><option value="none">Not checked yet</option></select>
+    <button class="btn" id="btnFbCsv" hidden title="Download the list with the AI verdicts">⬇ CSV</button>
+    <button class="btn" id="btnFbCheckAll" hidden title="Ask AI about every shown open feedback that was not checked yet. Nothing is changed.">✦ Check open feedback with AI</button>
   </div>
+  <div class="kpis" id="fbAiKpis" hidden></div>
   <div id="fbList"></div>
 </section>
 
@@ -1552,13 +1557,13 @@ function askDuplicate(list, body, by, name, mod) {
     [{ label: 'Cancel' },
      { label: 'Save as new', fn: () => askVariantReason(top, body, by, name, mod) },
      { label: `Replace ${top.id}`, fn: () => { if (top.kind === 'same name') { toast(`${top.id} is a built-in case: it cannot be replaced from here.`); return; } sendSave({ ...body, id: top.id }, by, name, mod); } },
-     { label: `Open ${top.id}`, cls: 'pri', fn: () => caseFromRun(top.id) }]);
+     { label: `Open ${top.id}`, cls: 'p', fn: () => caseFromRun(top.id) }]);
 }
 function askVariantReason(top, body, by, name, mod) {
   modal('How is yours different?', `<p>Say in a few words how this test differs from <b>${esc(top.id)}</b> (for example “Chemist trade”, “negative case: no stock”).</p>
     <input id="dupWhy" class="inp" style="width:100%" maxlength="160" placeholder="It differs because…">`,
     [{ label: 'Cancel' },
-     { label: 'Save as new', cls: 'pri', keep: true, fn: () => {
+     { label: 'Save as new', cls: 'p', keep: true, fn: () => {
         const why = ($('#dupWhy').value || '').trim();
         if (!why) { $('#dupWhy').focus(); return; }
         $('#modal').hidden = true;
@@ -2450,19 +2455,77 @@ async function renderFeedback() {
   $('#fbIntro').textContent = admin ? 'Everything the team reported. Open the run or the test from here, set a status and reply: the QA sees your reply under Feedback.'
     : 'Your feedback and the admin’s replies. Use “Report a problem” on a run, a test case or a replay: the details are added for you.';
   $('#fbKpis').innerHTML = [['open', 'open'], ['in_progress', 'in progress'], ['fixed', 'fixed'], ['wont_fix', 'won’t fix']].map(([k, s]) => `<div class="kpi"><b>${esc(c[k] || 0)}</b><span>${s}</span></div>`).join('');
-  $('#fbCount').textContent = `${FBD.items.length} shown`;
-  $('#fbList').innerHTML = FBD.items.map(f => {
+  const vf = $('#fbVerdictF').value;
+  const items = FBD.items.filter(f => !vf || (vf === 'none' ? !f.ai : f.ai && f.ai.verdict === vf));
+  ['fbVerdictF', 'btnFbCsv', 'btnFbCheckAll', 'fbAiKpis'].forEach(id => { $('#' + id).hidden = !admin; });
+  const ar = FBD.aiReport;
+  if (admin && ar) $('#fbAiKpis').innerHTML = [['valid', 'valid (AI)'], ['invalid', 'not valid (AI)'], ['needs_info', 'need more info']].map(([k, s]) => `<div class="kpi"><b>${esc(ar.verdict[k] || 0)}</b><span>${s}</span></div>`).join('')
+    + `<div class="kpi"><b>${esc(ar.status.applied || 0)}</b><span>changes applied</span></div><div class="kpi"><b>${esc(ar.status.proposed || 0)}</b><span>changes waiting</span></div>`;
+  $('#fbCount').textContent = `${items.length} shown`;
+  $('#fbList').innerHTML = items.map(f => {
     const ctx = [['Test', f.test ? `<a href="#cases" data-fbtest="${esc(f.test)}">${esc(f.test)}</a>` : ''], ['Run', f.run && /^R-/.test(f.run) ? `<a href="#report" data-fbrun="${esc(f.run)}">${esc(f.run)}</a> · <a href="#" data-fbpack="${esc(f.run)}">bug pack</a>` : esc(f.run)],
       [f.place === 'write' ? 'Line' : 'Step', esc(f.step)], ['Error', esc(f.error)], ...Object.entries(f.context || {}).filter(([k]) => k !== 'Screen').map(([k, v]) => [esc(k), esc(v)]), ['Environment', esc(f.env)]].filter(r => r[1]);
     return `<div class="fb-item" data-fbid="${esc(f.id)}"><div class="row" style="gap:6px;flex-wrap:wrap"><b>${esc(f.ref)}</b><span class="tag ${FB_ST_CLS[f.status] || 't-mute'}">${esc(f.statusName)}</span><span class="tag t-mute">${esc(f.kindName.split(' (')[0])}</span><span class="grow"></span><span class="hint">${esc(f.by)} · ${esc(f.at)} · from ${esc(f.placeName)}</span></div>
       <div style="margin-top:6px;white-space:pre-wrap">${esc(f.text)}</div>
       ${ctx.length ? `<table class="fb-ctx">${ctx.map(([k, v]) => `<tr><td class="hint">${k}</td><td style="white-space:pre-wrap;word-break:break-word">${v}</td></tr>`).join('')}</table>` : ''}
       ${f.reply ? `<div class="understood" style="margin-top:8px"><b>Reply${f.repliedBy ? ' from ' + esc(f.repliedBy) : ''}${f.updated ? ' · ' + esc(f.updated) : ''}</b><div style="white-space:pre-wrap">${esc(f.reply)}</div></div>` : ''}
+      ${fbAiHtml(f, admin)}
       ${admin ? `<div class="fb-adm"><select class="inp" data-fbst="${esc(f.id)}" aria-label="Status of ${esc(f.ref)}">${Object.entries(FBD.statuses).map(([k, v]) => `<option value="${k}" ${k === f.status ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select><textarea class="inp" rows="2" data-fbrep="${esc(f.id)}" placeholder="Reply to ${esc(f.by)} (what was wrong, what you changed)" aria-label="Reply to ${esc(f.ref)}">${esc(f.reply)}</textarea><button class="btn p sm" data-fbsave="${esc(f.id)}">Save</button></div>` : ''}
     </div>`;
   }).join('') || `<div class="tc-empty">${$('#fbStatus').value === 'live' ? 'No open feedback. ' : 'No feedback matches. '}Use “+ Give feedback”, or “Report a problem” on a run, a test case or a replay.</div>`;
 }
+const FB_V_CLS = { valid: 't-ok', invalid: 't-mute', needs_info: 't-warn' };
+function fbAiHtml(f, admin) {
+  const a = f.ai;
+  if (!a) return admin ? `<div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" data-fbai="${esc(f.id)}">✦ Check with AI</button><span class="hint">AI says if it is valid and what to change. Nothing is changed until you approve.</span></div>` : '';
+  const st = { applied: `<span class="tag t-ok">change applied${a.decided_by ? ' by ' + esc(a.decided_by) : ''}</span>`, rejected: `<span class="tag t-mute">change rejected${a.decided_by ? ' by ' + esc(a.decided_by) : ''}</span>` }[a.status] || '';
+  let h = `<div class="understood" style="margin-top:8px"><div class="row" style="gap:6px;flex-wrap:wrap"><b>AI check</b><span class="tag ${FB_V_CLS[a.verdict] || 't-mute'}">${esc(a.verdictName)}</span><span class="tag t-mute">${esc(a.categoryName || '')}</span>${st}<span class="grow"></span><span class="hint">${esc(a.at || '')}</span></div>
+    <div style="margin-top:4px;white-space:pre-wrap">${esc(a.reason || '')}</div>`;
+  if (admin) {
+    if (a.change_kind === 'yaml') h += `<div class="hint" style="margin-top:6px">Change in <b>${esc(a.case_id)}</b> (${esc(a.file)}):</div><pre class="diff" style="white-space:pre-wrap;max-height:220px;overflow:auto;margin:4px 0">${esc(a.diff)}</pre>`;
+    if (a.suggestion) h += `<div class="hint" style="margin-top:6px;white-space:pre-wrap">Suggestion (not applied): ${esc(a.suggestion)}</div>`;
+    h += `<div class="row" style="gap:6px;margin-top:6px">${a.status === 'proposed' ? `<button class="btn p sm" data-fbapply="${esc(f.id)}">Approve &amp; apply</button><button class="btn sm" data-fbreject="${esc(f.id)}">Reject change</button>` : ''}<button class="btn sm" data-fbai="${esc(f.id)}">Check again</button></div>`;
+  }
+  return h + '</div>';
+}
+async function fbAnalyze(id, btn) {
+  const was = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'AI is checking…'; }
+  try { await api('api/feedback/analyze', { id }); return true; }
+  catch (err) { toast(err.message); return false; }
+  finally { if (btn) { btn.disabled = false; btn.textContent = was; } }
+}
+async function fbCheckAll() {
+  const todo = (FBD?.items || []).filter(f => !f.ai && ['open', 'in_progress'].includes(f.status));
+  if (!todo.length) { toast('Every open feedback shown here is already checked.'); return; }
+  const b = $('#btnFbCheckAll'); b.disabled = true;
+  let done = 0;
+  for (const f of todo) { b.textContent = `AI is checking ${done + 1} of ${todo.length}…`; if (!await fbAnalyze(f.id)) break; done++; }
+  b.disabled = false; b.textContent = '✦ Check open feedback with AI';
+  toast(`${done} feedback checked by AI.`); renderFeedback();
+}
+function fbCsv() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Ref', 'Date', 'By', 'Kind', 'Status', 'Test', 'Run', 'Feedback', 'AI verdict', 'AI category', 'AI reason', 'Change', 'Change status']]
+    .concat((FBD?.items || []).map(f => [f.ref, f.at, f.by, f.kindName, f.statusName, f.test, f.run, f.text, f.ai?.verdictName || 'not checked', f.ai?.categoryName || '', f.ai?.reason || '', f.ai?.change_kind === 'yaml' ? `${f.ai.case_id}: ${f.ai.old} -> ${f.ai.new}` : (f.ai?.suggestion || ''), f.ai?.status || '']));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `feedback-ai-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 async function fbListClick(e) {
+  const x = e.target.closest('[data-fbai],[data-fbapply],[data-fbreject]');
+  if (x) {
+    e.preventDefault();
+    if (x.dataset.fbai) { if (await fbAnalyze(x.dataset.fbai, x)) renderFeedback(); return; }
+    const id = x.dataset.fbapply || x.dataset.fbreject, it = (FBD?.items || []).find(f => String(f.id) === String(id));
+    if (x.dataset.fbapply) {
+      modal('Apply this change?', `<p>This changes <b>${esc(it?.ai?.case_id || '')}</b> in <code>${esc(it?.ai?.file || '')}</code> for everybody. A backup is kept and ${esc(it?.ref || '')} is marked fixed with a reply.</p><pre class="diff" style="white-space:pre-wrap">${esc(it?.ai?.diff || '')}</pre>`,
+        [{ label: 'Cancel' }, { label: 'Approve & apply', cls: 'p', fn: async () => { try { const r = await api('api/feedback/apply', { id, who: meName() }); toast(`Applied to ${r.file}. Backup: ${r.backup}`); await loadKnown(); refreshState(); renderFeedback(); } catch (err) { toast(err.message); } } }]);
+      return;
+    }
+    modal('Reject this change?', `<p>Why? (optional, kept with the check)</p><input id="fbRejWhy" class="inp" style="width:100%" maxlength="300">`,
+      [{ label: 'Cancel' }, { label: 'Reject change', cls: 'p', fn: async () => { try { await api('api/feedback/reject', { id, note: $('#fbRejWhy')?.value || '', who: meName() }); renderFeedback(); } catch (err) { toast(err.message); } } }]);
+    return;
+  }
   const a = e.target.closest('[data-fbtest],[data-fbrun],[data-fbpack],[data-fbsave]'); if (!a) return; e.preventDefault();
   if (a.dataset.fbtest) { go('cases'); $('#csFind').value = a.dataset.fbtest; $('#csFind').dispatchEvent(new Event('input')); return; }
   if (a.dataset.fbrun) { openRun(a.dataset.fbrun); return; }
@@ -2484,7 +2547,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#fbModal').addEventListener('keydown', e => { if (e.key === 'Escape') $('#fbModal').hidden = true; if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendFeedback(); });
   $('#btnFbNew').onclick = () => openFeedback({ place: 'general' });
   $('#fbList').addEventListener('click', fbListClick);
-  ['fbStatus', 'fbKindF', 'fbMine'].forEach(id => $('#' + id).addEventListener('change', renderFeedback));
+  ['fbStatus', 'fbKindF', 'fbMine', 'fbVerdictF'].forEach(id => $('#' + id).addEventListener('change', renderFeedback));
+  $('#btnFbCheckAll').onclick = fbCheckAll; $('#btnFbCsv').onclick = fbCsv;
   $('#fbFind').addEventListener('input', () => { clearTimeout(fbTimer); fbTimer = setTimeout(renderFeedback, 250); });
   loadKnown();
 });
