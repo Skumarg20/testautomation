@@ -144,7 +144,7 @@ def _field_step(M: Memory, ctx: dict, term: str, kind: str, value=None) -> dict:
                         f"{c['name']} ({c['kind']})" for c in r["choices"]) + ". Pick the one you mean.")
     if r.get("wrong_kind"):
         f = r["wrong_kind"]
-        return _bad(f"“{term}” is a {f['kind']}", term=term, screen=ctx["screen"],
+        return _bad(f"“{term}” is a {f['kind']}", term=term, screen=ctx["screen"], sugg=[f"Click {f['name']}"],
                     why=f"“{f['name']}” on {ctx['screen']} is a {f['kind']}; you cannot "
                         f"{_VERB_WORD.get(kind, kind)} it. Did you mean “Click {f['name']}”?")
     if r.get("f"):

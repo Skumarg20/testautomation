@@ -651,7 +651,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
     <button class="btn" id="btnFbCsv" hidden title="Download the list with the AI verdicts">⬇ CSV</button>
     <button class="btn" id="btnFbCheckAll" hidden title="Ask AI about every shown open feedback that was not checked yet. Nothing is changed.">✦ Check open feedback with AI</button>
   </div>
-  <div class="kpis" id="fbAiKpis" hidden></div>
+  <div class="hint" id="fbAiKpis" style="margin:0 0 10px" hidden></div>
   <div id="fbList"></div>
 </section>
 
@@ -2459,8 +2459,7 @@ async function renderFeedback() {
   const items = FBD.items.filter(f => !vf || (vf === 'none' ? !f.ai : f.ai && f.ai.verdict === vf));
   ['fbVerdictF', 'btnFbCsv', 'btnFbCheckAll', 'fbAiKpis'].forEach(id => { $('#' + id).hidden = !admin; });
   const ar = FBD.aiReport;
-  if (admin && ar) $('#fbAiKpis').innerHTML = [['valid', 'valid (AI)'], ['invalid', 'not valid (AI)'], ['needs_info', 'need more info']].map(([k, s]) => `<div class="kpi"><b>${esc(ar.verdict[k] || 0)}</b><span>${s}</span></div>`).join('')
-    + `<div class="kpi"><b>${esc(ar.status.applied || 0)}</b><span>changes applied</span></div><div class="kpi"><b>${esc(ar.status.proposed || 0)}</b><span>changes waiting</span></div>`;
+  if (admin && ar) $('#fbAiKpis').innerHTML = `<b>AI check</b> · ${esc(ar.checked || 0)} checked: <span class="tag t-ok">${esc(ar.verdict.valid || 0)} valid</span> <span class="tag t-mute">${esc(ar.verdict.invalid || 0)} not valid</span> <span class="tag t-warn">${esc(ar.verdict.needs_info || 0)} need more info</span> · changes: ${esc(ar.status.proposed || 0)} waiting for approval, ${esc(ar.status.applied || 0)} applied, ${esc(ar.status.rejected || 0)} rejected`;
   $('#fbCount').textContent = `${items.length} shown`;
   $('#fbList').innerHTML = items.map(f => {
     const ctx = [['Test', f.test ? `<a href="#cases" data-fbtest="${esc(f.test)}">${esc(f.test)}</a>` : ''], ['Run', f.run && /^R-/.test(f.run) ? `<a href="#report" data-fbrun="${esc(f.run)}">${esc(f.run)}</a> · <a href="#" data-fbpack="${esc(f.run)}">bug pack</a>` : esc(f.run)],
