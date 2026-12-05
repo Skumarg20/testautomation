@@ -135,9 +135,30 @@ class TransactionForm:
         """
         from pages import lookup, form_profile
         el = form_profile.field_locator(self.bp, "party")
-        self._picked_party = lookup.pick(self.bp, el, name, what="party")
-        self.clear_popups()
-        return self
+        got = None
+        for attempt in (1, 2):
+            self._picked_party = lookup.pick(self.bp, el, name, what="party")
+            self.clear_popups()
+            # The pick "worked" is not enough: with no search popup the name was only typed and Enter pressed, and a
+            # field that does not take typing kept its old party (Cash) while the step passed and the bill was
+            # saved with the wrong party. Read the field back: it must show the party asked for.
+            got = _field_text(el)
+            if got is None or _same_party(name, got):
+                return self
+            self.page.wait_for_timeout(500)
+        why = "Check the name in this company's ledger list."
+        try:
+            from framework import control_room as _cr
+            ask = [r.get("value") for r in (_cr.quick_rows(self.bp) or [])
+                   if _cr._norm_label(r.get("label", "")) == _cr._norm_label("Ask Party in Retail Billing")]
+            if any(str(v or "").strip().lower() == "don't ask" for v in ask):
+                why = ("This company has Control Room 'Ask Party in Retail Billing = Don't Ask': the app does not open "
+                       "the party list and the bill always goes to Cash Account. Add the precondition "
+                       "'Setting: Ask Party in Retail Billing = Ask' to the test, or run it in a company where it is Ask.")
+        except Exception:  # noqa: BLE001
+            pass
+        raise lookup.LookupFailed(f"Party {name!r} was not selected: after picking it the Party field shows "
+                                  f"{got!r}. {why}")
 
     # ---- form ki tasveer ----
 
@@ -411,3 +432,22 @@ class TransactionForm:
             }
         except Exception as e:  # noqa: BLE001
             return {"error": str(e)[:150], "url": self.page.url}
+
+
+def _field_text(el) -> str | None:
+    """What a field shows now (input value or text); None when it cannot be read (then it is not judged)."""
+    try:
+        v = el.input_value(timeout=2000)
+    except Exception:  # noqa: BLE001
+        try:
+            v = el.inner_text(timeout=2000)
+        except Exception:  # noqa: BLE001
+            return None
+    return " ".join(str(v or "").split())
+
+
+def _same_party(want: str, got: str) -> bool:
+    n = lambda t: re.sub(r"[^a-z0-9]+", "", str(t).lower())
+    w, g = n(want), n(got)
+    return bool(w) and bool(g) and (w in g or g in w)
+
