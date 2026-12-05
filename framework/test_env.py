@@ -111,6 +111,8 @@ def apply_values(bp, wanted: list[tuple[str, str, str]], log=None, rows: list[di
     for c in changed:
         if log is not None:
             log.append(f"      setting {c['label']}: {c['from']} -> {c['to']}")
+        if not any(c["label"] in f for f in failed):
+            cr.note_setting(bp.page, c["label"], c["from"], c["to"], "Control Room screen")
     if failed:
         raise EnvironmentNotReady("These settings could not be set: " + "; ".join(failed[:6]))
     return changed

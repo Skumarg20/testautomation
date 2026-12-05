@@ -239,4 +239,10 @@ def save(page, changes: list[tuple[str, str]], log=None) -> dict | None:
     if bad:
         say(f"      (quick setting change: the server does not show the new value of {bad[:3]}; using the screen)")
         return None
+    try:
+        from framework import control_room as _cr
+        for c in cv:
+            _cr.note_setting(page, c["Description"], c["oldValue"], c["newValue"], "quick save (checked on the server)")
+    except Exception:  # noqa: BLE001
+        pass
     return {"ok": True, "changed": len(cd), "seconds": round(time.time() - t0, 1)}

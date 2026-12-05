@@ -1212,9 +1212,10 @@ function renderRecord() {
       ${replayScreen(live && !wt)}
       <ul class="rsteps" id="rsteps">${rec.steps.length ? rec.steps.map(s => `<li class="${s.status === 'ok' ? 'ok' : s.status === 'bad' ? 'bad' : s.status === 'doing' ? 'now' : ''}"><span class="i">${s.status === 'ok' ? '✓' : s.status === 'bad' ? '✗' : s.status === 'skip' ? '–' : '·'}</span><span>${esc(String(s.text).replace(/^await\s+/, ''))}</span><span class="hint">${s.status === 'skip' ? 'skipped' : s.secs != null && s.status !== 'todo' ? esc(s.secs) + 's' : ''}</span></li>`).join('') : '<li><span class="i">·</span><span>Starting the browser…</span><span class="hint"></span></li>'}</ul>
       ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button><button class="btn" id="btnSaveFailed" title="Keep this test with its failure so a developer can fix it later">💾 Save as failed – fix later</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
+    h += settingsBox(rec.settings);
     if (rec.stage === 'failed' && rec.giveUp && rec.saveFailed) h += saveFormHtml(true);
   }
-  else if (rec.stage === 'passed') h = stale + replayScreen(false, 'The last screen of the replay') + saveFormHtml(false);
+  else if (rec.stage === 'passed') h = stale + replayScreen(false, 'The last screen of the replay') + settingsBox(rec.settings) + saveFormHtml(false);
   else if (rec.stage === 'saved') { const t = rec.saved || {};
     h = `<div class="savebox">${t.needsFix ? `<b style="color:var(--bad);font-size:15px">${esc(t.id)} saved as Needs fix</b><p class="hint" style="margin:4px 0 0">A developer finds it on Test cases under <b>Needs fix</b>, with the step where it stopped and why.</p>` : `<b style="color:var(--ok);font-size:15px">${esc(t.id)} saved ✓</b>`}<p style="margin:6px 0">${esc(t.name)} · ${esc(t.module)} · by ${esc(t.author)}</p><p class="hint" style="margin:0 0 10px">Script: <code>${esc(t.spec || '')}</code><br>Steps: <code>${esc(t.yaml || '')}</code></p>
       <div class="row">${rec.src === 'record' ? '<button class="btn r" id="btnAgain">● Record another</button>' : '<button class="btn p" id="btnWriteNew">+ Write another case</button>'}<button class="btn" id="btnRunSaved">▶ Run it</button><button class="btn" data-go2="report">See reports</button></div></div>`; }
@@ -1526,7 +1527,7 @@ async function startReplay(retry) {
   mine.stopPoll = poller(async () => {
     if (rec !== mine) return false;
     const d = await api('api/replay/status?job=' + enc(mine.job)); if (rec !== mine) return false;
-    mine.attempt = d.attempt || 1; mine.max = d.max ?? mine.max; mine.aiFixes = d.aiFixes || 0; mine.steps = d.steps || []; mine.err = d.err || null; mine.giveUp = !!d.giveUp; mine.tok = d.tokens || mine.tok; mine.waiting = d.waiting || ''; mine.shotN = d.shot_n || 0;
+    mine.attempt = d.attempt || 1; mine.max = d.max ?? mine.max; mine.aiFixes = d.aiFixes || 0; mine.steps = d.steps || []; mine.err = d.err || null; mine.giveUp = !!d.giveUp; mine.tok = d.tokens || mine.tok; mine.waiting = d.waiting || ''; mine.shotN = d.shot_n || 0; mine.settings = d.settings || [];
     if (d.code && d.code !== mine.code) { mine.code = d.code; $('#code').value = d.code; }
     (d.fixedLines || []).forEach(l => mine.fixedLines.add(String(l).trim()));
     const ns = { queued: 'replaying', running: 'replaying', fixing: 'fixing', passed: 'passed', failed: 'failed' }[d.state] || 'replaying';
@@ -2086,6 +2087,20 @@ async function stopRun() {
   modal('Stop this run?', '<p>Tests that have not started will not run. The test that is running stops at its next step; its clean-up steps still run.</p>',
     [{ label: 'Keep running' }, { label: 'Stop run', cls: 'r', fn: async () => { try { await api('api/run/stop', { id: renderRun.rid }); $('#btnStopRun').disabled = true; toast('Stopping the run…'); } catch (e) { toast(e.message); } } }]);
 }
+/* Control Room settings a run / replay changed. A quick save changes them without the Control Room ever being on
+   screen, so this is where the QA sees what changed and that it was put back. events: [{company,label,from,to,how,at}] */
+function settingsBox(events, title) {
+  if (!events || !events.length) return '';
+  const by = new Map();
+  events.forEach(e => { const k = (e.company || '') + '' + e.label; if (!by.has(k)) by.set(k, { co: e.company, label: e.label, first: e.from, vals: [] }); const x = by.get(k); x.vals.push(e.to); x.last = e.to; });
+  const rows = [...by.values()].map(x => { const back = String(x.last).trim().toLowerCase() === String(x.first).trim().toLowerCase();
+    const during = x.vals.filter(v => String(v).trim().toLowerCase() !== String(x.first).trim().toLowerCase());
+    return `<tr><td><b>${esc(x.label)}</b>${x.co ? `<div class="hint">${esc(x.co)}</div>` : ''}</td><td>${esc(x.first || '—')}</td><td>${esc([...new Set(during)].join(', ') || '—')}</td><td>${back ? '<span class="tag t-ok">Put back ✓ ' + esc(x.last || '—') + '</span>' : '<span class="tag t-warn">Still ' + esc(x.last || '—') + '</span>'}</td></tr>`; }).join('');
+  const steps = events.map(e => `<li><span class="hint">${esc(e.at || '')}</span> ${esc(e.label)}: <b>${esc(e.from || '—')}</b> → <b>${esc(e.to || '—')}</b> <span class="hint">· ${esc(e.how || '')}${e.after_run ? ' · after the run' : ''}</span></li>`).join('');
+  return `<div class="card setbox" style="margin-top:10px;padding:10px 12px"><b>⚙ ${esc(title || 'Control Room settings this test changed')}</b> <span class="hint">(changed in the background with the app's own save, checked on the server)</span>
+    <table class="tbl" style="width:100%;margin-top:6px;font-size:12.5px"><thead><tr><th style="text-align:left">Setting</th><th style="text-align:left">Before</th><th style="text-align:left">During the test</th><th style="text-align:left">After</th></tr></thead><tbody>${rows}</tbody></table>
+    <details style="margin-top:6px"><summary class="hint">Every change in order (${events.length})</summary><ul style="margin:4px 0 0;padding-left:18px;font-size:12px">${steps}</ul></details></div>`;
+}
 /* every test of the finished run with its saved report: a passed run must show its result too, not only a toast */
 function resultList(d) {
   const rs = d.results || [];
@@ -2094,6 +2109,11 @@ function resultList(d) {
   return `<ul class="reslist">${rs.map(x => `<li><span class="tag ${tag(x.result)}">${esc(x.result || '—')}</span><span class="grow"><b>${esc(x.test)}</b> <span class="hint">· ${esc(x.passed ?? 0)}/${esc(x.total ?? 0)} steps${x.run_id ? ' · ' + esc(x.run_id) : ''}</span></span>${x.run_id ? `<button class="btn sm p" data-open="${esc(x.run_id)}">Full report</button><button class="btn sm" data-pack="${esc(x.run_id)}">Bug pack</button>` : ''}</li>`).join('')}</ul>`;
 }
 async function finishRun(d, rid) {
+  await finishRun0(d, rid);
+  const ev = (d.results || []).flatMap(x => x.settings || []);
+  if (ev.length && !$('#failBox').hidden) $('#failBox').insertAdjacentHTML('beforeend', settingsBox(ev, (d.results || []).length > 1 ? 'Control Room settings this run changed' : ''));
+}
+async function finishRun0(d, rid) {
   $('#failBox').className = 'fail';
   const bad = (d.results || []).filter(x => x.result === 'Fail');
   if (d.state === 'error') {

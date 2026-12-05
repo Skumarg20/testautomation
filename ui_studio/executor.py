@@ -799,6 +799,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 runner.carry = list(pending["items"]) if pending["co"] and _company_value(case) == pending["co"] else []
                 from framework import control_room as _crs
                 cr0 = dict(_crs.STATS)
+                ev0 = len(_crs.EVENTS)
                 t0 = time.time()
                 try:
                     runner.run(steps)
@@ -827,6 +828,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 res["cr_opens"] = _crs.STATS["opens"] - cr0["opens"]
                 res["cr_saves"] = _crs.STATS["saves"] - cr0["saves"]
                 res["cr_quick"] = _crs.STATS.get("quick", 0) - cr0.get("quick", 0)
+                res["settings"] = [dict(e) for e in _crs.EVENTS[ev0:]]     # shown on the result (what it changed)
                 on_log(f"Timing {case['id']}: {res['seconds']:.0f} s, Control Room opened {res['cr_opens']}x, "
                        f"saved {res['cr_saves']}x, quick saves {res['cr_quick']}x")
                 if res["outcome"] == "failed":
@@ -867,8 +869,13 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 # the next test did not start (stopped, failed to sign in, last of the group): put it back now
                 try:
                     from framework import test_env as _te
+                    from framework import control_room as _crs
                     lines: list[str] = []
+                    ev_end = len(_crs.EVENTS)
                     _te.prepare_company(bp, pending["co"], None, lines, use_baseline=False, restore=pending["items"])
+                    if results:                         # the put back after the last test shows on its result
+                        results[-1].setdefault("settings", []).extend(
+                            {**e, "after_run": True} for e in _crs.EVENTS[ev_end:])
                     on_log(f"Settings the last test changed in {pending['co']} put back after the run: "
                            + ", ".join(f"{l} = {v}" for l, v in pending["items"]))
                 except Exception as e:  # noqa: BLE001
@@ -1324,6 +1331,7 @@ def _replay_thread(jid: str, play=None):
                 try:
                     res = play([case], o, on_step, lambda m: _log(job, m), stop)[0]
                     note_company(job, case, res)
+                    job["settings"] = job.get("settings", []) + list(res.get("settings") or [])
                 finally:
                     if scr:
                         from ui_studio import remote_screen
@@ -1422,6 +1430,7 @@ def replay_status(jid: str) -> dict:
         raise KeyError("replay not found")
     keys = ("state", "attempt", "max", "aiFixes", "steps", "err", "code", "fixedLines", "tokens", "giveUp", "log")
     out = {k: j[k] for k in keys}
+    out["settings"] = j.get("settings", [])        # Control Room settings the replays changed (and put back)
     out["waiting"] = j.get("waiting", "")          # why it is still in the queue (DEPLOY.md section 5)
     out["shot_n"] = j.get("shot_n", 0)             # the newest step screenshot (api/run/shot?id=<job>)
     out["screen"] = bool(j.get("screen") and not j["screen"].get("closed"))   # live: api/replay/screen?job=<job>
@@ -1508,6 +1517,7 @@ def _run_thread(rid: str, play=None):
         # again (30 s here, 60-90 s on the busy server). A group is at most GROUP_MAX tests, so other QAs waiting
         # for the same company or login get their turn.
         all_res = []
+        records: dict[int, dict] = {}
         saved: set[int] = set()
         halt = {"stop": False}
 
@@ -1520,6 +1530,8 @@ def _run_thread(rid: str, play=None):
             n = len(c["steps"])
             passed = sum(1 for s in job["steps"] if s["status"] == "ok") if shown["ci"] == ci else (n if res["outcome"] == "passed" else 0)
             record = _save_run(job, c, res, [dict(s) for s in job["steps"]], passed)
+            record["settings"] = list(res.get("settings") or [])   # Control Room settings it changed (Run screen)
+            records[ci] = record
             job["results"].append(record)
             job["done"] += 1
             all_res.append(res)
@@ -1553,6 +1565,9 @@ def _run_thread(rid: str, play=None):
                 job.pop("phase", None)
                 job.pop("note", None)
             r = r or []
+            for k, real in enumerate(group):          # the put back after the group came after its last test ended
+                if k < len(r) and real in records and r[k].get("settings"):
+                    records[real]["settings"] = list(r[k]["settings"])
             for k, real in enumerate(group):          # a player that did not report each test as it ended
                 if real in saved:
                     continue

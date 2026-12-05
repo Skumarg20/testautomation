@@ -324,6 +324,19 @@ def click_card_button(bp: BasePage, title: str, verbose: bool = False) -> bool:
 
 
 STATS = {"opens": 0, "saves": 0, "quick": 0}   # Control Room trips, saves and quick saves (timing of a run)
+# Every Control Room setting a run changed (also put back), in order: the run's result shows them to the QA, since
+# a quick save changes them without the Control Room screen ever being on screen.
+EVENTS: list[dict] = []
+
+
+def note_setting(page, label: str, frm, to, how: str):
+    try:
+        from framework import qa_company
+        co = qa_company.current(page) or ""
+    except Exception:  # noqa: BLE001
+        co = ""
+    EVENTS.append({"company": co, "label": str(label), "from": "" if frm is None else str(frm),
+                   "to": "" if to is None else str(to), "how": how, "at": time.strftime("%H:%M:%S")})
 
 
 def quick_rows(bp: BasePage) -> list[dict] | None:
@@ -1292,6 +1305,8 @@ def set_setting(bp: BasePage, label: str, want: str) -> dict:
     finally:
         safety.force_close_modal(bp.page)
     CHANGED.append({"feature": r["label"], "from": before, "to": now, "label": r["label"]})
+    if str(now).strip().lower() != str(before).strip().lower():
+        note_setting(bp.page, r["label"], before, now, "Control Room screen")
     if str(now).strip().lower() != str(want).strip().lower():
         raise ControlRoomNotOpen(f"{r['label']!r}: asked {want!r}, after save it is {now!r}. App said: {toasts[:3]}. "
                                  f"Save flow: {saved}")
