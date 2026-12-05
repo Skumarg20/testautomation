@@ -545,16 +545,16 @@ class StepRunner:
         todo = [(lab, orig) for key, (lab, orig) in getattr(self, "_setting_orig", {}).items()
                 if orig is not None and str(self._setting_last.get(key, "")).strip().lower() != str(orig).strip().lower()]
         if getattr(self, "defer_undo", False):
-            # The next test of this run uses the same company: its start (one Control Room visit, baseline +
-            # its own preconditions) puts these back, or keeps them when it needs them too. Putting them back
-            # here would be a Control Room save of its own (40-50 s on the server) for nothing. The caller puts
-            # the company back itself when the next test does not start.
+            # The next test of this run uses the same company: its start (one Control Room visit with its own
+            # preconditions) puts these back in the same save, or keeps them when it needs them too. Putting them
+            # back here would be a Control Room save of its own (40-50 s on the server) for nothing. The caller
+            # puts them back itself when the next test does not start.
             keep = []
             for lab, orig in todo:
                 d = getattr(self, "_pre_done", {}).get(lab.strip().lower())
                 if d and d.get("css"):
                     self.deferred = getattr(self, "deferred", []) + [(lab, orig)]
-                    self.ctx.log.append(f"  SETTING KEPT {lab} (the next test's start puts it back)")
+                    self.ctx.log.append(f"  SETTING KEPT {lab} (put back with the next test's own settings)")
                 else:
                     keep.append((lab, orig))
             todo = keep
@@ -568,7 +568,7 @@ class StepRunner:
                 self._setting_last[lab.strip().lower()] = orig
             except Exception as e:  # noqa: BLE001
                 self.ctx.log.append(f"  SETTING BACK FAILED {lab} = {orig}: {str(e)[:160]} "
-                                    f"(the next test's baseline check puts it back)")
+                                    f"(put it back by hand in Control Room if the next test needs it)")
 
     def _run_steps(self, steps: list[dict]):
         for i, step in enumerate(steps, 1):
@@ -1392,12 +1392,16 @@ class StepRunner:
                 from framework import qa_company
                 qa_company.switch(self.p.page, str(value or target))
                 self.ctx.vars["_company"] = qa_company.current(self.p.page)
-                use_base = settings.ALLOW_DESTRUCTIVE and not step.get("no_baseline")
-                if use_base or step.get("preconds"):
-                    # baseline + the case's preconditions in ONE Control Room visit (test_env.prepare_company)
+                use_base = (settings.ALLOW_DESTRUCTIVE and not step.get("no_baseline")
+                            and getattr(settings, "BASELINE_EACH_TEST", False))
+                carry = list(getattr(self, "carry", None) or []) if settings.ALLOW_DESTRUCTIVE else []
+                self.carry = []
+                if use_base or step.get("preconds") or carry:
+                    # only what this case needs (its preconditions) + what the test before it left changed, in ONE
+                    # Control Room visit; a case that needs no setting does not open the Control Room at all
                     from framework import test_env
                     self._pre_done = test_env.prepare_company(self.p, str(value or target), step.get("preconds"),
-                                                              self.ctx.log, use_baseline=use_base)
+                                                              self.ctx.log, use_baseline=use_base, restore=carry)
 
             case "click_text":
                 # A visible element with exactly this text (tab, link, menu item, button label)

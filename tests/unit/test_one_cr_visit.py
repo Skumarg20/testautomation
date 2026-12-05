@@ -143,13 +143,70 @@ def test_a_precondition_is_left_for_the_next_test_in_the_same_company(fake, monk
     assert r.deferred == [("Sale BackDate Billing", "No")]        # a precondition: the next start does it
 
 
-def test_next_test_in_the_same_company_with_a_baseline(monkeypatch):
+def test_next_test_in_the_same_company(monkeypatch):
+    """The next test in the same company puts back what this one changed, in its own Control Room visit; no
+    baseline file is needed for that any more."""
     from ui_studio import executor
     from config.settings import settings as s
     monkeypatch.setattr(s, "ALLOW_DESTRUCTIVE", True, raising=False)
-    monkeypatch.setattr(test_env, "load_baseline", lambda co: {"settings": []} if co == "QA Chemist" else None)
-    c = lambda co: {"steps": [{"action": "use_company", "value": co}]}
+    c = lambda co, **kw: {"steps": [{"action": "use_company", "value": co, **kw}]}
     assert executor._next_starts_same([c("QA Chemist"), c("QA Chemist")], 0)
+    assert executor._next_starts_same([c("QA Grocery"), c("QA Grocery")], 0)
     assert not executor._next_starts_same([c("QA Chemist"), c("QA Garment")], 0)
     assert not executor._next_starts_same([c("QA Chemist")], 0)
-    assert not executor._next_starts_same([c("QA Grocery"), c("QA Grocery")], 0)      # no baseline file
+    assert not executor._next_starts_same([c("QA Chemist"), c("QA Chemist", no_baseline=True)], 0)
+    monkeypatch.setattr(s, "ALLOW_DESTRUCTIVE", False, raising=False)
+    assert not executor._next_starts_same([c("QA Chemist"), c("QA Chemist")], 0)
+
+
+# ---- a test touches only the settings it needs (no company baseline unless STUDIO_BASELINE_EACH_TEST) ----
+
+def test_a_case_that_needs_no_setting_does_not_open_the_control_room(fake):
+    assert test_env.prepare_company(BP(), "QA Chemist", None, [], use_baseline=False) == {}
+    assert fake.opens == 0 and fake.saves == 0
+
+
+def test_only_the_case_preconditions_are_changed_not_the_baseline(fake):
+    fake.rows["#c"]["value"] = "Yes"                    # differs from the baseline: left alone now
+    test_env.prepare_company(BP(), "QA Chemist", ["Sale BackDate Billing = Yes"], [], use_baseline=False)
+    assert fake.saves == 1
+    assert fake.rows["#b"]["value"] == "Yes" and fake.rows["#c"]["value"] == "Yes"
+
+
+def test_what_the_last_test_changed_is_put_back_in_the_same_save(fake):
+    fake.rows["#b"]["value"] = "Yes"                    # the test before set it as its precondition (was No)
+    done = test_env.prepare_company(BP(), "QA Chemist", ["Barcode Required = Yes"], [], use_baseline=False,
+                                    restore=[("Sale BackDate Billing", "No")])
+    assert fake.saves == 1
+    assert fake.rows["#b"]["value"] == "No" and fake.rows["#c"]["value"] == "Yes"
+    assert done["barcode required"]["changed"] is True
+
+
+def test_the_case_precondition_wins_over_a_put_back(fake):
+    fake.rows["#b"]["value"] = "Yes"
+    done = test_env.prepare_company(BP(), "QA Chemist", ["Sale BackDate Billing = Yes"], [], use_baseline=False,
+                                    restore=[("Sale BackDate Billing", "No")])
+    assert fake.saves == 0 and fake.rows["#b"]["value"] == "Yes"   # kept: this case needs it too
+    assert done["sale backdate billing"]["from"] == "No"            # and its own put-back goes to the true original
+
+
+def test_use_company_without_preconditions_skips_the_control_room(fake, monkeypatch):
+    from framework import step_runner
+    from config.settings import settings as s
+    monkeypatch.setattr(s, "ALLOW_DESTRUCTIVE", True, raising=False)
+    monkeypatch.setattr(s, "BASELINE_EACH_TEST", False, raising=False)
+    monkeypatch.setattr(qa_company, "switch", lambda page, co: None)
+    monkeypatch.setattr(qa_company, "current", lambda page: "QA Chemist")
+    called = []
+    monkeypatch.setattr(test_env, "prepare_company", lambda *a, **k: called.append(1) or {})
+    r = step_runner.StepRunner.__new__(step_runner.StepRunner)
+    r.p = BP()
+
+    class Ctx:
+        vars, log = {}, []
+    r.ctx = Ctx()
+    r._dispatch("use_company", None, "QA Chemist", {"action": "use_company", "value": "QA Chemist"})
+    assert called == []
+    r.carry = [("Sale BackDate Billing", "No")]
+    r._dispatch("use_company", None, "QA Chemist", {"action": "use_company", "value": "QA Chemist"})
+    assert called == [1]                                # something to put back: one visit

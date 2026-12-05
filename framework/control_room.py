@@ -940,6 +940,11 @@ def enable_yes(bp: BasePage, only: list[str] | None = None,
             continue
         if not r.get("css"):
             continue
+        cur = str(r.get("value", "")).strip()
+        if not cur or (r.get("options") and cur not in [str(o).strip() for o in r["options"]]):
+            # Blank (never set) or a value the list does not offer: it cannot be chosen again in the
+            # dropdown, so a restore could never put it back. Leave it as it is.
+            continue
         todo.append(r)
 
     # Purani haalat pehle likho -- badalne se PEHLE

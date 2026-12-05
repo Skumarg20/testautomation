@@ -139,7 +139,7 @@ def restore_baseline(bp, company: str, log=None) -> list[dict]:
 
 
 def prepare_company(bp, company: str, preconds: list[str] | None = None, log=None,
-                    use_baseline: bool = True) -> dict:
+                    use_baseline: bool = True, restore: list[tuple[str, str]] | None = None) -> dict:
     """The start of a case in ONE Control Room visit: the company's baseline AND the case's own preconditions
     ("Label = Value") are read once, merged (a precondition wins over the baseline for its row) and saved once.
     Before, the baseline check and each precondition opened the Control Room on their own (up to 6 opens and
@@ -152,8 +152,9 @@ def prepare_company(bp, company: str, preconds: list[str] | None = None, log=Non
     from framework import control_room as cr, safety
     base = load_baseline(company) if use_baseline else None
     pre = [p for p in (preconds or []) if "=" in p and ">" not in p.split("=")[0]]
-    if not base and not pre:
-        return {}
+    restore = [(str(lab), str(val)) for lab, val in (restore or []) if lab and val is not None]
+    if not base and not pre and not restore:
+        return {}                     # nothing this case needs: no Control Room visit at all
     if not cr.open_control_room(bp):
         if base:
             raise EnvironmentNotReady("Control Room did not open, so the company settings could not be checked.")
@@ -166,6 +167,16 @@ def prepare_company(bp, company: str, preconds: list[str] | None = None, log=Non
         for s in base["settings"]:
             if s["css"] in live:
                 target[s["css"]] = (s["label"], s["value"])
+    for lab, val in restore:
+        # a setting the test before this one changed as its precondition: back to what it was (this case's own
+        # preconditions below still win for their rows)
+        try:
+            l2, nth = cr._split_nth(lab)
+            r = cr._pick_row(rows, l2, nth)
+            target[r["css"]] = (r["label"], val)
+        except Exception as e:  # noqa: BLE001
+            if log is not None:
+                log.append(f"      could not put {lab} back to {val} here ({str(e)[:100]}); it stays as it is")
     done: dict[str, dict] = {}
     for v in pre:
         lab, _, want = v.rpartition("=")

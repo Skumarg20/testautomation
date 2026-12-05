@@ -73,6 +73,9 @@ class Settings:
     COMPANY = os.getenv("MARGBOOKS_COMPANY", "")
 
     ALLOW_DESTRUCTIVE = _bool("ALLOW_DESTRUCTIVE", False)
+    # A test touches only the Control Room settings it needs (its preconditions) and puts back only what it changed.
+    # On: every test also brings the whole company baseline back first (slow: a Control Room visit every test).
+    BASELINE_EACH_TEST = _bool("STUDIO_BASELINE_EACH_TEST", False)
     # false = har baar fresh login karo, saved session bilkul mat use karo
     USE_SAVED_SESSION = _bool("USE_SAVED_SESSION", False)
 

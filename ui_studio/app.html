@@ -959,7 +959,7 @@ async function refreshState() {
   if ($('#recCmd')) $('#recCmd').textContent = `python -m playwright codegen --target=playwright-test ${defaultStart()}`.trim();
   if ($('#recBat')) $('#recBat').textContent = `record.bat ${defaultStart()}`.trim();
   if ($('#rStart') && !$('#rStart').value && defaultStart()) $('#rStart').value = defaultStart();
-  if (typeof rec !== 'undefined' && rec.stage === 'idle' && !rec.pasteMode && $('#rStart') && !$('#rCompany') && (ST.qa_companies || []).length) renderRecord();
+  if (typeof rec !== 'undefined' && rec.stage === 'idle' && !rec.pasteMode && $('#rStart') && !$('#rCompany') && (ST.qa_companies || []).length) { renderRecord(); prepareRecEarly(); }
   fbBadge(ST.feedback_open || 0);
 }
 const aiLine = () => `AI this month: ${(ST.ai?.used || 0).toLocaleString('en-IN')} tokens`;
@@ -982,7 +982,7 @@ function go(v, fromHistory) {
     const had = JSON.stringify(KNOWN);
     loadKnown().then(k => { if (JSON.stringify(k) !== had && $('#v-' + v).classList.contains('on')) (v === 'cases' ? renderCases : renderRunList)(); });
   }
-  ({ home: renderHome, cases: renderCases, write: renderEditor, run: renderRunList, report: renderReport, learn: renderMemory, feedback: renderFeedback, team: renderTeam, record: () => { renderRecord(); if (!ST.env || !(ST.qa_companies || []).length) refreshState(); }, settings: loadSettings })[v]?.();   // a direct #record load had no Start URL / company list (QA agent 1, BUG-04)
+  ({ home: renderHome, cases: renderCases, write: renderEditor, run: renderRunList, report: renderReport, learn: renderMemory, feedback: renderFeedback, team: renderTeam, record: () => { renderRecord(); if (!ST.env || !(ST.qa_companies || []).length) refreshState(); setTimeout(prepareRecEarly, 0); }, settings: loadSettings })[v]?.();   // a direct #record load had no Start URL / company list (QA agent 1, BUG-04)
   window.scrollTo(0, 0);
 }
 async function renderHome() {
@@ -1262,6 +1262,23 @@ function quickFixes() {
 /* the QA test company a test runs in: a '// studio: company NAME' line in the script (the runner opens it first) */
 /* the QA test company the QA records in (chosen BEFORE recording; remembered in this browser) */
 function recCompany() { try { return localStorage.getItem('ts.recCompany') || ''; } catch (e) { return ''; } }
+/* Opening the chosen company for a recording (sign in + switch) takes 20-60 s. It starts as soon as the company is
+   known - when the Record screen opens with one chosen, or when the QA picks one - not when Record is pressed, so
+   by then it is usually done. Record waits for the same call; a failed one is tried again then. */
+const PREP = { co: '', p: null, t: 0 };
+function prepareRec(co) {
+  if (!co) return Promise.resolve();
+  if (PREP.co === co && PREP.p && Date.now() - PREP.t < 8 * 60000) return PREP.p;
+  PREP.co = co; PREP.t = Date.now();
+  const p = api('api/record/prepare', { company: co });
+  PREP.p = p.catch(e => { if (PREP.p === q) PREP.p = null; throw e; });
+  const q = PREP.p; q.catch(() => {});          // a background failure shows when Record is pressed
+  return q;
+}
+function prepareRecEarly() {
+  const c = ($('#rCompany') || {}).value || '';
+  if (c && !$('#rLoginTest')?.checked && rec.stage === 'idle' && !rec.pasteMode) prepareRec(c);
+}
 function recCompanyPicker() {
   const cur = recCompany(), list = ST.qa_companies || [];
   if (!list.length) return '';
@@ -1386,8 +1403,8 @@ async function startRec() {
     const btn = $('#btnRec'), t0 = Date.now();
     const tick = () => { const b = $('#btnRec'); if (b) { b.disabled = true; b.textContent = `Opening ${co} in MargBooks… ${Math.round((Date.now() - t0) / 1000)} s`; } };
     tick(); const tk = setInterval(tick, 1000);
-    toast(`Opening ${co} in MargBooks with your login, so the recording starts in it (about 20 seconds)…`);
-    try { await api('api/record/prepare', { company: co }); }
+    if (!(PREP.co === co && PREP.p)) toast(`Opening ${co} in MargBooks with your login, so the recording starts in it (about 20 seconds)…`);
+    try { await prepareRec(co); }
     catch (e) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
     finally { clearInterval(tk); }
   }
@@ -2362,7 +2379,7 @@ function boot() {
   });
   $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim(); });
   $('#recPanel').addEventListener('change', e => {
-    if (e.target.matches('[data-reccompany]')) { try { localStorage.setItem('ts.recCompany', e.target.value); } catch (er) { /* storage blocked */ } return; }
+    if (e.target.matches('[data-reccompany]')) { try { localStorage.setItem('ts.recCompany', e.target.value); } catch (er) { /* storage blocked */ } prepareRecEarly(); return; }
     if (!e.target.matches('[data-company]')) return;
     setCode(setCompanyLine(rec.code, e.target.value));
     if (['failed', 'passed'].includes(rec.stage)) { rec.stage = 'reviewed'; rec.err = null; }   // replay it again in that company
