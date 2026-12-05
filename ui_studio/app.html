@@ -1117,7 +1117,13 @@ function resetRec(src) {
   rec = newRec(src);
 }
 function stepOf() { const s = rec.stage; if (s === 'idle' || s === 'recording') return SRC[rec.src].first; return { recorded: 'review', reviewing: 'review', reviewed: 'review', replaying: 'replay', failed: 'replay', fixing: 'replay', passed: 'save', saved: 'done' }[s]; }
-function mountPipe(where) { const slot = where === 'write' ? $('#writeSlot') : $('#recSlot'); if ($('#pipe').parentNode !== slot) slot.appendChild($('#pipe')); }
+function mountPipe(where) {
+  const slot = where === 'write' ? $('#writeSlot') : $('#recSlot');
+  // the live screen (recording / replay) goes with the pipeline: from Write it was left in the hidden Record view,
+  // so a replay started from Write said "watch the live screen above" and showed nothing
+  const box = $('#recScreenBox'); if (box && box.parentNode !== slot) slot.insertBefore(box, slot.firstChild);
+  if ($('#pipe').parentNode !== slot) slot.appendChild($('#pipe'));
+}
 function setCode(c) { rec.code = c; $('#code').value = c; drawGutter(); }
 function drawGutter() {
   const ls = rec.code.split('\n'), flags = new Set();
