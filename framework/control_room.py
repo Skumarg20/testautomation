@@ -337,6 +337,14 @@ def note_setting(page, label: str, frm, to, how: str):
         co = ""
     EVENTS.append({"company": co, "label": str(label), "from": "" if frm is None else str(frm),
                    "to": "" if to is None else str(to), "how": how, "at": time.strftime("%H:%M:%S")})
+    if ON_EVENT is not None:
+        try:
+            ON_EVENT(EVENTS[-1])
+        except Exception:  # noqa: BLE001
+            pass
+
+
+ON_EVENT = None          # set by the Studio's runner: every change is shown on the Run / Write screen as it happens
 
 
 def quick_rows(bp: BasePage) -> list[dict] | None:

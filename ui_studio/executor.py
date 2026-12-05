@@ -347,8 +347,29 @@ def _new_id(prefix: str) -> str:
     return f"{prefix}{uuid.uuid4().hex[:6]}"
 
 
+SETTING_MARK = "[SETTING CHANGED] | "
+
+
+def setting_line(e: dict) -> str:
+    """One log line per Control Room setting change; the Studio reads it back (setting_from_line) for the screen."""
+    clean = lambda v: " ".join(str(v or "").replace("|", "/").split())
+    return SETTING_MARK + " | ".join(clean(e.get(k)) for k in ("company", "label", "from", "to", "how", "at"))
+
+
+def setting_from_line(text: str) -> dict | None:
+    if not str(text).startswith(SETTING_MARK):
+        return None
+    p = str(text)[len(SETTING_MARK):].split(" | ")
+    if len(p) < 6:
+        return None
+    return dict(zip(("company", "label", "from", "to", "how", "at"), p[:6]))
+
+
 def _log(job: dict, text: str):
-    job["log"] = (job.get("log", "") + text + "\n")[-6000:]
+    job["log"] = (job.get("log", "") + text + chr(10))[-6000:]
+    ev = setting_from_line(text)
+    if ev is not None:                       # shown on the Run / Write screen at once
+        job.setdefault("settings_live", []).append(ev)
 
 
 def step_index(steps: list[dict], step: dict, default: int) -> int:
@@ -635,9 +656,11 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
     from framework.step_runner import StepRunner, RunContext, StepFailed, TradeMismatch
     from framework.screens_check import ensure_neutral
     from framework.control_room import FeatureOff, SettingLocked
+    from framework import control_room as _cr_live
     from ui import envs
 
     envs.apply_active()
+    _cr_live.ON_EVENT = lambda e: on_log(setting_line(e))
     if opts.get("video", True) and not ffmpeg_ready():
         opts = dict(opts, video=False)
         on_log("Video skipped: ffmpeg is not installed. Run: python -m playwright install chromium")
@@ -1331,7 +1354,6 @@ def _replay_thread(jid: str, play=None):
                 try:
                     res = play([case], o, on_step, lambda m: _log(job, m), stop)[0]
                     note_company(job, case, res)
-                    job["settings"] = job.get("settings", []) + list(res.get("settings") or [])
                 finally:
                     if scr:
                         from ui_studio import remote_screen
@@ -1430,7 +1452,7 @@ def replay_status(jid: str) -> dict:
         raise KeyError("replay not found")
     keys = ("state", "attempt", "max", "aiFixes", "steps", "err", "code", "fixedLines", "tokens", "giveUp", "log")
     out = {k: j[k] for k in keys}
-    out["settings"] = j.get("settings", [])        # Control Room settings the replays changed (and put back)
+    out["settings"] = j.get("settings_live", [])   # Control Room settings the replays changed (live, and put back)
     out["waiting"] = j.get("waiting", "")          # why it is still in the queue (DEPLOY.md section 5)
     out["shot_n"] = j.get("shot_n", 0)             # the newest step screenshot (api/run/shot?id=<job>)
     out["screen"] = bool(j.get("screen") and not j["screen"].get("closed"))   # live: api/replay/screen?job=<job>
@@ -1748,6 +1770,7 @@ def run_status(rid: str) -> dict:
         out["state"] = "queued"
     out["stopping"] = bool(j.get("_stop") and j["_stop"].is_set() and j.get("state") in ("queued", "running"))
     out["note"] = j.get("note", "") if j.get("state") == "running" else ""   # what happens while no step runs
+    out["settings_live"] = j.get("settings_live", [])     # Control Room settings changed so far (live)
     return out
 
 
