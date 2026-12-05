@@ -794,11 +794,16 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                             sig = _bp.page.evaluate(SCREEN_SIG_JS)
                         except Exception:  # noqa: BLE001  (the page is changing: take the picture)
                             sig = None
-                        if sig is None or sig != _st.get("sig") or not _res["shots"]:
+                        typing = _typing_on(steps, i)      # one letter of a word being typed: its last letter has it
+                        if (sig is None or sig != _st.get("sig") or not _res["shots"]) and not typing:
                             try:
-                                shot = out_dir / f"{case['id']}_step{i + 1:02d}.png"
-                                _bp.page.screenshot(path=str(shot), timeout=4000)
-                                _res["shots"].append(shot.name)
+                                png = _bp.page.screenshot(timeout=4000)
+                                h = hash(png)
+                                if h != _st.get("png") or not _res["shots"]:      # the very same picture: not again
+                                    shot = out_dir / f"{case['id']}_step{i + 1:02d}.png"
+                                    shot.write_bytes(png)
+                                    _res["shots"].append(shot.name)
+                                    _st["png"] = h
                                 _st["sig"] = sig
                             except Exception:  # noqa: BLE001
                                 shot = None
@@ -978,11 +983,19 @@ _LOC = re.compile(r"""locator\('((?:[^'\\]|\\.)*)'\)""")
 # the elements a user can see and use at the failing step (what the AI fix may choose from)
 # A small fingerprint of what the screen shows: address, visible text, the values in visible boxes and how many
 # popups are open. A step screenshot is taken only when it changed (focus moving alone does not count).
+def _typing_on(steps: list[dict], i: int) -> bool:
+    """Step i presses one letter and the next step presses one too: a word typed letter by letter (a screenshot
+    per letter made 14 near-identical pictures in TC_CHEM_123); the last letter's step takes the picture."""
+    one = lambda st: isinstance(st, dict) and st.get("action") == "press" and len(str(st.get("value") or "")) == 1
+    return 0 <= i < len(steps) - 1 and one(steps[i]) and one(steps[i + 1])
+
+
 SCREEN_SIG_JS = r"""() => {
   let h = 5381;
   const add = s => { s = String(s == null ? '' : s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; h = (h ^ 124) | 0; };
   add(location.href);
-  add(document.body ? document.body.innerText : '');
+  // the header's network speed ("10 Mb/s") and clocks change every second: not a new screen
+  add((document.body ? document.body.innerText : '').replace(/\d+(\.\d+)?\s*[KMG]?b\/s/gi, '').replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, ''));
   document.querySelectorAll('input, textarea, select').forEach(e => {
     if (e.offsetParent !== null) add((e.id || e.name || '') + '=' + ((e.type === 'checkbox' || e.type === 'radio') ? e.checked : e.value));
   });
