@@ -27,7 +27,69 @@ import re
 from ui_studio import memory
 
 MAX_BULK = 5000
-KINDS = ("login", "open", "pick", "search", "item", "fill", "click", "verify", "wait", "bulk", "key")
+KINDS = ("login", "open", "pick", "search", "item", "fill", "click", "verify", "wait", "bulk", "key", "setting")
+
+# "set setting "Ask Party in Retail Billing" to "Ask""  /  "setting "Ask Party in Retail Billing = Ask""  /
+# "Setting: Ask Party in Retail Billing = Ask": a Control Room setting the test needs (put back after the test)
+_SET1 = re.compile(r'(?:set|change|make|ensure)\s+(?:the\s+)?(?:control\s*room\s+)?setting\s+["“](.+?)["”]\s*(?:to|=|as)\s*["“](.+?)["”]', re.I)
+_SET2 = re.compile(r'(?:control\s*room\s+)?setting\s*:?\s*["“]?([^"“”=]+?)\s*=\s*([^"“”]+?)["”]?', re.I)
+_CR: dict = {}
+
+
+def _cr_rows() -> tuple[dict, dict]:
+    """({label lower: [option texts of each row with that label]}, {label lower: label}) from the Control Room map."""
+    if not _CR:
+        import json
+        from config.settings import ROOT
+        try:
+            m = json.loads((ROOT / "config" / "cr_api_map.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            m = {}
+        rows, labels = m.get("rows") or {}, m.get("labels") or {}
+        by, names = {}, {}
+        for css, lab in labels.items():
+            k = " ".join(str(lab).split()).lower()
+            by.setdefault(k, []).append(list((rows.get(css) or {}).get("codes", {}).keys()))
+            names[k] = " ".join(str(lab).split())
+        _CR.update(by=by, names=names)
+    return _CR["by"], _CR["names"]
+
+
+def _setting_line(rn: str, ctx: dict) -> dict | None:
+    m = _SET1.fullmatch(rn) or _SET2.fullmatch(rn)
+    if not m:
+        return None
+    lab, val = m.group(1).strip(), m.group(2).strip()
+    nth = None
+    mm = re.fullmatch(r"(.+?)\s*#(\d+)", lab)
+    if mm:
+        lab, nth = mm.group(1).strip(), int(mm.group(2))
+    by, names = _cr_rows()
+    key = " ".join(lab.split()).lower()
+    if by and key not in by:
+        near = difflib.get_close_matches(key, list(by), n=3, cutoff=0.6)
+        return _bad(f"Control Room has no setting “{lab}”",
+                    why="Use the setting's name exactly as the Control Room shows it.",
+                    suggest=[f'set setting "{names[n]}" to "{val}"' for n in near])
+    rows = by.get(key) or [[]]
+    from framework.test_env import ENV_NOTE_SETTINGS
+    if len(rows) > 1 and nth is None and key in ENV_NOTE_SETTINGS:
+        nth = int(ENV_NOTE_SETTINGS[key].strip(" #"))             # the Sale row of a label the Control Room repeats
+    if len(rows) > 1 and nth is None:
+        return _bad(f"“{names.get(key, lab)}” is in the Control Room {len(rows)} times",
+                    why="Say which one: add #1, #2 … after the name (in the order the Control Room lists them).",
+                    suggest=[f'set setting "{names.get(key, lab)} #{i}" to "{val}"' for i in range(1, len(rows) + 1)])
+    if nth is not None and not 1 <= nth <= len(rows):
+        return _bad(f"“{names.get(key, lab)}” is in the Control Room only {len(rows)} time(s)")
+    opts = rows[(nth or 1) - 1]
+    hit = next((o for o in opts if o.strip().lower() == val.lower()), None) if opts else val
+    if hit is None:
+        return _bad(f"“{val}” is not an option of “{names.get(key, lab)}”",
+                    why="Options: " + ", ".join(opts),
+                    suggest=[f'set setting "{names.get(key, lab)}{f" #{nth}" if nth else ""}" to "{o}"' for o in opts[:4]])
+    full = names.get(key, lab) + (f" #{nth}" if nth and len(rows) > 1 else "")
+    return _ok(kind="setting", label=full, value=hit, screen=ctx.get("screen"),
+               note=f"Control Room › {full} = {hit} (put back after the test)")
 _Q = r'["“]([^"”]*)["”]'
 
 
@@ -248,6 +310,9 @@ def parse(line: str, ctx: dict, M: Memory | None = None) -> dict:
     m = re.fullmatch(rf"(?:press|hit|type)\s+(?:the\s+)?{_KEY}(?:\s+key)?", t) or re.fullmatch(rf"{_KEY}(?:\s+key)?\s+(?:dabao|press karo|daba do)", t)
     if m and not re.fullmatch(r"(press\s+)?f10(\s+(to|and)\s+save.*)?", t):
         return _ok(kind="key", key=_key_name(m.group(1)), screen=ctx.get("screen"), note="Key " + _key_name(m.group(1)))
+    st = _setting_line(rn, ctx)
+    if st is not None:
+        return st
     rn = _canon(rn)
     t = rn.lower()
 

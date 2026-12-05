@@ -99,6 +99,8 @@ def generate(name: str, module: str, author: str, lines: list[str], tid: str = "
             body.append(f"  await page.waitForTimeout({r['secs'] * 1000}); // wait (asked in the steps)")
         elif k == "key":
             body.append(f"  await page.keyboard.press('{q(r['key'])}');")
+        elif k == "setting":         # a Control Room setting the test needs; the runner puts it back after the test
+            body.append(f"  await ensureSetting(page, '{q(r['label'] + ' = ' + r['value'])}');"); used.add("ensureSetting")
         elif k == "bulk":
             body.append(f"  await randomSaleBills(page, {{ bills: {r['count']}, itemsPerBill: {r['items']} }});")
             used.add("randomSaleBills")

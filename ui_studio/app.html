@@ -1020,6 +1020,7 @@ function metaHtml(p, i, line) {
     if (p.kind === 'open') return `<span class="crumb">Screen</span> › <b>${esc(p.screen)}</b> <code>${esc(p.route || '')}</code>${ai}`;
     if (p.kind === 'verify') return `<span class="crumb">${esc(p.screen || 'Page')}</span> › text <b>“${esc(p.what)}”</b> <span class="tag t-mute">Check</span>${ai}`;
     if (p.kind === 'wait') return `<span class="tag t-mute">Wait ${esc(p.secs)} s</span>`;
+    if (p.kind === 'setting') return `<span class="crumb">Control Room</span> › <b>${esc(p.label)}</b> = <b>${esc(p.value)}</b> <span class="tag t-mute">Setting · put back after the test</span>`;
     if (p.kind === 'bulk') return `<span class="crumb">${esc(p.screen || 'Sale Bill')}</span> × <b>${esc(p.count)}</b> bills · <b>${esc(p.items)}</b> items each · random <span class="tag t-mute">Bulk</span>`;
     const f = p.field || { name: '?', sel: '' };
     let h = `<span class="crumb">${esc(p.screen)}</span> › <b>${esc(f.name)}</b> <code>${esc(f.sel)}</code> <span class="tag t-mute">${esc(KIND[p.kind] || p.kind)}</span>${p.value !== undefined && p.value !== null ? ` <span class="val">${esc(p.value)}${p.qty && !(p.extras && p.extras.length) ? ' × ' + esc(p.qty) : ''}</span>` : ''}`;
