@@ -826,8 +826,9 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     pending["co"], pending["items"] = _company_value(case), list(runner.deferred)
                 res["cr_opens"] = _crs.STATS["opens"] - cr0["opens"]
                 res["cr_saves"] = _crs.STATS["saves"] - cr0["saves"]
+                res["cr_quick"] = _crs.STATS.get("quick", 0) - cr0.get("quick", 0)
                 on_log(f"Timing {case['id']}: {res['seconds']:.0f} s, Control Room opened {res['cr_opens']}x, "
-                       f"saved {res['cr_saves']}x")
+                       f"saved {res['cr_saves']}x, quick saves {res['cr_quick']}x")
                 if res["outcome"] == "failed":
                     fi = max(res["failed_step"], 0)
                     shot = out_dir / f"{case['id']}_FAIL.png"

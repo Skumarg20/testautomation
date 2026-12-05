@@ -323,7 +323,39 @@ def click_card_button(bp: BasePage, title: str, verbose: bool = False) -> bool:
         return False
 
 
-STATS = {"opens": 0, "saves": 0}       # Control Room trips and saves in this process (timing of a run)
+STATS = {"opens": 0, "saves": 0, "quick": 0}   # Control Room trips, saves and quick saves (timing of a run)
+
+
+def quick_rows(bp: BasePage) -> list[dict] | None:
+    """The Control Room rows read from the app's own settings copy (framework/cr_api), no screen. A row the map
+    does not know has value None (only the screen knows it). None: use the screen."""
+    try:
+        from framework import cr_api
+        if not cr_api.load_map().get("labels"):
+            return None
+        return cr_api.rows(bp.page)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def quick_save(bp: BasePage, changes: list[tuple[str, str]], log=None) -> dict | None:
+    """[(css, text)] saved with the app's own call (one for all), checked after the reload. None: use the screen."""
+    try:
+        from framework import cr_api, qa_company
+        qa_company.require_test_company(bp.page, "change Control Room settings")
+        if not cr_api.can_save(bp.page, [c for c, _ in changes]):
+            return None
+        res = cr_api.save(bp.page, changes, log)
+    except qa_company.NotATestCompany:
+        raise
+    except Exception as e:  # noqa: BLE001
+        if isinstance(log, list):
+            log.append(f"      (quick setting change failed: {str(e)[:120]}; using the screen)")
+        return None
+    if res and res.get("changed"):
+        STATS["quick"] += 1
+        forget_rows()
+    return res
 
 # The rows read at the start of a case (baseline + preconditions). A later read of a setting in the same case
 # (assert_setting) uses them instead of opening the Control Room again, as long as nothing could have changed a
@@ -1178,6 +1210,12 @@ def read_setting(bp: BasePage, label: str) -> dict:
     if rows is not None:                    # read at the start of this case and nothing changed since
         r = _pick_row(rows, lab, nth)
         return {"label": r["label"], "value": r.get("value", ""), "options": r.get("options", []), "css": r["css"]}
+    q = quick_rows(bp)
+    if q is not None:                       # the app's own copy: no screen
+        r = _pick_row(q, lab, nth)
+        if r.get("_api"):
+            return {"label": r["label"], "value": r.get("value", ""), "options": r.get("options", []),
+                    "css": r["css"]}
     if not open_control_room(bp):
         raise ControlRoomNotOpen("Control Room khul nahi paya")
     try:
@@ -1203,6 +1241,27 @@ def set_setting(bp: BasePage, label: str, want: str) -> dict:
             if "with a Configure button" not in str(e):
                 raise
     lab, nth = _split_nth(label)
+    rows = cached_rows(bp)
+    if rows is not None:                    # rows read in this case and nothing changed since: already so?
+        try:
+            r = _pick_row(rows, lab, nth)
+            if str(r.get("value", "")).strip().lower() == str(want).strip().lower():
+                return {"label": r["label"], "changed": False, "value": r.get("value", "")}
+        except ControlRoomNotOpen:
+            pass
+    q = quick_rows(bp)
+    if q is not None:
+        r = _pick_row(q, lab, nth)          # same choice as on screen: every label is in it (an unclear one raises)
+        if r.get("_api"):
+            before = r.get("value", "")
+            if str(before).strip().lower() == str(want).strip().lower():
+                return {"label": r["label"], "changed": False, "value": before}
+            if _is_one_way(r["label"]) and not os.environ.get("ALLOW_ONE_WAY_SETTINGS"):
+                raise SettingLocked(f"{r['label']!r} cannot be turned back once changed (it converts the company's "
+                                    f"data), so the tool does not change it ({before!r} -> {want!r}).")
+            if want.strip() in (r.get("options") or []) and quick_save(bp, [(r["css"], want.strip())]):
+                CHANGED.append({"feature": r["label"], "from": before, "to": want.strip(), "label": r["label"]})
+                return {"label": r["label"], "changed": True, "from": before, "value": want.strip()}
     if not open_control_room(bp):
         raise ControlRoomNotOpen("Control Room khul nahi paya")
     r = _pick_row(_rows_live(bp), lab, nth)
@@ -1225,7 +1284,11 @@ def set_setting(bp: BasePage, label: str, want: str) -> dict:
     if not open_control_room(bp):
         raise ControlRoomNotOpen("Control Room did not reopen to check the saved value")
     try:
-        now = next((x.get("value", "") for x in _rows_live(bp) if x["css"] == r["css"]), None)
+        rows_after = _rows_live(bp)
+        now = next((x.get("value", "") for x in rows_after if x["css"] == r["css"]), None)
+        # the rows just read after the save are the company's settings now: a check of a setting right after this
+        # (assert_setting / read_setting) uses them instead of opening the Control Room again (63 s on the server)
+        remember_rows(bp, rows_after)
     finally:
         safety.force_close_modal(bp.page)
     CHANGED.append({"feature": r["label"], "from": before, "to": now, "label": r["label"]})

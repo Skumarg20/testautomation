@@ -477,6 +477,11 @@ def login(page: Page, verbose: bool = False) -> BasePage:
     except Exception:  # noqa: BLE001
         pass
     page.on("dialog", on_dialog)
+    try:
+        from framework import cr_api
+        cr_api.watch(page)                 # the headers a quick Control Room save copies (framework/cr_api)
+    except Exception:  # noqa: BLE001
+        pass
 
     def say(m):
         if verbose:

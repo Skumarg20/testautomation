@@ -139,7 +139,8 @@ def restore_baseline(bp, company: str, log=None) -> list[dict]:
 
 
 def prepare_company(bp, company: str, preconds: list[str] | None = None, log=None,
-                    use_baseline: bool = True, restore: list[tuple[str, str]] | None = None) -> dict:
+                    use_baseline: bool = True, restore: list[tuple[str, str]] | None = None,
+                    _screen: bool = False) -> dict:
     """The start of a case in ONE Control Room visit: the company's baseline AND the case's own preconditions
     ("Label = Value") are read once, merged (a precondition wins over the baseline for its row) and saved once.
     Before, the baseline check and each precondition opened the Control Room on their own (up to 6 opens and
@@ -155,12 +156,15 @@ def prepare_company(bp, company: str, preconds: list[str] | None = None, log=Non
     restore = [(str(lab), str(val)) for lab, val in (restore or []) if lab and val is not None]
     if not base and not pre and not restore:
         return {}                     # nothing this case needs: no Control Room visit at all
-    if not cr.open_control_room(bp):
-        if base:
-            raise EnvironmentNotReady("Control Room did not open, so the company settings could not be checked.")
-        return {}
-    rows = cr._rows_live(bp)
-    cr.remember_rows(bp, rows)
+    rows = None if _screen else cr.quick_rows(bp)       # the app's own copy: no screen
+    quick = rows is not None
+    if not quick:
+        if not cr.open_control_room(bp):
+            if base:
+                raise EnvironmentNotReady("Control Room did not open, so the company settings could not be checked.")
+            return {}
+        rows = cr._rows_live(bp)
+        cr.remember_rows(bp, rows)
     live = {r["css"]: r for r in rows}
     target: dict[str, tuple[str, str]] = {}
     if base:
@@ -208,16 +212,32 @@ def prepare_company(bp, company: str, preconds: list[str] | None = None, log=Non
         start = target.get(r["css"], (r["label"], r.get("value", "")))[1]
         target[r["css"]] = (r["label"], hit)
         done[key] = {"label": r["label"], "value": hit, "from": start, "css": r["css"]}
+    if quick and (any(live[css].get("value") is None for css in target)
+                  or any(live.get(d.get("css"), {}).get("value") is None for d in done.values() if "css" in d)):
+        # a row only the screen knows: do it all on the screen, as before
+        return prepare_company(bp, company, preconds, None, use_baseline, restore, _screen=True) if log is None \
+            else prepare_company(bp, company, preconds, log, use_baseline, restore, _screen=True)
     diff = [(css, lab, val) for css, (lab, val) in target.items()
             if str(live[css].get("value", "")).strip().lower() != str(val).strip().lower()]
     for d in done.values():
         if "value" in d:
             d["changed"] = str(d["from"]).strip().lower() != str(d["value"]).strip().lower()
     if not diff:
-        safety.force_close_modal(bp.page)
+        if not quick:
+            safety.force_close_modal(bp.page)
         if log is not None:
-            log.append("      company settings and preconditions already right (one Control Room visit)")
+            log.append("      company settings and preconditions already right"
+                       + (" (read from the app, no Control Room visit)" if quick else " (one Control Room visit)"))
         return done
+    if quick:
+        res = cr.quick_save(bp, [(css, val) for css, _, val in diff], log)
+        if res:
+            if log is not None:
+                for css, lab, val in diff:
+                    log.append(f"      setting {lab}: {live[css].get('value')} -> {val}")
+                log.append(f"      {len(diff)} setting(s) changed with one quick save ({res.get('seconds')} s)")
+            return done
+        return prepare_company(bp, company, preconds, log, use_baseline, restore, _screen=True)
     if log is not None:
         log.append(f"      {len(diff)} setting(s) to change for this case; one Control Room save")
     try:

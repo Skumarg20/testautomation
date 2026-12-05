@@ -62,10 +62,11 @@ def require_test_company(page, what: str = "write") -> str:
     return name
 
 
-def switch(page, name: str) -> None:
-    """Open company `name` from the company list (exact, trimmed match) and check the header."""
+def switch(page, name: str, force: bool = False) -> None:
+    """Open company `name` from the company list (exact, trimmed match) and check the header.
+    force: open it again even when it is the one open (the app then loads its settings afresh from the server)."""
     name = BY_TRADE.get(name.strip().lower(), name.strip())
-    if current(page) == name:
+    if current(page) == name and not force:
         return
     page.goto(settings.BASE_URL + "/user-company", wait_until="domcontentloaded")
     cells = page.locator('[role=row] [col-id="compname"]')
