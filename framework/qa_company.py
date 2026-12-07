@@ -64,13 +64,27 @@ def require_test_company(page, what: str = "write") -> str:
     return name
 
 
+class WrongCompanyOpened(RuntimeError):
+    """The app opened another company than the one double-clicked (the list moved under the click)."""
+
+
 @_timing.timed("company")
 def switch(page, name: str, force: bool = False) -> None:
     """Open company `name` from the company list (exact, trimmed match) and check the header.
-    force: open it again even when it is the one open (the app then loads its settings afresh from the server)."""
+    force: open it again even when it is the one open (the app then loads its settings afresh from the server).
+    If the app opens another company (the list moved under the click: a group's branches showed above it), it is
+    opened once more; a second wrong one fails, so a test never goes on in the wrong company."""
     name = BY_TRADE.get(name.strip().lower(), name.strip())
     if current(page) == name and not force:
         return
+    try:
+        _open_from_list(page, name)
+    except WrongCompanyOpened:
+        _open_from_list(page, name)
+
+
+def _open_from_list(page, name: str) -> None:
+    before = current(page)
     page.goto(settings.BASE_URL + "/user-company", wait_until="domcontentloaded")
     cells = page.locator('[role=row] [col-id="compname"]')
     cells.first.wait_for(timeout=90000)
@@ -83,6 +97,19 @@ def switch(page, name: str, force: bool = False) -> None:
             break
         last = n
         page.wait_for_timeout(150)
+    # Narrow the list with its search box: the company is then near the top, no scrolling (scrolling makes the
+    # grid redraw its rows, and a row found while scrolling can be gone or moved at the click).
+    try:
+        box = page.locator('input[placeholder^="Search here"]').first
+        if box.is_visible(timeout=3000):
+            box.fill(name)
+            t_s = time.time()
+            while time.time() - t_s < 8:                  # until the list shows the name (a filtered grid)
+                page.wait_for_timeout(200)
+                if any(" ".join(t.split()) == name for t in cells.all_inner_texts()):
+                    break
+    except Exception:  # noqa: BLE001  (no search box: the scroll below finds it as before)
+        pass
     # The company list is an ag-Grid: only the rows in view exist in the page, so scroll until the name shows.
     hits, texts = [], []
     for _ in range(40):
@@ -97,14 +124,35 @@ def switch(page, name: str, force: bool = False) -> None:
         page.wait_for_timeout(350)
     if len(hits) != 1:
         raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
-    cells.nth(hits[0]).dblclick()
+    # Click the very cell that shows the name, checked just before the click: rows can move between reading the
+    # list and the click (a group's branch rows show above it), and a place in the list then points at another
+    # company. A held element moves with its row; its text is read again right before the double-click.
+    clicked = False
+    for _ in range(10):
+        texts = [" ".join(t.split()) for t in cells.all_inner_texts()]
+        hits = [i for i, t in enumerate(texts) if t == name]
+        if len(hits) > 1:
+            raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
+        if hits:
+            h = cells.nth(hits[0]).element_handle(timeout=3000)
+            if h and " ".join((h.inner_text() or "").split()) == name:
+                h.dblclick()
+                clicked = True
+                break
+        page.wait_for_timeout(200)                        # the grid was redrawing: read it again
+    if not clicked:
+        raise RuntimeError(f"{name!r} was not in the company list at the click")
     page.wait_for_url(re.compile(r"/dashboard"), timeout=120000)
     got = ""
     t_sw = time.time()
     while time.time() - t_sw < 60:                        # the header fills in late on a slow server (up to 60 s)
         page.wait_for_timeout(250)                        # looked every 1 s before; the same 60 s at most
         got = current(page)
-        if got == name or (got and time.time() - t_sw > 9):   # an old header from before the switch: look again a while
+        if got == name or (got and got != before and time.time() - t_sw > 3):   # another company really opened
+            break
+        if got and time.time() - t_sw > 9:                # an old header from before the switch: look again a while
             break
     if got != name:
+        if got and got != before:
+            raise WrongCompanyOpened(f"the app opened {got!r} instead of {name!r}")
         raise RuntimeError(f"header shows {got!r} after switching to {name!r}")
