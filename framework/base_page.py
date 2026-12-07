@@ -524,7 +524,7 @@ class BasePage:
                     inpage = None
                 hint = " (the page text DOES contain it: the tool could not see it)" if inpage else ""
                 raise TimeoutError(f"no visible text {needle!r} after {(timeout_ms or settings.TIMEOUT) // 1000} s{hint}")
-            self.page.wait_for_timeout(250)
+            self.page.wait_for_timeout(100)
 
     def page_has_text(self, needle: str) -> bool:
         if needle.lower() in (self.page.inner_text("body") or "").lower():

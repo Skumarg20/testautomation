@@ -25,6 +25,7 @@ refused unless their company is the QA test company the page is in. Off with CR_
 """
 from __future__ import annotations
 
+from framework import timing as _timing
 import base64
 import json
 import os
@@ -170,6 +171,7 @@ def _company_ok(page, hdr: dict, data: dict) -> bool:
     return bool(h) and h == str((data.get("profilerModel") or {}).get("complinkid", "")).strip()
 
 
+@_timing.timed("settings")
 def save(page, changes: list[tuple[str, str]], log=None) -> dict | None:
     """changes = [(css, wanted option text)]. One POST for all, reload, check. {"ok", "changed", "seconds"} or
     None when it could not be done this way (then nothing was sent, or the check failed: the caller uses the

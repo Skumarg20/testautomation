@@ -221,6 +221,7 @@ class StepRunner:
         import json as _json
         self._case_text = _json.dumps(steps, default=str).lower()      # what this test itself mentions
         self._steps_seen = []
+        self.optional_skips = {}
         mark_window_steps(steps)
         try:
             self._run_steps(steps)
@@ -526,7 +527,7 @@ class StepRunner:
                     return False
                 if time.time() > end:
                     return True
-                self.p.page.wait_for_timeout(250)
+                self.p.page.wait_for_timeout(100)
         except Exception:  # noqa: BLE001  (an odd selector: let the step decide, as before)
             return False
 
@@ -569,6 +570,38 @@ class StepRunner:
             except Exception as e:  # noqa: BLE001
                 self.ctx.log.append(f"  SETTING BACK FAILED {lab} = {orig}: {str(e)[:160]} "
                                     f"(put it back by hand in Control Room if the next test needs it)")
+
+    def _sleep_step(self, secs: float):
+        """A case's 'sleep N'. Default ("idle"): wait until the app is idle - no request running, the page not
+        changing, no loader - at least a quarter of N (min 0.4 s) and never longer than N. The cases' ~12,000
+        sleeps were written as "give the app time"; this gives it exactly the time it uses.
+        STUDIO_SLEEP_MODE=half: the earlier way (half of N fixed, then network quiet up to N).
+        STUDIO_EXACT_SLEEP=1: the full N, always."""
+        pg = getattr(self.p, "page", None)
+        mode = os.environ.get("STUDIO_SLEEP_MODE", "idle").strip().lower()
+        if pg is None or os.environ.get("STUDIO_EXACT_SLEEP"):
+            time.sleep(secs)
+        elif mode != "half":
+            from framework import net_wait
+            net_wait.wait_idle(pg, int(secs * 1000), min_ms=int(max(400, secs * 250)))
+        elif secs <= 1:
+            time.sleep(secs)
+        else:
+            # the cases have ~11,800 fixed sleeps (1.5-5 s): most of it was waiting for nothing. The app's own
+            # network traffic decides the rest: still loading -> keep waiting up to the full time.
+            t0 = time.time()
+            pg.wait_for_timeout(int(max(1.0, secs * 0.5) * 1000))
+            left = secs - (time.time() - t0)
+            if left > 0.1:
+                from framework import net_wait
+                net_wait.wait_quiet(pg, 400, int(left * 1000), min_wait_ms=0)
+
+    def _note_optional_skip(self, step: dict, why: str):
+        """An optional step (a window the app shows only sometimes) that did not apply: the result says so, with the
+        reason, instead of a green tick."""
+        if not hasattr(self, "optional_skips"):
+            self.optional_skips = {}
+        self.optional_skips[id(step)] = " ".join(str(why or "").split())[:200] or "not needed this time"
 
     def _run_steps(self, steps: list[dict]):
         for i, step in enumerate(steps, 1):
@@ -616,6 +649,7 @@ class StepRunner:
             except UnsafeClick as e:
                 if step.get("optional"):
                     self.ctx.log.append(f"  [{i}] SKIP (optional, guard) {desc}")
+                    self._note_optional_skip(step, f"stopped by the safety guard: {e}")
                     continue
                 self.ctx.log.append(f"  [{i}] BLOCKED {desc} -> {e}")
                 self.p.screenshot(f"unsafe_step_{i}")
@@ -624,6 +658,7 @@ class StepRunner:
                 if step.get("optional"):
                     # e.g. a confirmation the app shows only sometimes ("exit without saving?")
                     self.ctx.log.append(f"  [{i}] SKIP (optional) {desc} -> {str(e)[:120]}")
+                    self._note_optional_skip(step, str(e))
                     continue
                 gone = self._missing_test_data(step, e) if hasattr(self, "_steps_seen") else None
                 short = None if gone or not hasattr(self, "_steps_seen") else self._stock_ran_out()
@@ -991,13 +1026,13 @@ class StepRunner:
         js = """() => { const m = [...document.querySelectorAll('ngb-modal-window')].filter(e => e.getClientRects().length).pop();
                  if (!m || !m.querySelector('.ag-root')) return true;
                  return m.querySelectorAll('.ag-center-cols-container .ag-row').length > 0; }"""
-        for _ in range(max(1, timeout_ms // 250)):
+        for _ in range(max(1, timeout_ms // 100)):
             try:
                 if page.evaluate(js):
                     return
             except Exception:  # noqa: BLE001
                 return
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(100)
 
     def _enter_until_window(self, step: dict):
         """The note says this Enter opens a list window, but the cursor started one field earlier (a Store field
@@ -1007,8 +1042,8 @@ class StepRunner:
         page = getattr(self.p, "page", None)
         if not title or page is None:
             return
-        for _ in range(12):
-            page.wait_for_timeout(250)
+        for _ in range(30):                     # 3 s at most, looked at every 100 ms
+            page.wait_for_timeout(100)
             if self._modal_with(title):
                 return
         try:      # cursor in the grid, and no other window open (an Enter there would act in that window)
@@ -1031,7 +1066,7 @@ class StepRunner:
         if not m or page is None:
             return False
         title = m.group(1).lower()
-        for _ in range(8):
+        for _ in range(20):                     # 2 s at most, looked at every 100 ms
             try:
                 hit = page.evaluate("""(t) => [...document.querySelectorAll('ngb-modal-window, .modal.show')]
                     .filter(e => e.getClientRects().length)
@@ -1040,7 +1075,7 @@ class StepRunner:
                 return False
             if hit:
                 return True
-            page.wait_for_timeout(250)
+            page.wait_for_timeout(100)
         return False
 
     def _mouse_off_menu(self):
@@ -1712,19 +1747,9 @@ class StepRunner:
                 if self.p.is_visible(target, timeout_ms=2000):
                     raise StepFailed(f"Should be hidden but visible: {target}")
             case "sleep":
-                secs = float(value or 1)
-                pg = getattr(self.p, "page", None)
-                if pg is None or secs <= 1 or os.environ.get("STUDIO_EXACT_SLEEP"):
-                    time.sleep(secs)
-                else:
-                    # the cases have ~11,800 fixed sleeps (1.5-5 s): most of it was waiting for nothing. The app's own
-                    # network traffic decides the rest: still loading -> keep waiting up to the full time.
-                    t0 = time.time()
-                    pg.wait_for_timeout(int(max(1.0, secs * 0.5) * 1000))
-                    left = secs - (time.time() - t0)
-                    if left > 0.1:
-                        from framework import net_wait
-                        net_wait.wait_quiet(pg, 400, int(left * 1000), min_wait_ms=0)
+                from framework import timing as _timing
+                with _timing.phase("sleep"):
+                    self._sleep_step(float(value or 1))
             case "screenshot":
                 self.p.screenshot(str(value or "shot"))
                 import os as _os

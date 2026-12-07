@@ -34,3 +34,15 @@ def test_same_title_in_another_trade_is_listed_but_opposites_are_not():
     assert gs and gs[0]["kind"] == "same title, steps differ"
     assert not td.groups([_c("A", "pharma", "Negative stock allowed", exp="saved"),
                           _c("B", "billing", "Negative stock not allowed", exp="refused")])
+
+
+def test_step_coverage_required_step_not_run_is_missing_and_optional_has_reason():
+    from ui_studio.executor import step_coverage
+    steps = [{"action": "click", "target": "#a"}, {"action": "click", "target": "#b", "optional": True},
+             {"action": "press", "value": "Enter"}, {"action": "click", "target": "#c", "optional": True}]
+    c = step_coverage(steps, {0, 3}, {id(steps[3]): "not on the screen"})
+    assert c["missing"] == [2]                       # a required step that never ran
+    assert [o["step"] for o in c["optional"]] == [2, 4] and c["optional"][1]["why"] == "not on the screen"
+    assert c["run"] == 1
+    full = step_coverage(steps, {0, 1, 2, 3}, {})
+    assert full["missing"] == [] and full["run"] == 4 and full["optional"] == []

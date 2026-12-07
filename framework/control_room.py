@@ -22,6 +22,7 @@ config/control_room.json me rakh leta hai. Uske baad:
 """
 from __future__ import annotations
 
+from framework import timing as _timing
 import json
 import os
 import re
@@ -1248,6 +1249,7 @@ def read_setting(bp: BasePage, label: str) -> dict:
     return {"label": r["label"], "value": r.get("value", ""), "options": r.get("options", []), "css": r["css"]}
 
 
+@_timing.timed("settings")
 def set_setting(bp: BasePage, label: str, want: str) -> dict:
     """
     Set ANY Control Room setting by its label (548 of them, not just the KNOWN list), save, reload, read back.

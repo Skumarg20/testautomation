@@ -7,7 +7,9 @@ real companies stay read-only even when "Allow writes" is on.
 """
 from __future__ import annotations
 
+from framework import timing as _timing
 import re
+import time
 
 from config.settings import settings
 
@@ -62,6 +64,7 @@ def require_test_company(page, what: str = "write") -> str:
     return name
 
 
+@_timing.timed("company")
 def switch(page, name: str, force: bool = False) -> None:
     """Open company `name` from the company list (exact, trimmed match) and check the header.
     force: open it again even when it is the one open (the app then loads its settings afresh from the server)."""
@@ -71,7 +74,15 @@ def switch(page, name: str, force: bool = False) -> None:
     page.goto(settings.BASE_URL + "/user-company", wait_until="domcontentloaded")
     cells = page.locator('[role=row] [col-id="compname"]')
     cells.first.wait_for(timeout=90000)
-    page.wait_for_timeout(700)                            # the grid fills its first rows
+    # the grid fills its first rows: go on once the row count stops changing (at most the 700 ms waited before;
+    # scrolling before the rows are there could jump past the company)
+    last, t_end = -1, time.time() + 0.7
+    while time.time() < t_end:
+        n = cells.count()
+        if n == last and n > 0:
+            break
+        last = n
+        page.wait_for_timeout(150)
     # The company list is an ag-Grid: only the rows in view exist in the page, so scroll until the name shows.
     hits, texts = [], []
     for _ in range(40):
@@ -89,10 +100,11 @@ def switch(page, name: str, force: bool = False) -> None:
     cells.nth(hits[0]).dblclick()
     page.wait_for_url(re.compile(r"/dashboard"), timeout=120000)
     got = ""
-    for _ in range(60):                                   # the header fills in late on a slow server (up to 60 s)
-        page.wait_for_timeout(1000)                       # was a fixed 5 s before the first look
+    t_sw = time.time()
+    while time.time() - t_sw < 60:                        # the header fills in late on a slow server (up to 60 s)
+        page.wait_for_timeout(250)                        # looked every 1 s before; the same 60 s at most
         got = current(page)
-        if got == name or (got and _ > 8):              # an old header from before the switch: look again a while
+        if got == name or (got and time.time() - t_sw > 9):   # an old header from before the switch: look again a while
             break
     if got != name:
         raise RuntimeError(f"header shows {got!r} after switching to {name!r}")

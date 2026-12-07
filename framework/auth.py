@@ -466,7 +466,7 @@ def new_tab(context, url: str, timeout_ms: int = 30000) -> BasePage | None:
     return None
 
 
-def login(page: Page, verbose: bool = False) -> BasePage:
+def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePage:
     bp = BasePage(page)
 
     # Window screen me fit hai? Nahi to theek karo. Ye har flow me hota hai
@@ -487,14 +487,27 @@ def login(page: Page, verbose: bool = False) -> BasePage:
         if verbose:
             print(f"  [login] {m}")
 
-    # optional saved session
-    if settings.USE_SAVED_SESSION:
-        bp.goto(f"{settings.BASE_URL}/dashboard")
-        _pause(page, 2500)
-        if app_ready(page, 6000):
+    # optional saved session (the Studio's per-login one: framework/session_store.py)
+    if settings.USE_SAVED_SESSION or try_saved:
+        try:
+            bp.goto(f"{settings.BASE_URL}/dashboard")
+            _pause(page, 2500)
+            ok = app_ready(page, 6000)
+        except Exception:  # noqa: BLE001
+            ok = False
+        if ok:
             say("saved session chal gaya")
             sync_app_host(page, verbose=verbose)
+            page._mb_reused_session = True
             return bp
+        if try_saved:
+            # not signed in any more: start clean, so nothing of the old session reaches the normal sign-in
+            say("saved session did not open the app: signing in normally")
+            try:
+                page.context.clear_cookies()
+                page.evaluate("() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} }")
+            except Exception:  # noqa: BLE001
+                pass
 
     # --- 1. Mobile / Email ---
     say(f"opening {settings.LOGIN_URL}")

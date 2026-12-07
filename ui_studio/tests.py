@@ -870,12 +870,21 @@ def run_detail(rid: str) -> dict:
     return {"run": {"id": r["id"], "test": r["test_id"], "name": r["name"], "module": r["module"], "author": r["author"],
                     "at": r["at"], "passed": run_passed(r, (fail_at, steps)), "total": r["total"], "result": r["result"], "err": r["err"],
                     "failAt": fail_at, "aiFixes": r["ai_fixes"], "runBy": _run_by(r),
-                    "runByName": _user_names().get(_run_by(r), _run_by(r))},
-            "steps": [{"text": s["text"], "status": {"ok": "Pass", "bad": "Fail", "skip": "Skip"}.get(s["status"], "Skip")}
+                    "runByName": _user_names().get(_run_by(r), _run_by(r)), "timing": _timing_of(r)},
+            "steps": [{"text": s["text"], "status": {"ok": "Pass", "bad": "Fail", "skip": "Skip"}.get(s["status"], "Skip"),
+                       "secs": s.get("secs"), "why": s.get("why", "")}
                       for s in steps],
             "files": {"video": (d / "run.webm").exists(), "trace": (d / "trace.zip").exists(),
                       "screens": [{"name": n, "url": f"api/runs/file?id={rid}&name={n}"} for n in shots]},
             "explain": _explain_run(r, fail_at, steps)}
+
+
+def _timing_of(r) -> dict:
+    try:
+        d = json.loads((r["timing"] if "timing" in r.keys() else "") or "{}")
+    except (TypeError, ValueError):
+        d = {}
+    return d if isinstance(d, dict) else {}
 
 
 def _stored(text) -> dict:

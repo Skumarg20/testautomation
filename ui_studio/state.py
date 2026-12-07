@@ -68,6 +68,12 @@ def _migrate(con):
         con.execute("ALTER TABLE runs ADD COLUMN explain TEXT DEFAULT ''")
     if "explain_ai" not in cols:
         con.execute("ALTER TABLE runs ADD COLUMN explain_ai TEXT DEFAULT ''")
+    # how long the test took and where the time went (framework/timing.py): {"total", "sign_in", "company",
+    # "settings", "sleep", "evidence", "trace_video", "steps"}
+    if "seconds" not in cols:
+        con.execute("ALTER TABLE runs ADD COLUMN seconds REAL DEFAULT 0")
+    if "timing" not in cols:
+        con.execute("ALTER TABLE runs ADD COLUMN timing TEXT DEFAULT ''")
 
 
 _SCHEMA = """

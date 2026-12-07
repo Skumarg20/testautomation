@@ -19,6 +19,7 @@ What this module does, for every test, without the test having to ask:
 """
 from __future__ import annotations
 
+from framework import timing as _timing
 import datetime as _dt
 import json
 import re
@@ -140,6 +141,7 @@ def restore_baseline(bp, company: str, log=None) -> list[dict]:
     return apply_values(bp, diff, log)
 
 
+@_timing.timed("settings")
 def prepare_company(bp, company: str, preconds: list[str] | None = None, log=None,
                     use_baseline: bool = True, restore: list[tuple[str, str]] | None = None,
                     _screen: bool = False) -> dict:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import os
 import re
 import shutil
 import threading
@@ -61,7 +62,7 @@ def _plain_login_error(e: Exception | None) -> str:
 SIGN_IN_TRY_LIMIT = 150   # seconds one MargBooks sign-in try may take in all (its many waits are cut to this)
 
 
-def _sign_in(ctx, on_log, tries: int = 2, stop: threading.Event | None = None):
+def _sign_in(ctx, on_log, tries: int = 2, stop: threading.Event | None = None, saved: bool = False):
     """Log in to MargBooks. A busy MargBooks sometimes does not open the company on the first try (the click on
     the Organisation List lands while the app is still loading), so one more try is made with a fresh page.
     Each try has a time limit (SIGN_IN_TRY_LIMIT) and ends at once when Stop is pressed: a hanging sign-in held
@@ -76,7 +77,7 @@ def _sign_in(ctx, on_log, tries: int = 2, stop: threading.Event | None = None):
         page = ctx.new_page()
         try:
             with time_limit(SIGN_IN_TRY_LIMIT, stop):
-                return login(page)
+                return login(page, try_saved=True) if saved and not k else login(page)
         except LoginStopped as e:
             raise Stopped("Stopped by the user while signing in.") from e
         except LoginBlocked as e:
@@ -370,6 +371,29 @@ def _log(job: dict, text: str):
     ev = setting_from_line(text)
     if ev is not None:                       # shown on the Run / Write screen at once
         job.setdefault("settings_live", []).append(ev)
+
+
+def keep_trace(res: dict) -> bool:
+    """Keep a test's Playwright trace? Always for a failed, blocked or stopped test (the developer needs it);
+    for a passed one only with STUDIO_TRACE_KEEP=always. Writing and cleaning a trace took ~30 s a test."""
+    if os.environ.get("STUDIO_TRACE_KEEP", "failed").strip().lower() == "always":
+        return True
+    return (res or {}).get("outcome") != "passed"
+
+
+def step_coverage(steps: list[dict], ran: set, optional_skips: dict) -> dict:
+    """Which steps really ran. run = steps that ran and were not skipped as optional; optional = the optional steps
+    that did not apply, with the reason; missing = REQUIRED steps that never ran (a passed test must have none)."""
+    optional, missing, run = [], [], 0
+    for j, st in enumerate(steps):
+        why = optional_skips.get(id(st))
+        if st.get("optional") and (why is not None or j not in ran):
+            optional.append({"step": j + 1, "text": _step_text(st)[:120], "why": why or "not on the screen, not needed"})
+        elif j in ran:
+            run += 1
+        else:
+            missing.append(j)
+    return {"run": run, "optional": optional, "missing": missing}
 
 
 def step_index(steps: list[dict], step: dict, default: int) -> int:
@@ -674,13 +698,21 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
     tabs: list[tuple] = []          # (page, [case indexes]) - each tab's video belongs to the cases run in it
     pending = {"co": None, "items": []}   # settings a test left for the next test's start to put back
     with sync_playwright() as pw:
-        browser, ctx = launch(pw, record_video=bool(opts.get("video", True)))
+        from framework import session_store
+        saved_state = session_store.load(settings.USER, settings.BASE_URL)
+        browser, ctx = launch(pw, record_video=bool(opts.get("video", True)), storage_state=saved_state)
         chunk_open = False
         try:
             on_log("Signing in...")
             t_in = time.time()
-            bp = _sign_in(ctx, on_log, stop=stop)
-            on_log(f"Signed in ({time.time() - t_in:.0f} s)")
+            from framework import timing as _timing
+            with _timing.phase("sign_in"):
+                bp = _sign_in(ctx, on_log, stop=stop, saved=bool(saved_state))
+            sign_in_s = round(time.time() - t_in, 1)
+            reused = bool(getattr(bp.page, "_mb_reused_session", False))
+            if not reused:
+                session_store.save(ctx, settings.USER, settings.BASE_URL)   # the next run of this login reuses it
+            on_log(f"Signed in ({time.time() - t_in:.0f} s{', saved sign-in reused' if reused else ''})")
             # The trace starts AFTER the login: it keeps request bodies and typed values, and the login has the
             # MargBooks password in both. (A later re-login is scrubbed out of trace.zip below.)
             if opts.get("trace", True):
@@ -790,23 +822,24 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     if opts.get("shots", True):
                         # only when the screen changed (a sleep, a setting check, a key that moved nothing: no new
                         # picture, the last one still shows the screen); the first step always has one
-                        try:
-                            sig = _bp.page.evaluate(SCREEN_SIG_JS)
-                        except Exception:  # noqa: BLE001  (the page is changing: take the picture)
-                            sig = None
-                        typing = _typing_on(steps, i)      # one letter of a word being typed: its last letter has it
-                        if (sig is None or sig != _st.get("sig") or not _res["shots"]) and not typing:
+                        with _timing.phase("evidence"):
                             try:
-                                png = _bp.page.screenshot(timeout=4000)
-                                h = hash(png)
-                                if h != _st.get("png") or not _res["shots"]:      # the very same picture: not again
-                                    shot = out_dir / f"{case['id']}_step{i + 1:02d}.png"
-                                    shot.write_bytes(png)
-                                    _res["shots"].append(shot.name)
-                                    _st["png"] = h
-                                _st["sig"] = sig
-                            except Exception:  # noqa: BLE001
-                                shot = None
+                                sig = _bp.page.evaluate(SCREEN_SIG_JS)
+                            except Exception:  # noqa: BLE001  (the page is changing: take the picture)
+                                sig = None
+                            typing = _typing_on(steps, i)      # one letter of a word being typed: its last letter has it
+                            if (sig is None or sig != _st.get("sig") or not _res["shots"]) and not typing:
+                                try:
+                                    png = _bp.page.screenshot(timeout=4000)
+                                    h = hash(png)
+                                    if h != _st.get("png") or not _res["shots"]:      # the very same picture: not again
+                                        shot = out_dir / f"{case['id']}_step{i + 1:02d}.png"
+                                        shot.write_bytes(png)
+                                        _res["shots"].append(shot.name)
+                                        _st["png"] = h
+                                    _st["sig"] = sig
+                                except Exception:  # noqa: BLE001
+                                    shot = None
                     on_step(_ci, i, "ok", round(time.time() - t0, 1), shot.name if shot else None)
                     return r
                 runner._dispatch = dispatch
@@ -828,6 +861,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 from framework import control_room as _crs
                 cr0 = dict(_crs.STATS)
                 ev0 = len(_crs.EVENTS)
+                tsnap = _timing.snapshot()
                 t0 = time.time()
                 try:
                     runner.run(steps)
@@ -847,7 +881,21 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 if state_i.get("stopped") is not None:
                     res.update(outcome="skipped", failed_step=-1,
                                error=f"Stopped by the user at step {state_i['stopped'] + 1}; the rest was not run.")
+                cover = step_coverage(steps, state_i["ran"], getattr(runner, "optional_skips", {}) or {})
+                res.update(steps_total=len(steps), steps_run=cover["run"], optional_skipped=cover["optional"])
+                if res["outcome"] == "passed" and cover["missing"]:
+                    j = cover["missing"][0]
+                    res.update(outcome="failed", failed_step=j, studio_problem=True, error=(
+                        f"Step {j + 1} did not run ({_step_text(steps[j])}), so the test cannot pass. "
+                        f"{len(cover['missing'])} required step(s) were not run: "
+                        + ", ".join(str(k + 1) for k in cover["missing"][:10])
+                        + ". This is a Studio problem, not the app's; report it."))
+                    on_log(f"Step check {case['id']}: required steps not run: {[k + 1 for k in cover['missing']]}")
                 res["seconds"] = round(time.time() - t0, 1)
+                parts = _timing.since(tsnap)
+                if ci == 0:
+                    parts["sign_in"] = sign_in_s              # the group's one sign-in shows on its first test
+                res["timing"] = _timing.split(res["seconds"], parts)
                 if pending["co"] and _company_value(case) == pending["co"] and any(
                         k in state_i["ran"] for k, st in enumerate(steps) if st.get("action") == "use_company"):
                     pending["co"], pending["items"] = None, []   # this test's start put them back
@@ -858,7 +906,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 res["cr_quick"] = _crs.STATS.get("quick", 0) - cr0.get("quick", 0)
                 res["settings"] = [dict(e) for e in _crs.EVENTS[ev0:]]     # shown on the result (what it changed)
                 on_log(f"Timing {case['id']}: {res['seconds']:.0f} s, Control Room opened {res['cr_opens']}x, "
-                       f"saved {res['cr_saves']}x, quick saves {res['cr_quick']}x")
+                       f"saved {res['cr_saves']}x, quick saves {res['cr_quick']}x | {_timing.line(res['timing'])}")
                 if res["outcome"] == "failed":
                     fi = max(res["failed_step"], 0)
                     shot = out_dir / f"{case['id']}_FAIL.png"
@@ -875,17 +923,29 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                     if opts.get("stop_first"):
                         state_i["halt"] = True       # after its trace is saved below
                 else:
+                    # a passed test: every required step ran (checked above); an optional step that did not apply
+                    # shows as skipped with its reason, never as a green tick
+                    opt = {o["step"] - 1 for o in res.get("optional_skipped") or []}
                     for j in range(len(steps)):
-                        if j not in state_i["ran"]:
-                            on_step(ci, j, "skip" if res["outcome"] in ("skipped", "blocked") else "ok", 0, None)
+                        if j in opt or (j not in state_i["ran"]):
+                            on_step(ci, j, "skip", 0, None)
                 ensure_neutral(bp)
                 if case_dirs:
                     if chunk_open:                  # this test's own trace.zip
                         try:
-                            tz = out_dir / "trace.zip"
-                            ctx.tracing.stop_chunk(path=str(tz))
-                            chunk_open = False
-                            scrub_trace(tz)
+                            t_tr = time.time()
+                            with _timing.phase("trace_video"):
+                                if keep_trace(res):
+                                    tz = out_dir / "trace.zip"
+                                    ctx.tracing.stop_chunk(path=str(tz))
+                                    scrub_trace(tz)
+                                else:                    # a passed test: screenshots and video are kept, the
+                                    ctx.tracing.stop_chunk()   # trace (30 s to write here) is not needed
+                                    res["trace_note"] = "passed: trace not kept (STUDIO_TRACE_KEEP=always keeps it)"
+                                chunk_open = False
+                            if res.get("timing"):
+                                res["timing"]["trace_video"] = round(time.time() - t_tr, 1)
+                                res["timing"]["total"] = round(res["timing"]["total"] + time.time() - t_tr, 1)
                         except Exception:  # noqa: BLE001
                             pass
                     if on_case:
@@ -911,15 +971,18 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                            f"the next test in it does it at its start")
             if opts.get("trace", True) or opts.get("video", True):
                 on_log(SAVING_MSG)          # the Run screen says so (this can take a while on a busy machine)
+            t_end = time.time()
             try:
                 if opts.get("trace", True):
                     if case_dirs:
                         if chunk_open:
                             ctx.tracing.stop()
-                    else:
+                    elif any(keep_trace(r) for r in results) or not results:
                         tz = out_dir / "trace.zip"
                         ctx.tracing.stop(path=str(tz))
                         scrub_trace(tz)
+                    else:
+                        ctx.tracing.stop()
             except Exception:  # noqa: BLE001
                 pass
             vids = []
@@ -944,6 +1007,12 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                 # the last of them keeps it
                 dest = Path(case_dirs[idx[-1]]) if idx else out_dir
                 shutil.move(str(vpath), str(dest / "run.webm"))
+            if results and not case_dirs and results[-1].get("timing"):
+                # one test, one trace and video for the whole run: saving them belongs to it (with per-test
+                # results this was counted with each test's own trace already)
+                tv = round(time.time() - t_end, 1)
+                results[-1]["timing"]["trace_video"] = round(results[-1]["timing"].get("trace_video", 0) + tv, 1)
+                results[-1]["timing"]["total"] = round(results[-1]["timing"]["total"] + tv, 1)
     return results
 
 
@@ -994,8 +1063,11 @@ SCREEN_SIG_JS = r"""() => {
   let h = 5381;
   const add = s => { s = String(s == null ? '' : s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; h = (h ^ 124) | 0; };
   add(location.href);
-  // the header's network speed ("10 Mb/s") and clocks change every second: not a new screen
-  add((document.body ? document.body.innerText : '').replace(/\d+(\.\d+)?\s*[KMG]?b\/s/gi, '').replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, ''));
+  // cheap: the page's own change counter (framework/net_wait.py, changes outside the top bar); the full page
+  // text only where the counter is missing (a page opened before the counter existed)
+  const ui = window.__mbNet && window.__mbNet.ui;
+  if (typeof ui === 'number') add('ui' + ui);
+  else add((document.body ? document.body.innerText : '').replace(/\d+(\.\d+)?\s*[KMG]?b\/s/gi, '').replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, ''));
   document.querySelectorAll('input, textarea, select').forEach(e => {
     if (e.offsetParent !== null) add((e.id || e.name || '') + '=' + ((e.type === 'checkbox' || e.type === 'radio') ? e.checked : e.value));
   });
@@ -1367,6 +1439,9 @@ def _replay_thread(jid: str, play=None):
                 try:
                     res = play([case], o, on_step, lambda m: _log(job, m), stop)[0]
                     note_company(job, case, res)
+                    for ob in res.get("optional_skipped") or []:   # why an optional step was skipped
+                        if 0 < ob["step"] <= len(job["steps"]):
+                            job["steps"][ob["step"] - 1].update(status="skip", why="optional, did not apply: " + ob["why"])
                 finally:
                     if scr:
                         from ui_studio import remote_screen
@@ -1378,7 +1453,7 @@ def _replay_thread(jid: str, play=None):
             if res["outcome"] == "passed":
                 job.update(state="passed", err=None)
                 return
-            if res["outcome"] == "skipped":
+            if res["outcome"] == "skipped" or res.get("studio_problem"):    # nothing in the script for AI to fix
                 job.update(state="failed", giveUp=True, err={"plain": res["error"] or "The test was skipped.",
                                                               "err": res["error"] or "", "lineText": "", "fixText": ""})
                 return
@@ -1525,7 +1600,11 @@ def _run_thread(rid: str, play=None):
     play = play or _player(job)
     stop = job.setdefault("_stop", threading.Event())
     try:
-        cases = tests.load_cases(job["ids"])
+        picked = tests.load_cases(job["ids"])
+        cases = order_for_run(picked)
+        if [c["id"] for c in cases] != [c["id"] for c in picked]:
+            _log(job, "Tests of the same company run together (fewer sign-ins and setting changes): "
+                      + ", ".join(c.get("display_id") or c["id"] for c in cases))
         job.update(state="running", total=len(cases))
         shown = {"ci": -1}
 
@@ -1563,6 +1642,10 @@ def _run_thread(rid: str, play=None):
             c = cases[ci]
             note_company(job, c, res)
             n = len(c["steps"])
+            if shown["ci"] == ci:
+                for ob in res.get("optional_skipped") or []:         # the live list shows why it was skipped
+                    if 0 < ob["step"] <= len(job["steps"]):
+                        job["steps"][ob["step"] - 1].update(status="skip", why="optional, did not apply: " + ob["why"])
             passed = sum(1 for s in job["steps"] if s["status"] == "ok") if shown["ci"] == ci else (n if res["outcome"] == "passed" else 0)
             record = _save_run(job, c, res, [dict(s) for s in job["steps"]], passed)
             record["settings"] = list(res.get("settings") or [])   # Control Room settings it changed (Run screen)
@@ -1690,6 +1773,32 @@ def _next_starts_same(cases: list[dict], ci: int) -> bool:
 GROUP_MAX = 10      # tests run in one browser before the company and login are free for others a moment
 
 
+def _settings_need(case: dict) -> tuple:
+    """The Control Room settings a test sets before its first screen (its preconditions), as a sortable key."""
+    need = []
+    for st in case.get("steps") or []:
+        a = st.get("action")
+        if a in ("ensure_setting", "set_setting"):
+            need.append(str(st.get("value") or st.get("target") or "").strip().lower())
+        elif a not in ("use_company", "note", "sleep"):
+            break
+    return tuple(sorted(need))
+
+
+def order_for_run(cases: list[dict]) -> list[dict]:
+    """Tests of the same company run together (companies keep the order they first appear in), and inside a
+    company the tests that need the same settings follow each other: fewer sign-ins, company switches and
+    setting changes back and forth. Every test still runs, with every step and its own settings.
+    STUDIO_RUN_REORDER=0 keeps the order as picked."""
+    if os.environ.get("STUDIO_RUN_REORDER", "1").strip().lower() in ("0", "false", "no", "off") or len(cases) < 3:
+        return list(cases)
+    first: dict[str, int] = {}
+    for k, c in enumerate(cases):
+        first.setdefault(_case_company(c), k)
+    return [c for _, c in sorted(enumerate(cases), key=lambda kc: (first[_case_company(kc[1])],
+                                                                   _settings_need(kc[1]), kc[0]))]
+
+
 def _groups(cases: list[dict]) -> list[list[int]]:
     """Indexes of tests in a row that use the same company, at most GROUP_MAX each."""
     out: list[list[int]] = []
@@ -1715,14 +1824,25 @@ def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> 
             s["status"] = "bad" if res["outcome"] == "failed" and k == fa else "skip"
         if s["status"] == "todo":
             s["status"] = "skip"
+    opt = res.get("optional_skipped") or []
+    for o in opt:                             # an optional step that did not apply: the report says why
+        if 0 < o["step"] <= len(steps):
+            steps[o["step"] - 1]["status"] = "skip"
+            steps[o["step"] - 1]["why"] = "optional, did not apply: " + o["why"]
+    if res["outcome"] == "passed":
+        passed = sum(1 for s in steps if s["status"] == "ok")
+    note = ("Note: " + "; ".join(f"step {o['step']} ({o['text'][:60]}) is optional and did not apply: {o['why'][:100]}"
+                                 for o in opt[:5])) if opt and res["outcome"] == "passed" else ""
     row = {"id": rid, "test_id": c["display_id"], "name": c["name"], "module": c["module"], "author": c["author"],
-           "at": time.strftime("%d-%b-%Y %H:%M"), "passed": passed if res["outcome"] != "passed" else len(steps),
+           "at": time.strftime("%d-%b-%Y %H:%M"), "passed": passed,
            "total": len(steps), "result": result,
            "err": res.get("error") or ("Note: test data this test needs had been used up by other tests; Studio put "
-                                       "it back and ran the test again." if res.get("data_repaired") else ""),
+                                       "it back and ran the test again." if res.get("data_repaired") else note),
            "fail_at": res.get("failed_step", -1), "steps": json.dumps(steps),
            "dir": str(Path(job["dir"]) / c["id"]), "ai_fixes": 0, "ts": time.time(),
-           "run_by": (job.get("_owner") or {}).get("username") or job.get("who") or ""}
+           "run_by": (job.get("_owner") or {}).get("username") or job.get("who") or "",
+           "seconds": float((res.get("timing") or {}).get("total") or res.get("seconds") or 0),
+           "timing": json.dumps(res.get("timing") or {})}
     # the failure in simple words is stored with the run's real error, so every report shows the same summary
     from ui_studio.explain import explain
     fa = row["fail_at"] if isinstance(row["fail_at"], int) else -1
@@ -1730,10 +1850,10 @@ def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> 
     row["explain"] = json.dumps(summary, ensure_ascii=False) if summary else ""
     with state.db() as con:
         con.execute("INSERT OR REPLACE INTO runs(id,test_id,name,module,author,at,passed,total,result,err,fail_at,steps,"
-                    "dir,ai_fixes,ts,run_by,explain) VALUES(:id,:test_id,:name,:module,:author,:at,:passed,:total,"
-                    ":result,:err,:fail_at,:steps,:dir,:ai_fixes,:ts,:run_by,:explain)", row)
+                    "dir,ai_fixes,ts,run_by,explain,seconds,timing) VALUES(:id,:test_id,:name,:module,:author,:at,:passed,"
+                    ":total,:result,:err,:fail_at,:steps,:dir,:ai_fixes,:ts,:run_by,:explain,:seconds,:timing)", row)
     return {"run_id": rid, "test": c["display_id"], "result": result, "passed": row["passed"], "total": row["total"],
-            "err": row["err"], "failAt": row["fail_at"], "explain": summary}
+            "err": row["err"], "failAt": row["fail_at"], "explain": summary, "timing": res.get("timing") or {}}
 
 
 def _next_run_seq() -> int:
