@@ -11,6 +11,7 @@ Screen 3 kiye bina koi bhi page khaali grey aata hai.
 from __future__ import annotations
 
 import threading
+import os
 import time as _time
 from contextlib import contextmanager
 
@@ -444,6 +445,36 @@ def _pick_organisation(bp: BasePage, verbose: bool) -> bool:
     )
 
 
+class WrongAppHost(LoginBlocked):
+    """MargBooks opened the login on another books server than the environment's App URL. Tests run only on the
+    App URL (decided with the user, 2026-12-07): the run stops with this message, it never moves elsewhere."""
+
+
+def strict_app_host() -> bool:
+    """On by default; STUDIO_STRICT_APP_HOST=0 brings back following MargBooks to whatever server it opens."""
+    return os.environ.get("STUDIO_STRICT_APP_HOST", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def check_app_host(page: Page) -> None:
+    """Raise WrongAppHost when the page is on a MargBooks app server other than the App URL. The sign-in pages
+    (accounts..., the login host) and non-MargBooks pages are not app servers and pass."""
+    if not strict_app_host():
+        return
+    from urllib.parse import urlparse
+    here = urlparse(page.url or "").netloc.lower()
+    want = urlparse(settings.BASE_URL or "").netloc.lower()
+    login_host = urlparse(settings.LOGIN_URL or "").netloc.lower()
+    if not here or not want or here == want or not here.endswith("margbooks.com"):
+        return
+    if here == login_host or here.startswith("accounts") or here in ("margbooks.com", "www.margbooks.com"):
+        return
+    raise WrongAppHost(
+        f"MargBooks opened this login on {here}, not on {want} (the App URL of this environment). "
+        f"Tests run only on the App URL, so the run stops here and nothing ran on {here}. "
+        f"Fix: use a MargBooks login whose companies are on {want}, or (admin) set the environment's App URL "
+        f"to https://{here} in Settings.")
+
+
 def sync_app_host(page: Page, verbose: bool = False) -> str | None:
     """
     Login ke baad app jis host pe khuli hai, wahi BASE_URL bana do.
@@ -462,6 +493,7 @@ def sync_app_host(page: Page, verbose: bool = False) -> str | None:
     Wapas: naya BASE_URL, ya None agar kuch badla nahi.
     """
     from urllib.parse import urlparse
+    check_app_host(page)                   # strict (the default): another server stops the run, no switching
     u = urlparse(page.url or "")
     if u.scheme not in ("http", "https") or not u.netloc:
         return None
@@ -607,6 +639,11 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False, log=None) 
         before = page.url
         bp.click("login.continue")
         _left_password(page, before, 15000)   # was network-idle + a fixed 4 s: go on once the page moved on
+        try:
+            check_app_host(page)
+        except WrongAppHost as e:
+            note(str(e))
+            raise
         if (page.url or "") == before and bp.is_visible("login.password", timeout_ms=500):
             w = watch.words()
             note("MargBooks has not answered CONTINUE yet (still on the password screen)" + (". " + w if w else ""))

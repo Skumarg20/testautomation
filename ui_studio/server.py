@@ -101,12 +101,21 @@ def on_server_pc() -> bool:
     return bool(getattr(_req, "local", False))
 
 
+PREPARE_LIMIT = 240          # seconds: opening the company for a recording stops after this, with the reason
+PREP_JOBS: dict[str, dict] = {}
+
+
 def record_prepare(b: dict) -> dict:
     """Before a recording: open the chosen QA company in MargBooks with this QA's own login. MargBooks opens the
     company a login used last, so the recording browser then starts in it. Without this the recording was made in
     whatever company the login had open before (QA GST Chemist) while the replay ran in the chosen one (QA Chemist),
-    and the screens and data did not match."""
+    and the screens and data did not match.
+
+    It runs in the background and answers at once with a job id: /api/record/prepare/status shows its log lines live
+    (signing in step by step, a MargBooks server that does not answer, the company) and its result. It stops after
+    PREPARE_LIMIT seconds with the reason, so the Record button never waits without an end."""
     import threading as _th
+    import time as _t
     co = str(b.get("company") or "").strip()
     if not co:
         return {"ok": True, "skipped": True}
@@ -115,20 +124,77 @@ def record_prepare(b: dict) -> dict:
     owner = _owner() if mode.SERVER else None
     if owner and executor.login_is_in(owner.get("mb_user", ""), co):
         return {"ok": True, "company": co, "skipped": True}     # a replay just left this login in it: no sign-in
+    who = str((owner or {}).get("mb_user") or "local")
+    for j0 in PREP_JOBS.values():                             # the same company for the same login is opening: join it
+        if j0["who"] == who and j0["company"] == co and j0["state"] == "running":
+            return {"ok": True, "company": co, "job": j0["id"]}
     jid = executor._new_id("p")
     job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {co}", "_stop": _th.Event(),
-           "dir": str(executor.RUNS_DIR / f"prepare_{jid}")}
-    case = {"id": "PREPARE", "name": f"Open {co}", "destructive": False,
-            "steps": [{"action": "use_company", "value": co, "no_baseline": True, "note": f"Open {co}"}]}
-    play = executor._player(job)
-    with executor._slot(job, case):
-        res = play([case], {"dir": job["dir"], "label": "prepare " + jid, "video": False, "shots": False,
-                            "trace": False}, lambda *a: None, lambda m: None, job["_stop"])[0]
-    executor.note_company(job, case, res)
-    if res.get("outcome") != "passed":
-        raise Bad(f"MargBooks could not open “{co}” for your login: "
-                  + executor.diagnose(res.get("error") or "", "")["plain"])
-    return {"ok": True, "company": co}
+           "dir": str(executor.RUNS_DIR / f"prepare_{jid}"), "who": who, "company": co, "state": "running",
+           "log": "", "error": "", "t0": _t.time()}
+    PREP_JOBS[jid] = job
+
+    def log(m):
+        job["log"] = (job["log"] + str(m).rstrip() + chr(10))[-6000:]
+
+    def work():
+        case = {"id": "PREPARE", "name": f"Open {co}", "destructive": False,
+                "steps": [{"action": "use_company", "value": co, "no_baseline": True, "note": f"Open {co}"}]}
+        try:
+            log(f"Opening {co} with your MargBooks login (waiting for a free browser if all are busy)")
+            play = executor._player(job)
+            with executor._slot(job, case):
+                res = play([case], {"dir": job["dir"], "label": "prepare " + jid, "video": False, "shots": False,
+                                    "trace": False}, lambda *a: None, log, job["_stop"])[0]
+            executor.note_company(job, case, res)
+            if job["_stop"].is_set() and res.get("outcome") != "passed":
+                raise RuntimeError(job.get("_why") or "stopped")
+            if res.get("outcome") != "passed":
+                raise RuntimeError(res.get("error") or "the company did not open")
+            log(f"{co} is open: the recording starts in it")
+            job["state"] = "done"
+        except Exception as e:  # noqa: BLE001
+            msg = job.get("_why") or str(e)
+            plain = executor.diagnose(msg, "")["plain"] if not job.get("_why") else msg
+            job["error"] = f"MargBooks could not open “{co}” for your login: {plain}"
+            log("Failed: " + job["error"])
+            job["state"] = "failed"
+
+    def watchdog():
+        while job["state"] == "running":
+            _t.sleep(1)
+            if _t.time() - job["t0"] > PREPARE_LIMIT and job["state"] == "running":
+                last = [ln for ln in job["log"].splitlines() if ln.strip()][-1:]
+                job["_why"] = (f"no result after {PREPARE_LIMIT // 60} minutes, so it was stopped. "
+                               f"Last thing it did: {last[0] if last else 'nothing yet'}")
+                job["_stop"].set()
+                return
+
+    _th.Thread(target=work, daemon=True, name=f"prepare-{jid}").start()
+    _th.Thread(target=watchdog, daemon=True, name=f"prepare-wd-{jid}").start()
+    for k in [k for k, v in PREP_JOBS.items() if v["state"] != "running" and _t.time() - v["t0"] > 3600]:
+        PREP_JOBS.pop(k, None)                                 # old finished ones
+    return {"ok": True, "company": co, "job": jid}
+
+
+def record_prepare_status(jid: str) -> dict:
+    import time as _t
+    job = PREP_JOBS.get(jid)
+    if not job:
+        raise Bad("This company opening is not known any more (the Studio restarted). Press Record again.")
+    owner = _owner() if mode.SERVER else None
+    if owner and job.get("who") != str(owner.get("mb_user") or "local"):
+        raise Bad("Not your recording.")
+    return {"state": job["state"], "log": job["log"], "error": job["error"], "company": job["company"],
+            "seconds": round(_t.time() - job["t0"], 1), "limit": PREPARE_LIMIT}
+
+
+def record_prepare_stop(b: dict) -> dict:
+    job = PREP_JOBS.get(str(b.get("job") or ""))
+    if job and job["state"] == "running":
+        job["_why"] = "stopped by you"
+        job["_stop"].set()
+    return {"ok": True}
 
 
 def _no_record_on_server(b: dict):
@@ -651,6 +717,7 @@ GET = {
     "/api/scripts/new/status": lambda q: e2e.new_script_status(_q(q, "job")),
     "/api/scripts/source": lambda q: e2e.source(_q(q, "node")),
     "/api/run": lambda q: executor.run_status(_mine(_q(q, "id"))),
+    "/api/record/prepare/status": lambda q: record_prepare_status(_q(q, "job")),
     "/api/run/mine": lambda q: {"runs": executor.live_runs(me() if mode.SERVER else None)},
     "/api/runs": lambda q: tests.list_runs(),
     "/api/runs/detail": lambda q: tests.run_detail(_q(q, "id")),
@@ -681,6 +748,7 @@ POST = {
                                                       b.get("lines") or []),
     "/api/record/start": _no_record_on_server,
     "/api/record/prepare": record_prepare,
+    "/api/record/prepare/stop": record_prepare_stop,
     "/api/record/stop": lambda b: recorder.stop(_my_recording(b.get("session", "")), _my_secrets(), _my_users()),
     "/api/record/paste": lambda b: recorder.paste(b.get("code", ""), _my_secrets(), b.get("login_test") is True,
                                                   _my_users()),

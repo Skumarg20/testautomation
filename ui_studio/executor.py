@@ -67,7 +67,7 @@ def _sign_in(ctx, on_log, tries: int = 2, stop: threading.Event | None = None, s
     the Organisation List lands while the app is still loading), so one more try is made with a fresh page.
     Each try has a time limit (SIGN_IN_TRY_LIMIT) and ends at once when Stop is pressed: a hanging sign-in held
     the shared MargBooks login for 14 minutes, with other QAs' runs waiting behind it."""
-    from framework.auth import login, LoginBlocked, LoginStopped, time_limit
+    from framework.auth import login, LoginBlocked, LoginStopped, WrongAppHost, time_limit
     last = None
     for k in range(tries):
         if stop is not None and stop.is_set():
@@ -80,6 +80,8 @@ def _sign_in(ctx, on_log, tries: int = 2, stop: threading.Event | None = None, s
                 return login(page, try_saved=True, log=on_log) if saved and not k else login(page, log=on_log)
         except LoginStopped as e:
             raise Stopped("Stopped by the user while signing in.") from e
+        except WrongAppHost as e:          # another server than the App URL: trying again changes nothing
+            raise SignInFailed(str(e)) from e
         except LoginBlocked as e:
             last = e
             on_log(f"Sign-in try {k + 1} failed: {str(e).strip().splitlines()[0] if str(e).strip() else e!r}"

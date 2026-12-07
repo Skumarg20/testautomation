@@ -25,7 +25,8 @@ def _restore(monkeypatch):
     monkeypatch.setattr(settings, "LOGIN_URL", "https://accounts.margbooks.com", raising=False)
 
 
-def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai():
+def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai(monkeypatch):
+    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "0")      # the old way: only when switched on by hand
     new = auth.sync_app_host(FakePage("https://books4.margbooks.com/dashboard"))
     assert new == "https://books4.margbooks.com"
     assert settings.BASE_URL == "https://books4.margbooks.com"
@@ -33,7 +34,8 @@ def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai():
         "class par bhi lagna chahiye, warna naya Settings purani value dega"
 
 
-def test_goto_ab_asli_host_par_jata_hai():
+def test_goto_ab_asli_host_par_jata_hai(monkeypatch):
+    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "0")      # the old way: only when switched on by hand
     """bp.goto('/dashboard') ka URL BASE_URL se bante hai -- wahi badalna tha."""
     auth.sync_app_host(FakePage("https://books4.margbooks.com/mstr/margsetup-controlroom"))
     path = "/dashboard"
@@ -62,3 +64,19 @@ def test_login_har_raste_se_host_sync_karta_hai():
     import inspect
     src = inspect.getsource(auth.login)
     assert src.count("sync_app_host(") >= 2, "login ke kisi raaste me host sync nahi hota"
+
+
+def test_strict_by_default_another_server_stops_the_run_and_nothing_switches(monkeypatch):
+    monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)
+    with pytest.raises(auth.WrongAppHost) as e:
+        auth.sync_app_host(FakePage("https://books4.margbooks.com/dashboard"))
+    assert "books4.margbooks.com" in str(e.value) and "books5.margbooks.com" in str(e.value)
+    assert "password" not in str(e.value).lower()           # the plain sign-in error must not read as a bad password
+    assert settings.BASE_URL == "https://books5.margbooks.com"
+
+
+@pytest.mark.parametrize("url", ["https://books5.margbooks.com/dashboard", "https://accounts.margbooks.com/login",
+                                 "https://accountslogin.margbooks.com/x", "https://www.google.com/", "about:blank"])
+def test_strict_check_lets_the_app_url_and_sign_in_pages_pass(monkeypatch, url):
+    monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)
+    auth.check_app_host(FakePage(url))

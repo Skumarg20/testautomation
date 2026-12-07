@@ -432,9 +432,9 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
 
 .runlog{margin-top:10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--card,#fff)}
 .runlog>summary{cursor:pointer;padding:6px 10px;font-weight:600;font-size:13px}
-#runLog{max-height:220px;overflow:auto;padding:6px 10px 8px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;border-top:1px solid var(--line,#ddd)}
-#runLog .ln-bad{color:var(--bad,#c0392b);font-weight:600}
-#runLog .ln-warn{color:var(--warn,#b9770e)}
+#runLog,#recPrepLog{max-height:220px;overflow:auto;padding:6px 10px 8px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;border-top:1px solid var(--line,#ddd)}
+#runLog .ln-bad,#recPrepLog .ln-bad{color:var(--bad,#c0392b);font-weight:600}
+#runLog .ln-warn,#recPrepLog .ln-warn{color:var(--warn,#b9770e)}
 #runLog .ln-ok{color:var(--ok,#1e8449)}
 </style>
 </head>
@@ -1194,6 +1194,7 @@ function renderRecord() {
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rReuse"> I am already logged in – reuse the saved login session</label>
     <label class="opt" style="margin-top:8px"><input type="checkbox" id="rLoginTest"> This test checks the login screen (wrong password, unknown user…) – keep my login steps</label><span class="hint" style="display:block;margin:2px 0 0 22px">Normal tests: leave it off, the runner signs in by itself. Login test: the runner signs out first, then runs your login steps. Your real password is never saved: it becomes MB_PASS.</span>
     <div class="row" style="margin-top:12px"><button class="btn r lg" id="btnRec">● Record automation case</button>${AUTH.remote_record && !AUTH.local ? '<button class="btn" id="btnPasteMode">Recorded on your own PC? Paste the code</button>' : ''}</div>
+    <div class="runlog" id="recPrep" hidden><div class="row" style="padding:6px 10px"><b class="grow" id="recPrepTitle">Opening the company</b><button class="btn sm" id="recPrepStop" type="button">Stop</button></div><div id="recPrepLog" role="log" aria-live="polite"></div></div>
     <p class="hint" style="margin:10px 0 0">${AUTH.remote_record && !AUTH.local ? 'The browser opens on this page (it runs on the Studio server). Test the screen in it, then click Stop.' : 'The agent starts Playwright codegen at this address and watches the script it writes.'}</p>`;
   }
   else if (rec.stage === 'recording') h = `<div class="status live"><span class="dot"></span><div><b>Recording… <span id="recClock">0:00</span></b><span class="hint">Codegen is watching the browser window at ${esc(rec.startUrl)}. Click Stop when your test is done.</span></div></div>
@@ -1282,15 +1283,43 @@ function recCompany() { try { return localStorage.getItem('ts.recCompany') || ''
 /* Opening the chosen company for a recording (sign in + switch) takes 20-60 s. It starts as soon as the company is
    known - when the Record screen opens with one chosen, or when the QA picks one - not when Record is pressed, so
    by then it is usually done. Record waits for the same call; a failed one is tried again then. */
-const PREP = { co: '', p: null, t: 0 };
+const PREP = { co: '', p: null, t: 0, job: '', log: '', err: '', secs: 0, state: '', shown: false };
 function prepareRec(co) {
   if (!co) return Promise.resolve();
   if (PREP.co === co && PREP.p && Date.now() - PREP.t < 8 * 60000) return PREP.p;
-  PREP.co = co; PREP.t = Date.now();
-  const p = api('api/record/prepare', { company: co });
+  PREP.co = co; PREP.t = Date.now(); PREP.job = ''; PREP.log = ''; PREP.err = ''; PREP.secs = 0; PREP.state = 'running';
+  const p = (async () => {
+    const r = await api('api/record/prepare', { company: co });
+    if (!r.job) { PREP.state = 'done'; return r; }                    // already open: nothing to wait for
+    PREP.job = r.job;
+    // the server runs it in the background and stops it after its limit; this only follows it (and gives up if the
+    // Studio stops answering for a long time), so the button never waits without an end
+    for (let k = 0; ; k++) {
+      await new Promise(res => setTimeout(res, 1000));
+      if (PREP.job !== r.job) throw new Error('Cancelled.');
+      let d; try { d = await api('api/record/prepare/status?job=' + enc(r.job)); }
+      catch (e) { if (k > 300) throw e; continue; }
+      PREP.log = d.log || ''; PREP.secs = d.seconds || 0; PREP.limit = d.limit || 240; PREP.state = d.state; prepDraw();
+      if (d.state === 'done') return d;
+      if (d.state === 'failed') { PREP.err = d.error || 'The company did not open.'; prepDraw(); throw new Error(PREP.err); }
+    }
+  })();
   PREP.p = p.catch(e => { if (PREP.p === q) PREP.p = null; throw e; });
-  const q = PREP.p; q.catch(() => {});          // a background failure shows when Record is pressed
+  const q = PREP.p; q.catch(() => {});          // a background failure shows when Record is pressed (and in the box)
   return q;
+}
+// The box under Record while the company opens: each log line live, the time against the limit, and the reason
+// in red when it fails (not only a toast that goes away).
+function prepDraw() {
+  const box = $('#recPrep'); if (!box) return;
+  const lines = String(PREP.log || '').split(String.fromCharCode(10)).filter(l => l.trim());
+  const show = PREP.shown && (PREP.state === 'running' || PREP.err);
+  box.hidden = !show; if (!show) return;
+  $('#recPrepTitle').textContent = PREP.err ? 'The company did not open' : `Opening ${PREP.co} in MargBooks… ${Math.round(PREP.secs)} s (stops by itself after ${Math.round((PREP.limit || 240) / 60)} min)`;
+  $('#recPrepStop').hidden = !!PREP.err || PREP.state !== 'running';
+  const cls = l => /fail|error|not answering|cannot|could not|did not|stopped|blocked|timeout/i.test(l) ? 'ln-bad' : /again|try \d+ of|hangs|not answered|still on|waiting for a free/i.test(l) ? 'ln-warn' : '';
+  $('#recPrepLog').innerHTML = lines.map(l => `<div class="${cls(l)}">${esc(l)}</div>`).join('') + (PREP.err ? `<div class="ln-bad"><b>${esc(PREP.err)}</b></div>` : '');
+  const lg = $('#recPrepLog'); lg.scrollTop = lg.scrollHeight;
 }
 function prepareRecEarly() {
   const c = ($('#rCompany') || {}).value || '';
@@ -1421,8 +1450,9 @@ async function startRec() {
     const tick = () => { const b = $('#btnRec'); if (b) { b.disabled = true; b.textContent = `Opening ${co} in MargBooks… ${Math.round((Date.now() - t0) / 1000)} s`; } };
     tick(); const tk = setInterval(tick, 1000);
     if (!(PREP.co === co && PREP.p)) toast(`Opening ${co} in MargBooks with your login, so the recording starts in it (about 20 seconds)…`);
-    try { await prepareRec(co); }
-    catch (e) { toast(e.message); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
+    PREP.shown = true; prepDraw();
+    try { await prepareRec(co); PREP.shown = false; prepDraw(); }
+    catch (e) { toast(e.message); PREP.shown = true; if (!PREP.err) { PREP.err = e.message; } prepDraw(); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
     finally { clearInterval(tk); }
   }
   try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); const btn = $('#btnRec'); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
@@ -2406,6 +2436,7 @@ function boot() {
     const lf = e.target.closest('[data-livefix]'); if (lf) { liveFix(lf.dataset.livefix); return; }
     const qf = e.target.closest('[data-qfix]'); if (qf) { applyQuickFix(qf.dataset.qfix); return; }
     if (id === 'btnRec') startRec();
+    if (id === 'recPrepStop' && PREP.job) { api('api/record/prepare/stop', { job: PREP.job }).catch(() => { }); $('#recPrepStop').disabled = true; $('#recPrepTitle').textContent = 'Stopping…'; }
     else if (id === 'btnPasteMode') { rec.pasteMode = true; renderRecord(); }
     else if (id === 'btnRecMode') { rec.pasteMode = false; renderRecord(); }
     else if (id === 'btnAgain') {
