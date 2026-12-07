@@ -111,6 +111,58 @@ def wait_for_next_screen(page: Page, timeout_ms: int = 30000) -> str:
     return "unknown"
 
 
+class _HostWatch:
+    """MargBooks servers that did not answer during the sign-in (a request still open after `slow_s`, or one
+    that failed to connect). The app hides this behind a loader or a page that never moves on; the QA should
+    read "gateway4.margbooks.com did not answer" instead of a click timeout."""
+
+    BAD = ("ERR_CONNECTION", "ERR_TIMED_OUT", "ERR_NAME_NOT_RESOLVED", "ERR_ADDRESS_UNREACHABLE", "ERR_NETWORK")
+
+    def __init__(self, page: Page):
+        self.open: dict[int, tuple[str, float]] = {}
+        self.failed: set[str] = set()
+        self.answered: set[str] = set()      # hosts that answered at least once: reachable (long polls stay open)
+        try:
+            page.on("request", self._start)
+            page.on("requestfinished", self._end)
+            page.on("requestfailed", self._fail)
+        except Exception:  # noqa: BLE001
+            pass
+
+    @staticmethod
+    def _host(req) -> str:
+        from urllib.parse import urlsplit
+        h = urlsplit(req.url).netloc.lower()
+        return h if h.endswith("margbooks.com") else ""
+
+    def _start(self, req):
+        h = self._host(req)
+        if h:
+            self.open[id(req)] = (h, _time.time())
+
+    def _end(self, req):
+        self.open.pop(id(req), None)
+        h = self._host(req)
+        if h:
+            self.answered.add(h)
+
+    def _fail(self, req):
+        self.open.pop(id(req), None)
+        h, why = self._host(req), str(req.failure or "")
+        if h and any(b in why for b in self.BAD):
+            self.failed.add(h)
+
+    def stuck(self, slow_s: float = 10) -> list[str]:
+        now = _time.time()
+        slow = {h for h, t in self.open.values() if now - t >= slow_s and h not in self.answered}
+        return sorted((self.failed - self.answered) | slow)
+
+    def words(self) -> str:
+        hs = self.stuck()
+        return ("MargBooks server(s) not answering: " + ", ".join(hs)
+                + " (network: this machine cannot reach them; not the test or the app)") if hs else ""
+
+
 def _safe_url(url: str) -> str:
     """The URL without its query string: the app's hand-off URL (login?c=...) carries the user's
     credentials Base64-encoded, and error messages end up in logs and on screen."""
@@ -466,8 +518,23 @@ def new_tab(context, url: str, timeout_ms: int = 30000) -> BasePage | None:
     return None
 
 
-def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePage:
+def login(page: Page, verbose: bool = False, try_saved: bool = False, log=None) -> BasePage:
+    """log: a callback for the run log the QA sees (plain words; never a password or the hand-off URL)."""
     bp = BasePage(page)
+    watch = _HostWatch(page)
+
+    def note(m: str) -> None:
+        if log:
+            try:
+                log(m)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def blocked(msg: str) -> LoginBlocked:
+        w = watch.words()
+        if w:
+            note(w)
+        return LoginBlocked((w + chr(10) + msg) if w else msg)
 
     # Window screen me fit hai? Nahi to theek karo. Ye har flow me hota hai
     # kyunki har flow login se guzarta hai.
@@ -497,6 +564,7 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePag
             ok = False
         if ok:
             say("saved session chal gaya")
+            note("Signed in with the saved sign-in of this login")
             sync_app_host(page, verbose=verbose)
             page._mb_reused_session = True
             return bp
@@ -511,6 +579,7 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePag
 
     # --- 1. Mobile / Email ---
     say(f"opening {settings.LOGIN_URL}")
+    note("Opening the MargBooks sign-in page")
     bp.goto(settings.LOGIN_URL)
     # the login box is what we need, not a quiet network: MargBooks keeps polling, so "networkidle" waited its
     # full 15 s on every sign-in (every Record, Replay and Run)
@@ -520,6 +589,7 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePag
         bp.screenshot("login_1_signin")
 
     say(f"user = {settings.USER}")
+    note("Entering the user id and pressing SIGN IN")
     bp.fill("login.username", settings.USER)
     bp.click("login.submit")
     _next_login_screen(bp, 8000)          # was a fixed 3.5 s: go on as soon as the password (or OTP) screen shows
@@ -532,10 +602,16 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePag
         if not secret:
             raise LoginBlocked("Password screen aa gayi par .env me PASS/PIN nahi hai")
         say("password bhar rahe hain -> CONTINUE")
+        note("Entering the password and pressing CONTINUE")
         bp.fill("login.password", secret)
         before = page.url
         bp.click("login.continue")
         _left_password(page, before, 15000)   # was network-idle + a fixed 4 s: go on once the page moved on
+        if (page.url or "") == before and bp.is_visible("login.password", timeout_ms=500):
+            w = watch.words()
+            note("MargBooks has not answered CONTINUE yet (still on the password screen)" + (". " + w if w else ""))
+        else:
+            note("Password accepted; waiting for MargBooks to open the app")
     elif bp.page_has_text("OTP") and not bp.page_has_text("Login With OTP"):
         bp.screenshot("login_otp_blocked")
         raise LoginBlocked(
@@ -550,6 +626,7 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePag
     # After sign-in the app passes through its own hand-off page (<app>/login?c=...) before the dashboard.
     # On a slow server it stays there for a while; that is not an unknown screen, so wait for the app.
     if not app_ready(page, 6000) and "/login?c=" in page.url and "accounts." not in page.url:
+        note("MargBooks is handing over to the app (this page can take up to a minute on a busy server)")
         app_ready(page, 60000)
         # Busy server (several logins at the same moment): the hand-off page can hang. Loading it again
         # usually finishes the sign-in; seen when 8 Studio runs logged in together.
@@ -557,6 +634,7 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePag
             if app_ready(page, 3000) or "/login" not in page.url:
                 break
             say("hand-off page hangs -> loading it again")
+            note("The hand-off page hangs: loading it again" + (". " + watch.words() if watch.words() else ""))
             try:
                 page.reload(wait_until="domcontentloaded", timeout=_budget_ms(60000))
             except Exception:  # noqa: BLE001
@@ -565,17 +643,18 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False) -> BasePag
             app_ready(page, 60000)
     if not app_ready(page, 6000):
         if bp.page_has_text("Organisation List") or bp.page_has_text("Organisation Name"):
+            note("Organisation List: picking the company")
             _pick_organisation(bp, verbose)
         else:
             bp.screenshot("login_unknown_screen")
-            raise LoginBlocked(
+            raise blocked(
                 f"Anjaan screen pe atke hain: {_safe_url(page.url)}\n"
                 f"artifacts/login_unknown_screen.png dekho."
             )
 
     if not app_ready(page):
         bp.screenshot("login_not_ready")
-        raise LoginBlocked(
+        raise blocked(
             f"Company chun li par app load nahi hua ('{READY_MARKER}' nahi mila).\n"
             f"URL: {_safe_url(page.url)} -- artifacts/login_not_ready.png dekho."
         )

@@ -429,6 +429,13 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
 @media (max-width:640px){main table{display:block;max-width:100%;overflow-x:auto}.cs-grid>*,.card{min-width:0;max-width:100%}#csNav{max-width:100%;overflow-x:auto}body>main{max-width:100vw;overflow-x:hidden}}
 @media (max-width:640px){body{flex-direction:column}.rail{flex-direction:row;width:auto;height:auto;position:static;overflow:auto;padding:6px}.rail .who,.brand,.nav-group,.nav .nl{display:none}.nav{width:auto;padding:9px}.nav.on::before{display:none}body>main{margin-left:0}.starts,.kpis{grid-template-columns:1fr}.stepper{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.runlog{margin-top:10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--card,#fff)}
+.runlog>summary{cursor:pointer;padding:6px 10px;font-weight:600;font-size:13px}
+#runLog{max-height:220px;overflow:auto;padding:6px 10px 8px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;border-top:1px solid var(--line,#ddd)}
+#runLog .ln-bad{color:var(--bad,#c0392b);font-weight:600}
+#runLog .ln-warn{color:var(--warn,#b9770e)}
+#runLog .ln-ok{color:var(--ok,#1e8449)}
 </style>
 </head>
 <body>
@@ -584,6 +591,8 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
         <div class="body live"><span class="recl" id="recl" hidden>● REC</span><b id="scrTitle">—</b>
           <img id="scrImg" alt="Live screen of the test browser (newest step screenshot)" hidden>
           <span class="hint" id="scrHint">The browser screen appears here after the first step (screenshots must be on).</span></div></div>
+      <details class="runlog" id="runLogBox" open><summary>Run log <span class="hint" id="runLogN"></span></summary>
+        <div id="runLog" role="log" aria-live="polite" aria-label="What the run is doing, line by line"><span class="hint">Lines appear here as soon as the run starts: signing in, opening the company, settings, each test, and any problem.</span></div></details>
       <ul class="steps" id="runSteps"></ul>
       <div class="fail" id="failBox" hidden></div>
     </div>
@@ -2014,6 +2023,21 @@ function updRunBtn() {
 }
 // what Run runs: the ticked tests of the module on screen, on every page (not ticks left in another module)
 const runPicked = () => RUNVIEW.filter(id => RUNSEL.has(id));
+// The run's own log, live: every line the runner writes (signing in, company, settings, each test, problems).
+// A problem line is red, a warning amber, a passed test green, so a QA sees an issue while the run goes on.
+function runLogDraw(text) {
+  const box = $('#runLog'); if (!box) return;
+  text = String(text || '');
+  if (text === runLogDraw.last) return; runLogDraw.last = text;
+  const lines = text.split(String.fromCharCode(10)).filter(l => l.trim());
+  if (!lines.length) return;
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  const cls = l => /fail|error|not answering|cannot|could not|did not|blocked|refused|timeout|stopped/i.test(l) ? 'ln-bad'
+    : /again|retry|try \d+ of|slow|hangs|not answered|still on/i.test(l) ? 'ln-warn' : /passed|signed in|done/i.test(l) ? 'ln-ok' : '';
+  box.innerHTML = lines.map(l => `<div class="${cls(l)}">${esc(l)}</div>`).join('');
+  $('#runLogN').textContent = `(${lines.length} line${lines.length > 1 ? 's' : ''}${text.length >= 5900 ? ', the last ones' : ''})`;
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
 function renderRun(d, withVideo) {
   const c = d.current, waiting = d.state === 'queued' || !!d.waiting, live = d.state === 'queued' || d.state === 'running';
   const saving = live && !waiting && d.phase === 'saving';
@@ -2028,6 +2052,8 @@ function renderRun(d, withVideo) {
     : note ? note : '';
   $('#runTime').textContent = waiting && !(d.seconds > 0) ? '' : d.seconds != null ? Number(d.seconds).toFixed(1) + ' s' + (d.waited >= 1 ? ` (waited ${Math.round(d.waited)} s)` : '') : '';
   $('#btnStopRun').hidden = !live; $('#btnStopRun').disabled = !!d.stopping;
+  runLogDraw(d.log);
+  if (live && !d.shot_n && !waiting) $('#scrHint').textContent = (note || 'Starting the browser…') + ' The screen shows after the first step; what happens now is in the Run log below.';
   const st = d.steps || [];
   $('#runSteps').innerHTML = st.map(s => `<li class="${s.status === 'ok' ? 'ok' : s.status === 'bad' ? 'bad' : s.status === 'doing' ? 'now' : ''}"><span class="ic">${s.status === 'ok' ? '✓' : s.status === 'bad' ? '✗' : s.status === 'skip' ? '–' : '·'}</span><span>${esc(s.text)}</span><span class="hint">${s.status === 'skip' ? (s.why ? esc(s.why) : 'skipped') : s.secs != null && s.status !== 'todo' ? esc(s.secs) + 's' : ''}</span></li>`).join('');
   const now = $('#runSteps li.now'); if (now) now.scrollIntoView({ block: 'nearest' });
@@ -2056,6 +2082,7 @@ async function followRun(rid, video, stay) {
   running = true; $('#btnRun').disabled = true; $('#failBox').hidden = true;
   if (!stay && !$('#v-run').classList.contains('on')) go('run');
   renderRun.rid = rid; renderRun.lastShot = 0; $('#scrImg').hidden = true; $('#scrHint').hidden = false;
+  runLogDraw.last = null; $('#runLog').innerHTML = '<span class="hint">Starting the run…</span>'; $('#runLogN').textContent = '';
   liveSettings.seen.runSetLive = 0; if ($('#runSetLive')) $('#runSetLive').innerHTML = '';
   try { sessionStorage.setItem('ts.followRun', rid); } catch (e) { /* storage blocked */ }
   $('#runSteps').innerHTML = ''; $('#prog').style.width = '0%'; $('#prog').style.background = '';

@@ -126,7 +126,7 @@ def test_sign_in_is_tried_twice_and_fails_in_plain_words(monkeypatch):
                     pass
             return P()
 
-    def bad_login(page):
+    def bad_login(page, **kw):
         tries.append(1)
         raise auth.LoginBlocked("'CHEMIST AUTOMATION (AGENT)' Organisation List me nahi mila (ya click kaam nahi kiya).\n"
                                 "List me ye 3 naam dikhe:")
@@ -140,7 +140,7 @@ def test_sign_in_is_tried_twice_and_fails_in_plain_words(monkeypatch):
     assert executor.start_error(e.value) == str(e.value)
     n = []
 
-    def slow_login(page):
+    def slow_login(page, **kw):
         n.append(1)
         if len(n) == 1:
             raise auth.LoginBlocked("Organisation List me nahi mila")

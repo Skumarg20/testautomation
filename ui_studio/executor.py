@@ -77,7 +77,7 @@ def _sign_in(ctx, on_log, tries: int = 2, stop: threading.Event | None = None, s
         page = ctx.new_page()
         try:
             with time_limit(SIGN_IN_TRY_LIMIT, stop):
-                return login(page, try_saved=True) if saved and not k else login(page)
+                return login(page, try_saved=True, log=on_log) if saved and not k else login(page, log=on_log)
         except LoginStopped as e:
             raise Stopped("Stopped by the user while signing in.") from e
         except LoginBlocked as e:

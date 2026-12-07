@@ -83,7 +83,7 @@ def test_sign_in_runs_under_a_time_limit_and_stop_ends_it(monkeypatch):
     from framework import auth
     seen = []
 
-    def login(page):
+    def login(page, **kw):
         seen.append(getattr(auth._limit, "v", None))
         return "bp"
     monkeypatch.setattr(auth, "login", login)
@@ -92,7 +92,7 @@ def test_sign_in_runs_under_a_time_limit_and_stop_ends_it(monkeypatch):
 
     stop = threading.Event()
 
-    def stopped_login(page):
+    def stopped_login(page, **kw):
         stop.set()
         auth._budget_ms(1000)                       # the next wait inside the login sees the Stop
     monkeypatch.setattr(auth, "login", stopped_login)
@@ -104,7 +104,7 @@ def test_sign_in_runs_under_a_time_limit_and_stop_ends_it(monkeypatch):
     logs = []
     n = []
 
-    def flaky(page):
+    def flaky(page, **kw):
         n.append(1)
         if len(n) == 1:
             raise auth.LoginBlocked("Anjaan screen pe atke hain")
