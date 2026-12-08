@@ -1115,7 +1115,7 @@ SCREEN_JS = r"""() => {
   }
   const title = m => t(m.querySelector('.modal-title, .modal-header, h4, h5, .swal2-title') || m).slice(0, 60);
   return { popup: top ? t(top).slice(0, 80) : '', popups: mods.map(title).filter(Boolean).slice(0, 5),
-           title: document.title || '', elements: out };
+           title: document.title || '', path: location.pathname || '', elements: out };
 }"""
 
 
@@ -1246,7 +1246,7 @@ def _apply_lines(job: dict, lines: list[str], added: str, why: str) -> tuple[boo
 AI_TRIES = 3        # answers asked for one failure: a rejected answer is sent back with the reason
 
 
-def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
+def ai_fix(job: dict, fail_line: int, err: str, hint: str = "") -> tuple[bool, str]:
     """Ask AI to fix the failing line. It may replace the line (a better way to find the same element) or add ONE
     safe line before it (close a popup, Escape, a short wait, a known Control Room setting). A rejected answer is
     sent back with the reason, up to AI_TRIES answers."""
@@ -1263,6 +1263,12 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
                 fields.append(f"{sname} / {f['name']}: {f['sel']}")
     fields = fields[:12]
     screen = _screen(job)
+    from ui_studio import kb_fields
+    try:                                   # what the MargBooks code says about these fields and this screen
+        kb = kb_fields.context_for(lines[fail_line], err, str(screen.get("path") or ""), lines[max(0, fail_line - 3): fail_line])
+    except Exception:  # noqa: BLE001  (the knowledge base is a help, never a reason for the fix to fail)
+        kb = ""
+    hint = (hint or job.get("hint") or "").strip()[:800]
     on_screen = json.dumps(screen.get("elements") or [], ensure_ascii=False)[:10000]
     system = (
         "You fix ONE failing step of a MargBooks Playwright test. You get the error, the script around the failing "
@@ -1279,14 +1285,20 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
         " kind \"insert_before\": something must happen first. Give ONE line, one of exactly: "
         "await closePopup(page);  await page.keyboard.press('Escape');  await page.waitForTimeout(<ms up to 5000>);  "
         "await ensureSetting(page, '<Control Room setting label> = <value>');\n"
-        " kind \"cannot_fix\": the cause is test data, the company, or an earlier step that did not do its job "
+        + (" In this fix the manual QA who watched the replay told you what is wrong: follow the QA's note. Then "
+           "kind \"insert_before\" may give up to 3 lines in \"lines\" (a list), each one action on the page "
+           "(click, fill, press, selectOption, keyboard.press, closePopup, a wait up to 5000 ms, ensureSetting), and "
+           "kind \"replace\" may change the action or the typed value when the QA's note asks for it.\n" if hint else "")
+        + " kind \"cannot_fix\": the cause is test data, the company, or an earlier step that did not do its job "
         "(e.g. a check fails because the save before it did not work). Say what in plain words for a manual tester.\n"
         "Reply JSON {\"kind\":\"replace|insert_before|cannot_fix\",\"line\":\"<the line>\",\"why\":\"<one short "
         "sentence in plain words>\"}.")
     user = (f"error: {err[:600]}\nscript around the failing line:\n{around}\n"
             f"popups open: {', '.join(screen.get('popups') or []) or screen.get('popup') or 'none'}\n"
             f"page title: {screen.get('title') or ''}\nelements on the screen: {on_screen}\n"
-            f"known fields:\n" + "\n".join(fields))
+            f"known fields:\n" + "\n".join(fields)
+            + (f"\nWhat the MargBooks code says (knowledge base; may be out of date, the screen above wins):\n{kb}" if kb else "")
+            + (f"\nTHE MANUAL QA'S NOTE (they watched the replay; follow it): {hint}" if hint else ""))
     rejected: list[str] = []
     last = "AI did not return a usable fix."
     for k in range(AI_TRIES):
@@ -1299,40 +1311,62 @@ def ai_fix(job: dict, fail_line: int, err: str) -> tuple[bool, str]:
         job["tokens"]["ai"] += tok
         ans = ans or {}
         kind = str(ans.get("kind") or ("replace" if ans.get("line") else "cannot_fix")).strip()
-        new = str(ans.get("line", "")).rstrip()
+        many = [str(x).rstrip() for x in (ans.get("lines") or []) if str(x).strip()][:3] if hint else []
+        new = str(ans.get("line", "")).rstrip() or (many[0] if many else "")
         why = str(ans.get("why") or "").strip()
         if kind == "cannot_fix" or not new.strip():
             return False, ("AI looked at the screen: " + (why or "the field is not there").rstrip(". ") +
                            ". Changing this line will not help; see 'What to do' above.")
-        bad = _check_fix(kind, new, lines[fail_line], screen)
+        adds = (many or [new]) if kind == "insert_before" else [new]
+        bad = next((b for b in (_check_fix(kind, x, lines[fail_line], screen, hint=bool(hint)) for x in adds) if b), "")
         if bad:
             rejected.append(bad)
             last = bad
             continue
-        if not new.startswith(" "):
-            new = "  " + new
+        adds = [x if x.startswith(" ") else "  " + x for x in adds]
         if kind == "insert_before":
-            if lines[fail_line - 1].strip() == new.strip() if fail_line else False:
+            if fail_line and len(adds) == 1 and lines[fail_line - 1].strip() == adds[0].strip():
                 rejected.append("that line is already right before the failing one")
                 continue
-            lines.insert(fail_line, new)
+            lines[fail_line:fail_line] = adds
         else:
-            lines[fail_line] = new
+            lines[fail_line] = adds[0]
         job["fixText"] = why
-        job["fixedLines"].append(new.strip())
+        job["fixedLines"] += [x.strip() for x in adds]
         job["code"] = "\n".join(lines)
-        return True, new
+        return True, "\n".join(adds)
     return False, last + f" (AI tried {len(rejected)} time{'s' if len(rejected) != 1 else ''})."
 
 
-def _check_fix(kind: str, new: str, old: str, screen: dict) -> str:
-    """'' when the AI's line may be used, else why it was rejected (sent back to the AI)."""
+def _one_action(line: str) -> bool:
+    """The line is exactly one step the Studio can replay, and an action (not a check)."""
+    st = script.to_steps("test('t', async ({ page }) => {\n%s\n});" % line.strip())
+    return not st["unknown"] and len(st["steps"]) == 1 and not _is_check(line)
+
+
+def _check_fix(kind: str, new: str, old: str, screen: dict, hint: bool = False) -> str:
+    """'' when the AI's line may be used, else why it was rejected (sent back to the AI).
+    hint: the manual QA told the AI what is wrong. Then a line added before the failing one may be any one replayable
+    action (the QA watched what the app needs), and a replaced line may change its action or typed value; a check
+    still stays a check with the same expected text, and no line may find a field by its position."""
     if kind not in ("replace", "insert_before"):
         return f"unknown kind {kind!r}"
     if not new.strip().startswith("await"):
         return "the line must start with await"
+    if re.search(r"\.(?:nth|first|last)\(", new) and hint:
+        return "it found the field by its position (nth/first/last)"
     if kind == "insert_before":
+        if hint and not _insertable(new):
+            return ""
+        if hint:
+            return "" if _one_action(new) else "each added line must be one action the Studio can replay (not a check)"
         return _insertable(new)
+    if hint and _is_check(old):
+        return "" if new.strip() == old.strip() else "a check must stay as it is (changing what it expects would hide a bug)"
+    if hint:
+        if _is_check(new):
+            return "it turned an action into a check"
+        return "" if _one_action(new) else "the line could not be replayed"
     if _is_check(old) != _is_check(new):
         return "it turned an action into a check or a check into an action"
     if re.search(r"#[A-Za-z][\w-]*[A-Za-z]\d+(?![\w-])|\[id=[\\\"']*[A-Za-z][\w-]*[A-Za-z]\d+[\\\"']*\]", new):
@@ -1363,6 +1397,36 @@ def start_replay(code: str, name: str, module: str, author: str, owner: dict | N
     _prune_jobs()
     threading.Thread(target=_replay_thread, args=(jid,), daemon=True).start()
     return jid
+
+
+def fix_with_hint(jid: str, code: str, hint: str) -> dict:
+    """The manual QA watched the failed replay and wrote what is wrong: the AI fixes the failing line with that note
+    (and the code knowledge base), and the replay runs again with the note kept for its later fixes. The script the
+    QA had (with their own edits) is what a failed replay goes back to."""
+    j = JOBS.get(jid)
+    if not j:
+        raise KeyError("replay not found")
+    hint = (hint or "").strip()
+    if len(hint) < 5:
+        raise ValueError("Write in a few words what is wrong or what the app needs at this step.")
+    if j.get("state") not in ("failed", "stopped"):
+        raise ValueError("The replay is still running: wait until it stops, then tell the AI what to fix.")
+    err = j.get("err") or {}
+    code = code or j["code"]
+    lines = code.split("\n")
+    want = (err.get("lineText") or "").strip()
+    at = next((k for k, x in enumerate(lines) if want and x.strip() == want), -1)
+    if at < 0:
+        raise ValueError("The line where the replay stopped is not in the script any more (it was edited). "
+                         "Press 'Try replay again' first, then tell the AI what to fix.")
+    j.update(code=code, orig_code=code, fixedLines=[], triedFixes=[], hint=hint)
+    j.setdefault("tokens", {"local": 0, "ai": 0})
+    ok, msg = ai_fix(j, at, err.get("err") or err.get("plain") or "", hint=hint)
+    if not ok:
+        return {"ok": False, "why": msg}
+    out = {"ok": True, "why": j.get("fixText") or "", "added": msg, "code": j["code"]}
+    retry(jid)
+    return out
 
 
 def retry(jid: str) -> str:

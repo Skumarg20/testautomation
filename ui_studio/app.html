@@ -1235,7 +1235,7 @@ function renderRecord() {
       ${['replaying', 'fixing'].includes(rec.stage) ? '<div class="row" style="margin:6px 0"><button class="btn" id="btnStopReplay">■ Stop replay (keep the script)</button></div>' : ''}
       ${replayScreen(live && !wt)}
       <ul class="rsteps" id="rsteps">${rec.steps.length ? rec.steps.map(s => `<li class="${s.status === 'ok' ? 'ok' : s.status === 'bad' ? 'bad' : s.status === 'doing' ? 'now' : ''}"><span class="i">${s.status === 'ok' ? '✓' : s.status === 'bad' ? '✗' : s.status === 'skip' ? '–' : '·'}</span><span>${esc(String(s.text).replace(/^await\s+/, ''))}</span><span class="hint">${s.status === 'skip' ? (s.why ? esc(s.why) : 'skipped') : s.secs != null && s.status !== 'todo' ? esc(s.secs) + 's' : ''}</span></li>`).join('') : '<li><span class="i">·</span><span>Starting the browser…</span><span class="hint"></span></li>'}</ul>
-      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button><button class="btn" id="btnSaveFailed" title="Keep this test with its failure so a developer can fix it later">💾 Save as failed – fix later</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
+      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? aiHintHtml() : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button><button class="btn" id="btnSaveFailed" title="Keep this test with its failure so a developer can fix it later">💾 Save as failed – fix later</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
     h += settingsBox(rec.settings, '', rec.stage !== 'failed');
     if (rec.stage === 'failed' && rec.giveUp && rec.saveFailed) h += saveFormHtml(true);
   }
@@ -1601,6 +1601,28 @@ async function startReplay(retry) {
     if (d.state === 'passed') { toast('Replay passed ✓'); api('api/state').then(s => { ST.ai = s.ai; }).catch(() => { }); return false; }
     if (d.state === 'failed') { still++; if (mine.giveUp || still > 5 || (mine.max || 0) === 0) { mine.giveUp = true; mine.stage = 'failed'; if (mine.liveBox) { mine.liveOn = mine.liveBox = false; liveEnded(); } renderRecord(); return false; } } else still = 0;
   }, 700);
+}
+/* ---------- Fix with AI using the QA's note: the QA watched the replay and says what is wrong ---------- */
+function aiHintHtml() {
+  return `<div class="aihint" style="margin-top:10px;padding:10px;border:1px solid var(--ai, #7c5cff);border-radius:8px;background:rgba(124,92,255,.05)">
+    <label class="f" for="aiHint" style="margin:0 0 4px"><b>✦ Tell the AI what to fix</b> <span class="hint">You watched the replay: say what the app needs at this step, in your words.</span></label>
+    <textarea id="aiHint" class="inp" rows="3" style="width:100%;resize:vertical" placeholder="e.g. After the item, a Batch window opens: press Enter to take the first batch, then type the quantity.&#10;e.g. Wait for the party list to load before pressing Enter.&#10;e.g. The Save button is F10, not a click on Print.">${esc(rec.hint || '')}</textarea>
+    <div class="row" style="margin-top:6px;gap:8px"><button class="btn p" id="btnAiHint" ${rec.hintBusy ? 'disabled' : ''}>${rec.hintBusy ? 'AI is fixing…' : '✦ Fix with AI using my note'}</button>
+    <span class="hint" id="aiHintMsg">${esc(rec.hintMsg || 'The AI also reads what the MargBooks code says about this screen and its fields. The changed line is marked in the script; the replay then runs again.')}</span></div></div>`;
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'aiHint' && typeof rec !== 'undefined') rec.hint = e.target.value; });   // kept while the screen redraws
+async function fixWithHint() {
+  const mine = rec, hint = ($('#aiHint')?.value || '').trim();
+  if (hint.length < 5) { toast('Write in a few words what is wrong or what the app needs at this step.'); $('#aiHint')?.focus(); return; }
+  if (!mine.job) { toast('Replay the test first.'); return; }
+  mine.hint = hint; mine.hintBusy = true; mine.hintMsg = ''; renderRecord();
+  let r; try { r = await api('api/replay/hint', { job: mine.job, code: $('#code').value, hint }); }
+  catch (e) { mine.hintBusy = false; mine.hintMsg = e.message; if (rec === mine) renderRecord(); return; }
+  mine.hintBusy = false; if (rec !== mine) return;
+  if (!r.ok) { mine.hintMsg = r.why || 'The AI could not fix it with this note.'; renderRecord(); return; }
+  setCode(r.code); String(r.added || '').split(String.fromCharCode(10)).forEach(l => l.trim() && mine.fixedLines.add(l.trim())); drawGutter();
+  mine.hintMsg = ''; toast('AI changed the script with your note' + (r.why ? ': ' + r.why : '') + '. Replaying…');
+  startReplay(true);
 }
 async function saveRecorded() {
   const mod = $('#svMod').value, name = $('#svName').value.trim(), by = $('#svBy').value.trim(), e = [];
@@ -2514,6 +2536,7 @@ function boot() {
         + (data.length ? `<p class="hint" style="color:var(--bad,#c0392b)"><b>${esc(data[0].title)}</b> will make the replay fail: MargBooks already has that patient / record from your recording, so its form does not open again. The AI cannot fix that during the replay – press <b>Confirm change</b> on it first.</p>` : '<p>The replay may fail; AI will then try to fix it.</p>'),
         [{ label: 'Go back' }, { label: 'Replay anyway', cls: data.length ? '' : 'g', fn: () => setTimeout(go, 0) }]); else go(); }
     else if (id === 'btnRetry') startReplay(true);
+    else if (id === 'btnAiHint') fixWithHint();
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
     else if (id === 'btnSaveRec') saveRecorded();
     else if (id === 'btnSaveFailed') { rec.saveFailed = true; renderRecord(); setTimeout(() => { const n = $('#svName'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 50); }

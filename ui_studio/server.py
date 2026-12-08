@@ -761,6 +761,7 @@ POST = {
     "/api/replay": lambda b: {"job": executor.start_replay(b.get("code", ""), b.get("name", ""), b.get("module", ""),
                                                            _author(b), owner=_owner(), live=_replay_live())},
     "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")))},
+    "/api/replay/hint": lambda b: executor.fix_with_hint(_mine(b.get("job", "")), b.get("code", ""), b.get("hint", "")),
     "/api/replay/stop": lambda b: executor.stop_replay(_mine(b.get("job", ""))),
     "/api/save": save_test,
     "/api/tests/save-draft": save_draft,
