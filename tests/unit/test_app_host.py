@@ -80,3 +80,10 @@ def test_strict_by_default_another_server_stops_the_run_and_nothing_switches(mon
 def test_strict_check_lets_the_app_url_and_sign_in_pages_pass(monkeypatch, url):
     monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)
     auth.check_app_host(FakePage(url))
+
+
+def test_a_hand_off_to_another_server_is_opened_on_the_app_url(monkeypatch):
+    monkeypatch.setattr(Settings, "BASE_URL", "https://books6.margbooks.com")
+    monkeypatch.setattr(settings, "BASE_URL", "https://books6.margbooks.com", raising=False)
+    assert auth.on_app_url("https://books1.margbooks.com/login?c=abc&x=1") == "https://books6.margbooks.com/login?c=abc&x=1"
+    assert auth.on_app_url("https://books4.margbooks.com/dashboard") == "https://books6.margbooks.com/dashboard"

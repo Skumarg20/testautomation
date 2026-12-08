@@ -124,6 +124,7 @@ class _HostWatch:
         self.failed: set[str] = set()
         self.answered: set[str] = set()      # hosts that answered at least once: reachable (long polls stay open)
         self.nav: list[str] = []             # hosts the main page was sent to, in order
+        self.nav_urls: list[str] = []
         try:
             page.on("request", self._start)
             page.on("requestfinished", self._end)
@@ -144,6 +145,7 @@ class _HostWatch:
             try:
                 if req.is_navigation_request() and req.frame == req.frame.page.main_frame:
                     self.nav.append(h)          # where MargBooks sends the page, known before that page answers
+                    self.nav_urls.append(req.url)   # kept in memory only: a hand-off URL carries the sign-in
             except Exception:  # noqa: BLE001
                 pass
 
@@ -163,6 +165,11 @@ class _HostWatch:
         now = _time.time()
         slow = {h for h, t in self.open.values() if now - t >= slow_s and h not in self.answered}
         return sorted((self.failed - self.answered) | slow)
+
+    def forget(self, host: str) -> None:
+        """A server the sign-in left on purpose (opened on the App URL instead): its open requests do not count."""
+        self.open = {k: v for k, v in self.open.items() if v[0] != host}
+        self.failed.discard(host)
 
     def waiting(self, after_s: float = 5) -> str:
         """What the sign-in waits for now: MargBooks servers with a request open for more than after_s."""
@@ -468,6 +475,21 @@ class WrongAppHost(LoginBlocked):
     App URL (decided with the user, 2026-12-07): the run stops with this message, it never moves elsewhere."""
 
 
+class _SentElsewhere(Exception):
+    """MargBooks is sending the page to another books server than the App URL (inside the sign-in only)."""
+
+    def __init__(self, url: str, host: str):
+        super().__init__(host)
+        self.url, self.host = url, host
+
+
+def on_app_url(url: str) -> str:
+    """The same address on the App URL's server (scheme and host of settings.BASE_URL, path and query kept)."""
+    from urllib.parse import urlsplit, urlunsplit
+    u, a = urlsplit(url), urlsplit(settings.BASE_URL)
+    return urlunsplit((a.scheme or u.scheme, a.netloc, u.path, u.query, u.fragment))
+
+
 def strict_app_host() -> bool:
     """On by default; STUDIO_STRICT_APP_HOST=0 brings back following MargBooks to whatever server it opens."""
     return os.environ.get("STUDIO_STRICT_APP_HOST", "1").strip().lower() not in ("0", "false", "no", "off")
@@ -683,11 +705,36 @@ def _login_steps(page, bp, verbose, try_saved, watch, note, beat_stop):
         safety.guarded_click(bp.find("login.continue", want="click"), "login.continue", no_wait_after=True)
 
         def to_other_server():
-            for h in list(watch.nav):
-                check_host(h)
+            for h, u in zip(list(watch.nav), list(watch.nav_urls)):
+                try:
+                    check_host(h)
+                except WrongAppHost:
+                    raise _SentElsewhere(u, h)
             check_app_host(page)
         try:
             _left_password(page, before, 15000, to_other_server)   # goes on once the page moved on
+        except _SentElsewhere as e:
+            # MargBooks spreads logins over its books servers (books1, books4 ...); every one serves the same account
+            # and companies (checked live 2026-12-08: the hand-off opened on books6 showed the dashboard and the
+            # Organisation List). The test stays on the App URL: the same hand-off is opened there.
+            want = on_app_url(e.url)
+            from urllib.parse import urlsplit as _us
+            note(f"MargBooks sent this login to {e.host}; opening it on {_us(want).netloc} (the App URL) instead")
+            watch.forget(e.host)
+            watch.nav.clear()
+            watch.nav_urls.clear()
+            try:
+                page.goto(want, wait_until="domcontentloaded", timeout=_budget_ms(60000))
+            except Exception:  # noqa: BLE001  (the app goes on loading; the checks below decide)
+                pass
+            _settle(page, 3000)
+            try:
+                check_app_host(page)           # the App URL sent it away again: stop with the plain message
+                for h in list(watch.nav):
+                    check_host(h)
+            except WrongAppHost as e2:
+                note(str(e2))
+                raise
         except WrongAppHost as e:
             note(str(e))
             raise
