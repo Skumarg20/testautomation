@@ -1653,7 +1653,7 @@ function askVariantReason(top, body, by, name, mod) {
 }
 
 /* ---------- test cases, module wise ---------- */
-const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', src: '', by: '', page: 1, key: '', focus: '' };   // focus: a case to show (its page)
+const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', src: '', by: '', page: 1, key: '', focus: '', auto: '' };   // auto: an ID the Studio searched for, not the QA   // focus: a case to show (its page)
 let SCRIPTS = null, scriptProblem = '';
 try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'ver', 'gst', 'src', 'by', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); } catch (e) { /* no storage: defaults */ }
 const isDraft = t => t.draft && !t.steps;
@@ -1786,7 +1786,7 @@ function csPage(list, idOf) {
   const [rows, pg] = pageOf(list, CS.page, pageSize('cases')); CS.page = pg; return [rows, pg];
 }
 function csPager(total, pg) { $('#csPager').hidden = total <= PAGE_SIZES[0]; $('#csPager').innerHTML = pagerHtml(total, pg, pageSize('cases')); }
-function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, src: CS.src, by: CS.by, find: CS.find })); } catch (e) { /* ignore */ } }
+function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, src: CS.src, by: CS.by, find: autoFindOn() ? '' : CS.find })); } catch (e) { /* ignore */ } }
 /* ---------- screenshot viewer (in-page, closable) ---------- */
 const LB = { list: [], i: 0 };
 function lbOpen(a) {
@@ -1807,10 +1807,18 @@ function showBackbars() {
   $$('.backbar').forEach(b => { b.hidden = !RETURN; const w = b.querySelector('.backwhat'); if (w && RETURN) w.textContent = `${RETURN.id}${RETURN.what ? ' · ' + RETURN.what : ''}`; });
 }
 /* Run screen -> the same test case on Test cases, opened: filters cleared and its ID searched so it is never hidden */
+// An ID the Studio typed into the search box to show one case (from Run, Feedback): it stays while the QA looks at
+// that case, and goes at the first click anywhere else on Test cases. It is never saved as the QA's search.
+function autoFindOn() { return !!CS.auto && CS.find === CS.auto; }
+function setAutoFind(id) { CS.auto = id; CS.find = id; $('#csFind').value = id; }
+function clearAutoFind() {
+  if (!autoFindOn()) { CS.auto = ''; return false; }
+  CS.focus = CS.auto; CS.auto = ''; CS.find = ''; $('#csFind').value = ''; return true;
+}
 async function caseFromRun(id) {
   const t = TESTS.find(x => x.id === id);
   Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', src: '', by: '', mod: (t && t.module) || '*', find: id, focus: id });
-  ['#csTrade', '#csVer', '#csGst', '#csSrc', '#csBy'].forEach(s => { if ($(s)) $(s).value = ''; }); $('#csFind').value = id;   // for this view only: not saved
+  ['#csTrade', '#csVer', '#csGst', '#csSrc', '#csBy'].forEach(s => { if ($(s)) $(s).value = ''; }); setAutoFind(id);   // for this view only: not saved
   go('cases'); await renderCases.done;
   const el = [...$$('#csList .cs-case')].find(x => x.dataset.csid === id);
   if (!el) { toast(`${id} is not in the Test cases list.`); return; }
@@ -2419,7 +2427,13 @@ function boot() {
   $('#csNav').addEventListener('click', e => { const b = e.target.closest('[data-csmod]'); if (b) { CS.mod = b.dataset.csmod; saveCS(); renderCases(); window.scrollTo(0, 0); } });
   $('#csShow').addEventListener('click', e => { const b = e.target.closest('[data-show]'); if (b) { CS.show = b.dataset.show; saveCS(); renderCases(); } });
   let csTimer = null;
-  $('#csFind').addEventListener('input', e => { clearTimeout(csTimer); csTimer = setTimeout(() => { CS.find = e.target.value.trim(); saveCS(); renderCases(); }, 200); });
+  // a click anywhere on Test cases outside the search box and the case shown: the ID the Studio searched for goes
+  $('#v-cases').addEventListener('click', e => {
+    if (!autoFindOn() || e.target.closest('#csFind')) return;
+    const c = e.target.closest('.cs-case'); if (c && c.dataset.csid === CS.auto) return;
+    if (clearAutoFind()) { saveCS(); renderCases(); }
+  }, true);
+  $('#csFind').addEventListener('input', e => { CS.auto = ''; clearTimeout(csTimer); csTimer = setTimeout(() => { CS.find = e.target.value.trim(); saveCS(); renderCases(); }, 200); });
   // script viewer / editor
   $('#svClose').onclick = closeSV; $('#svEdit').onclick = () => svMode(true); $('#svSave').onclick = saveSV; $('#svJump').onclick = svJump;
   $('#svCancel').onclick = () => { if (svDirty() && !confirm('Throw away your changes?')) return; $('#svText').value = SV.text; svMode(false); svDraw(); };
@@ -2686,7 +2700,7 @@ async function fbListClick(e) {
     return;
   }
   const a = e.target.closest('[data-fbtest],[data-fbrun],[data-fbpack],[data-fbsave]'); if (!a) return; e.preventDefault();
-  if (a.dataset.fbtest) { go('cases'); $('#csFind').value = a.dataset.fbtest; $('#csFind').dispatchEvent(new Event('input')); return; }
+  if (a.dataset.fbtest) { go('cases'); setAutoFind(a.dataset.fbtest); CS.focus = a.dataset.fbtest; renderCases(); return; }
   if (a.dataset.fbrun) { openRun(a.dataset.fbrun); return; }
   if (a.dataset.fbpack) { download('bugpack', a.dataset.fbpack); toast('Bug pack downloading.'); return; }
   const id = a.dataset.fbsave; a.disabled = true;
