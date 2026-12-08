@@ -207,3 +207,69 @@ def overview(days: str = "7") -> dict:
                      "most_failed": [x for x in most_failed if x["failed"]][:10], "flaky": flaky[:10]},
         "activity": feed[:60],
     }
+
+
+def daily(date_from: str = "", date_to: str = "") -> dict:
+    """Date-wise report for the admin: one row per day and person (what each QA did that day).
+
+    date_from / date_to: yyyy-mm-dd (both included); empty: the last 7 days up to today. Read-only, like overview().
+    A day is the Studio server's local day. A run is counted for the person who started it (run_by); a test for
+    the person who saved it (author); older runs without run_by show as "Unknown (older runs)"."""
+    from datetime import date, timedelta
+    today = date.today()
+
+    def day(text, default):
+        try:
+            return datetime.strptime(str(text or "").strip(), "%Y-%m-%d").date()
+        except ValueError:
+            return default
+    d_to = day(date_to, today)
+    d_from = day(date_from, d_to - timedelta(days=6))
+    if d_from > d_to:
+        d_from, d_to = d_to, d_from
+    if (d_to - d_from).days > 366:                          # a year at most per request
+        d_from = d_to - timedelta(days=366)
+    t0 = datetime.combine(d_from, datetime.min.time()).timestamp()
+    t1 = datetime.combine(d_to + timedelta(days=1), datetime.min.time()).timestamp()
+
+    users = _rows("SELECT username, name, role FROM users")
+    name_of = {u["username"]: (u["name"] or u["username"]) for u in users}
+    role_of = {(u["name"] or u["username"]): u["role"] for u in users}
+    who = lambda key: name_of.get(key or "", key or "") or "Unknown"      # noqa: E731
+    rows: dict[tuple, dict] = {}
+
+    def row(ts: float, name: str) -> dict:
+        k = (time.strftime("%Y-%m-%d", time.localtime(ts)), name)
+        r = rows.get(k)
+        if r is None:
+            r = rows[k] = {"date": k[0], "person": name, "role": role_of.get(name, ""), "recorded": 0, "written": 0,
+                           "scripts": 0, "runs": 0, "passed": 0, "failed": 0, "other": 0, "feedback": 0,
+                           "first": ts, "last": ts, "tests_made": [], "tests_run": []}
+        r["first"], r["last"] = min(r["first"], ts), max(r["last"], ts)
+        return r
+
+    for t in _rows("SELECT id, author, kind, created FROM tests"):
+        ts = _date_ts(t["created"])
+        if t0 <= ts < t1 and t["kind"] != "draft":
+            r = row(ts, who(t["author"]))
+            r["recorded" if t["kind"] == "record" else "written"] += 1
+            r["tests_made"].append(t["id"])
+    for x in _rows("SELECT test_id, result, ts, run_by FROM runs WHERE ts >= ? AND ts < ?", (t0, t1)):
+        r = row(x["ts"], who(x["run_by"]) if x["run_by"] else "Unknown (older runs)")
+        r["runs"] += 1
+        r["passed" if x["result"] == "Pass" else "failed" if x["result"] == "Fail" else "other"] += 1
+        if x["test_id"] not in r["tests_run"]:
+            r["tests_run"].append(x["test_id"])
+    for f in _rows("SELECT ts, by_user, by_name FROM feedback WHERE ts >= ? AND ts < ?", (t0, t1)):
+        row(f["ts"], who(f["by_user"]) if f["by_user"] else (f["by_name"] or "Unknown"))["feedback"] += 1
+    for a in _rows("SELECT ts, who, kind FROM activity WHERE ts >= ? AND ts < ? AND kind = 'script_written'", (t0, t1)):
+        row(a["ts"], who(a["who"]))["scripts"] += 1
+
+    out = []
+    for r in sorted(rows.values(), key=lambda r: (r["date"], r["person"]), reverse=True):
+        done = r["passed"] + r["failed"]
+        out.append(r | {"pass_rate": round(r["passed"] / done * 100) if done else None,
+                        "first": time.strftime("%H:%M", time.localtime(r["first"])),
+                        "last": time.strftime("%H:%M", time.localtime(r["last"]))})
+    return {"from": d_from.isoformat(), "to": d_to.isoformat(), "rows": out,
+            "people": sorted({r["person"] for r in out} | {u["name"] or u["username"] for u in users})}

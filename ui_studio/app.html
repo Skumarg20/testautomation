@@ -501,6 +501,11 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
         <select id="csGst" class="inp" style="width:190px" aria-label="Company type">
           <option value="">GST and non-GST companies</option><option value="nongst">QA companies (no GST)</option><option value="gst">QA GST companies</option>
         </select>
+        <select id="csSrc" class="inp" style="width:200px" aria-label="How the case was made">
+          <option value="">Made any way</option><option value="recorded">Made by Record</option><option value="written">Made by Write</option>
+          <option value="ai">AI script (not run yet)</option><option value="library">Library (imported)</option>
+        </select>
+        <select id="csBy" class="inp" style="width:190px" aria-label="Added by"><option value="">Added by anyone</option></select>
         <span class="hint" id="csVerLine"></span>
       </div>
       <p class="hint" id="csLine" style="margin:0 0 8px"></p>
@@ -672,6 +677,15 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
   <div class="kpis" id="tmKpis"></div>
   <div class="card" style="margin-top:12px"><h2 style="margin-top:0">People <span class="hint" id="tmPeopleHint"></span></h2>
     <div style="overflow:auto"><table class="tb" id="tmPeople"><thead><tr><th>Name</th><th>Role</th><th title="Written in plain English (Write)">Wrote</th><th>Recorded</th><th title="Python scripts written with “Write as a script”">Scripts</th><th>Runs</th><th>Pass / Fail</th><th>Pass rate</th><th>Feedback (open)</th><th>Last active</th><th>Last login</th><th title="Own MargBooks login saved (team mode)">MB login</th></tr></thead><tbody></tbody></table></div></div>
+    <div class="card" style="margin-top:12px" id="dailyCard">
+      <div class="row" style="gap:8px;flex-wrap:wrap"><h2 class="grow" style="margin:0">Daily report <span class="hint">what each QA did, day by day</span></h2>
+        <label class="hint" for="dyFrom">From</label><input id="dyFrom" type="date" class="inp" style="width:150px">
+        <label class="hint" for="dyTo">To</label><input id="dyTo" type="date" class="inp" style="width:150px">
+        <select id="dyWho" class="inp" style="width:180px" aria-label="QA"><option value="">All QAs</option></select>
+        <button class="btn" id="dyCsv">Download CSV</button></div>
+      <p class="hint" id="dyLine" style="margin:6px 0 8px"></p>
+      <div style="overflow:auto;max-height:620px"><table class="tb" id="dyTable"><thead><tr><th>Date</th><th>QA</th><th>Recorded</th><th>Wrote</th><th title="Python scripts written with Write as a script">Scripts</th><th>Runs</th><th>Passed</th><th>Failed</th><th>Pass rate</th><th>Feedback</th><th title="First and last action of the day">Active</th><th>Tests made / run</th></tr></thead><tbody></tbody></table></div>
+    </div>
     <div class="card" id="usersCard" hidden style="margin-top:12px">
       <div class="um-head"><h2>Users &amp; access</h2><span class="um-count" id="umCount"></span><span class="sp" style="flex:1"></span><button class="btn p" id="btnShowAddUser">+ Add user</button></div>
       <p class="hint" style="margin:6px 0 0">Only these people can open the Studio. They log in with their e-mail. When you add someone (or press Reset password) you get a message with a one-time <b>set your password</b> link to send them: nobody has to remember a password you typed. Disable stops a person at once; Enable gives access back.</p>
@@ -1638,9 +1652,9 @@ function askVariantReason(top, body, by, name, mod) {
 }
 
 /* ---------- test cases, module wise ---------- */
-const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', page: 1, key: '', focus: '' };   // focus: a case to show (its page)
+const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', src: '', by: '', page: 1, key: '', focus: '' };   // focus: a case to show (its page)
 let SCRIPTS = null, scriptProblem = '';
-try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'ver', 'gst', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); } catch (e) { /* no storage: defaults */ }
+try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'ver', 'gst', 'src', 'by', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); } catch (e) { /* no storage: defaults */ }
 const isDraft = t => t.draft && !t.steps;
 const CASE_TEXT = {};
 function writeAsText(id) {
@@ -1701,6 +1715,12 @@ async function loadScripts() { if (SCRIPTS) return SCRIPTS; try { const r = awai
 const runTag = st => ({ running: '<span class="tag t-ink">running…</span>', passed: '<span class="tag t-ok">passed</span>', failed: '<span class="tag t-bad">failed</span>', skipped: '<span class="tag t-warn">skipped</span>' })[st] || '';
 const VER_CLS = { verified: 't-ok', corrected: 't-ok', app_defect: 't-bad', blocked: 't-warn', not_applicable: 't-mute' };
 const verTag = v => v ? `<span class="tag ${VER_CLS[v.status] || 't-mute'}" title="${esc(v.company)} · ${esc(v.date)}">${esc(v.label)}${v.ready ? ' · script ready' : ''}</span>${v.gst ? '<span class="tag t-mute">GST</span>' : ''}` : '';
+function caseSrc(t) {
+  if (t.type === 'recorded') return 'recorded';
+  if ((t.tags || []).includes('ai-script')) return 'ai';
+  return t.type === 'builtin' ? 'library' : 'written';
+}
+function caseBy(t) { return (t.tags || []).includes('ai-script') && t.type === 'builtin' ? 'AI (Claude)' : (t.author || 'Unknown'); }
 async function renderCases() { renderCases.done = renderCasesInner(); return renderCases.done; }
 async function renderCasesInner() {
   const scr = CS.show === 'scripts';
@@ -1713,7 +1733,13 @@ async function renderCasesInner() {
   const inVer = t => { const v = t.ver; if (CS.gst && (!v || (CS.gst === 'gst') !== !!v.gst)) return false;
     if (!CS.ver) return true; if (CS.ver === 'none') return !v; if (!v) return false;
     if (CS.ver === 'any') return true; if (CS.ver === 'ready') return v.ready; return v.status === CS.ver; };
-  const items = scr ? SCRIPTS.map(s => ({ ...s, module: s.label })) : TESTS.filter(t => inTrade(t) && inVer(t));
+  // how a case was made and who added it (Record / Write in Studio, AI-written script, or the imported library)
+  const inSrc = t => !CS.src || caseSrc(t) === CS.src;
+  const inBy = t => !CS.by || caseBy(t) === CS.by;
+  if (!scr) { const keep = CS.by, names = [...new Set(TESTS.map(caseBy))].sort((a, b) => a.localeCompare(b));
+    $('#csBy').innerHTML = '<option value="">Added by anyone</option>' + names.map(n => `<option ${n === keep ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    if (keep && !names.includes(keep)) CS.by = ''; $('#csBy').value = CS.by; }
+  const items = scr ? SCRIPTS.map(s => ({ ...s, module: s.label })) : TESTS.filter(t => inTrade(t) && inVer(t) && inSrc(t) && inBy(t));
   if (!scr) { const vt = TESTS.filter(inTrade), chk = vt.filter(t => t.ver), rdy = chk.filter(t => t.ver.ready).length, dfc = chk.filter(t => t.ver.status === 'app_defect').length;
     $('#csVerLine').textContent = `${chk.length} of ${vt.length} checked in the app · ${rdy} script ready · ${dfc} app defects`; }
   const mods = [...new Set(items.map(t => t.module || 'General'))].sort((a, b) => a.localeCompare(b));
@@ -1723,7 +1749,7 @@ async function renderCasesInner() {
     mods.map(m => `<button class="cs-mod ${CS.mod === m ? 'on' : ''}" data-csmod="${esc(m)}" aria-current="${CS.mod === m}"><span>${esc(m)}</span><b>${count(m)}</b></button>`).join('');
   $$('#csShow button').forEach(b => { b.classList.toggle('on', b.dataset.show === CS.show); b.setAttribute('aria-checked', b.dataset.show === CS.show); });
   const q = CS.find.toLowerCase();
-  const key = [CS.mod, CS.show, CS.trade, CS.ver, CS.gst, CS.find].join('|');
+  const key = [CS.mod, CS.show, CS.trade, CS.ver, CS.gst, CS.src, CS.by, CS.find].join('|');
   if (key !== CS.key) { CS.key = key; CS.page = 1; }                  // other module / filter / search: page 1
   const inMod = items.filter(t => CS.mod === '*' || t.module === CS.mod);
   const where = CS.mod === '*' ? 'All modules' : CS.mod;
@@ -1759,7 +1785,7 @@ function csPage(list, idOf) {
   const [rows, pg] = pageOf(list, CS.page, pageSize('cases')); CS.page = pg; return [rows, pg];
 }
 function csPager(total, pg) { $('#csPager').hidden = total <= PAGE_SIZES[0]; $('#csPager').innerHTML = pagerHtml(total, pg, pageSize('cases')); }
-function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, find: CS.find })); } catch (e) { /* ignore */ } }
+function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, src: CS.src, by: CS.by, find: CS.find })); } catch (e) { /* ignore */ } }
 /* ---------- screenshot viewer (in-page, closable) ---------- */
 const LB = { list: [], i: 0 };
 function lbOpen(a) {
@@ -1782,8 +1808,8 @@ function showBackbars() {
 /* Run screen -> the same test case on Test cases, opened: filters cleared and its ID searched so it is never hidden */
 async function caseFromRun(id) {
   const t = TESTS.find(x => x.id === id);
-  Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', mod: (t && t.module) || '*', find: id, focus: id });
-  ['#csTrade', '#csVer', '#csGst'].forEach(s => { if ($(s)) $(s).value = ''; }); $('#csFind').value = id;   // for this view only: not saved
+  Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', src: '', by: '', mod: (t && t.module) || '*', find: id, focus: id });
+  ['#csTrade', '#csVer', '#csGst', '#csSrc', '#csBy'].forEach(s => { if ($(s)) $(s).value = ''; }); $('#csFind').value = id;   // for this view only: not saved
   go('cases'); await renderCases.done;
   const el = [...$$('#csList .cs-case')].find(x => x.dataset.csid === id);
   if (!el) { toast(`${id} is not in the Test cases list.`); return; }
@@ -2409,6 +2435,9 @@ function boot() {
   $('#csTrade').value = CS.trade || ''; $('#csVer').value = CS.ver || ''; $('#csGst').value = CS.gst || ''; $('#csFind').value = CS.find || '';
   $('#csVer').addEventListener('change', e => { CS.ver = e.target.value; saveCS(); renderCases(); });
   $('#csGst').addEventListener('change', e => { CS.gst = e.target.value; saveCS(); renderCases(); });
+  $('#csSrc').value = CS.src || '';
+  $('#csSrc').addEventListener('change', e => { CS.src = e.target.value; saveCS(); renderCases(); });
+  $('#csBy').addEventListener('change', e => { CS.by = e.target.value; saveCS(); renderCases(); });
   $('#csPager').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && !b.disabled) { CS.page = +b.dataset.pg; renderCases().then(() => $('#csTitle').scrollIntoView({ block: 'start', behavior: 'smooth' })); } });
   $('#csPager').addEventListener('change', e => { if (e.target.matches('[data-pgsize]')) { setPageSize('cases', +e.target.value); CS.page = 1; renderCases(); } });
   $('#csList').addEventListener('toggle', e => { if (e.target.open) openCase(e.target); }, true);
@@ -2699,6 +2728,38 @@ document.addEventListener('click', async e => {
   catch (err) { toast(err.message); b.disabled = false; b.textContent = 'Not clear? Explain with AI'; }
 }, true);
 
+/* ---------- Team (admin): daily report, one row per day and QA (team.daily) ---------- */
+let DAILY = null;
+const isoDay = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+async function renderDaily() {
+  if (!$('#dyFrom').value) { const t = new Date(); $('#dyTo').value = isoDay(t); $('#dyFrom').value = isoDay(new Date(t.getTime() - 6 * 86400000)); }
+  let d; try { d = await api(`api/team/daily?from=${enc($('#dyFrom').value)}&to=${enc($('#dyTo').value)}`); }
+  catch (e) { $('#dyLine').textContent = e.message; return; }
+  DAILY = d; $('#dyFrom').value = d.from; $('#dyTo').value = d.to;
+  const keep = $('#dyWho').value;
+  $('#dyWho').innerHTML = '<option value="">All QAs</option>' + d.people.map(p => `<option ${p === keep ? 'selected' : ''}>${esc(p)}</option>`).join('');
+  drawDaily();
+}
+function dailyRows() { const w = $('#dyWho').value; return (DAILY?.rows || []).filter(r => !w || r.person === w); }
+function drawDaily() {
+  const rows = dailyRows(), sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const days = new Set(rows.map(r => r.date)).size, fmt = s => { const [y, m, dd] = s.split('-'); return `${dd}-${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1]}-${y}`; };
+  $('#dyLine').textContent = rows.length ? `${fmt(DAILY.from)} to ${fmt(DAILY.to)}: ${days} day${days === 1 ? '' : 's'} with activity · ${sum('recorded')} recorded · ${sum('written')} written · ${sum('runs')} runs (${sum('passed')} passed, ${sum('failed')} failed) · ${sum('feedback')} feedback`
+    : `Nothing was done between ${fmt(DAILY.from)} and ${fmt(DAILY.to)}${$('#dyWho').value ? ' by ' + $('#dyWho').value : ''}.`;
+  let last = '';
+  $('#dyTable tbody').innerHTML = rows.map(r => { const first = r.date !== last; last = r.date;
+    const ids = [...r.tests_made.map(i => `<span class="tag t-ink" title="made">${esc(i)}</span>`), ...r.tests_run.slice(0, 12).map(i => `<span class="tag t-mute" title="run">${esc(i)}</span>`)].join(' ') + (r.tests_run.length > 12 ? ` <span class="hint">+${r.tests_run.length - 12} more</span>` : '');
+    return `<tr${first ? ' style="border-top:2px solid var(--line, #D0D7E2)"' : ''}><td>${first ? `<b>${esc(fmt(r.date))}</b>` : ''}</td><td>${esc(r.person)}</td><td>${r.recorded || ''}</td><td>${r.written || ''}</td><td>${r.scripts || ''}</td><td>${r.runs || ''}</td><td>${r.passed || ''}</td><td>${r.failed ? `<b style="color:var(--bad)">${r.failed}</b>` : ''}</td><td>${pct(r.pass_rate)}</td><td>${r.feedback || ''}</td><td>${esc(r.first)}${r.last !== r.first ? '–' + esc(r.last) : ''}</td><td>${ids}</td></tr>`; }).join('')
+    || '<tr><td colspan="12" class="hint">No activity in this period.</td></tr>';
+}
+function dailyCsv() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Date', 'QA', 'Role', 'Recorded', 'Wrote', 'Scripts', 'Runs', 'Passed', 'Failed', 'Other', 'Pass rate %', 'Feedback', 'First action', 'Last action', 'Tests made', 'Tests run']]
+    .concat(dailyRows().map(r => [r.date, r.person, r.role, r.recorded, r.written, r.scripts, r.runs, r.passed, r.failed, r.other, r.pass_rate ?? '', r.feedback, r.first, r.last, r.tests_made.join(' '), r.tests_run.join(' ')]));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `qa-daily-report-${DAILY?.from}-to-${DAILY?.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 /* ---------- Team (admin): people, coverage, failures, activity (ui_studio/team.py) ---------- */
 let TEAM = null;
 const pct = v => v == null ? '—' : v + '%';
@@ -2706,6 +2767,7 @@ const bar = (v, cls = 'var(--ok)') => `<div class="prog" style="height:8px"><i s
 async function renderTeam() {
   let d; try { d = await api('api/team?days=' + enc($('#tmDays').value)); } catch (e) { $('#tmKpis').innerHTML = `<div class="tc-empty">${esc(e.message)}</div>`; return; }
   TEAM = d; const k = d.kpis;
+  if (!DAILY) renderDaily();                              // the daily report loads with the Team screen
   if (AUTH.server && isAdmin()) renderUsers();           // who has access is managed here too
   $('#tmKpis').innerHTML = [[`${k.coverage}%`, `covered · ${k.covered.toLocaleString('en-IN')} of ${k.cases.toLocaleString('en-IN')} test cases`],
     [k.automated, 'with Studio steps'], [k.scripts, 'with a Python script'], [k.new_tests, 'tests written / recorded'],
@@ -2740,7 +2802,8 @@ function drawTeamFeed() {
   $('#tmFeed').innerHTML = list.map(a => `<li><span class="ic">${icon[a.kind] || '·'}</span><span><b>${esc(a.who || 'Unknown')}</b> ${esc(a.what)}${a.detail ? ` <span class="hint">· ${esc(String(a.detail).slice(0, 80))}</span>` : ''}${a.kind === 'run' ? ` <a href="#report" data-open="${esc(a.ref)}">${esc(a.ref)}</a>` : ''}</span><span class="hint">${esc(a.at)}</span></li>`).join('') || '<li><span class="ic">·</span><span class="hint">No activity in this period.</span></li>';
 }
 document.addEventListener('DOMContentLoaded', () => {
-  $('#tmDays').onchange = renderTeam; $('#tmRefresh').onclick = renderTeam; $('#tmWho').onchange = drawTeamFeed;
+  $('#dyFrom').onchange = renderDaily; $('#dyTo').onchange = renderDaily; $('#dyWho').onchange = drawDaily; $('#dyCsv').onclick = dailyCsv;
+  $('#tmDays').onchange = renderTeam; $('#tmRefresh').onclick = () => { renderTeam(); renderDaily(); }; $('#tmWho').onchange = drawTeamFeed;
   $('#tmPeople').addEventListener('click', e => { const r = e.target.closest('[data-tmwho]'); if (!r) return; $('#tmWho').value = r.dataset.tmwho; if ($('#tmWho').value !== r.dataset.tmwho) { $('#tmWho').insertAdjacentHTML('beforeend', `<option>${esc(r.dataset.tmwho)}</option>`); $('#tmWho').value = r.dataset.tmwho; } drawTeamFeed(); $('#tmFeed').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 });
 

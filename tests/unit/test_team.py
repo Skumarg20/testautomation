@@ -82,3 +82,33 @@ def test_only_an_admin_sees_the_team(tmp_path, monkeypatch):
         assert code == 200 and {p["name"] for p in d["people"]} >= {"Boss", "QA One"}
     finally:
         s.shutdown()
+
+
+def test_daily_report_one_row_per_day_and_person(db):
+    from datetime import date, datetime, timedelta
+    old = date.fromtimestamp(db - 40 * 86400)
+    d = team.daily((date.today() - timedelta(days=60)).isoformat(), date.today().isoformat())
+    asha = [r for r in d["rows"] if r["person"] == "Asha"]
+    assert sum(r["runs"] for r in asha) == 3 and sum(r["failed"] for r in asha) == 2
+    assert sum(r["written"] for r in asha) == 1 and sum(r["scripts"] for r in asha) == 1
+    assert sum(r["feedback"] for r in asha) == 1
+    assert any("TC-1" in r["tests_made"] for r in asha) and any("TC_A" in r["tests_run"] for r in asha)
+    older = [r for r in d["rows"] if r["person"] == "Unknown (older runs)"]
+    assert [r["date"] for r in older] == [old.isoformat()] and older[0]["passed"] == 1
+    assert [r["date"] for r in d["rows"]] == sorted((r["date"] for r in d["rows"]), reverse=True)   # newest day first
+    assert "Boss" in d["people"]                                    # every account can be picked, also an idle one
+
+
+def test_daily_report_period_defaults_to_last_7_days_and_keeps_out_older_days(db):
+    from datetime import date, timedelta
+    d = team.daily()
+    assert d["to"] == date.today().isoformat() and d["from"] == (date.today() - timedelta(days=6)).isoformat()
+    assert not [r for r in d["rows"] if r["person"] == "Unknown (older runs)"]
+    assert team.daily("2026-12-08", "2026-12-01")["from"] == "2026-12-01"     # From after To: swapped
+
+
+def test_only_an_admin_sees_the_daily_report():
+    import inspect
+    from ui_studio import server
+    src = inspect.getsource(server)
+    assert '"/api/team/daily": _admin(' in src

@@ -729,6 +729,7 @@ GET = {
     "/api/feedback": feedback_list,
     "/api/feedback/known": lambda q: {"known": feedback.known_issues()},
     "/api/team": _admin(lambda q: team.overview(_q(q, "days", "7"))),
+    "/api/team/daily": _admin(lambda q: team.daily(_q(q, "from", ""), _q(q, "to", ""))),
 }
 PUBLIC = {"/", "/index.html", "/favicon.ico", "/healthz", "/api/auth/state", "/api/auth/login",
           "/api/auth/invite", "/api/auth/setpw"}            # the "set your password" link works before a login
