@@ -1567,7 +1567,7 @@ async function applyFindings(ids) {
 
 /* --- replay with AI auto-fix (the agent loops; the UI follows the job) --- */
 async function startReplay(retry) {
-  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.saveFailed = false; rec.steps = []; rec.attempt = 1; renderRecord();
+  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.undoneShown = false; rec.saveFailed = false; rec.steps = []; rec.attempt = 1; renderRecord();
   const mine = rec; let r;
   try {
     r = retry && mine.job ? await api('api/replay/retry', { job: mine.job }).catch(e => {
@@ -1584,6 +1584,7 @@ async function startReplay(retry) {
     (d.settings || []).slice((mine.settings || []).length).forEach(e => toast(`⚙ Setting changed in ${e.company || 'the company'}: ${e.label}: ${e.from || '—'} → ${e.to || '—'} (checked on the server)`));
     mine.settings = d.settings || [];
     if (d.code && d.code !== mine.code) { mine.code = d.code; $('#code').value = d.code; }
+    if ((d.triedFixes || []).length && !mine.undoneShown) { mine.undoneShown = true; mine.fixedLines = new Set(); drawGutter(); toast(`The replay did not pass, so the ${d.triedFixes.length} line(s) the fixes added were taken out: the script is as you recorded it.`); }
     (d.fixedLines || []).forEach(l => mine.fixedLines.add(String(l).trim()));
     const ns = { queued: 'replaying', running: 'replaying', fixing: 'fixing', passed: 'passed', failed: 'failed' }[d.state] || 'replaying';
     const sig = JSON.stringify([ns, mine.steps, mine.err, mine.attempt, mine.giveUp, mine.waiting, mine.shotN]);

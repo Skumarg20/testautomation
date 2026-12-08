@@ -76,12 +76,36 @@ def open_screen(owner: str) -> dict:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         if not _wait(lambda: _port_open(scr["port"]), 10):
             raise ValueError("The recording screen did not start (x11vnc).")
+        numlock_on(n)
     except Exception:
         close_screen(scr)
         raise
     scr["env"] = env
     threading.Thread(target=_arrange, args=(scr,), daemon=True).start()
     return scr
+
+
+def numlock_on(display: int) -> bool:
+    """Lock NumLock on the recording screen. Xvfb starts with it off, so the number keys of the QA's keypad came in
+    as End / Insert / arrows (keypad 1 = End, 0 = Insert) and were recorded that way (TC-041, TC-043 on 08-Dec-2026).
+    Done after x11vnc is connected: Xvfb resets its keyboard state when its last client leaves."""
+    try:
+        import ctypes
+        import ctypes.util
+        x = ctypes.cdll.LoadLibrary(ctypes.util.find_library("X11") or "libX11.so.6")
+        x.XOpenDisplay.restype = ctypes.c_void_p
+        d = x.XOpenDisplay(f":{display}".encode())
+        if not d:
+            return False
+        try:
+            mod2 = 0x10                                  # NumLock is Mod2 on the X server's default keymap
+            x.XkbLockModifiers(ctypes.c_void_p(d), ctypes.c_uint(0x100), ctypes.c_uint(mod2), ctypes.c_uint(mod2))
+            x.XSync(ctypes.c_void_p(d), 0)
+        finally:
+            x.XCloseDisplay(ctypes.c_void_p(d))
+        return True
+    except Exception:  # noqa: BLE001  (no libX11 here: recording still works, keypad digits as before)
+        return False
 
 
 def close_screen(scr: dict | None):

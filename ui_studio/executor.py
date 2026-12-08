@@ -1355,7 +1355,8 @@ def start_replay(code: str, name: str, module: str, author: str, owner: dict | N
     jid = _new_id("r")
     s = state.load_settings()
     JOBS[jid] = {"id": jid, "kind": "replay", "state": "queued", "attempt": 0, "max": s["fix_attempts"],
-                 "aiFixes": 0, "steps": [], "err": None, "code": code, "fixedLines": [], "giveUp": False,
+                 "aiFixes": 0, "steps": [], "err": None, "code": code, "orig_code": code, "fixedLines": [],
+                 "triedFixes": [], "giveUp": False,
                  "tokens": {"local": 0, "ai": 0}, "log": "", "name": name, "module": module, "author": author,
                  "case_id": "", "fixText": "", "dir": str(RUNS_DIR / f"replay_{jid}"), "_owner": owner,
                  "created": time.time(), "_stop": threading.Event(), "live": live}
@@ -1410,8 +1411,31 @@ def _step_text(st: dict) -> str:
     return st.get("note") or f"{st.get('action')} {st.get('target') or ''} {st.get('value') or ''}".strip()
 
 
+def _undo_fixes(job: dict) -> None:
+    """The replay did not pass: the lines the fixes added (a close-popup, a wait, a setting, an AI line) did not make
+    the test work, so the script goes back to what the QA recorded or wrote. Keeping them put lines into the saved
+    test that nobody recorded (seen 08-Dec-2026: closePopup / waitForTimeout in recorded tests). They are listed in
+    triedFixes so the QA still sees what was tried."""
+    orig = job.get("orig_code")
+    if orig is None or job.get("code") == orig:
+        return
+    job["triedFixes"] = list(dict.fromkeys(job.get("triedFixes", []) + job.get("fixedLines", [])))
+    job["code"], job["fixedLines"] = orig, []
+    _log(job, f"Replay did not pass: the {len(job['triedFixes'])} line(s) the fixes added were taken out again; "
+              "the script is as recorded.")
+
+
 def _replay_thread(jid: str, play=None):
     job = JOBS[jid]
+    try:
+        _replay_loop(job, play)
+    finally:
+        if job.get("state") != "passed":
+            _undo_fixes(job)
+
+
+def _replay_loop(job: dict, play=None):
+    jid = job["id"]
     play = play or _player(job)
     stop = job.setdefault("_stop", threading.Event())
     try:
@@ -1582,6 +1606,7 @@ def replay_status(jid: str) -> dict:
         raise KeyError("replay not found")
     keys = ("state", "attempt", "max", "aiFixes", "steps", "err", "code", "fixedLines", "tokens", "giveUp", "log")
     out = {k: j[k] for k in keys}
+    out["triedFixes"] = j.get("triedFixes", [])   # lines a failed replay's fixes added and that were taken out
     out["settings"] = j.get("settings_live", [])   # Control Room settings the replays changed (live, and put back)
     out["waiting"] = j.get("waiting", "")          # why it is still in the queue (DEPLOY.md section 5)
     out["shot_n"] = j.get("shot_n", 0)             # the newest step screenshot (api/run/shot?id=<job>)
