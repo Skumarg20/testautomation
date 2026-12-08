@@ -1,0 +1,3759 @@
+{
+ "batch": "b19",
+ "cases": [
+  {
+   "id": "TC_MSTR_162",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "hover",
+     "target": "#lft-dropdown",
+     "note": "Mouse over the side menu"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Type to search\"]",
+     "value": "HSN",
+     "inside_modal": true,
+     "note": "Menu search: HSN"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//p[normalize-space()=\"Master / Inventory Master / HSN/SAC\"]",
+     "inside_modal": true,
+     "note": "Open Master / Inventory Master / HSN/SAC"
+    },
+    {
+     "action": "wait_text",
+     "value": "HSN/SAC List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "12345678",
+     "note": "Search 12345678"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"12345678\"]]",
+     "note": "HSN 12345678 (set on QA items) is listed"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"12345678\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on its row"
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "note": "Confirmation asked first"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "Item Are Available For This Hsn.",
+     "note": "Refused: items use the code"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_162"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "12345678",
+     "note": "Search 12345678"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"12345678\"]]",
+     "note": "12345678 still listed"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_MSTR_155",
+    "TC_MSTR_163"
+   ],
+   "notes": "Uses HSN 12345678 which every QA item carries (instead of 99887766); delete must be refused server-side."
+  },
+  {
+   "id": "TC_MSTR_151",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "goto",
+     "target": "/mstr/unit",
+     "note": "Master > Inventory Master > Unit"
+    },
+    {
+     "action": "wait_text",
+     "value": "Unit List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "TUBE",
+     "note": "Search TUBE"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"TUBE\"]]"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"TUBE\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on TUBE"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_text",
+     "value": "Pre-Defined Unit Can't Be Deleted!"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Are you sure"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Should not be there; never confirm"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_151"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"TUBE\"]]",
+     "note": "TUBE still listed"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_MSTR_155"
+   ],
+   "notes": "Unit List via /mstr/unit (knowledge); list search/delete button ids copied from HSN list."
+  },
+  {
+   "id": "TC_MSTR_149",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "goto",
+     "target": "/mstr/unit",
+     "note": "Master > Inventory Master > Unit"
+    },
+    {
+     "action": "wait_text",
+     "value": "Unit List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create/F2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txtUnitName",
+     "value": "QA_U149",
+     "inside_modal": true,
+     "note": "Unit Name"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "Data saved successfully !"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close the next empty Create Unit"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_U149",
+     "note": "Search QA_U149"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"QA_U149\"]]",
+     "note": "Test unit created"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"QA_U149\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on its row"
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "Record Deleted Successfully."
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_149"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_U149",
+     "note": "Search QA_U149"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"QA_U149\"]]",
+     "note": "QA_U149 no longer listed"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_MSTR_155",
+    "TC_MSTR_098"
+   ],
+   "notes": "Creates its own unused unit QA_U149 first (#txtUnitName from knowledge)."
+  },
+  {
+   "id": "TC_MSTR_150",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "goto",
+     "target": "/mstr/unit",
+     "note": "Master > Inventory Master > Unit"
+    },
+    {
+     "action": "wait_text",
+     "value": "Unit List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create/F2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txtUnitName",
+     "value": "QA_U150",
+     "inside_modal": true,
+     "note": "Unit Name"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "Data saved successfully !"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close the next empty Create Unit"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create/F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtProduct",
+     "value": "QA_Itm150_TMP",
+     "note": "Product"
+    },
+    {
+     "action": "click",
+     "target": "#unit",
+     "note": "Unit 1st"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Q"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "U"
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "5"
+    },
+    {
+     "action": "press",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "#unit",
+     "value": "QA_U150"
+    },
+    {
+     "action": "click",
+     "target": "#hsn",
+     "note": "HSN/SAC"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "HSN list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take 12345678"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#hsn",
+     "value": "12345678"
+    },
+    {
+     "action": "press",
+     "value": "G"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "a"
+    },
+    {
+     "action": "press",
+     "value": "l"
+    },
+    {
+     "action": "press",
+     "value": "e"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "-"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#taxxCategory",
+     "value": "GST Sale - 12%"
+    },
+    {
+     "action": "press",
+     "value": "O",
+     "note": "Company: Others"
+    },
+    {
+     "action": "press",
+     "value": "t"
+    },
+    {
+     "action": "press",
+     "value": "h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txtcompName",
+     "value": "Others"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(.),\"Save\")]",
+     "note": "F10 Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Do you want to add item Opening",
+     "note": "Saved"
+    },
+    {
+     "action": "click",
+     "target": "#btnNo",
+     "inside_modal": true,
+     "note": "No opening stock"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "goto",
+     "target": "/mstr/unit",
+     "note": "Master > Inventory Master > Unit"
+    },
+    {
+     "action": "wait_text",
+     "value": "Unit List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_U150",
+     "note": "Search QA_U150"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"QA_U150\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on QA_U150"
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete",
+     "note": "Confirmation asked first"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "ItemAre Available For This Unit.",
+     "note": "Refused (app wording)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_150"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_U150",
+     "note": "Search QA_U150"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"QA_U150\"]]",
+     "note": "QA_U150 still listed"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Itm150_TMP",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm150_TMP\"]]",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm150_TMP\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "optional": true,
+     "always": true,
+     "note": "Clean-up: delete the test item"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "goto",
+     "target": "/mstr/unit",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Unit List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_U150",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[normalize-space()=\"QA_U150\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "optional": true,
+     "always": true,
+     "note": "Clean-up: delete the test unit"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_MSTR_002",
+    "TC_MSTR_155"
+   ],
+   "notes": "Creates unit QA_U150 and item QA_Itm150_TMP on it, tries the unit delete, cleans both up. Unit typed key by key into #unit."
+  },
+  {
+   "id": "TC_MSTR_015",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create/F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtProduct",
+     "value": "QA_Itm015_TMP",
+     "note": "Product"
+    },
+    {
+     "action": "click",
+     "target": "#unit",
+     "note": "Unit 1st"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "P"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "#unit",
+     "value": "PCS"
+    },
+    {
+     "action": "click",
+     "target": "#hsn",
+     "note": "HSN/SAC"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "HSN list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take 12345678"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#hsn",
+     "value": "12345678"
+    },
+    {
+     "action": "press",
+     "value": "G"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "a"
+    },
+    {
+     "action": "press",
+     "value": "l"
+    },
+    {
+     "action": "press",
+     "value": "e"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "-"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#taxxCategory",
+     "value": "GST Sale - 12%"
+    },
+    {
+     "action": "press",
+     "value": "O",
+     "note": "Company: Others"
+    },
+    {
+     "action": "press",
+     "value": "t"
+    },
+    {
+     "action": "press",
+     "value": "h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txtcompName",
+     "value": "Others"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(.),\"Save\")]",
+     "note": "F10 Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Do you want to add item Opening",
+     "note": "Saved"
+    },
+    {
+     "action": "click",
+     "target": "#btnNo",
+     "inside_modal": true,
+     "note": "No opening stock"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Itm015",
+     "note": "Search QA_Itm015"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm015_TMP\"]]"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm015_TMP\"]]",
+     "note": "Select the row"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm015_TMP\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on the row"
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "Record deleted successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_015"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Itm015",
+     "note": "Search QA_Itm015"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm015_TMP\"]]",
+     "note": "Item gone from the Item List"
+    },
+    {
+     "action": "assert_visible",
+     "target": "input[placeholder=\"Search here..\"]"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "high",
+   "copied_from": [
+    "TC_MSTR_002",
+    "TC_INV_018"
+   ],
+   "notes": "Creates QA_Itm015_TMP then deletes it."
+  },
+  {
+   "id": "TC_MSTR_016",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Item_GST12",
+     "note": "Search QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]",
+     "note": "Select the row"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on the row"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Yes if the confirm is asked"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Record deleted successfully",
+     "note": "Not deleted"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_016"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnOk",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": ""
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Item_GST12",
+     "note": "Search QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]",
+     "note": "QA_Item_GST12 still in the Item List"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_MSTR_002",
+    "TC_ACC_076"
+   ],
+   "notes": "Uses QA_Item_GST12 (stock + saved bills on every QA company) as the used item; error text not asserted verbatim (varies)."
+  },
+  {
+   "id": "TC_GARM_130",
+   "company": "QA Garment",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Garment"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Shirt",
+     "note": "Search QA_Shirt"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Shirt\"]]"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Shirt\"]]",
+     "note": "Select the row"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Shirt\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on the row"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Yes if the confirm is asked"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Record deleted successfully",
+     "note": "Not deleted"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GARM_130"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnOk",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": ""
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Shirt",
+     "note": "Search QA_Shirt"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Shirt\"]]",
+     "note": "QA_Shirt still in the Item List"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_MSTR_002",
+    "TC_GARM_054"
+   ],
+   "notes": "QA_Shirt has variant stock in QA Garment; checks it is not deleted and stays listed."
+  },
+  {
+   "id": "TC_MSTR_017",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create/F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtProduct",
+     "value": "QA_Itm017_A",
+     "note": "Product"
+    },
+    {
+     "action": "click",
+     "target": "#unit",
+     "note": "Unit 1st"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "P"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "#unit",
+     "value": "PCS"
+    },
+    {
+     "action": "click",
+     "target": "#hsn",
+     "note": "HSN/SAC"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "HSN list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take 12345678"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#hsn",
+     "value": "12345678"
+    },
+    {
+     "action": "press",
+     "value": "G"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "a"
+    },
+    {
+     "action": "press",
+     "value": "l"
+    },
+    {
+     "action": "press",
+     "value": "e"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "-"
+    },
+    {
+     "action": "press",
+     "value": " "
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#taxxCategory",
+     "value": "GST Sale - 12%"
+    },
+    {
+     "action": "press",
+     "value": "O",
+     "note": "Company: Others"
+    },
+    {
+     "action": "press",
+     "value": "t"
+    },
+    {
+     "action": "press",
+     "value": "h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txtcompName",
+     "value": "Others"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(.),\"Save\")]",
+     "note": "F10 Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Do you want to add item Opening",
+     "note": "Saved"
+    },
+    {
+     "action": "click",
+     "target": "#btnNo",
+     "inside_modal": true,
+     "note": "No opening stock"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Itm017",
+     "note": "Search QA_Itm017"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm017_A\"]]",
+     "note": "Select the row"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm017_A\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on the row"
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "Record deleted successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Itm017",
+     "note": "Search QA_Itm017"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Itm017_A\"]]",
+     "note": "Item A gone"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Item_GST12",
+     "note": "Search QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]",
+     "note": "Select the row"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]//button[starts-with(@id,\"Griddeletetbtn\")]",
+     "note": "Delete on the row"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Yes if the confirm is asked"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Record deleted successfully",
+     "note": "Not deleted"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_017"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnOk",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": ""
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "QA_Item_GST12",
+     "note": "Search QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Product\"][normalize-space()=\"QA_Item_GST12\"]]",
+     "note": "QA_Item_GST12 still in the Item List"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_MSTR_002"
+   ],
+   "notes": "Item A = fresh QA_Itm017_A (deleted); item B = QA_Item_GST12 (has stock, refused)."
+  },
+  {
+   "id": "TC_MCAU_105",
+   "company": "QA Automobile",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Automobile"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txtProduct"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#unit"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#hsn"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Chassis",
+     "note": "No Chassis field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Engine No",
+     "note": "No Engine No field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Vehicle No",
+     "note": "No Vehicle No field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Vehicle Model",
+     "note": "No Vehicle Model field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Part No",
+     "note": "No Part No field"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MCAU_105_item"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(.),\"Esc\")][contains(normalize-space(.),\"Close\")]",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close the popup"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Chassis",
+     "note": "No Chassis field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Engine No",
+     "note": "No Engine No field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Vehicle No",
+     "note": "No Vehicle No field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Vehicle Model",
+     "note": "No Vehicle Model field"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Part No",
+     "note": "No Part No field"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MCAU_105_bill"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "high",
+   "copied_from": [
+    "TC_MSTR_163",
+    "TC_SALE_038"
+   ],
+   "notes": "Read only: Create Item and Sale Bill have no vehicle/part-number fields."
+  },
+  {
+   "id": "TC_GRBI_297",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "set_setting",
+     "value": "Sales Promotions = Yes",
+     "note": "Master > Sales Promotions needs this (runner restores)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "hover",
+     "target": "#lft-dropdown",
+     "note": "Mouse over the side menu"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Type to search\"]",
+     "value": "Sales Prom",
+     "inside_modal": true,
+     "note": "Menu search: Sales Prom"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//p[normalize-space()=\"Master / Sales Promotions\"]",
+     "inside_modal": true,
+     "note": "Open Master / Sales Promotions"
+    },
+    {
+     "action": "wait_text",
+     "value": "Scheme Management"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create/F2: new scheme"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Scheme"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "select",
+     "target": "#ddlSchemeType",
+     "value": "Barcode/Parameter wise Discount"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_options",
+     "target": "#ddlSelectionCriteria",
+     "value": "Barcode | Sr. No.",
+     "note": "Barcode/Parameter wise: Barcode, Sr. No."
+    },
+    {
+     "action": "select",
+     "target": "#ddlSchemeType",
+     "value": "No Scheme"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_options",
+     "target": "#ddlSelectionCriteria",
+     "value": "Item | Barcode",
+     "note": "No Scheme: Item, Barcode"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_297"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(.),\"Esc\")][contains(normalize-space(.),\"Close\")]",
+     "inside_modal": true,
+     "note": "Close without saving",
+     "always": true,
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_GRBI_295",
+    "TC_GARM_079"
+   ],
+   "notes": "In Garment the Barcode/Parameter type hides criteria; in Grocery the case expects Barcode / Sr. No. options."
+  },
+  {
+   "id": "TC_GRBI_298",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "set_setting",
+     "value": "Sales Promotions = Yes",
+     "note": "Master > Sales Promotions needs this (runner restores)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "hover",
+     "target": "#lft-dropdown",
+     "note": "Mouse over the side menu"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Type to search\"]",
+     "value": "Sales Prom",
+     "inside_modal": true,
+     "note": "Menu search: Sales Prom"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//p[normalize-space()=\"Master / Sales Promotions\"]",
+     "inside_modal": true,
+     "note": "Open Master / Sales Promotions"
+    },
+    {
+     "action": "wait_text",
+     "value": "Scheme Management"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create/F2: new scheme"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Scheme"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txtSchemeName",
+     "value": "QA_Sch298"
+    },
+    {
+     "action": "select",
+     "target": "#ddlSchemeType",
+     "value": "Item - Free/Discount"
+    },
+    {
+     "action": "select",
+     "target": "#ddlSelectionCriteria",
+     "value": "Item"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"fromdate\"]"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"fromdate\"]"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-fromdate-0"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-fromdate-0",
+     "value": "{today}",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "#txt-todate-0",
+     "value": "{today}",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "From Time"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "To Time"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "select",
+     "target": "#drp-days-0",
+     "value": "All"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[normalize-space()=\"Go to Grid\"]"
+    },
+    {
+     "action": "wait_text",
+     "value": "Scheme Item-Wise"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@type=\"text\"][1]",
+     "value": "QA_Item_GST12",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Filter the item list if a search box is there"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//*[normalize-space()=\"QA_Item_GST12\"]]//div[@col-id=\"0\"]//span[contains(@class,\"ag-selection-checkbox\")]",
+     "inside_modal": true,
+     "note": "Tick QA_Item_GST12"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Ok\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_options",
+     "target": "#drp-basis-0",
+     "value": "<> | >= | =",
+     "note": "Basis offers <>, >=, ="
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_298"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(.),\"Esc\")][contains(normalize-space(.),\"Close\")]",
+     "inside_modal": true,
+     "note": "Close without saving",
+     "always": true,
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_039",
+    "TC_GRBI_295"
+   ],
+   "notes": "Scheme not saved; Basis options read from #drp-basis-0."
+  },
+  {
+   "id": "TC_MSTR_035",
+   "company": "QA Garment",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Garment"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Item_Hidden",
+     "note": "QA_Item_Hidden exists (Prohibited = Yes)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "Close the preferences popup, first Barcode cell"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Item_GST12"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_Hid",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\" and @col-id=\"Product\" and normalize-space(.)=\"QA_Item_Hidden\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "input#searchItems",
+     "note": "Prohibited = Yes: not taken"
+    },
+    {
+     "action": "press",
+     "target": "input#searchItems",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\" and @col-id=\"Product\" and normalize-space(.)=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST12\")]",
+     "note": "Prohibited = No item is added normally"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "QA_Item_Hidden"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MSTR_035"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_192"
+   ],
+   "notes": "Uses seeded QA_Item_Hidden (Prohibited=Yes) vs QA_Item_GST12 (No); does not toggle the flag (Prohibited field id not in passing cases)."
+  },
+  {
+   "id": "TC_GRBI_145",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "set_setting",
+     "value": "Multi Unit Required In Sale = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "Set Unitwise Sales/Purchase rate? = No"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtProduct",
+     "value": "QA_Itm145_TMP"
+    },
+    {
+     "action": "click",
+     "target": "#unit"
+    },
+    {
+     "action": "fill",
+     "target": "#unit",
+     "value": "PCS"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Multi Unit",
+     "note": "Open the Multi Unit window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//ngb-modal-window//div[contains(concat(\" \",@class,\" \"),\" ag-header-cell \")][contains(normalize-space(),\"Pur. Rate\")]",
+     "note": "2323 = No: no Pur. Rate"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//ngb-modal-window//div[contains(concat(\" \",@class,\" \"),\" ag-header-cell \")][contains(normalize-space(),\"Sale Rate\")]",
+     "note": "no Sale Rate"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_145_no"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "set_setting",
+     "value": "Set Unitwise Sales/Purchase rate? = Yes"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtProduct",
+     "value": "QA_Itm145_TMP"
+    },
+    {
+     "action": "click",
+     "target": "#unit"
+    },
+    {
+     "action": "fill",
+     "target": "#unit",
+     "value": "PCS"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Multi Unit",
+     "note": "Open the Multi Unit window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//div[contains(concat(\" \",@class,\" \"),\" ag-header-cell \")][contains(normalize-space(),\"Rate\")]",
+     "note": "2323 = Yes: rate columns appear"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//div[contains(concat(\" \",@class,\" \"),\" ag-header-cell \")][contains(normalize-space(),\"Sale Rate\")]"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_145_yes"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_314",
+    "TC_GARM_079"
+   ],
+   "notes": "Multi Unit button/grid header selectors guessed; item never saved."
+  },
+  {
+   "id": "TC_GRBI_146",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "set_setting",
+     "value": "Multi Unit Required In Sale = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "Set default purchase & sales unit? = Yes"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtProduct",
+     "value": "QA_Itm146_TMP"
+    },
+    {
+     "action": "click",
+     "target": "#unit"
+    },
+    {
+     "action": "fill",
+     "target": "#unit",
+     "value": "PCS"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Multi Unit",
+     "note": "Open the Multi Unit window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "#DefaultPurchaseUnitLinkId",
+     "note": "Default Purchase Unit selector"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#DefaultSaleUnitLinkid",
+     "note": "Default Sale Unit selector"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_146_yes"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "set_setting",
+     "value": "Set default purchase & sales unit? = No"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+i",
+     "note": "Item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Item List"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Item"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtProduct",
+     "value": "QA_Itm146_TMP"
+    },
+    {
+     "action": "click",
+     "target": "#unit"
+    },
+    {
+     "action": "fill",
+     "target": "#unit",
+     "value": "PCS"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Multi Unit",
+     "note": "Open the Multi Unit window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "#DefaultPurchaseUnitLinkId",
+     "note": "2324 = No: hidden"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "#DefaultSaleUnitLinkid"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_146_no"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_314"
+   ],
+   "notes": "Selector ids from knowledge (DefaultPurchaseUnitLinkId/DefaultSaleUnitLinkid); Multi Unit button guessed; save/reload of BOX/PCS not done (item not saved)."
+  },
+  {
+   "id": "TC_MCAU_017",
+   "company": "QA Mobile Trade",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Mobile Trade"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "goto",
+     "target": "/item-master/parameterconfig",
+     "note": "Master > Inventory Master > Multi Group (create)"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#txtGroupname",
+     "value": "QA_TmpSerial017"
+    },
+    {
+     "action": "click",
+     "target": "#txtserialwise",
+     "note": "Serial No Wise"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "Item Serial Number",
+     "note": "Default title row"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_MCAU_017"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "always": true,
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GARM_079"
+   ],
+   "notes": "Only checks the default title 'Item Serial Number'; rename/delete-icons and save not scripted (icons unknown); group not saved."
+  }
+ ],
+ "skipped": [
+  {
+   "id": "TC_CMAS_112",
+   "reason": "Needs QA_MFR_1 linked on an item; the item Manufacturer field has no known selector and the data is not seeded."
+  },
+  {
+   "id": "TC_MCAU_038",
+   "reason": "Needs Multi Group 'Mobile Setup' linked to items (not seeded) and the Multi Group list delete action is not in any passing case."
+  },
+  {
+   "id": "TC_CMAS_044",
+   "reason": "Needs a dedicated Sale Type QA_Sale_Used set on an item and a bill; using a shared tax type would risk deleting it."
+  },
+  {
+   "id": "TC_CMAS_104",
+   "reason": "Needs QA_Salt_1 linked on an item; Salt field on the item form has no known selector and the data is not seeded."
+  },
+  {
+   "id": "TC_CHEM_139",
+   "reason": "Needs QA_SALT_PARA linked to QA_PARA_500_A (not seeded); item Salt field selector unknown."
+  },
+  {
+   "id": "TC_CMAS_090",
+   "reason": "Needs QA_Agency_1 on QA_Item_Ag (not seeded); deleting the shared agency 'Others' as a stand-in is too risky."
+  },
+  {
+   "id": "TC_CMAS_083",
+   "reason": "Needs an item used only on a saved Sale Challan (no passing case scripts Sale > Challan entry)."
+  },
+  {
+   "id": "TC_CMAS_082",
+   "reason": "Needs Bundle Master and a bundle QA_Bundle_1 with component QA_Comp_1; bundle creation not scripted in any passing case."
+  },
+  {
+   "id": "TC_MSTR_041",
+   "reason": "API / DevTools network inspection, not a browser UI flow."
+  },
+  {
+   "id": "TC_MSTR_043",
+   "reason": "Destructive bulk delete (Non Working Data) meant for a disposable company; would delete other unused QA items in shared QA companies."
+  },
+  {
+   "id": "TC_MSTR_039",
+   "reason": "Needs a second, limited user login."
+  },
+  {
+   "id": "TC_MSTR_038",
+   "reason": "Destructive bulk delete (Duplicate Item) meant for a disposable company; needs duplicate-item data."
+  },
+  {
+   "id": "TC_MCAU_106",
+   "reason": "Needs Item Code Required setting plus seeded item QA_Brake_Pad with code BP-1001 (not present); item code field selector unknown."
+  }
+ ]
+}

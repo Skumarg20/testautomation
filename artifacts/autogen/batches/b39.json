@@ -1,0 +1,846 @@
+[
+ {
+  "id": "TC_GRBI_220",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Ask Party/Cash on Bill Conversion from Counter Sale: Billing defaults to Cash, Supermarket asks party",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Use both QA Billing General (type 3) and QA Grocery (type 17); read the defaults, do not change them."
+  ],
+  "manual_steps": [
+   "In QA Billing General open Settings > Control Room > Configure > Counter Sale tab and read 'Ask Party/Cash on Bill Conversion from Counter Sale'",
+   "Press Alt+A, add a counter sale line, click 'Convert to Bill', type the customer id, Save",
+   "Watch the ledger step of the Sale Bill",
+   "Repeat steps 1-3 in QA Grocery"
+  ],
+  "expected": [
+   "Billing [General]: default Cash; the converted bill is on Cash without a party prompt",
+   "Supermarket: default ask party; the party ledger list opens on conversion"
+  ]
+ },
+ {
+  "id": "TC_GRBI_183",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Assign POS powers to an operator role: without them the operator cannot use POS",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "A supervisor user and an operator user with its own role",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "DESTRUCTIVE: changes role rights - tick the right again at the end"
+  ],
+  "manual_steps": [
+   "Sign in as supervisor",
+   "Open Settings > User Access & Privileges > Configure > Roles",
+   "Edit the operator's role > Menu > Point of Sale: untick Add, click Update ('Role Saved Successfully')",
+   "Sign out; sign in as the operator",
+   "Open Sale > POS, add an item and press F10",
+   "Read the message",
+   "Sign in as supervisor, tick Add again, Update; the operator signs in again and saves a POS bill"
+  ],
+  "expected": [
+   "Without Add the operator cannot save; a permission message (e.g. 'Permission Denied.') is shown",
+   "With Add ticked the operator can save the POS bill"
+  ]
+ },
+ {
+  "id": "TC_CHEM_049",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "BRK/EXP Receive menu appears only when Control Room BRK/EXP Receive = Yes (Chemist default No)",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Companies: QA Chemist and QA Pharma Distribution",
+   "Backup Control Room"
+  ],
+  "manual_steps": [
+   "Open the dashboard (Alt+H) and click the Settings (gear) icon at the right",
+   "On the 'Control Room' card click Configure",
+   "Type 'BRK' in the Control Room search box",
+   "Set 'BRK/EXP Receive' = No",
+   "Press Esc and answer Yes to 'Save Changes'",
+   "Open the Sale menu and look for Brk/Exp Receive",
+   "Set 'BRK/EXP Receive' = Yes (Esc > Save Changes Yes)",
+   "Open the Sale menu again and click Brk/Exp Receive",
+   "Restore the original value"
+  ],
+  "expected": [
+   "No: the Sale menu has no Brk/Exp Receive",
+   "Yes: Sale > Brk/Exp Receive is listed and opens",
+   "A fresh Chemist company starts with No; a Pharma company with Yes"
+  ]
+ },
+ {
+  "id": "TC_GARM_127",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Barcode Required = Batch wise in a garment company - variant barcode no longer found",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade, Parameters wise Inventory = Yes).",
+   "Control Room setting 'Barcode Required' (gear icon > Configure, search 'Barcode Required'): note the current value (Parameter wise in QA Garment) so you can restore it.",
+   "Master data: variant barcode B1 = 11110001 (QA_Shirt Black/S) with stock.",
+   "User may change Control Room. Destructive: changes a company setting; restore it at the end."
+  ],
+  "manual_steps": [
+   "Click the gear icon (Control Room) > Configure, type 'Barcode Required' in the Search box; set it to 'Batch wise'; Save and answer Yes to the confirmation pop-ups",
+   "Press Alt+N for a new sale bill; click the Date and press Enter",
+   "Click the first Barcode cell; type 11110001 and press Enter",
+   "Read the alert / row 1",
+   "Press Esc and answer Yes to close the bill without saving",
+   "Click the gear icon (Control Room) > Configure, type 'Barcode Required' in the Search box; set it back to 'Parameter wise'; Save, Yes",
+   "Open a new sale bill again, scan 11110001, press Enter; read row 1 and the Parameter Info panel; Esc, Yes"
+  ],
+  "expected": [
+   "Under Batch wise: alert 'Barcode Not Available' for 11110001 (unless it equals a batch barcode)",
+   "After switching back to Parameter wise: row 1 = QA_Shirt, variant Black/S, qty 1 at its sale rate; Parameter Info shows Black / S / 11110001",
+   "Nothing is saved; setting restored"
+  ]
+ },
+ {
+  "id": "TC_GARM_126",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Barcode Required = Master wise in a garment company - scanning the item barcode ignores variants",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade, Parameters wise Inventory = Yes).",
+   "Control Room setting 'Barcode Required' (gear icon > Configure, search 'Barcode Required'): note the current value (Parameter wise in QA Garment) so you can restore it.",
+   "Master data: QA_Shirt has a master barcode M1 in Item Master > Barcode, and variants with their own barcodes (11110001-11110008).",
+   "User may change Control Room. Destructive: changes a company setting; restore it at the end."
+  ],
+  "manual_steps": [
+   "Click the gear icon (Control Room) > Configure, type 'Barcode Required' in the Search box; set it to 'Master wise'; Save and answer Yes to the confirmation pop-ups",
+   "Press Alt+N (or Sale > Bill) for a new sale bill; click the bill Date and press Enter (Cash Account fills in)",
+   "Click the first Barcode cell of the item grid; type M1 and press Enter",
+   "Look at row 1 and whether a variant window opens",
+   "If no variant was chosen, press F10/End to try saving",
+   "Press Esc and answer Yes to close the bill without saving",
+   "Click the gear icon (Control Room) > Configure, type 'Barcode Required' in the Search box; set it back to 'Parameter wise'; Save, Yes"
+  ],
+  "expected": [
+   "Record: QA_Shirt loads from M1 (master barcode found)",
+   "A variant must still be chosen: either the variant window opens, or save is refused for the line with no variant (as in TC_GARM_066)",
+   "Nothing is saved; setting restored to Parameter wise"
+  ]
+ },
+ {
+  "id": "TC_MCAU_081",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Barcode Required = Serial wise: scanning an IMEI picks that serial in Sale Bill",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Control Room > search 'Barcode' > Barcode Required = Serial wise (CR 103 = 5); restore afterwards.",
+   "IMEI is a Unique value parameter linked with barcode; serial 'IMEI-BC01' in stock.",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger)."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill (+), Party QA_Party_Debtor",
+   "Put the cursor in the barcode field",
+   "Scan or type 'IMEI-BC01' and press Enter",
+   "Look at the grid row and its parameter info",
+   "Do not save"
+  ],
+  "expected": [
+   "Item 'Samsung A15 8/128' is added with Qty 1",
+   "IMEI-BC01 is selected automatically; the selection window does not open"
+  ]
+ },
+ {
+  "id": "TC_GARM_093",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Barcode shared by two variants (duplicates allowed) - which variant loads (MBC-18057)",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade) with Control Room > Configure > 'Parameters wise Inventory' = Yes (search 'Parameter').",
+   "Control Room > Barcode Management > Configure: Barcode Required = Parameter wise, Barcode Numbering Style = Automatic.",
+   "Control Room > Barcode Management: 'Barcode Duplicate allowed?' = Yes",
+   "Item QA_Shirt linked to parameter group QA_Garment (Size and Color = Predefine, Design/Style = Manual); QA data variants: 11110001 Black/S, 11110002 Red/M, 11110003 Blue/L, 11110004 White/XL (config/qa_data.json 'QA Garment').",
+   "Supplier QA_Supplier_Reg and customer QA_Party_Debtor exist (the case's 'QA_Party' = QA_Party_Debtor).",
+   "User rights: create Sale bills and Sale returns (Admin user is fine).",
+   "Data: two variants (or two items) carrying the same barcode, both with stock"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill, Alt+N, party QA_Party_Debtor",
+   "In the Barcode cell type the shared barcode and press Enter",
+   "Read what opens (selection window / line / alert)",
+   "If a list opens, pick the second variant and look at the loaded line",
+   "Close the bill with Esc without saving"
+  ],
+  "expected": [
+   "A selection window lists both variants so the user picks one (not a silent pick, not an error)",
+   "Record the actual behaviour against MBC-18057 / MBC-17328"
+  ]
+ },
+ {
+  "id": "TC_GRBI_329",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Basis '<>' range 4 to 6 applies inside the range only",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Scheme 'Tea 4-6' (Item 'Red Label Tea 250g', Basis '<>', From 4, To 6, Unit PKT, Free Same Item 1)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Red Label Tea 250g, Qty 3, press Enter, read Free",
+   "Change Qty to 4, then 5, then 6, then 7, pressing Enter each time and reading Free",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "Qty 3, 4, 6 and 7: Free = 0",
+   "Only qty 5 (strictly between 4 and 6) gets Free = 1"
+  ]
+ },
+ {
+  "id": "TC_GRBI_328",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Basis '=' gives the offer only at the exact quantity",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Scheme 'Oil 3 = 10%' (Item 'Saffola Oil 1L', Basis '=', From 3, Unit LTR, (Same) Discount % 10).",
+   "Saffola Oil 1L rate 180.00, no other discount."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Saffola Oil 1L, Qty 3, press Enter",
+   "Read Disc % and Amount",
+   "Change Qty to 4, press Enter",
+   "Read Disc % and Amount",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "Qty 3: Disc % = 10, amount 540.00 - 54.00 = 486.00",
+   "Qty 4: no scheme discount, amount 720.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_327",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Basis '>=' with multiples - qty 10 and 12 against 5+1",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Active scheme 'Salt 5+1' (Basis '>=')."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Tata Salt 1kg, Qty 10, press Enter and read Free",
+   "Change Qty to 12, press Enter and read Free",
+   "Press Esc and discard the bill"
+  ],
+  "expected": [
+   "Record Free for qty 10 and 12 (expected 2 and 2 if the free multiplies per full 5)",
+   "If the scheme does not multiply, Free stays 1 for both: note it"
+  ]
+ },
+ {
+  "id": "TC_CHEM_036",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Batch Window Index on = Expiry: batches listed in expiry order (earliest first)",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Backup; Control Room 'Batch Window Index on' = Expiry (restore FIFO Date after)",
+   "Item QA_BATCH_ITEM with stocked batches (restock purchase QA-RS2 from QA_Supplier): QA_B_NE exp 12-2026, QA_B_3M exp 02-2027, QA_B_OK exp 12-2028, QA_B_EXP exp 10-2026 (expired), QA_B_ZERO 1 pc exp 12-2028"
+  ],
+  "manual_steps": [
+   "Open the dashboard (Alt+H) and click the Settings (gear) icon at the right",
+   "On the 'Control Room' card click Configure",
+   "Type 'Batch Window Index' in the Control Room search box",
+   "Set 'Batch Window Index on' = Expiry",
+   "Press Esc and answer Yes to 'Save Changes'",
+   "Press Alt+N (new Sale Bill); the cursor is on Date",
+   "Press Enter on Date; in 'Select Party' search QA_Party_Debtor and press Enter",
+   "Click the Product cell of row 1, type QA_BATCH_ITEM and pick it in the item list",
+   "The batch window opens (columns Batch, Exp. Date, MRP, Closing Qty.)",
+   "Read the batch order top to bottom and where the cursor is",
+   "Press Esc; leave without saving; restore FIFO Date"
+  ],
+  "expected": [
+   "Batches listed earliest expiry first: QA_B_EXP (10-2026), QA_B_NE (12-2026), QA_B_3M (02-2027), then QA_B_OK / QA_B_ZERO (12-2028)",
+   "The cursor is on the first listed row"
+  ]
+ },
+ {
+  "id": "TC_CHEM_038",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Batch Window Index on = MFG Date and = Batch Name order the batch window accordingly",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Backup; 'Batch Window Index on' = MFG Date, then Batch Name",
+   "Item QA_BATCH_ITEM with stocked batches (restock purchase QA-RS2 from QA_Supplier): QA_B_NE exp 12-2026, QA_B_3M exp 02-2027, QA_B_OK exp 12-2028, QA_B_EXP exp 10-2026 (expired), QA_B_ZERO 1 pc exp 12-2028",
+   "For MFG order the batches need different MFG dates"
+  ],
+  "manual_steps": [
+   "Open the dashboard (Alt+H) and click the Settings (gear) icon at the right",
+   "On the 'Control Room' card click Configure",
+   "Type 'Batch Window Index' in the Control Room search box",
+   "Set 'Batch Window Index on' = MFG Date",
+   "Press Esc and answer Yes to 'Save Changes'",
+   "Press Alt+N (new Sale Bill); the cursor is on Date",
+   "Press Enter on Date; in 'Select Party' search QA_Party_Debtor and press Enter",
+   "Click the Product cell of row 1, type QA_BATCH_ITEM and pick it in the item list",
+   "The batch window opens (columns Batch, Exp. Date, MRP, Closing Qty.)",
+   "Read the batch order; Esc and leave without saving",
+   "Set 'Batch Window Index on' = Batch Name and repeat steps 6-9",
+   "Read the order; Esc; restore FIFO Date"
+  ],
+  "expected": [
+   "MFG Date: earliest MFG date first",
+   "Batch Name: alphabetical - QA_B_3M, QA_B_EXP, QA_B_NE, QA_B_OK, QA_B_ZERO"
+  ]
+ },
+ {
+  "id": "TC_CHEM_042",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Batch barcode scan with one non-expired batch fills the batch directly",
+  "trade": [
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Control Room 'Barcode Required' = Batch wise",
+   "Data: an item with exactly one non-expired stocked batch carrying barcode QA8900001 (create via purchase if needed)"
+  ],
+  "manual_steps": [
+   "Press Alt+N; Enter on Date; pick QA_Party_Debtor",
+   "Click the Product cell, type / scan QA8900001 and press Enter",
+   "Look whether a batch window opens and where the cursor is",
+   "Esc and leave without saving"
+  ],
+  "expected": [
+   "Item and its batch are filled without the batch window",
+   "The cursor is on Qty"
+  ]
+ },
+ {
+  "id": "TC_CHEM_122",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Batch or Item wise Last Deal in Sale: ItemWise (Chemist) vs Batchwise (Pharma)",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5) (ItemWise) and Company: QA Pharma Distribution (Pharma distributor, business type 13) (Batchwise)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Setting 'Batch or Item wise Last Deal in Sale' (CR 229, key lastDealInSale)",
+   "Party QA_Party_Debtor billed earlier QA_BATCH_ITEM batch QA_B_A at 85, later batch QA_B_B at 95",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create; party QA_Party_Debtor",
+   "Add QA_BATCH_ITEM, pick batch QA_B_A",
+   "Press Alt+D (Last Deal)",
+   "Read the rate shown",
+   "Press Esc twice without saving",
+   "Repeat in the other company (or with the other setting value)"
+  ],
+  "expected": [
+   "ItemWise: last deal shows 95 (latest sale of the item, any batch)",
+   "Batchwise: last deal shows 85 (last sale of batch QA_B_A)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_217",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Bill Conversion for a customer id with no lines shows 'Customer Id <id> not found!'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Counter sale lines only for customer 1."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "Click 'Convert to Bill'",
+   "Type customer id 7",
+   "Press F10"
+  ],
+  "expected": [
+   "Message 'Customer Id 7 not found!'",
+   "No Sale Bill opens"
+  ]
+ },
+ {
+  "id": "TC_GRBI_082",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Billing [General]: predefined design has 'DL No.' switched off",
+  "trade": [
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Companies: QA Billing General (Billing [General], business type 3) and QA GST Grocery (business type 17)",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Log in and open QA Billing General",
+   "Open Template Management > Invoice Template (route /print-template)",
+   "Choose document type Sale Bill (the design-card listing opens)",
+   "Open a predefined sale invoice design in the designer",
+   "Find the 'DL No.' setting / field and read its state",
+   "Preview a sale bill and look for DL No.",
+   "Repeat in QA GST Grocery"
+  ],
+  "expected": [
+   "Billing [General]: DL No. is switched off and is not printed",
+   "Supermarket: DL No. is not forced off (keeps its own value)"
+  ]
+ },
+ {
+  "id": "TC_CHEM_161",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Brk/Exp Receive Challan and Brk/Exp Issue Challan menus follow their Control Room switches",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Companies: QA Chemist and QA Pharma Distribution",
+   "Control Room 'BRK/EXP Receive Challan' (CR 4016) and 'BRK/EXP Issue Challan' (CR 4017) at defaults (Chemist Yes, Pharma No)",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open QA Chemist; open Sale and look for 'Brk/Exp <Challan>'",
+   "Open Purchase and look for 'Brk/Exp Issue <Challan>'",
+   "Switch to QA Pharma Distribution and repeat"
+  ],
+  "expected": [
+   "QA Chemist: both entries listed",
+   "QA Pharma Distribution: neither listed"
+  ]
+ },
+ {
+  "id": "TC_CSAL_149",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Bulk print of selected bills with Original and Duplicate copies",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Ask Original/Duplicate For Print = Yes; copy names set in the print settings (Original, Duplicate)",
+   "Three saved sale bills"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill (list)",
+   "Tick the checkboxes of three bills",
+   "Click the 'Print' button",
+   "In the Print window tick Original and Duplicate",
+   "Click 'Print' and look at the preview; stop at the browser print dialog (Cancel)"
+  ],
+  "expected": [
+   "Preview has 6 pages: 2 copies x 3 bills",
+   "Each page shows its copy name (Original / Duplicate)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_206",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Card / UPI payment buttons appear in Mode of Payment only when a payment device is mapped",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: POS? = Yes (Settings > Control Room > Configure > search 'POS').",
+   "Control Room: Mode of Payment Required = Yes (careportal:296701; search 'Mode').",
+   "Item master: a grocery item with stock, e.g. QA_Item_GST12 (any QA Grocery item with stock works).",
+   "Control Room: Payment Device (CR 4452) not configured (no device mapped to the user). Do NOT start a real card / UPI payment."
+  ],
+  "manual_steps": [
+   "Open Sale > POS (the Point of Sale screen opens with Mobile, Name and Date fields and the category-wise item list on the right)",
+   "Pick the item from the item list on the right (or type / scan its name or barcode)",
+   "In the cart row keep Qty = 1 and the Rate shown",
+   "Click Save (or press F10) - the Mode of Payment window opens",
+   "Read the buttons in the footer of the Mode of Payment window",
+   "Close it with Esc without saving",
+   "(Only if a test device is available) map it to the user in Payment Device settings and repeat"
+  ],
+  "expected": [
+   "Without a mapped device no 'Card Payment' / 'UPI Payment' button is shown",
+   "No online-payment button is shown in either case",
+   "With a mapped device the Card / UPI options appear"
+  ]
+ },
+ {
+  "id": "TC_CSAL_097",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Challan number and date print on the bill made from several challans",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Sale bill invoice design contains the challan no. / challan date fields (Utilities & Tools > Invoice Template > Sale bill > Edit)",
+   "QA_Item1 stock >= 2"
+  ],
+  "manual_steps": [
+   "Create Sale > Challan for QA_Party1 (QA_Item1 Qty 1) on day D1, save",
+   "Create a second Sale > Challan for QA_Party1 on day D2, save",
+   "Create Sale > Bill for QA_Party1, load both pending challans, save",
+   "In the Sale > Bill list tick the bill and click Print; look at the preview, stop at the browser print dialog"
+  ],
+  "expected": [
+   "The print shows both challan numbers and their dates (item wise) on the bill",
+   "No challan number or date is blank"
+  ]
+ },
+ {
+  "id": "TC_SALE_313",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Check for Pending prescription list(Chemist)",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Control Room 'Prescription Master' = Yes",
+   "Prescriptions in Master > Other Master > Prescription: one for QA_PAT_A due tomorrow (Pres. Date today, Pres. for Days 1) and one due in 60 days",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Open Master > Other Master > Prescription",
+   "Click 'Pending Prescription'",
+   "In the Pending Till date enter today + 7 and confirm",
+   "Read the listed rows (patient, Pres. No., due date)",
+   "Change Pending Till to today + 90 and read again",
+   "Press Esc to close"
+  ],
+  "expected": [
+   "Pending Till today + 7: only the prescription due tomorrow is listed",
+   "Pending Till today + 90: both are listed",
+   "Each row shows the patient and due date; nothing is changed"
+  ]
+ },
+ {
+  "id": "TC_CHEM_063",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Chemist credit bill to a named party does not force the patient name",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Patient & Doctor Name Y-must N-not necessary' (Sale Bill setting, CR 4028, key MandatoryPatientandDoctor) = Yes",
+   "Party QA_PARTY (Sundry Debtors, not a cash ledger); item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "In Party pick QA_PARTY",
+   "Leave Patient Name empty",
+   "Enter QA_BATCH_ITEM, batch, Qty 1",
+   "Click Save (F10 / End)"
+  ],
+  "expected": [
+   "Bill is saved without a patient name (patient is required only for the cash ledger)",
+   "No required-field error on Patient Name"
+  ]
+ },
+ {
+  "id": "TC_CHEM_201",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Chemist sale header hides Party No. / Invoice Date and shows Doctor mobile/name",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Companies: QA Chemist (type 5) and QA Pharma Distribution (type 13). Admin user (full rights)."
+  ],
+  "manual_steps": [
+   "Select company QA Chemist",
+   "Open Sale > Bill and press F2 (or click Create): a new Sale Bill tab opens with Party Name = Cash Account",
+   "Read the header fields",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved",
+   "Switch company to QA Pharma Distribution",
+   "Open Sale > Bill, F2, read the header fields",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved"
+  ],
+  "expected": [
+   "QA Chemist: no 'Party No.' and no 'Invoice Date'; Patient Mob./ID, Patient Name, Doctor Mob./ID, Doctor Name shown",
+   "QA Pharma Distribution: 'Party No.' and 'Invoice Date' shown; no Doctor Mob./ID / Doctor Name"
+  ]
+ },
+ {
+  "id": "TC_GRBI_350",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Combo offer applies only when all combo items and quantities are on the bill",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Combo Offer - Free/Discount 'Breakfast Combo': Bread 400g x1 + Amul Butter 100g x1 -> Free Item Jam 100g x1."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Bread 400g, Qty 1, press Enter",
+   "Click Load Scheme and look at the window, then close it",
+   "Add Amul Butter 100g, Qty 1, press Enter",
+   "Click Load Scheme",
+   "Click the eye button on 'Breakfast Combo' and read the details",
+   "Click the green tick",
+   "Read the message and the grid"
+  ],
+  "expected": [
+   "With only Bread: the combo is not applicable",
+   "With both: the eye shows the combo items; green tick gives 'Scheme Free Item Applied!' and adds Jam 100g with free qty 1"
+  ]
+ },
+ {
+  "id": "TC_GRBI_335",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Company criteria with Include Items ticked applies only to the selected items of that company",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Item company 'Britannia' with items Good Day 100g and Marie Gold 250g.",
+   "Scheme Item - Free/Discount, Selection Criteria Company = Britannia, Include > Items ticked with only Good Day 100g, Basis '>=' 1, (Same) Discount % 5."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Good Day 100g, Qty 1, press Enter",
+   "Add Marie Gold 250g, Qty 1, press Enter",
+   "Read Disc % on both lines",
+   "Press F10 / End to save (or Esc to discard)"
+  ],
+  "expected": [
+   "Good Day 100g: Disc % 5",
+   "Marie Gold 250g: no scheme discount"
+  ]
+ },
+ {
+  "id": "TC_GRBI_336",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Company criteria with Include Items unticked applies to every item of the company",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Same Britannia scheme as TC_GRBI_335 but Include > Items unticked (change it via Action > Edit)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Good Day 100g, Qty 1, press Enter",
+   "Add Marie Gold 250g, Qty 1, press Enter",
+   "Read Disc % on both lines",
+   "Press F10 / End to save (or Esc to discard)"
+  ],
+  "expected": [
+   "Both Good Day 100g and Marie Gold 250g get Disc % 5"
+  ]
+ },
+ {
+  "id": "TC_GRBI_216",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Convert Counter Sale customer 2 to a Sale Bill on the Cash ledger",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Counter sale lines for customers 1 and 2."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "Click 'Convert to Bill' - the 'Bill Conversion' window opens",
+   "Type customer id 2",
+   "Click Save (F10) - the Sale Bill window opens",
+   "Press Enter and select the Cash ledger",
+   "Check the items and quantities",
+   "Save the bill (F10 / End)",
+   "Press Alt+A to reopen Counter Sale"
+  ],
+  "expected": [
+   "The Sale Bill shows only customer 2's items and quantities",
+   "After save, customer 2's lines are no longer pending; customer 1's lines stay"
+  ]
+ },
+ {
+  "id": "TC_CSAL_100",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Convert a Sale Quotation into a Sale Order via the Pending Quotation window",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "A saved Sale Quotation (SQ...) for QA_Party1"
+  ],
+  "manual_steps": [
+   "Open Sale > Order > + (Create)",
+   "Press Enter in the Party field; in 'Select Party' pick QA_Party1",
+   "In the 'Pending Quotation of QA_Party1' window select the quotation no. and click Save",
+   "In the 'Pending Quotation Item' window click Save",
+   "Check the items in the order grid and click Save (F10)",
+   "Start another Sale > Order for QA_Party1 and see if the quotation is still offered"
+  ],
+  "expected": [
+   "Quotation items and quantities load into the Sale Order",
+   "The order saves and is listed in Sale > Order",
+   "The converted quotation is not offered again as pending"
+  ]
+ }
+]

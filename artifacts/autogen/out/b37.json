@@ -1,0 +1,5811 @@
+{
+ "batch": "b37",
+ "cases": [
+  {
+   "id": "TC_CHEM_092",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Sale? = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R mandatory in Sale = Yes",
+     "note": "CR 4427"
+    },
+    {
+     "action": "set_setting",
+     "value": "Ask M.R at the time of Bill = Start"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "Shortcut: new Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Party_Debtor",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Party QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Party_Debtor"
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "M.R. field on the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_BATCH_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "B"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_BATCH_ITEM\"]",
+     "inside_modal": true,
+     "note": "Pick QA_BATCH_ITEM"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_BATCH_ITEM\")])[1]",
+     "note": "Line 1 shows QA_BATCH_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "Bill not saved"
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "M.R. field still empty / required"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_092_blocked"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close the alert"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "M.R. field"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Space opens the M.R. list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select MR"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_MR_A\"]",
+     "inside_modal": true,
+     "note": "QA_MR_A"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"mrName\"]",
+     "value": "QA_MR_A"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 may stop on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again: Mode Of Payment opens",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "Save in Mode Of Payment",
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "App confirms the save"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_092"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_212",
+    "TC_CHEM_014",
+    "TC_SALE_008"
+   ],
+   "notes": "Setting labels for CR 4427 / Ask M.R guessed from case text; 'M.R mandatory = No' part not repeated."
+  },
+  {
+   "id": "TC_CHEM_048",
+   "company": "QA Pharma Distribution",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Pharma Distribution"
+    },
+    {
+     "action": "set_setting",
+     "value": "Merge Batch Required? = Yes"
+    },
+    {
+     "action": "open_screen",
+     "target": "purchase_bill"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Supplier",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()=\"QA_Supplier\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "[formcontrolname=\"partyBillNo\"]",
+     "value": "QA-MB-048-{now}",
+     "note": "Party Bill No."
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "B"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_BATCH_ITEM\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click_text",
+     "value": "QA_B_OK",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Existing batch QA_B_OK"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "10",
+     "note": "Qty 10"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "Shortcut: new Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Party_Debtor",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Party QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Party_Debtor"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "B"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_BATCH_ITEM\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//ngb-modal-window//div[@row-index][contains(.,\"QA_B_OK\")])[1]",
+     "note": "QA_B_OK row present"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=(//ngb-modal-window//div[@row-index][contains(.,\"QA_B_OK\")])[2]",
+     "note": "Only one QA_B_OK row (merged)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_048"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CHEM_017",
+    "TC_CHEM_014"
+   ],
+   "notes": "Purchase bill party bill no field id and batch selection guessed; stock +10 not compared numerically (only single-row check)."
+  },
+  {
+   "id": "TC_CHEM_126",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Narco/Sch-H Item Billing Required? = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = Yes",
+     "note": "CR 4028"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (closes Set Transaction Preferences popup)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "note": "Cash Account preselected"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_NARCO_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "N"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "R"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "O"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_NARCO_ITEM\"]",
+     "inside_modal": true,
+     "note": "Pick QA_NARCO_ITEM"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_NARCO_ITEM\")])[1]",
+     "note": "Line 1 shows QA_NARCO_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "Bill not saved"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_126_blocked"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "note": "Patient Name"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "click_text",
+     "value": "QA_PAT_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "note": "Doctor Name"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Space opens the Doctor list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click_text",
+     "value": "QA_DOC_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "value": "QA_DOC_A"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 may stop on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again: Mode Of Payment opens",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "Save in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "App confirms the save"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_126"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_008",
+    "TC_CHEM_014"
+   ],
+   "notes": "Narcotic Report check not automated (report route unknown); save block + save after patient/doctor asserted."
+  },
+  {
+   "id": "TC_CHEM_068",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient Master = Yes"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (closes Set Transaction Preferences popup)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "note": "Cash Account preselected"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_BATCH_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "B"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_BATCH_ITEM\"]",
+     "inside_modal": true,
+     "note": "Pick QA_BATCH_ITEM"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_BATCH_ITEM\")])[1]",
+     "note": "Line 1 shows QA_BATCH_ITEM"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"patientMobileNo\"]",
+     "note": "Patient mobile"
+    },
+    {
+     "action": "fill",
+     "target": "[formcontrolname=\"patientMobileNo\"]",
+     "value": "9000000068"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close a patient list if it opened"
+    },
+    {
+     "action": "fill",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "QA_PAT_068",
+     "note": "New patient name"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close a list if it opened"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 may stop on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again: Mode Of Payment opens",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "Save in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "App confirms the save"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (closes Set Transaction Preferences popup)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "note": "Cash Account preselected"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"PatientName\"]"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_PAT_068",
+     "note": "New patient is in the Patient master list"
+    },
+    {
+     "action": "assert_text",
+     "value": "9000000068",
+     "note": "with its mobile"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_068"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_008"
+   ],
+   "notes": "Patient name/mobile ids from knowledge; master checked through the PATIENT LIST on a new bill instead of Master > Other Master; name QA_PAT_068 instead of QA_PAT_NEW (unique)."
+  },
+  {
+   "id": "TC_GRBI_179",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "set_setting",
+     "value": "Default Qty = 1"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"quantity\" and normalize-space()=\"1\"])[1]",
+     "note": "Qty 1"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_179_q1"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "Default Qty = 3"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"quantity\" and starts-with(normalize-space(),\"3\")])[1]",
+     "note": "Qty 3"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_179_q3"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Default Qty is a POS? sub-config (CR 4097); set_setting label and qty col-id guessed; amount not asserted (item rate differs from case)."
+  },
+  {
+   "id": "TC_GRBI_230",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Mode Of Payment",
+     "note": "Payment step opens"
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully",
+     "note": "Bill saved"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_230"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Last 5 Bills F10 part not automated (needs customer history)."
+  },
+  {
+   "id": "TC_GRBI_190",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save with an empty cart"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//ngb-modal-window",
+     "note": "No payment window / message"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Mode Of Payment"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_190"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "POS route/ids from knowledge and earlier POS scripts."
+  },
+  {
+   "id": "TC_GRBI_233",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "press",
+     "value": "End"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "#billDiscountInAmount:focus, #txtbillDiscountAmount:focus",
+     "note": "End -> bill Discount Amount"
+    },
+    {
+     "action": "click",
+     "target": "#searchItem"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Tab"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "#billDiscountInAmount:focus, #txtbillDiscountAmount:focus",
+     "note": "Tab -> bill Discount Amount"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_233"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Item by name QA_Item_GST12 instead of barcode 8901234567890 (not in QA data); discount id from knowledge/case."
+  },
+  {
+   "id": "TC_GRBI_208",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"quantity\"])[1]",
+     "note": "Qty cell"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "3"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Mode Of Payment",
+     "note": "Payment step opens"
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully",
+     "note": "Bill saved"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_208_pos"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+M",
+     "note": "Sale bill list"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "optional": true
+    },
+    {
+     "action": "assert_text",
+     "value": "Cash",
+     "note": "New bill on Cash ledger in the list"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_208"
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Stock 20->17 not asserted numerically; qty col-id guessed."
+  },
+  {
+   "id": "TC_CSAL_122",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"salePurchaseRate\"])[1]",
+     "note": "Rate cell"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "0",
+     "note": "Rate 0"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Please enter salePurchaserate",
+     "note": "Zero rate refused"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_122"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"OK\" or normalize-space()=\"Ok\"]",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Rate set to 0 on QA_Item_GST12 in the POS grid (col-id from TC_GRBI_197 script); message from knowledge/sale.yaml."
+  },
+  {
+   "id": "TC_GRBI_189",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"salePurchaseRate\"])[1]",
+     "note": "Rate cell"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "0",
+     "note": "Rate 0"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Please enter salePurchaserate",
+     "note": "Zero rate refused"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_189"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"OK\" or normalize-space()=\"Ok\"]",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Rate set to 0 on QA_Item_GST12 in the POS grid (col-id from TC_GRBI_197 script); message from knowledge/sale.yaml."
+  },
+  {
+   "id": "TC_CSAL_121",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "press",
+     "value": "Tab"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "#billDiscountInAmount:focus, #txtbillDiscountAmount:focus",
+     "note": "Tab -> bill discount amount"
+    },
+    {
+     "action": "click",
+     "target": "#searchItem"
+    },
+    {
+     "action": "press",
+     "value": "End"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "#billDiscountInAmount:focus, #txtbillDiscountAmount:focus",
+     "note": "End -> bill discount amount"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to close?"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"No\"]",
+     "inside_modal": true,
+     "note": "No: stay on POS"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS still open"
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Mode Of Payment",
+     "note": "F10 starts the save flow"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_121"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close payment window without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Keys/messages from knowledge/sale.yaml (pos keys); not saved."
+  },
+  {
+   "id": "TC_GRBI_196",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"quantity\"])[1]",
+     "note": "Qty cell"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "9"
+    },
+    {
+     "action": "press",
+     "value": "9"
+    },
+    {
+     "action": "press",
+     "value": "9"
+    },
+    {
+     "action": "press",
+     "value": "9"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "optional": true,
+     "note": "SAVE in Mode Of Payment if it opens"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "wait_text",
+     "value": "Balance Stock",
+     "note": "Server warning '<item> Balance Stock:[n]'"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_196"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Qty 9999 used to exceed stock instead of stock exactly 2; negative-stock setting assumed at company default."
+  },
+  {
+   "id": "TC_GRBI_192",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient Mobile Number Mandatory = No"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Mode Of Payment",
+     "note": "Payment step opens"
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully",
+     "note": "Bill saved"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Please enter Customer details!"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_192_pos"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+M",
+     "note": "Sale bill list"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_text",
+     "value": "Cash",
+     "note": "Bill on Cash ledger"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_192"
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Setting label from case (CR 4590); invoice value equality not compared."
+  },
+  {
+   "id": "TC_GRBI_191",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "set_setting",
+     "value": "POS? = Yes",
+     "note": "CR 4093; runner restores"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient Mobile Number Mandatory = Yes"
+    },
+    {
+     "action": "goto",
+     "target": "/dashboard",
+     "note": "Refresh after the POS? change"
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/transaction/postransfer",
+     "note": "Sale > POS (route from knowledge/sale.yaml)"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_visible",
+     "target": "#searchItem",
+     "note": "POS screen with the item search box"
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "note": "Search / scan the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#searchItem",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true,
+     "note": "Take the first M.R.P lot if a lot window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Item_GST12",
+     "note": "Item on the POS bill"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Please enter Customer details!"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Please enter Patient details!"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_191"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"OK\" or normalize-space()=\"Ok\"]",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Mode Of Payment",
+     "note": "Payment window not opened"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#MobileNumber:focus",
+     "note": "Cursor in Mobile Number"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc on POS",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "'Are you sure you want to close?' Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GRBI_186",
+    "TC_GRBI_197"
+   ],
+   "notes": "Message text from case; MobileNumber id from knowledge."
+  },
+  {
+   "id": "TC_SALE_308",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = Yes",
+     "note": "CR 4028"
+    },
+    {
+     "action": "set_setting",
+     "value": "Ask patient start and save ? = Save",
+     "note": "CR 2371"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (closes Set Transaction Preferences popup)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "note": "Cash Account preselected"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Past party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "[formcontrolname=\"PatientName\"]:focus",
+     "note": "Cursor does not stop on patient at start"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_Item_GST12"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "t"
+    },
+    {
+     "action": "press",
+     "value": "e"
+    },
+    {
+     "action": "press",
+     "value": "m"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "G"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST12\")])[1]",
+     "note": "Line 1 shows QA_Item_GST12"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "Bill not saved"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_308_blocked"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "note": "Patient Name"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "click_text",
+     "value": "QA_PAT_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 may stop on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again: Mode Of Payment opens",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "Save in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "App confirms the save"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_308"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_008",
+    "TC_CHEM_014"
+   ],
+   "notes": "Setting labels from case text."
+  },
+  {
+   "id": "TC_CHEM_209",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Narco/Sch-H Item Billing Required? = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = Yes"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "Shortcut: new Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_PARTY_NODL",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()=\"QA_PARTY_NODL\"]",
+     "inside_modal": true,
+     "note": "Party QA_PARTY_NODL"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_PARTY_NODL"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_SCHH_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_SCHH_ITEM\"]",
+     "inside_modal": true,
+     "note": "Pick QA_SCHH_ITEM"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_SCHH_ITEM\")])[1]",
+     "note": "Line 1 shows QA_SCHH_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "Bill not saved"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_209_nodl"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "Shortcut: new Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_PARTY_DL",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()=\"QA_PARTY_DL\"]",
+     "inside_modal": true,
+     "note": "Party QA_PARTY_DL"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_PARTY_DL"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_SCHH_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "C"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "H"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_SCHH_ITEM\"]",
+     "inside_modal": true,
+     "note": "Pick QA_SCHH_ITEM"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_SCHH_ITEM\")])[1]",
+     "note": "Line 1 shows QA_SCHH_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 may stop on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again: Mode Of Payment opens",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "Save in Mode Of Payment",
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "App confirms the save"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_209_dl"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CHEM_014",
+    "TC_SALE_008"
+   ],
+   "notes": "Needs ledgers QA_PARTY_NODL / QA_PARTY_DL to exist (case precondition)."
+  },
+  {
+   "id": "TC_CHEM_194",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment Required = Yes"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (closes Set Transaction Preferences popup)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "note": "Cash Account preselected"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"patientMobileNo\"]",
+     "note": "Patient Mob./ID"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create patient"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//ngb-modal-window)[last()]",
+     "note": "Create form opens"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Back to the list"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click_text",
+     "value": "QA_PAT_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "note": "Doctor Name"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Space opens the Doctor list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click_text",
+     "value": "QA_DOC_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "value": "QA_DOC_A"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_OK_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "O"
+    },
+    {
+     "action": "press",
+     "value": "K"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_OK_ITEM\"]",
+     "inside_modal": true,
+     "note": "Pick QA_OK_ITEM"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_OK_ITEM\")])[1]",
+     "note": "Line 1 shows QA_OK_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Mode Of Payment"
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully"
+    },
+    {
+     "action": "assert_text",
+     "value": "Select Format"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_194"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_008",
+    "TC_SALE_009"
+   ],
+   "notes": "Patient mobile id from knowledge; F2 create-patient form title unknown (asserted as a modal)."
+  },
+  {
+   "id": "TC_GRBI_399",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "Shortcut: new Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Party_Debtor",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Party QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Party_Debtor"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST5",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST5\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"1\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-1",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST5",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST5\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-1",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-1",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-1",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST5\")])[1]"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"1\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST5\")])[1]",
+     "note": "Second line for the same item"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Error"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_399"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_GRBI_101",
+    "TC_CHEM_014"
+   ],
+   "notes": "Barcode-scan merge part and QA Billing General repeat not automated."
+  },
+  {
+   "id": "TC_CHEM_196",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Prescription Master = Yes"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (closes Set Transaction Preferences popup)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "note": "Cash Account preselected"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "note": "Patient Name"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "click_text",
+     "value": "QA_PAT_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "note": "Doctor Name"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Space opens the Doctor list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click_text",
+     "value": "QA_DOC_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "value": "QA_DOC_A"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_OK_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "O"
+    },
+    {
+     "action": "press",
+     "value": "K"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_OK_ITEM\"]",
+     "inside_modal": true,
+     "note": "Pick QA_OK_ITEM"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_OK_ITEM\")])[1]",
+     "note": "Line 1 shows QA_OK_ITEM"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"1\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_OK_ITEM2"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "O"
+    },
+    {
+     "action": "press",
+     "value": "K"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "E"
+    },
+    {
+     "action": "press",
+     "value": "M"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_OK_ITEM2\"]",
+     "inside_modal": true,
+     "note": "Pick QA_OK_ITEM2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take the first (FIFO) batch"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-1",
+     "value": "2",
+     "note": "Quantity 2"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"1\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_OK_ITEM2\")])[1]",
+     "note": "Line 2 shows QA_OK_ITEM2"
+    },
+    {
+     "action": "press",
+     "value": "F7",
+     "note": "Save as Prescription"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//button[contains(normalize-space(),\"Save\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Prescription Record Saved Successfully"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 may stop on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again: Mode Of Payment opens",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "Save in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "App confirms the save"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (closes Set Transaction Preferences popup)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "note": "Cash Account preselected"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "note": "Patient Name"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "click_text",
+     "value": "QA_PAT_A",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F8",
+     "note": "Load Prescription"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click_text",
+     "value": "QA_PAT_A",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Pick the prescription"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@col-id=\"itemLinkID\" and contains(.,\"QA_OK_ITEM\")])[1]",
+     "note": "Loaded QA_OK_ITEM"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@col-id=\"itemLinkID\" and contains(.,\"QA_OK_ITEM2\")])[1]",
+     "note": "Loaded QA_OK_ITEM2"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_196"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the bill (Esc)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next bill, if one opened",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close button of the bill, if still open",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving, when asked",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_008"
+   ],
+   "notes": "F7/F8 prescription modals guessed (knowledge keys only); prescription list check via Load Prescription."
+  }
+ ],
+ "skipped": [
+  {
+   "id": "TC_GRBI_198",
+   "reason": "Needs a customer with at least 6 earlier POS bills; Last 5 Bills window targets unknown (data not creatable within the case)."
+  },
+  {
+   "id": "TC_GRBI_195",
+   "reason": "Needs Multi Series with at least two configured sale series in QA Grocery; not present in QA data."
+  },
+  {
+   "id": "TC_GRBI_202",
+   "reason": "Split payment needs a bank row in the Mode of Payment grid and Cash/Bank book + MOP report cross-checks; no passing case types into the MOP grid rows (targets unknown)."
+  },
+  {
+   "id": "TC_GRBI_125",
+   "reason": "Needs an item barcode known in QA Grocery and the POS? sub-config 'Pick item from barcode'; expected result is only 'behaviour recorded' (no checkable outcome)."
+  },
+  {
+   "id": "TC_GRBI_286",
+   "reason": "Needs browser dev-tools network blocking of LoyalityPoints/Save."
+  },
+  {
+   "id": "TC_GRBI_150",
+   "reason": "Needs multi-unit item BISCUIT (PCS/BOX 12) and Rate in Unit setting; not in QA data."
+  },
+  {
+   "id": "TC_GRBI_241",
+   "reason": "Needs an existing Pending home-delivery bill with M.R. (data not available)."
+  },
+  {
+   "id": "TC_GRBI_103",
+   "reason": "Needs Weighing Scale Configuration sub-window values and a loose item with barcode 000001; not in QA data."
+  }
+ ]
+}

@@ -1,0 +1,881 @@
+[
+ {
+  "id": "TC_GRBI_116",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Item default 0 falls to category default 5",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3); user with Control Room, Master and Sale/Purchase create rights.",
+   "Control Room: Control Room (Dashboard > Settings icon > Control Room > Configure) > search 'Default Qty' > open its settings popup (Item / Category / Agency checkboxes for sale and purchase, Default Qty box). Set: Item, Category, Agency (sale) ticked; Default Qty = 1.",
+   "Agency with default sale qty 6; Category with default sale qty 5; item with a plain barcode in that category and agency, item default sale qty 0."
+  ],
+  "manual_steps": [
+   "Open Dashboard > Settings icon > Control Room > Configure, search 'Default Qty', open the settings popup, set Item, Category, Agency (sale) ticked and Default Qty = 1, Save",
+   "Open Master > Inventory Master > Item, open the test item and confirm its default sale qty = 0 (category 5, agency 6)",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "In Party select Cash (or any debtor) and press Enter until the cursor is in the item / barcode cell",
+   "Scan the item's plain barcode and press Enter",
+   "Read the Qty of the new row",
+   "Discard the bill with Esc"
+  ],
+  "expected": [
+   "Qty = 5",
+   "Item default 0 is skipped; category default 5 is used"
+  ]
+ },
+ {
+  "id": "TC_GRBI_115",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Item default sale qty wins over category, agency and Control Room default qty",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3); user with Control Room, Master and Sale/Purchase create rights.",
+   "Control Room: Control Room (Dashboard > Settings icon > Control Room > Configure) > search 'Default Qty' > open its settings popup (Item / Category / Agency checkboxes for sale and purchase, Default Qty box). Set: Item, Category, Agency (sale) ticked; Default Qty = 1.",
+   "Agency with default sale qty 6; Category with default sale qty 5; item with a plain barcode in that category and agency, item default sale qty 3."
+  ],
+  "manual_steps": [
+   "Open Dashboard > Settings icon > Control Room > Configure, search 'Default Qty', open the settings popup, set Item, Category, Agency (sale) ticked and Default Qty = 1, Save",
+   "Open Master > Inventory Master > Item, open the test item and confirm its default sale qty = 3 (category 5, agency 6)",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "In Party select Cash (or any debtor) and press Enter until the cursor is in the item / barcode cell",
+   "Scan the item's plain barcode and press Enter",
+   "Read the Qty of the new row",
+   "Discard the bill with Esc"
+  ],
+  "expected": [
+   "Qty = 3",
+   "Item default 3 is used; category 5, agency 6 and Control Room 1 are ignored"
+  ]
+ },
+ {
+  "id": "TC_MCAU_082",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Item merge in sale = Yes: second scan of the same model merges into one line",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes. Also QA Automobile.",
+   "Control Room > search 'merge' > Item merge in sale = Yes (restore afterwards).",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041). Serials SN1, SN2 in stock.",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger)."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (or F2) to start a new sale bill",
+   "In Party select QA_Party_Debtor",
+   "Go to the Product column and press Enter; in the 'Select Item' window pick 'Samsung A15 8/128' and press Enter",
+   "The 'Selected Product Parameters' window opens listing the serials in stock",
+   "Select SN1 and Save the window",
+   "On the next Product row add the same item, select SN2, Save the window",
+   "Count the item lines",
+   "Repeat with Item merge in sale = No; do not save"
+  ],
+  "expected": [
+   "Yes: one line, Qty 2, both serials",
+   "No: two lines of Qty 1"
+  ]
+ },
+ {
+  "id": "TC_GRBI_265",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Item wise All Items: Qty 10 = 1 point; selling 25 units earns 2.5 points",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Loyalty Management', select Loyalty Management = Yes (CR 4165), Esc > Save > OK on the refresh message",
+   "Loyalty setup: Item Wise, All Items",
+   "Item QA_Rice_1kg: loyalty Calculate Point = Yes, Qty 10, Point 1",
+   "Customer ledger QA_Customer_Loyal (Sundry Debtors) with a 10-digit mobile number (create in Master > Ledger if missing)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (new bill)",
+   "Party: select QA_Customer_Loyal and press Enter",
+   "Add QA_Rice_1kg Qty 25",
+   "Read the points earned",
+   "Change Qty to 5 and read the points again",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "Qty 25: 2.5 points (3 with Point Round Off = Auto)",
+   "Qty 5 (below 10): 0 points"
+  ]
+ },
+ {
+  "id": "TC_CHEM_160",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Less by Breakage/Expiry percentage is deducted on the Brk/Exp Receive value",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Control Room 'Less by Breakage/Expiry' (CR 4147) = Yes and percentage (CR 4148) = 10 (multi-price / net rate window)",
+   "Party QA_Party_Debtor; item QA_BATCH_ITEM",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Set CR 4147 = Yes, CR 4148 = 10 and Save",
+   "Open Sale > Brk/Exp <Challan> (Brk/Exp Receive) > Create",
+   "Pick party QA_Party_Debtor",
+   "Add QA_BATCH_ITEM so the value is 1,000",
+   "Read rate / amount / net value",
+   "Save and read the credit amount"
+  ],
+  "expected": [
+   "Credit to the customer = 900 (1,000 less 10%)",
+   "Record whether 10% is taken before or after tax"
+  ]
+ },
+ {
+  "id": "TC_CSAL_090",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Load Pending Orders = Automatic loads the party's pending order when the party is selected in a bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room (Sale Bill settings) 'Load Pending Orders' (CR 286): first Automatic, then Selection",
+   "QA_Party1 has exactly one pending Sale Order"
+  ],
+  "manual_steps": [
+   "Open Settings (gear icon) > Control Room > Configure, search the setting by name 'Load Pending Orders', set Automatic and save",
+   "Open Sale > Bill > + (Create), press Enter in Party and select QA_Party1",
+   "Look at the item grid; then Esc > Yes to close without saving",
+   "Set 'Load Pending Orders' = Selection and save",
+   "Open Sale > Bill > + (Create) and select QA_Party1 again"
+  ],
+  "expected": [
+   "Automatic: right after the party is chosen the pending order items appear in the grid, with no question",
+   "Selection: a 'Pending Sale Order' window lists the order; after choosing it a 'Pending Order Item' window lets you pick the items"
+  ]
+ },
+ {
+  "id": "TC_CHEM_170",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Load Pending Orders = Automatic: pending sale order of the party loads into the bill",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Control Room 'Sale Order' = Yes; 'Load Pending Orders' (CR 286) = Automatic (Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and put it back after the test)",
+   "Sale order QA_SO_1 for QA_Party_Debtor: QA_BATCH_ITEM qty 10",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create (Alt+N)",
+   "Pick party QA_Party_Debtor",
+   "Wait for the item grid",
+   "Read the grid rows",
+   "Esc without saving"
+  ],
+  "expected": [
+   "QA_SO_1 items load without a 'Pending Orders' window",
+   "QA_BATCH_ITEM qty 10 is shown"
+  ]
+ },
+ {
+  "id": "TC_CHEM_172",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Load Pending Orders = Not required: no order is offered in the bill",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Load Pending Orders (CR 286) = Not required",
+   "Pending order QA_SO_1 for QA_Party_Debtor",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create (Alt+N)",
+   "Pick party QA_Party_Debtor",
+   "Look for any pending window and read the grid",
+   "Esc without saving"
+  ],
+  "expected": [
+   "No 'Pending Orders' window opens",
+   "Grid starts empty"
+  ]
+ },
+ {
+  "id": "TC_CHEM_171",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Load Pending Orders = Selection: pending order list opens to pick orders",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Load Pending Orders (CR 286) = Selection",
+   "Pending orders QA_SO_1 and QA_SO_2 for QA_Party_Debtor",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create (Alt+N)",
+   "Pick party QA_Party_Debtor",
+   "In 'Pending Orders' find both orders",
+   "Tick QA_SO_1 only and click Save",
+   "In the item window tick the rows and click Save",
+   "Read the grid; Esc without saving"
+  ],
+  "expected": [
+   "'Pending Orders' lists QA_SO_1 and QA_SO_2",
+   "Only QA_SO_1 items load"
+  ]
+ },
+ {
+  "id": "TC_CHEM_084",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Load a prescription in the sale bill picks batches in FIFO style",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Prescription from TC_CHEM_083 (QA_PAT_B, QA_BATCH_ITEM)",
+   "QA_BATCH_ITEM has two non-expired batches in stock: older batch with 1 unit, newer batch with 10 (note them)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger and patient QA_PAT_B",
+   "In the 'Prescription List' that opens pick the prescription and press Enter",
+   "Look at the item lines, batches and quantities loaded",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "Prescription items are loaded into the grid",
+   "Batches are allocated FIFO: the oldest batch first; if it is short the quantity is split onto the next batch",
+   "Expired batches are not loaded"
+  ]
+ },
+ {
+  "id": "TC_GRBI_283",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Loyalty Less In Return = Yes: sale return against the bill reverses the earned points (capped)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Control Room > Loyalty Less In Return (CR 4604) = Yes (default No).",
+   "Loyalty Setup (CRM > Loyalty Management): Bill wise, Fraction Rs 100 = 1 Point; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). Sale bill B1 of 1,000.00 earned 10 points (balance 10)."
+  ],
+  "manual_steps": [
+   "Open Sale > Return and press Alt+N",
+   "Party Name: QA_Party_Debtor",
+   "Load the items of bill B1 from the last-bill popup",
+   "Keep return value = 400.00 and press F10 (Save)",
+   "Open a new sale bill for the customer and read 'Total Points Earned' (Esc, no save)",
+   "Make a second Sale > Return against B1 for the remaining 600.00 and save",
+   "Read the balance again and open Accounts Report > Misc. Report > Loyalty Report"
+  ],
+  "expected": [
+   "First return: -4 points, balance 6",
+   "Second return: -6 points, balance 0",
+   "The total reversed never exceeds the 10 points earned on B1"
+  ]
+ },
+ {
+  "id": "TC_CHEM_095",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "M.R Required In Sale Return / Sale Challan / Receipt show the MR field on those screens",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Settings: 'M.R Required In Sale Return' (CR 4518), 'M.R Required In Sale Challan' (CR 4519), 'M.R Required In Receipt', 'M.R Required In Stock Issue' = Yes",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Open Sale > Sale Return > Create; look for the M.R. field in the header; Esc",
+   "Open Sale > Challan > Create; look for M.R.; Esc",
+   "Open Accounts > Receipt > Create; look for M.R.; Esc",
+   "Open Stock Issue > Create; look for M.R.; Esc",
+   "Set the four settings to No",
+   "Repeat steps 1-4"
+  ],
+  "expected": [
+   "With Yes: an M.R. field is shown on Sale Return, Sale Challan, Receipt and Stock Issue",
+   "With No: the M.R. field is hidden on those screens",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_088",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "M.R Required In Sale? = Yes shows the MR field on the sale bill; No hides it",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'M.R.Master' (CR 56) = Yes; 'M.R Required In Sale?' (CR 4027, key MrfromSale) = Yes, then No (crawl: Chemist Yes, Pharma No)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Look at the bill header for the M.R. field (mrName)",
+   "Press Esc and discard",
+   "Set 'M.R Required In Sale?' = No: Control Room: Dashboard > Settings icon > Control Room > Configure, type the setting name in the search box, set the value, press Esc and answer 'Yes' to Save Changes",
+   "Open Sale > Bill > Create again and look for the M.R. field",
+   "Restore the setting"
+  ],
+  "expected": [
+   "Yes: the M.R. field is shown in the bill header",
+   "No: the M.R. field is not shown"
+  ]
+ },
+ {
+  "id": "TC_CHEM_093",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "MR commission % is taken from the MR ledger and shown on the bill",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Setting 'M.R Required In Sale?' = Yes",
+   "M.R. on the ledger: Master > Accounts Master > Ledger > Create > Settings > 'MR Required ?' > Configure > M.R. Required = Yes; then pick the M.R. on the party ledger (careportal:296623); MR ledger QA_MR_A with Commission % = 2",
+   "No party-wise incentive defined for QA_MR_A",
+   "Party QA_Party_Debtor; item QA_BATCH_ITEM priced so the bill is 1,000.00",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Destructive: saves a bill"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create",
+   "Party QA_Party_Debtor, Enter",
+   "M.R. = QA_MR_A",
+   "Add QA_BATCH_ITEM with qty / rate giving 1,000.00",
+   "Look at the MR commission value on the bill",
+   "Press F10 to save",
+   "Reopen the bill and read the commission again",
+   "(Optional) define a party-wise incentive for QA_MR_A on this party, repeat steps 1-5 and compare"
+  ],
+  "expected": [
+   "MR commission 2% is calculated: 20.00 on a 1,000.00 base (base per CR 4430)",
+   "The commission is still 20.00 after reopening",
+   "With a party-wise incentive for this MR, that incentive % is used instead of 2%"
+  ]
+ },
+ {
+  "id": "TC_SALE_030",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Multi-store wrong stock",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Computer Hardware (Multi Store = Yes; any trade with multi store works)",
+   "Stores: Main Store (Store A) and QA_Store_2 (Store B) exist (Master > Inventory Master > Store)",
+   "Item QA_Item_GST12 has stock ONLY in QA_Store_2 (e.g. 5) and 0 in Main Store; if not, move it with Stock Management > Stock Transfer and note the stock of each store",
+   "Control Room 'Stock Negative allowed' (CR 151) = No, so a 0-stock store is refused",
+   "Party QA_Party_Debtor",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create (Alt+N)",
+   "Pick party QA_Party_Debtor in Select Party",
+   "Check the Store field shows Main Store; if not, open the store picker, choose Main Store and answer Yes to 'Are you sure you want to change Store ?'",
+   "In the item grid open Select Item and type QA_Item_GST12",
+   "Read the Stock column of QA_Item_GST12 in the item list",
+   "Press Enter to pick it; read the batch / stock window if it opens",
+   "Type Qty 1 and press Enter; note any alert (negative stock / no stock)",
+   "Open the store picker, choose QA_Store_2, answer Yes, add QA_Item_GST12 again and read the stock shown",
+   "Press Esc and close the bill without saving"
+  ],
+  "expected": [
+   "With Main Store selected the item list / batch window shows stock 0 for QA_Item_GST12; the stock of QA_Store_2 is NOT offered as Main Store stock",
+   "Billing Qty 1 from Main Store is blocked or warned as negative stock (per CR 151); it must NOT silently take QA_Store_2 stock",
+   "With QA_Store_2 selected the item shows its real stock (e.g. 5) and the row can be billed",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_SALE_004",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Multiple-barcode setting",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5).",
+   "Control Room (gear icon > Configure, search \"Barcode Required\"): note the current value (normally \"Master wise\") so you can put it back at the end.",
+   "Master data: two stock items that share ONE barcode, e.g. QA_Item_GST12 and a second QA item, both with the same barcode (e.g. 12345) in Item Master > Barcode, and both with stock. Variant: one item with several barcodes in its Multiple Barcodes pop-up.",
+   "User has rights to change Control Room and to create a Sale Bill."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Chemist; wait for the dashboard (\"Welcome To Marg Books\")",
+   "Click the gear icon (Control Room) > Configure and type \"Barcode Required\" in the Search box",
+   "In the \"Barcode Required\" drop-down choose \"Multiple\"",
+   "Click Save and answer Yes to both confirmation pop-ups",
+   "Press Alt+N to open a new Sale Bill; click the bill Date and press Enter (Cash Account fills in)",
+   "Click the first Barcode cell of the item grid",
+   "Type (or scan) the shared barcode 12345 and press Enter",
+   "Look at the window that opens: it must list both items that carry this barcode",
+   "Pick QA_Item_GST12 with the arrow keys and press Enter",
+   "Look at row 1 of the grid: Product, Qty and Rate",
+   "Press Esc to close the bill without saving and answer Yes to leave it",
+   "Go back to Control Room > Barcode Required and set it back to the value noted before you started (Master wise); Save, Yes, Yes"
+  ],
+  "expected": [
+   "With Barcode Required = Multiple, scanning a barcode that sits on two items opens an item selection window listing both items (it does not silently pick one)",
+   "After choosing QA_Item_GST12, row 1 shows Product = QA_Item_GST12 with the default sale quantity (Control Room Default Qty, normally 1) and its rate",
+   "A barcode that belongs to only one item adds that item directly, without the window",
+   "Nothing is saved; the Barcode Required setting is back to its starting value at the end"
+  ]
+ },
+ {
+  "id": "TC_CHEM_026",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Near-expiry check uses the bill date, not today (future-dated bill)",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Control Room: Sale BackDate Billing = Yes; Sale Future Date Billing = Yes",
+   "Expiry & MFG: Calculate Near Expiry Days = 90; Near By On Sale & Purchase Bill Setting = Ban",
+   "Data: a QA_BATCH_ITEM batch whose expiry is about today + 100 days (QA_B_3M exp 02-2027 fits for a bill on 24-11-2026)"
+  ],
+  "manual_steps": [
+   "Check / set the settings (Control Room and Bill Settings > Advance Setting > Expiry & MFG)",
+   "Press Alt+N; Date = today (24-11-2026); Enter; party QA_Party_Debtor",
+   "Product: QA_BATCH_ITEM; in the batch window select QA_B_3M and press Enter",
+   "Note the result; press Esc and leave without saving",
+   "Press Alt+N; Date = today + 20 days (14-12-2026); Enter; party QA_Party_Debtor",
+   "Product: QA_BATCH_ITEM; select QA_B_3M and press Enter",
+   "Note the result; leave without saving; put the settings back"
+  ],
+  "expected": [
+   "Bill dated today: QA_B_3M is not near-expiry and is put on the line",
+   "Bill dated today + 20: QA_B_3M is near-expiry (warning 'Near Expiry => Expired On :Feb 2027') and is banned (not put on the line)"
+  ]
+ },
+ {
+  "id": "TC_CSAL_080",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Negative stock 'Item wise' follows the item master flag",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room: Stock Negative > Configure = Item wise (registry 151 index 3)",
+   "Master data: QA_ItemNeg with the item-level negative-stock flag = Yes, stock 1; QA_ItemPos with the flag = No, stock 1"
+  ],
+  "manual_steps": [
+   "Open Settings (gear icon) > Control Room > Configure, search the setting by name 'Stock Negative', click Configure, choose Item wise and save",
+   "Open Sale > Bill > + (Create), select QA_Party_Debtor",
+   "Add QA_ItemNeg, Qty 2 and press Enter",
+   "Add QA_ItemPos, Qty 2 and press Enter",
+   "Remove QA_ItemPos if refused, press F10, then check QA_ItemNeg stock in the item list"
+  ],
+  "expected": [
+   "QA_ItemNeg Qty 2 is accepted and its stock becomes -1 after save",
+   "QA_ItemPos Qty 2 is refused with a stock / negative-stock message and cannot be saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_396",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "No Schedule H / narcotic confirmation while billing in grocery or billing company",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (business type 17); repeat in QA Billing General (business type 3).",
+   "Setting: 'Narco/Sch-H Item Billing Required?' (id 102) at trade default (Yes only for Chemist 5 and Pharma Distribution 13, so No here). Do not change it.",
+   "Master data: an item whose tax/category would be Schedule H in a chemist company, with stock; customer QA_Party_Debtor.",
+   "User has Sale Bill create rights."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Grocery company",
+   "Settings icon > Control Room > Configure, search 'Narco' and read 'Narco/Sch-H Item Billing Required?'; press Esc",
+   "Open Sale > Bill and click Create",
+   "In Party Name pick QA_Party_Debtor",
+   "In the Product cell type the Schedule-H-type item, press Enter and enter Qty 1",
+   "Watch for any popup while the line is added; press Enter to finish the line",
+   "Press F10 / End to save (or Esc and discard if no saved bill is wanted)",
+   "Repeat steps 2-7 in QA Billing General"
+  ],
+  "expected": [
+   "'Narco/Sch-H Item Billing Required?' reads No in both companies",
+   "No Schedule H / narcotic confirmation popup appears when the item is added",
+   "No patient / doctor details are demanded; the bill saves without them"
+  ]
+ },
+ {
+  "id": "TC_GRBI_280",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "OTP Required = 1 shows the OTP step in the redeem window; OTP Required = 0 redeems without OTP",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Loyalty Setup (CRM > Loyalty Management): OTP Required = No (otpRequired 0) first, later Yes (1); Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). Balance 50 points. Never press Send OTP for a real customer's number."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N (new bill)",
+   "Party Name: select QA_Party_Debtor",
+   "Add one QA item at GST 0 % so that the bill value is 1,000.00 (e.g. Qty 1, Rate 1,000.00)",
+   "Look at the loyalty strip at the bottom: note 'Total Points Earned' and 'Bill Points earned'",
+   "Click the 'Reedem' button in the bill footer (spelled 'Reedem' on screen); the Redeem Point window opens",
+   "Point Type 'No.', Redeem Point 10, Tab",
+   "Look for an OTP field / Send OTP control in the window",
+   "Tick 'Redeemed', OK; close the bill without saving",
+   "In CRM > Loyalty Management set OTP Required = Yes and save",
+   "Repeat steps 1-7 and look for the OTP field, Send OTP and Verify controls",
+   "Click OK without verifying an OTP and see whether the redemption is applied"
+  ],
+  "expected": [
+   "otpRequired = 0: no OTP field; OK applies the redemption (expense row -10.00 at rate 1)",
+   "otpRequired = 1: the OTP field with Send OTP / Verify is shown and the redemption is not applied until the OTP is verified (wrong OTP -> InvalidOTP message)"
+  ]
+ },
+ {
+  "id": "TC_SALE_338",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Odd paise DIFF cases (5% on 0.50 and 250.10)",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Garment (trade garment, business type 8), same state as the party so the bill is intra-state (CGST + SGST).",
+   "Control Room: Sale calculation type (#calculationTypeForSale) = Exclusive (tax added on top of the rate); default value 2, label of value 2 not confirmed.",
+   "Master data: party QA_Party_Debtor (intra-state); item QA_Shirt (5% GST) with variant barcode 11110003 (Blue/L) in stock (qty at least 1).",
+   "User has rights to create a sale bill and change the Sale Rate in the qty window.",
+   "Open decision D5 (rounding rule half-up vs half-even, and when rounding is applied) is not answered: record what the app shows, do not mark Pass/Fail on the 2nd decimal until D5 is answered."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Garment",
+   "Open Sale > Bill and press Create/F2 (screen \"Sale Bill 1\" opens)",
+   "In Party Name type QA_Party_Debtor and press Enter (cursor moves to the Barcode cell)",
+   "Press Enter on the empty Barcode cell; in \"Select Item\" pick QA_Shirt and press Enter",
+   "In the variant list pick Blue/L (barcode 11110003) and press Enter",
+   "In the qty window type Qty 1, change Sale Rate to 0.50, Disc % 0, then press F10 to commit the line",
+   "Read the grid Amount and the footer rows CGST Output / SGST Output (Amount column) and the Invoice Value; note them",
+   "Press Esc and close the bill without saving (answer No / discard if asked)",
+   "Open Sale > Bill > Create/F2 again, party QA_Party_Debtor, same item QA_Shirt Blue/L",
+   "In the qty window type Qty 1, Sale Rate 250.10, Disc % 0, press F10",
+   "Read the grid Amount, CGST Output, SGST Output and Invoice Value; note them",
+   "Press Esc and close without saving (do not press F10 / End on the bill)"
+  ],
+  "expected": [
+   "Case 1 (rate 0.50, 5%): line amount 0.500; exact tax 0.025 (CGST 0.0125 + SGST 0.0125). Screen shows 3 decimals (e.g. CGST 0.013 / SGST 0.013 or 0.012); total tax to 2 dp is 0.03 under half-up and 0.02 under half-even (DIFF row)",
+   "Case 2 (rate 250.10, 5%): line amount 250.100; exact tax 12.505 (CGST 6.2525 + SGST 6.2525); total tax to 2 dp is 12.51 under half-up and 12.50 under half-even (DIFF row)",
+   "CGST and SGST shown are equal and each is half of 5% of the base; no IGST row for this intra-state party",
+   "Invoice Value = base + CGST + SGST as shown (3 dp before save, no 2-dp rounding visible before save, as seen for 33.33 -> 0.833 + 0.833 = 34.996)",
+   "Record which rounding the app uses; Pass/Fail on the paise digit only after D5 is decided",
+   "No bill is saved: the GST Invoice List (/sale/salebook/bill) has no new bill"
+  ]
+ },
+ {
+  "id": "TC_CSAL_125",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Opening another transaction while POS is the open tab asks to close POS",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room: POS? = Yes"
+  ],
+  "manual_steps": [
+   "Open Sale > POS",
+   "From the left menu open Sale > Bill",
+   "Read the confirmation; choose No",
+   "Repeat and choose Yes"
+  ],
+  "expected": [
+   "A confirmation to close POS appears",
+   "No: POS stays open",
+   "Yes: POS closes and Sale Bill opens"
+  ]
+ },
+ {
+  "id": "TC_CSAL_087",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Order status moves Pending -> Partial -> Converted as quantities are converted",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "A saved Sale Order for QA_Party1: QA_Item1 qty 10, status Pending",
+   "QA_Item1 stock >= 10"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > + (Create), press Enter in Party and select QA_Party1",
+   "In the 'Pending Sale Order' window select the order and click Save",
+   "In the 'Pending Order Item' window click Save",
+   "In the bill change QA_Item1 Qty from 10 to 4 and press F10",
+   "Open Sale > Order list and read the order's status / remaining qty",
+   "Create another Sale > Bill for QA_Party1, load the same order (6 left) and save",
+   "Read the order status again, then start a third bill for QA_Party1 and look at the pending order picker"
+  ],
+  "expected": [
+   "After the first bill: order status Partial, remaining qty 6",
+   "After the second bill: status Converted, remaining 0",
+   "Third bill: the order is not offered in the 'Pending Sale Order' window"
+  ]
+ },
+ {
+  "id": "TC_CHEM_173",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Order to bill: batches allocated FIFO and stock held when the order is loaded",
+  "trade": [
+   "pharma",
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "QA_BATCH_ITEM batches QA_B_A (stock 6, older) and QA_B_B (stock 10); order QA_SO_1 qty 10 for QA_Party_Debtor",
+   "Load Pending Orders = Selection",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create (Alt+N), pick QA_Party_Debtor",
+   "In 'Pending Orders' tick QA_SO_1 > Save; tick items > Save",
+   "Read batch and qty of each row",
+   "Save (F10 / End)",
+   "New bill: add QA_BATCH_ITEM, read batch stock; Esc",
+   "New bill for QA_Party_Debtor: check the Pending Orders window"
+  ],
+  "expected": [
+   "Rows: QA_B_A qty 6, QA_B_B qty 4",
+   "After save: QA_B_A stock 0, QA_B_B stock 6",
+   "QA_SO_1 no longer pending"
+  ]
+ },
+ {
+  "id": "TC_GRBI_199",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS 'Last 5 Bills' is hidden when the last-five-bill setting is No",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: POS? = Yes (Settings > Control Room > Configure > search 'POS').",
+   "Control Room: 'Last 5 details showing on right side party wise' (CR 4323) = No.",
+   "Data: a customer with earlier POS bills."
+  ],
+  "manual_steps": [
+   "Open Sale > POS (the Point of Sale screen opens with Mobile, Name and Date fields and the category-wise item list on the right)",
+   "In Mobile type the customer's mobile number and press Enter",
+   "Look at the right side of the screen and the buttons for Last 5 Bills"
+  ],
+  "expected": [
+   "The party-wise Last 5 Bills / details panel is not shown for the customer"
+  ]
+ },
+ {
+  "id": "TC_CSAL_127",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS - mode of payment of the previous bill is not carried to the next bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room: POS? = Yes",
+   "The POS bill series is flagged to skip the Mode of Payment window (series-wise MOP setting)",
+   "Item with stock, e.g. QA_Item_GST12"
+  ],
+  "manual_steps": [
+   "Open Sale > POS",
+   "Bill 1: add QA_Item_GST12 Qty 1, open the payment (Pay) window, choose UPI for the full amount, save",
+   "Bill 2: add QA_Item_GST12 Qty 1 and press F10 (no payment entered)",
+   "Open Sale > Bill list, open bill 2 and look at its Mode of Payment / received amount",
+   "Open bill 1 and confirm it still shows UPI"
+  ],
+  "expected": [
+   "Bill 2 has no UPI payment (received 0 / cash as per default), nothing copied from bill 1",
+   "Bill 1 keeps its UPI payment"
+  ]
+ },
+ {
+  "id": "TC_GRBI_181",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS Default message 'Thank you for shopping with us. Visit Again' shows on the POS bill and its print",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "POS? > Configure > Default message (CR 4101) at default 'Thank you for shopping with us. Visit Again'; later 'Fresh stock daily'",
+   "An item with stock",
+   "DESTRUCTIVE: saves a bill - delete it afterwards (bill list > row Action > Delete > Yes) and put the settings back"
+  ],
+  "manual_steps": [
+   "Open Sale > POS and read the message field",
+   "Add one item and press F10 (Save)",
+   "Open the print preview of the saved bill and read the message (do not print or send)",
+   "Control Room > POS? > Configure: Default message = Fresh stock daily, Save, refresh",
+   "Open Sale > POS and read the message field",
+   "Close without saving; put the message back"
+  ],
+  "expected": [
+   "The message field is pre-filled with 'Thank you for shopping with us. Visit Again'",
+   "After the change, 'Fresh stock daily' is pre-filled on the next POS bill"
+  ]
+ },
+ {
+  "id": "TC_GRBI_231",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS Esc asks 'Are you sure you want to close?' and on Yes returns to the dashboard",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'POS', select POS? = Yes, Esc > Save > OK on the refresh message",
+   "Item QA_Item_Stock10 with current stock exactly 10 (check before starting)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > POS",
+   "In the barcode / item box type QA_Item_Stock10 and press Enter to add it",
+   "Set Qty = 2 in the cart row and press Enter",
+   "Press Esc",
+   "Read the confirmation dialog and click No",
+   "Look at the cart: the item line with Qty 2 is still there",
+   "Press Esc again and click Yes",
+   "Look at which screen opens",
+   "Open a new Sale > Bill, search QA_Item_Stock10 and read its stock (then Esc without saving)"
+  ],
+  "expected": [
+   "Esc shows the confirmation 'Are you sure you want to close?' with Yes / No",
+   "No closes the dialog only; the POS cart still shows the item with Qty 2",
+   "Yes opens the Dashboard; no POS bill is saved",
+   "The held quantity is released: stock of QA_Item_Stock10 is still 10"
+  ]
+ }
+]

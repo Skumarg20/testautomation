@@ -1,0 +1,840 @@
+[
+ {
+  "id": "TC_GRBI_141",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item multi unit grid: row 0 is the fixed base unit and up to 'No. of unit required' rows are allowed",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Item create/modify rights.",
+   "Control Room: Multi Unit Required In Sale = Yes.",
+   "No. of unit required = 2."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and click Create (or open the test item in Modify)",
+   "Type Item Name, select Unit 1st = PCS",
+   "Open Multi Unit (Multi Unit button on the item form)",
+   "Look at row 1 (base unit) and try to change it",
+   "Add row 2: BOX, quantity 12",
+   "Try to add a 3rd row",
+   "Close without saving"
+  ],
+  "expected": [
+   "Row 1 shows PCS and cannot be changed",
+   "Only 2 unit rows allowed"
+  ]
+ },
+ {
+  "id": "TC_GRBI_143",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item multi unit: a row's conversion must be greater than the previous row's",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Item create/modify rights.",
+   "Control Room: Multi Unit Required In Sale = Yes.",
+   "No. of unit required = 3."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and click Create (or open the test item in Modify)",
+   "Type Item Name, select Unit 1st = PCS",
+   "Open Multi Unit (Multi Unit button on the item form)",
+   "Row 2: BOX quantity 12, Enter",
+   "Row 3: CARTON quantity 12, Enter; read the warning",
+   "Change row 3 to 10, Enter; read the warning",
+   "Change row 3 to 144, Enter"
+  ],
+  "expected": [
+   "12 and 10 on row 3 give warning AlertMsg.convQty",
+   "144 is accepted"
+  ]
+ },
+ {
+  "id": "TC_GRBI_142",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item multi unit: conversion quantity 0 is refused",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Item create/modify rights.",
+   "Control Room: Multi Unit Required In Sale = Yes."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and click Create (or open the test item in Modify)",
+   "Type Item Name, select Unit 1st = PCS",
+   "Open Multi Unit (Multi Unit button on the item form)",
+   "Row 2: Unit BOX, Quantity 0, Enter",
+   "Read the warning"
+  ],
+  "expected": [
+   "Warning AlertMsg.saleBillQty (quantity must be greater than zero)",
+   "Cell stays in edit; 0 not accepted"
+  ]
+ },
+ {
+  "id": "TC_GRBI_144",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item multi unit: purchase rate above sale rate on a unit row is refused",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Item create/modify rights.",
+   "Control Room: Multi Unit Required In Sale = Yes.",
+   "Set Unitwise Sales/Purchase rate? (2323) = Yes."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and click Create (or open the test item in Modify)",
+   "Type Item Name, select Unit 1st = PCS",
+   "Open Multi Unit (Multi Unit button on the item form)",
+   "Row 2: BOX quantity 12",
+   "Sale Rate 550",
+   "Pur. Rate 600, Enter; read the warning",
+   "Change Pur. Rate to 500, Enter"
+  ],
+  "expected": [
+   "Pur. Rate 600 > Sale Rate 550 gives warning AlertMsg.purchaseRate; value not accepted",
+   "Pur. Rate 500 is accepted"
+  ]
+ },
+ {
+  "id": "TC_CHEM_143",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item prohibited through its agency, manufacturer or category cannot be billed",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5)",
+   "Agency (company) QA_AGENCY_BAN marked prohibited; item QA_AG_ITEM of that agency with stock",
+   "Manufacturer QA_MFR_BAN marked prohibited; item QA_MFR_ITEM with stock",
+   "Category QA_CAT_BAN marked prohibited; item QA_CAT_ITEM with stock",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create (Alt+N), pick party QA_Party_Debtor",
+   "In the Item cell type QA_AG_ITEM and press Enter",
+   "Read the alert, click OK, look at the grid",
+   "Repeat with QA_MFR_ITEM",
+   "Repeat with QA_CAT_ITEM",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "Each item is refused with a prohibited alert (client AlertMsg.itemProhibited; manufacturer: 'Item Banned From Manufacturer' / 'Item Prohibited from Manufacturer')",
+   "None of the three items is added to the grid"
+  ]
+ },
+ {
+  "id": "TC_GRBI_304",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item row without Basis shows 'Basis is required.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok).",
+   "A QA item, e.g. QA_Item_GST12 (in place of 'Tata Salt 1kg')."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Name: type a test name (e.g. 'QA Scheme Test')",
+   "Scheme Type: Item - Free/Discount; Selection Criteria: Item",
+   "In the applicability grid enter From date / To date = today and From / To time 00:00 - 23:59",
+   "Click Go To Grid or press F10; focus moves to the scheme detail grid",
+   "Row 1: item QA_Item_GST12, Basis blank, From Qty 5, Unit PCS, Offer Type Free Same Item, Free 1",
+   "Click Save",
+   "Read the warning",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Warning 'Basis is required.'",
+   "The scheme is not saved and is not in the Sales Promotions list"
+  ]
+ },
+ {
+  "id": "TC_GRBI_305",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item row without From Qty shows 'From quantity is required.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok).",
+   "A QA item, e.g. QA_Item_GST12."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Name: type a test name (e.g. 'QA Scheme Test')",
+   "Scheme Type: Item - Free/Discount; Selection Criteria: Item",
+   "In the applicability grid enter From date / To date = today and From / To time 00:00 - 23:59",
+   "Click Go To Grid or press F10; focus moves to the scheme detail grid",
+   "Row 1: item, Basis '>=', From Qty blank, Unit PCS, Offer Type Free Same Item, Free 1",
+   "Click Save",
+   "Read the warning",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Warning 'From quantity is required.'",
+   "The scheme is not saved and is not in the Sales Promotions list"
+  ]
+ },
+ {
+  "id": "TC_GRBI_308",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item row without Offer Type is rejected with the Offer type required message",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok).",
+   "A QA item, e.g. QA_Item_GST12."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Name: type a test name (e.g. 'QA Scheme Test')",
+   "Scheme Type: Item - Free/Discount; Selection Criteria: Item",
+   "In the applicability grid enter From date / To date = today and From / To time 00:00 - 23:59",
+   "Click Go To Grid or press F10; focus moves to the scheme detail grid",
+   "Row 1: item, Basis '=', From Qty 3, Unit PCS, Offer Type blank",
+   "Click Save",
+   "Read and record the full warning text",
+   "Esc without saving"
+  ],
+  "expected": [
+   "A warning starting 'Offer type required' (record the full text)",
+   "The scheme is not saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_307",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item row without Unit shows 'Unit is required.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok).",
+   "A loose QA item (in place of 'Basmati Rice (loose)')."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Name: type a test name (e.g. 'QA Scheme Test')",
+   "Scheme Type: Item - Free/Discount; Selection Criteria: Item",
+   "In the applicability grid enter From date / To date = today and From / To time 00:00 - 23:59",
+   "Click Go To Grid or press F10; focus moves to the scheme detail grid",
+   "Row 1: item, Basis '>=', From Qty 5, Unit blank, Offer Type (Same) Discount %, value 10",
+   "Click Save",
+   "Read the warning",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Warning 'Unit is required.'",
+   "The scheme is not saved and is not in the Sales Promotions list"
+  ]
+ },
+ {
+  "id": "TC_CMAS_152",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item wise Discount Excel export and import",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Master data: QA_Item_GST12 row in Item wise Discount."
+  ],
+  "manual_steps": [
+   "Open Master > Discount Master > Item wise Discount",
+   "Click Export; open the Excel file",
+   "Change Item Disc 1 % of QA_Item_GST12 to 6 and save the file",
+   "Click Import and choose the file",
+   "Read the QA_Item_GST12 row"
+  ],
+  "expected": [
+   "Export holds the grid rows",
+   "After import QA_Item_GST12 shows Item Disc 1 % = 6"
+  ]
+ },
+ {
+  "id": "TC_MSTR_100",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item with the same name as an existing item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General.",
+   "Control Room \"Product Name Duplicate allowed?\" (field 1004) = No (baseline).",
+   "An item QA-<run>-Item exists with Packing 10s."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and press F2",
+   "Product: QA-<run>-Item, Packing: leave blank; fill Unit, HSN, Tax Category, Company",
+   "Press F10 and read the toast",
+   "Packing: 10s (same as the existing item); press F10",
+   "Packing: 20s; press F10",
+   "Search the Item List and count the rows; delete what you created"
+  ],
+  "expected": [
+   "Blank packing: toast \"Packing Is Required For Duplicate Product Names\"",
+   "Same name + same packing: refused as duplicate",
+   "Record whether same name + different packing is saved"
+  ]
+ },
+ {
+  "id": "TC_GARM_030",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item without a parameter group in a garment company - purchase/sale flow",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Data: item QA_Plain with Groups empty; supplier QA_Supplier; party QA_Party_Debtor."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (+), Supplier QA_Supplier, Invoice No QA-PL1",
+   "Product: Enter, pick QA_Plain, press Enter; note whether a variant window opens",
+   "Enter Qty 5 and a rate, press F10 / End to save",
+   "Open Sale > Bill (+), select QA_Party_Debtor, Enter on the Barcode cell, pick QA_Plain",
+   "Note what opens, enter Qty 1, save",
+   "Delete both bills afterwards"
+  ],
+  "expected": [
+   "Record: line is added without a variant window (normal line) and both bills save",
+   "If a group is demanded, record the message text"
+  ]
+ },
+ {
+  "id": "TC_MSTR_028",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Leading/trailing spaces and mixed case in Product name vs duplicate check",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Create Item > Settings icon (Control Room item option): \"Product Name Duplicate Allowed?\" = No (default).",
+   "Item QA-<ddmm>-Case saved with no packing."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (the \"Item List\" window opens)",
+   "Press F2 or click \"Create\" (the \"Create Item\" window opens with Product empty)",
+   "In Product type \"  qa-<ddmm>-case  \" (lower case, spaces before and after)",
+   "Fill the other mandatory fields, leave Packing empty",
+   "Press F10 (or click \"Save\")",
+   "Read the toast",
+   "Search the name in the Item List"
+  ],
+  "expected": [
+   "Expected: treated as a duplicate (\"Packing Is Required For Duplicate Product Names\") because spaces are trimmed and case is ignored",
+   "If it saves, note whether the spaces were kept in the Item List and record it as a finding"
+  ]
+ },
+ {
+  "id": "TC_GARM_025",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Link barcode with this Parameter: a second barcode-linked parameter is refused",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Settings: Barcode Required = Parameter wise.",
+   "Temporary group."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group and click '+' (Create)",
+   "The 'Multi Group' (Group Master) window opens",
+   "Group Name: QA_TmpBc; click 'Parameter Wise'",
+   "Parameter Name Size, Input Method 'Unique value', 'Link barcode with this Parameter' = Yes > 'Save Parameter'",
+   "Parameter Name Color, Input Method 'Unique value', 'Link barcode with this Parameter' = Yes > 'Save Parameter'",
+   "Read any alert and the Barcode Linked column",
+   "Close without saving"
+  ],
+  "expected": [
+   "Only one parameter stays barcode-linked; the second link is refused (code text 'You Have Linked More Then Two Barcode')",
+   "Barcode Linked column shows Yes for Size only",
+   "If Color is silently linked too, raise a defect"
+  ]
+ },
+ {
+  "id": "TC_CMAS_072",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Manufacturer Required = Yes shows MFR Name on the item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "Control Room: Manufacturer Required (select#ddl6016, crawl No)",
+   "User rights: Admin"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Control Room (Settings) and type 'Manufacturer Required' in its search box",
+   "Set Manufacturer Required = Yes and save the Control Room",
+   "Look at Master > Inventory Master for Manufacturer",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Open Advance Info > Other Info and look for MFR Name; press Esc",
+   "Set Manufacturer Required = No, save, reload and check both places again"
+  ],
+  "expected": [
+   "Yes: MFR Name on Create Item and Master > Inventory Master > Manufacturer are shown",
+   "No: both hidden"
+  ]
+ },
+ {
+  "id": "TC_CMAS_102",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Non-admin user sees only the categories mapped to the user",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Control Room: Category Master = Yes.",
+   "Data: categories QA_Cat_1 and QA_Cat_2 exist.",
+   "Admin maps only QA_Cat_1 to a non-admin user QA_User_Cat in the user master (product categories mapping).",
+   "Second login as QA_User_Cat. Nothing is saved by the user."
+  ],
+  "manual_steps": [
+   "As admin open the user master for QA_User_Cat, map product category QA_Cat_1 only, save",
+   "Log in as QA_User_Cat in a second browser",
+   "Open Master > Inventory Master > Category",
+   "Read every row in the list",
+   "Open Item > Create and open the Category picker; Esc"
+  ],
+  "expected": [
+   "QA_User_Cat sees QA_Cat_1 and not QA_Cat_2 in the Category list and picker",
+   "The admin user still sees both"
+  ]
+ },
+ {
+  "id": "TC_GRBI_299",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Offer Type dropdown lists Free Same Item, Free Diff Item, Same/Diff Discount % and Discounted Amount",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok).",
+   "A QA item, e.g. QA_Item_GST12."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Name: type a test name (e.g. 'QA Scheme Test')",
+   "Scheme Type: Item - Free/Discount; Selection Criteria: Item",
+   "In the applicability grid enter From date / To date = today and From / To time 00:00 - 23:59",
+   "Click Go To Grid or press F10; focus moves to the scheme detail grid",
+   "On row 1 select the item and Basis '>='",
+   "Open the Offer Type dropdown and read the options",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Offer Type lists Free Same Item, Free Diff Item, (Same) Discount %, (Same) Discounted Amount, (Diff) Discount %, (Diff) Discounted Amount"
+  ]
+ },
+ {
+  "id": "TC_MCAU_104",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Older company items with parameter configs are migrated into a Multi Group",
+  "trade": [
+   "mobile",
+   "garment"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "A legacy company whose items have parameter configuration but no Multi Group (GroupMaster) rows: ask the backend team for such a test company; do not use a customer company.",
+   "Read only."
+  ],
+  "manual_steps": [
+   "Log in and open the legacy company (first login after the upgrade)",
+   "Open Master > Inventory Master > Multi Group and note the groups listed",
+   "Open Master > Inventory Master > Item, F3 on an item that had parameters; look at Groups",
+   "Open Purchase > Bill (new), add that item, Qty 1, Enter: look at the parameter / serial window columns; Esc without saving",
+   "Open Report > Inventory > Stock Summary Parameter wise for the item"
+  ],
+  "expected": [
+   "Multi Group lists group(s) built from the old item parameter configuration",
+   "Each item shows its migrated group in Groups and keeps its parameter names",
+   "Purchase window and Stock Summary Parameter wise show the same parameters and the old stock"
+  ]
+ },
+ {
+  "id": "TC_MCAU_025",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Only one Unique value parameter can be linked with barcode",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Read-only (group not saved)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Group Name: QA_TmpBarcode; click 'Parameter Wise'",
+   "Parameter Name: IMEI; Input Method: Unique value; 'Link barcode with this Parameter' = Yes; click 'Save Parameter'",
+   "Parameter Name: Serial No; Input Method: Unique value; try 'Link barcode with this Parameter' = Yes; click 'Save Parameter'",
+   "Read the 'Barcode Linked' column of the grid",
+   "Close without saving"
+  ],
+  "expected": [
+   "The second barcode link is refused (or the first is switched off): only one row shows Barcode Linked = Yes",
+   "Record any message text"
+  ]
+ },
+ {
+  "id": "TC_CHEM_185",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Open API product list returns narcotic / scheduleH / scheduleH1 / prescriptionRequired / tbItemType",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5, retail pharmacy). Log in as the admin user (full rights).",
+   "Open API access (API key / token) for the QA Chemist company; no passwords in the test notes.",
+   "Item QA_SCHH1_ITEM saved with Schedule H1 and Presc. Required = Yes (see TC_CHEM_183)."
+  ],
+  "manual_steps": [
+   "Send the Open API Product List request with pageNumber 1, pageSize 10 (as in 'OPEN API Product List.docx')",
+   "If QA_SCHH1_ITEM is not on page 1, repeat with the next pageNumber",
+   "Find the object of QA_SCHH1_ITEM in the response",
+   "Read narcotic, scheduleH, scheduleH1, cus_ScheduleDrug, prescriptionRequired, tbItemType, scheduleDrugId"
+  ],
+  "expected": [
+   "Response status 200 / Success",
+   "QA_SCHH1_ITEM has scheduleH1 = 1 and prescriptionRequired = 1",
+   "All listed pharmacy fields are present in every product object"
+  ]
+ },
+ {
+  "id": "TC_MSTR_001",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Open Master > Inventory Master > Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "User has Item master view / create / modify / delete rights (the owner login has all)."
+  ],
+  "manual_steps": [
+   "Log in and open the QA company from the company list",
+   "From the top menu open Master > Inventory Master > Item",
+   "Wait for the grid to load",
+   "Look at the window title, the toolbar buttons and the grid columns"
+  ],
+  "expected": [
+   "A window titled \"Item List\" opens",
+   "A \"Create\" button (F2) is shown",
+   "The grid shows columns Product, Packing, Company, Stock, Unit and Sale Rate, with a \"Search\" box above it",
+   "Each row has \"Edit/F3\" and \"Delete\" buttons; a Tax Info panel (HSN/SAC, IGST %, CGST %, SGST %) shows for the selected row",
+   "No error toast appears"
+  ]
+ },
+ {
+  "id": "TC_MSTR_143",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Open Master > Inventory Master > Unit",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; the Unit and HSN/SAC masters are the same for every trade).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Inventory Master > Unit (the \"Unit List\" opens, URL /mstr/unit)",
+   "Look at the heading, the buttons and the grid columns",
+   "Scroll the grid, then type \"BOX\" in the \"Search\" box"
+  ],
+  "expected": [
+   "Heading \"Unit List\" is shown with a \"Create/F2\" button and a \"Search\" box",
+   "Grid columns: Unit Name, UQC, Action (\"Edit/F3\", \"Delete\")",
+   "Predefined units are already listed with their UQC, e.g. BOX shows \"BOX-BOX\", PCS shows \"PCS-PIECES\"",
+   "Search \"BOX\" filters the grid to the matching unit(s)",
+   "Nothing is created or changed"
+  ]
+ },
+ {
+  "id": "TC_CHEM_032",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Opening stock batch already expired at the start of the financial year shows \"Batch Expired\"",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (financial year starting 01-04-2026)",
+   "Item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Go to Master > Opening Balance > Stock",
+   "In 'Store List' select Main Store and press Enter",
+   "Select QA_BATCH_ITEM and press Enter; the Opening Stock (batch) window opens",
+   "Add a new row: Batch QA_OS_EXP; Qty 1; MRP 100; Purchase Rate 70",
+   "Expiry: 03/2026 (before the FY start)",
+   "Press Enter and read the alert",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "Alert 'Batch Expired'",
+   "The row is not stored"
+  ]
+ },
+ {
+  "id": "TC_CHEM_033",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Opening stock batch within near-expiry days shows \"Near Expiry => Expired on :\"",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (FY start 01-04-2026)",
+   "Calculate Near Expiry Days = 90; near-expiry setting = Indicate ('1')",
+   "Item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Go to Master > Opening Balance > Stock",
+   "In 'Store List' select Main Store and press Enter",
+   "Select QA_BATCH_ITEM and press Enter; the Opening Stock (batch) window opens",
+   "Add a new row: Batch QA_OS_NE; Qty 1; MRP 100; Purchase Rate 70",
+   "Expiry: 05/2026 (within 90 days of the FY start)",
+   "Press Enter and read the alert",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "Alert 'Near Expiry => Expired on : <expiry>'"
+  ]
+ },
+ {
+  "id": "TC_CHEM_031",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Opening stock batch: MFG date before 01-01-1901 is rejected",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "MFG Date required = Yes",
+   "Item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Go to Master > Opening Balance > Stock",
+   "In 'Store List' select Main Store and press Enter",
+   "Select QA_BATCH_ITEM and press Enter; the Opening Stock (batch) window opens",
+   "Add a new row: Batch QA_OS_MFG; Qty 1; MRP 100; Purchase Rate 70",
+   "Mfg. Date: 12/1900; Expiry: 12/2028",
+   "Press Enter / Save and read the message",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "Invalid MFG date message (Global.InvalidMfgData); the row is not saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_034",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Opening stock batch: batch name and MRP are required",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Go to Master > Opening Balance > Stock",
+   "In 'Store List' select Main Store and press Enter",
+   "Select QA_BATCH_ITEM and press Enter; the Opening Stock (batch) window opens",
+   "Add a new row; leave Batch empty; Qty 1; MRP 100; press Save and read the message",
+   "Batch: QA_OS_REQ; clear MRP; press Save and read the message",
+   "MRP: 100; Qty: 0; press Save and read the message",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "Empty batch: batch-required message (Global.BatchRequired)",
+   "Empty MRP: MRP-required message (Global.MrpRequired)",
+   "Qty 0 for a new batch is rejected",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_035",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Opening stock batch: purchase rate above MRP rejected when Control Room 4163 = No",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Backup; Control Room 'Billing rate greater then M.R.P on purchase' = No (later Yes)",
+   "Item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Go to Master > Opening Balance > Stock",
+   "In 'Store List' select Main Store and press Enter",
+   "Select QA_BATCH_ITEM and press Enter; the Opening Stock (batch) window opens",
+   "Add a new row: Batch QA_OS_MRP; Qty 1; MRP 100; Purchase Rate 120; press Enter",
+   "Read the message; press Esc",
+   "Set 'Billing rate greater then M.R.P on purchase' = Yes in Control Room (Esc > Save Changes Yes)",
+   "Repeat steps 1-4",
+   "Restore the setting"
+  ],
+  "expected": [
+   "With No: purchase-rate validation message (Global.PurchaseRateValidate); row not accepted",
+   "With Yes: the row is accepted"
+  ]
+ },
+ {
+  "id": "TC_MCAU_046",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Opening stock of a serial item asks for serials and rejects a serial already in stock",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041).",
+   "Opening stock of 'Samsung A15 8/128' already holds serial 'IMEI-OPEN-001'.",
+   "User has Add / Modify / Delete rights for the screens used (admin user is fine)."
+  ],
+  "manual_steps": [
+   "Open Master > Opening Balance > Stock",
+   "Select item 'Samsung A15 8/128' and add Qty 1",
+   "When the serial window opens, type 'IMEI-OPEN-001' in Item Serial Number",
+   "Fill IMEI Number, Model Name and rates; press Enter",
+   "Click Save in the window and try to Save the opening stock (F10)"
+  ],
+  "expected": [
+   "The duplicate serial is refused (expected alert 'Duplicate Serial'); the row is not accepted",
+   "Opening stock still has only one 'IMEI-OPEN-001'",
+   "Record the exact message shown"
+  ]
+ }
+]

@@ -1,0 +1,865 @@
+[
+ {
+  "id": "TC_GRBI_019",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Duplicate supplier Invoice No. is refused on Kirana purchase bill (max 16 chars)",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "A saved purchase bill from QA_Supplier_Reg with Invoice No. INV-1001 (step 3 makes it)",
+   "DESTRUCTIVE: saves a bill - delete it afterwards"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No.: INV-1001, Enter, Enter; Product QA_Item_GST12, Qty 1, Rate 80, Enter to the end; F10 / End: the first bill saves",
+   "Press Alt+P again, pick QA_Supplier_Reg, Start Manual Entry",
+   "Invoice No.: type INV-1001, Enter; read any message",
+   "If no message yet, add the same item line and press F10 / End; read the message",
+   "Clear Invoice No. and type 17 characters ABCDEFGHIJ1234567; read what the field keeps",
+   "Close with Esc + Yes",
+   "Afterwards delete the saved bill (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "expected": [
+   "The second bill with the same supplier and Invoice No. INV-1001 is refused (duplicate message at Invoice No. or at save)",
+   "Invoice No. keeps at most 16 characters (ABCDEFGHIJ123456)",
+   "Only one bill with INV-1001 exists in the Purchase > Bill list"
+  ]
+ },
+ {
+  "id": "TC_PUR_039",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Each trade account (chemist, pharma, retail, grocery) can open Purchase > Return",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user.",
+   "QA companies: QA Chemist, QA Pharma Distribution, QA Billing General, QA Grocery (repeat for QA Garment, QA Mobile Trade, QA Computer Hardware, QA Automobile if time allows).",
+   "No data needed."
+  ],
+  "manual_steps": [
+   "Open the first company (QA Chemist) from the company selector",
+   "Open the left menu Purchase and look for 'Return'",
+   "Click Return; the 'Purchase Return debit Note List' opens",
+   "Click Create/F2; the 'Select Party' window opens; press Esc and close the tab",
+   "Note the columns of the grid for this trade (Batch, Expiry for chemist/pharma; parameter window for garment)",
+   "Repeat steps 1-5 for each QA company"
+  ],
+  "expected": [
+   "Purchase > Return is shown and opens in every listed trade company",
+   "The entry tab is named 'Purchase Return Debit Note 1' and the Select Party window opens",
+   "Chemist / pharma show batch and expiry columns; no error message in any company"
+  ]
+ },
+ {
+  "id": "TC_CPUR_086",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Email button on the purchase list opens the mail form (do not send)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Data: a saved purchase bill"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill",
+   "Tick the bill's check box",
+   "Click Email",
+   "Look at the form (to, subject, attachment)",
+   "Close the form without sending"
+  ],
+  "expected": [
+   "The Email form opens with the bill attached",
+   "Nothing is sent after closing"
+  ]
+ },
+ {
+  "id": "TC_CPUR_139",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Enable / disable Purchase Return Challan in Control Room",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Control Room is opened from Dashboard > Settings icon > Control Room > Configure; type the setting name in its search box, change the value, press Esc and Save (the page asks to refresh).",
+   "Restore the setting afterwards."
+  ],
+  "manual_steps": [
+   "Control Room > Configure, search 'Purchase Return Challan'",
+   "Set Yes, Esc, Save, refresh",
+   "Open the Purchase menu and look for 'Return Challan'",
+   "Set No, Save, refresh, look again"
+  ],
+  "expected": [
+   "Yes: Purchase > Return Challan is shown (/purchase/purchasereturnchallan)",
+   "No: hidden"
+  ]
+ },
+ {
+  "id": "TC_MCAU_068",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Excel purchase import of a serial item rejects a row with quantity other than 1",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041).",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger).",
+   "An Excel file with rows for the serial item: one row qty 2, other rows qty 1 with a serial each."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (+), Party QA_Supplier_Reg",
+   "Click 'Pur. Import' and choose Excel",
+   "Browse the file",
+   "Map the columns including Serial Number and Quantity",
+   "Click Import",
+   "Read the result / error list"
+  ],
+  "expected": [
+   "The qty 2 row is rejected with 'Quantity must be 1'",
+   "Qty 1 rows are imported with their serials"
+  ]
+ },
+ {
+  "id": "TC_CHEM_027",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Expiry date format MM/YYYY: purchase batch window accepts 12/2027 and rejects 13/2027",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Expiry date format = MM/YYYY (default)",
+   "Supplier QA_Supplier; item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill > Create; enter Entry Date; pick supplier QA_Supplier",
+   "Type Party Bill No. QA-PB-<date>",
+   "In Product type QA_BATCH_ITEM and pick it; the batch window opens",
+   "Batch: QA_B_NEW1; MRP: 100; Purchase Rate: 70; Qty: 1",
+   "Expiry: type 13/2027 and press Enter; read the message",
+   "Expiry: type 12/2027 and press Enter",
+   "Look at the Expiry shown on the batch line",
+   "Press Esc and leave the bill without saving"
+  ],
+  "expected": [
+   "13/2027 is rejected (invalid date; cursor stays on Expiry)",
+   "12/2027 is accepted and shown as 12/2027"
+  ]
+ },
+ {
+  "id": "TC_CHEM_028",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Expiry date format dd/MM/yyyy: purchase batch window asks a full date",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Backup; expiry date format set to dd/MM/yyyy (restore MM/YYYY afterwards)",
+   "Supplier QA_Supplier; item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Press Alt+N (new Sale Bill); press Enter on Date and pick party QA_Party_Debtor in 'Select Party'",
+   "Click the Bill Settings gear icon on the bill (top right)",
+   "Open the 'Advance Setting' tab and click Configure on the 'Expiry & MFG' card",
+   "Set the expiry date format = dd/MM/yyyy; save the window; leave the bill",
+   "Open Purchase > Bill > Create; enter Entry Date; pick supplier QA_Supplier",
+   "Type Party Bill No. QA-PB-<date>",
+   "In Product type QA_BATCH_ITEM and pick it; the batch window opens",
+   "Batch: QA_B_NEW1; MRP: 100; Purchase Rate: 70; Qty: 1",
+   "Expiry: type 31/12/2027; press F10 and save",
+   "New Sale Bill: pick QA_BATCH_ITEM and look at the Exp. Date of QA_B_NEW1 in the batch window",
+   "Open the current stock report for QA_BATCH_ITEM and print the purchase bill; read the expiry",
+   "Restore the format to MM/YYYY"
+  ],
+  "expected": [
+   "Purchase batch window asks a full date and stores 31/12/2027",
+   "Sale batch window, current stock report and invoice print show 31/12/2027 (dd/MM/yyyy)"
+  ]
+ },
+ {
+  "id": "TC_CPUR_084",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Export ticked purchase bills to Excel from the list",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Data: at least two purchase bills"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill",
+   "Tick the check boxes of two bills",
+   "Click Export (choose Excel if asked)",
+   "Open the downloaded file"
+  ],
+  "expected": [
+   "An Excel file downloads",
+   "It contains the two ticked bills"
+  ]
+ },
+ {
+  "id": "TC_CPUR_088",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "F11 in Invoice No. opens the Import Bill window",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Master data: registered intra-state supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%) exist"
+  ],
+  "manual_steps": [
+   "Log in and open the QA company",
+   "Press Alt+P (or Purchase > Bill, then Create / F2) to open a new Purchase Bill",
+   "In the Select Party list type QA_Supplier in the search box and press Enter",
+   "In 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new supplier invoice no. (e.g. QA-2411-01) and press Enter; press Enter again to keep Invoice Date = today",
+   "Click back into Invoice No. and press F11"
+  ],
+  "expected": [
+   "'Import Bill' window opens with Import From, Method Name, File Path and Show un-matched"
+  ]
+ },
+ {
+  "id": "TC_GRBI_022",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "F11 on Invoice No. opens the Import Bill popup",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Click in Invoice No. (placeholder 'F11 - Import')",
+   "Press F11",
+   "Read the window title and its fields",
+   "Press Esc",
+   "Close the bill with Esc + Yes"
+  ],
+  "expected": [
+   "F11 opens the 'Import Bill' window (Import from, Method Name, File Path, Show un-matched)",
+   "Esc closes it and the cursor is back on Invoice No.",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_083",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Filter the Purchase Bill list by date range and party",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Data: purchase bills on different dates and of QA_Supplier and QA_Supplier_Reg"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill",
+   "Click the Filter / Date Filter",
+   "Set From and To dates",
+   "Select party QA_Supplier",
+   "Click Apply / Submit",
+   "Look at Date and Party columns"
+  ],
+  "expected": [
+   "Only bills inside the date range and of QA_Supplier are listed"
+  ]
+ },
+ {
+  "id": "TC_PUR_003",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "If Item selected from Order,Challan Window then pertucular Item loaded in transaction grid",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Company: any trade, e.g. QA Billing General (or QA Chemist)",
+   "Purchase bill setting 'Load Pending Challans' = Selection (Purchase > Bill (+) > Settings icon > Advance Setting)",
+   "A saved, pending Purchase Order or Purchase Challan for supplier QA_Supplier_Reg with item QA_Item_GST12 (e.g. Qty 100), made through Purchase > Order or Purchase > Challan",
+   "User has rights to add Purchase Bill"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press + (new bill)",
+   "In Party, select QA_Supplier_Reg and press Enter",
+   "The 'Pending Challans' (or 'Pending Orders') window opens: type the challan/order number in the search box",
+   "Tick the row of that challan/order and press F10 (Save)",
+   "In the 'Pending Challan Item' window that opens, keep QA_Item_GST12 ticked and press F10 (Save)",
+   "Look at the item grid of the purchase bill",
+   "Try to add one more line: go to the next empty row of the grid and press Enter on the Item cell",
+   "Close the bill with Esc without saving"
+  ],
+  "expected": [
+   "QA_Item_GST12 is loaded in the grid with the batch, quantity (100) and rate of the challan/order",
+   "Per the checklist: the user can not add more items to the bill loaded from the order/challan (no new item line can be filled)",
+   "If the loaded line's quantity is raised above the challan quantity, warning 'Quantity should be less than or equals to Purchase Challan Quantity i.e. <n>!' shows and the challan quantity is put back",
+   "Nothing is saved when the bill is closed with Esc"
+  ]
+ },
+ {
+  "id": "TC_PUR_019",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "If user Enabled Multi unit in purchase",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Company: any trade, e.g. QA Chemist or QA Billing General",
+   "Control Room > Configure > 'Multi Unit' = Yes; its Configure button opens 'Multi Unit Billing': No. of unit required = 2, Stock show in unit = Unit 1, Rate in unit = Unit1 (not Ask)",
+   "An item with a second unit, e.g. a box of 10 pieces (Master > Item, Multi Unit button) - e.g. QA_Item_GST12 or a new QA item",
+   "Supplier QA_Supplier_Reg exists; user can change Control Room and add Purchase Bill",
+   "Note the old Multi Unit values to put them back after the test"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press + (new bill)",
+   "Party: select QA_Supplier_Reg and press Enter; close any pending window with Esc",
+   "Item cell: select the two-unit item",
+   "Look at the grid column headers",
+   "In the Unit-2 cell type 1 and press Enter",
+   "In the Unit-1 cell type 5 and press Enter",
+   "Enter Rate 100 and look at the amount",
+   "Close the bill with Esc without saving; put back the Multi Unit settings"
+  ],
+  "expected": [
+   "The Quantity column is replaced by two cells headed 'Unit-2' (bigger unit) and 'Unit-1' (base unit)",
+   "Quantity can be typed in both cells and the typed values stay (Unit-2 = 1, Unit-1 = 5)",
+   "The stored quantity is Unit-2 x 10 + Unit-1 = 15 pieces; amount = 15 x 100 = 1500",
+   "With Rate in unit = Ask the Unit-1/Unit-2 cells are not shown",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_092",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Importing the same supplier bill again asks 'Already Exit! ... Import Again?'",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Master data: registered intra-state supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%) exist",
+   "Data: a supplier bill already imported from Excel"
+  ],
+  "manual_steps": [
+   "Log in and open the QA company",
+   "Press Alt+P (or Purchase > Bill, then Create / F2) to open a new Purchase Bill",
+   "In the Select Party list type QA_Supplier in the search box and press Enter",
+   "In 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type the same Invoice No.",
+   "Press F11 and import the same file",
+   "Click No",
+   "Repeat and click Yes"
+  ],
+  "expected": [
+   "Confirmation 'Already Exit! ... Import Again?'",
+   "No stops the import; Yes continues"
+  ]
+ },
+ {
+  "id": "TC_PUR_073",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Invoice date earlier than entry date, in a previous FY, or future",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Company: QA GST Computer Hardware (any trade works; this one is a GST company with the QA purchase data).",
+   "Supplier QA_Supplier exists: registered (has a GSTIN) and in the company's own state, so tax splits into CGST + SGST.",
+   "Financial year of the company is the current one (e.g. 01-04-2026 to 31-03-2027).",
+   "Nothing is saved in this case."
+  ],
+  "manual_steps": [
+   "Log in and open company QA GST Computer Hardware",
+   "Press Alt+P (or Purchase > Bill > Create/F2): a new purchase bill opens with the \"Select Party\" window",
+   "In Select Party pick QA_Supplier and press Enter",
+   "In \"How would you like to create your purchase bill?\" click \"Start Manual Entry\"",
+   "Check the header: Entry Date and Invoice Date both show today",
+   "In Invoice Date type yesterday's date and press Enter",
+   "In Invoice Date type tomorrow's date and press Enter",
+   "In Invoice Date type a date in the previous financial year (e.g. 15-03-2026) and press Enter",
+   "In Entry Date type tomorrow's date and press Enter",
+   "In Entry Date type 01-01-2000 (outside the financial year) and press Enter",
+   "Press Esc and answer Yes to close without saving"
+  ],
+  "expected": [
+   "New bill: Entry Date = Invoice Date = today",
+   "Invoice Date yesterday (earlier than Entry Date): accepted, no message",
+   "Invoice Date tomorrow (after Entry Date): warning toast \"Invoice Date should be less or equal to Bill Date!\"",
+   "Invoice Date in previous FY: record whether it is accepted (supplier bills of last year are normal); no crash",
+   "Entry Date tomorrow: refused with \"Future Date Billing Not Allowed\"",
+   "Entry Date outside the FY: confirmation \"Are You Sure you want Working In Current ...\" (financial year) appears",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_049",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Item merge does not merge rows that differ in size/batch (different stock lines)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room > 'Item merge in purchase' = Yes",
+   "QA_Item_GST12 is batch-wise (or a size item)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-049 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: QA_Item_GST12, batch QAB049A, Qty 4, Rate 50",
+   "Line 2: QA_Item_GST12, batch QAB049B, Qty 6, Rate 50",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Re-open the bill and open the batch list of the item"
+  ],
+  "expected": [
+   "Two rows stay (4 and 6); they are not merged",
+   "Batch QAB049A stock +4, QAB049B stock +6"
+  ]
+ },
+ {
+  "id": "TC_CPUR_121",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Item order in the bill matches the order in the converted challan",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: QA_Supplier and three items: QA_Item_GST12, QA_Item_GST5, QA_Item_GST18.",
+   "Data: pending purchase challan of QA_Supplier with lines entered in the order QA_Item_GST12, QA_Item_GST5, QA_Item_GST18 (not alphabetical)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (+) (shortcut Alt+P); the 'Purchase Bill' window opens with the 'Select Party' list",
+   "In 'Select Party' pick QA_Supplier and press Enter",
+   "If asked 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new number (e.g. QA-PB-<date><time>) and press Enter; keep today's date and press Enter",
+   "In 'Pending Purchase Challan' tick the challan, Save; in 'Pending Challan Item' click Save",
+   "Read the item names in the bill grid top to bottom",
+   "Save the bill (F10, Save), reopen it and read the order again"
+  ],
+  "expected": [
+   "Grid order is QA_Item_GST12, QA_Item_GST5, QA_Item_GST18 - same as the challan",
+   "Order stays the same after save and reopen"
+  ]
+ },
+ {
+  "id": "TC_CPUR_046",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Item repeated in the same purchase bill is indicated when the setting is on",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-046 and press Enter; press Enter again to keep Invoice Date = today",
+   "Click the Settings (cog) icon in the purchase bill window: the 'Purchase Bill Setting' window opens; set 'Indicate if Item Repeated in Bill' (setting 223) = Ask Forcefully and press Esc",
+   "Line 1: QA_Item_GST12, Qty 1, Rate 100",
+   "Line 2: pick QA_Item_GST12 again",
+   "Write down the message text",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "An indication / question shows that QA_Item_GST12 is already in the bill",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_034",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Last Deal shows the supplier's previous purchase details of the item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Two earlier purchases of QA_Item_GST12 from QA_Supplier_Reg (different dates / rates)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-034 and press Enter; press Enter again to keep Invoice Date = today",
+   "Click the Settings (cog) icon in the purchase bill window: the 'Purchase Bill Setting' window opens",
+   "Set 'Last Deal in Purchase' = Item Wise and press Esc",
+   "Line 1: pick QA_Item_GST12",
+   "Click the Last Deal button (#lastDeal) and read the details",
+   "Set 'Last Deal in Purchase' = Batch Wise (Esc) and look at Last Deal again",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Last deal shows the supplier's last bill date, quantity purchased, rate and discount of the item",
+   "Batch Wise shows the deal per batch",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_029",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "MFG Date field appears in the purchase batch window only when MFG Date Required = Yes",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Expiry Date Required? = Yes; MFG Date required = Yes, then No (restore after)",
+   "Supplier QA_Supplier; item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Press Alt+N (new Sale Bill); press Enter on Date and pick party QA_Party_Debtor in 'Select Party'",
+   "Click the Bill Settings gear icon on the bill (top right)",
+   "Open the 'Advance Setting' tab and click Configure on the 'Expiry & MFG' card",
+   "Set MFG Date required = Yes; save; leave the bill",
+   "Open Purchase > Bill > Create; enter Entry Date; pick supplier QA_Supplier",
+   "Type Party Bill No. QA-PB-<date>",
+   "In Product type QA_BATCH_ITEM and pick it; the batch window opens",
+   "Look at the fields of the batch window next to Expiry",
+   "Press Esc and leave without saving",
+   "Set MFG Date required = No and repeat steps 5-8"
+  ],
+  "expected": [
+   "Yes: a 'Mfg. Date' field is shown next to Expiry",
+   "No: no Mfg. Date field"
+  ]
+ },
+ {
+  "id": "TC_CHEM_030",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "MFG date later than expiry date is rejected in the purchase batch window",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Expiry Date Required? = Yes and MFG Date required = Yes",
+   "Supplier QA_Supplier; item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill > Create; enter Entry Date; pick supplier QA_Supplier",
+   "Type Party Bill No. QA-PB-<date>",
+   "In Product type QA_BATCH_ITEM and pick it; the batch window opens",
+   "Batch: QA_B_NEW1; MRP: 100; Purchase Rate: 70; Qty: 1",
+   "Mfg. Date: 05/2027",
+   "Expiry: 04/2027 and press Enter",
+   "Read the message",
+   "Change Expiry to 05/2029 and press Enter",
+   "Press Esc and leave without saving"
+  ],
+  "expected": [
+   "MFG/expiry date error (Global.MfgDateError / Global.ExpiryDateError) is shown; the batch row is not accepted",
+   "After expiry 05/2029 the row is accepted"
+  ]
+ },
+ {
+  "id": "TC_GARM_041",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Manual parameter values must be unique - same Design typed twice in one purchase",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade) with Control Room > Configure > 'Parameters wise Inventory' = Yes (search 'Parameter').",
+   "Item QA_Shirt linked to parameter group QA_Garment (Size and Color = Predefine, Design/Style = Manual); QA data variants: 11110001 Black/S, 11110002 Red/M, 11110003 Blue/L, 11110004 White/XL (config/qa_data.json 'QA Garment').",
+   "Supplier QA_Supplier_Reg and customer QA_Party_Debtor exist (the case's 'QA_Party' = QA_Party_Debtor).",
+   "User rights: create / modify Purchase bills (Admin user is fine)."
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Purchase > Bill and press Create (F2) - 'Purchase Bill' window opens",
+   "Party Name: press Enter, pick QA_Supplier_Reg in 'Select Party', Enter",
+   "Type Invoice No. (e.g. QA-GARM-<case no>) and keep today's Invoice Date",
+   "In the Product cell press Enter - 'Select Items' opens; pick QA_Shirt and press Enter - the 'Selected Product' variant window opens (Size, Color dropdowns, Design/Style text, Qty, Free, MRP, Purchase Rate / Sale Rate)",
+   "Row 1: Size S, Color Black, Design D101, Qty 1, Purchase Rate 200, MRP 350",
+   "Row 2: Size S, Color Black, Design D101 (same values again), Qty 1, Purchase Rate 200, MRP 350",
+   "Click OK / Save on the variant window and read any message",
+   "Press F10 (or End) to save the bill; note the bill no. from the save message (only if the window accepted the rows)",
+   "Open Report > Stock Summary Parameter wise and look at QA_Shirt S/Black/D101"
+  ],
+  "expected": [
+   "Either the window refuses the second identical row with a message (write down the exact text), or the two rows become ONE variant S/Black/D101 with qty 2",
+   "Never two separate stock rows for the same S/Black/D101 in Stock Summary Parameter wise"
+  ]
+ },
+ {
+  "id": "TC_CPUR_045",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Maximum Level crossed indication when a purchase takes stock over the item's maximum",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "QA_Item_GST12: Maximum qty 50 (Master > Item > Modify > Advance Info > Quantity); current stock 45",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-045 and press Enter; press Enter again to keep Invoice Date = today",
+   "Click the Settings (cog) icon in the purchase bill window: the 'Purchase Bill Setting' window opens; set 'Indicate if Stock going Minimum/Maximum Level' = Yes and press Esc",
+   "Line 1: QA_Item_GST12, Qty 10 (Enter)",
+   "Look for the indication",
+   "Set the setting to No and add the item again on line 2",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Yes: indication 'Maximum Level crossed' (45 + 10 = 55 > 50)",
+   "No: no indication",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_025",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Mode of Payment required in Purchase default is No for every trade",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Each QA trade company: QA Chemist, QA Pharma Distribution, QA Billing General, QA Grocery, QA Garment, QA Mobile Trade, QA Computer Hardware, QA Automobile - with this setting never changed",
+   "User: admin (read-only case)"
+  ],
+  "manual_steps": [
+   "Log in and open QA Chemist",
+   "Open Control Room and search 'Mode of Payment'",
+   "Read 'Mode of Payment required in Purchase'",
+   "Open Purchase > Bill > Create, click the Settings icon and read 'Mode of Payment'; press Esc twice without changes",
+   "Repeat for every other QA trade company"
+  ],
+  "expected": [
+   "'Mode of Payment required in Purchase' shows No in every trade",
+   "No Mode of Payment window opens on purchase save until it is set to Yes"
+  ]
+ },
+ {
+  "id": "TC_CPUR_133",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Mode of Payment window opens for a Purchase Return Debit Note when the setting is Yes",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist.",
+   "Control Room is opened from Dashboard > Settings icon > Control Room > Configure; type the setting name in its search box, change the value, press Esc and Save (the page asks to refresh).",
+   "Control Room: 'Mode of Payment required in Purchase' = Yes.",
+   "Data: a purchase bill of QA_Supplier with QA_Item_GST12."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return, click Create",
+   "Select QA_Supplier, type a Debit Note no., Enter",
+   "Bill Details: Single, Ok; tick QA_Item_GST12 qty 1",
+   "Click Save",
+   "Look at the window that opens",
+   "Choose Cash / Credit and complete the save"
+  ],
+  "expected": [
+   "Mode of Payment window opens on save of the debit note",
+   "After completing it the message 'Purchase Return Debit Note Saved successfully' appears"
+  ]
+ },
+ {
+  "id": "TC_CPUR_051",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Multi unit 1 pack + 5 pcs in one line keeps stock and value correct",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room 'Multi Unit Required In Purchase' = Yes",
+   "An item with pack / pcs (1 pack = 10 pcs)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-051 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: the item; Unit-2 (pack) = 1, Unit-1 (pcs) = 5, Rate 100 (Enter)",
+   "Read the line Amount",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Re-open the bill",
+   "Open the stock report for the item"
+  ],
+  "expected": [
+   "The re-opened bill shows 1 pack + 5 pcs and the same value as saved",
+   "Stock = 15 pcs in the base unit"
+  ]
+ },
+ {
+  "id": "TC_CPUR_050",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Multi unit purchase - qty in the bigger unit converts stock using the conversion factor",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room 'Multi Unit Required In Purchase' = Yes (4317); 'Rate In Unit in Purchase?' = Unit2 (4319)",
+   "An item with Unit1 PCS and Unit2 BOX, 1 BOX = 10 PCS (Master > Item, Multi Unit)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-050 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: the item; Unit-2 = 2, Unit-1 = 0, Rate 500 per BOX (Enter)",
+   "Read the line Amount",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Read the item's stock in Master > Item list"
+  ],
+  "expected": [
+   "Amount 1,000.00",
+   "Stock rises by 20 PCS (2 BOX)"
+  ]
+ },
+ {
+  "id": "TC_CPUR_093",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Multi-bill import with a duplicate bill offers Skip / Overwrite / import duplicate",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Data: multi-bill Excel with one bill already in the books"
+  ],
+  "manual_steps": [
+   "Open Import Multiple Purchase Bills from Excel",
+   "In Party Mapping check parties, click Import / F11",
+   "In Item Mapping check items, click Import / F11",
+   "On 'Bill No. already exist' choose Skip",
+   "Repeat and choose Overwrite"
+  ],
+  "expected": [
+   "Alert 'Bill No. already exist'",
+   "Skip keeps the old bill",
+   "Overwrite deletes the old bill and imports again"
+  ]
+ }
+]

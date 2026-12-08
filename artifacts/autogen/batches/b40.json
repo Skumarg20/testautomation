@@ -1,0 +1,877 @@
+[
+ {
+  "id": "TC_GRBI_218",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Convert all counter sale transactions of the day to one Sale Bill (merge, then F7 / customer 1)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Counter sale lines for customers 1, 2 and 3."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "Press F8 (Merge): 2 -> 1, F10",
+   "Press F8 (Merge): 3 -> 1, F10",
+   "Click 'Convert to Bill', type customer id 1, Save",
+   "Press Enter, select Cash, save the Sale Bill",
+   "Reopen Counter Sale (Alt+A)",
+   "(Variant) with fresh lines open Convert to Bill and press F7 (all)"
+  ],
+  "expected": [
+   "One Sale Bill contains all counter sale lines of the day",
+   "After save Counter Sale has no pending lines"
+  ]
+ },
+ {
+  "id": "TC_GRBI_219",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Converted counter sale bill: invoice value in the bill list equals the value inside the bill",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Counter sale lines: items at GST 5 % and 12 %, one line with a discount."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "Click 'Convert to Bill' for the customer, select Cash and save",
+   "Note the invoice value inside the bill",
+   "Open Sale > Bill list (Alt+M) and read the amount of the bill",
+   "Open the bill and save it again without changes",
+   "Read the list amount again"
+  ],
+  "expected": [
+   "The list amount equals the invoice value inside the bill right after conversion",
+   "Neither value changes after the re-save"
+  ]
+ },
+ {
+  "id": "TC_GRBI_212",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale (multi customers): lines for customer 1 and customer 2 are kept separately",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Items: three items A, B, C with stock."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "In the customer field press Enter, type customer no. 1 and press Enter",
+   "In the Items window pick item A, pick the batch if asked, type Qty 2 and press Enter",
+   "In the customer field press Enter, type customer no. 2 and press Enter",
+   "In the Items window pick item B, pick the batch if asked, type Qty 1 and press Enter",
+   "In the Items window pick item C, Qty 1, press Enter",
+   "Read the customer-wise totals",
+   "Close Counter Sale (Esc) and press Alt+A again"
+  ],
+  "expected": [
+   "After reopening, item A is still under customer 1 and items B, C under customer 2",
+   "Customer-wise totals are unchanged"
+  ]
+ },
+ {
+  "id": "TC_GRBI_210",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale = Yes enables Alt+A; Counter Sale is No by default for Supermarket and Billing",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Read the default in a newly created QA Grocery / QA Billing General company state (before anyone changed Counter Sale); restore the value after."
+  ],
+  "manual_steps": [
+   "Open Settings > Control Room > Configure, search 'Counter Sale' and note the value",
+   "Close Control Room and press Alt+A",
+   "Note whether Counter Sale opens",
+   "Settings (gear icon) > Control Room > Configure > search 'Counter Sale' > set 'Counter Sale' = Yes > Esc > Save > OK, then refresh the page",
+   "Press Alt+A"
+  ],
+  "expected": [
+   "Default Counter Sale = No for business types 3 and 17",
+   "With No, Alt+A does not open Counter Sale",
+   "With Yes, Alt+A opens the Counter Sale window"
+  ]
+ },
+ {
+  "id": "TC_CSAL_113",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale converts a customer id's entries into one Sale Bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room: Counter Sale = Yes",
+   "Two counter sale entries with Customer id 1 (Sale > Counter Sale), items with stock"
+  ],
+  "manual_steps": [
+   "Open Sale > Counter Sale and check the two lines of customer 1",
+   "Click 'Convert to Bill'",
+   "In the 'Bill Conversion' window type 1 in customer id and click Save (or F10)",
+   "In the Sale Bill that opens press Enter in Party and select the Cash ledger",
+   "Check the items and click Save",
+   "Re-open Sale > Counter Sale",
+   "Try 'Convert to Bill' with a customer id that has no entries (e.g. 99)"
+  ],
+  "expected": [
+   "The Sale Bill contains both customer-1 entries with the same qty and amount",
+   "The customer-1 counter entries are marked converted and are not offered again",
+   "Unknown id: 'Customer Id 99 not found!'"
+  ]
+ },
+ {
+  "id": "TC_CHEM_113",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale in a Chemist company bills at M.R.P. by default (CR 292 = 3 for type 5)",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Control Room 'Counter Sale' = Yes; 'Default Billing Rate for Counter Sale' (CR 292, ContRoomSettingCounterSale field DefaultBillingRateCounter) left at company default",
+   "QA_BATCH_ITEM batch QA_B_A MRP 100, Rate A 85",
+   "User with rights to Sale > Counter Sale",
+   "Destructive: saves a counter sale"
+  ],
+  "manual_steps": [
+   "Open Sale > Counter Sale",
+   "Add QA_BATCH_ITEM, batch QA_B_A",
+   "Qty 1, Enter",
+   "Read the Rate",
+   "Save"
+  ],
+  "expected": [
+   "Rate = 100.00 (batch MRP), because business type 5 defaults to M.R.P."
+  ]
+ },
+ {
+  "id": "TC_GRBI_214",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale merge customer 1 into customer 2 moves all lines to customer 2",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Counter sale lines exist for customers 1 and 2."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "Click Merge (or press F8) - the 'Merge Customer Number' window opens",
+   "Enter Customer Id = 1",
+   "Replace with CustId = 2",
+   "Press F10 / click Save"
+  ],
+  "expected": [
+   "All lines of customer 1 now show customer 2",
+   "Customer 1 has no lines left"
+  ]
+ },
+ {
+  "id": "TC_GRBI_215",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale merge with the same From and To customer shows a warning",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Counter sale lines exist for customer 2."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "Press F8 (Merge)",
+   "Enter Customer Id = 2, Replace with CustId = 2, press F10",
+   "Clear Replace with CustId and press F10",
+   "In Enter Customer Id try to type 12345"
+  ],
+  "expected": [
+   "Same id: a warning is shown and nothing is merged",
+   "Empty To: the form is not submitted",
+   "Only 4 digits can be typed (12345 shows as 1234)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_222",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale with negative stock not allowed refuses a quantity above stock",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Counter Sale tab: negative stock allowed = No; user power 22 'Negative stock allowed - Counter Sale' = No.",
+   "Item with stock 2."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "In the customer field press Enter, type customer no. 1 and press Enter",
+   "In the Items window pick the item, pick the batch if asked, type Qty 5 and press Enter",
+   "Note any message",
+   "Read the item stock"
+  ],
+  "expected": [
+   "Qty 5 is not accepted",
+   "Stock does not go below 0"
+  ]
+ },
+ {
+  "id": "TC_GRBI_223",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Counter Sale with stock available does not drive stock negative (regression MBC-6751)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Item with stock 10 (a multi-unit item optional)."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "In the customer field press Enter, type customer no. 1 and press Enter",
+   "In the Items window pick the item, pick the batch if asked, type Qty 3 and press Enter",
+   "Open the item list and read the stock",
+   "Open the F4 item ledger"
+  ],
+  "expected": [
+   "Stock = 7 in the item list and in the item ledger",
+   "No negative stock and no 'hold stock 0' error"
+  ]
+ },
+ {
+  "id": "TC_CSAL_076",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Credit limit action 'Stop Billing' behaviour",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Party QA_Credit with Credit Limit 500",
+   "Item with stock"
+  ],
+  "manual_steps": [
+   "Open Master > Ledger, edit QA_Credit (F3), go to Others > Credit Limit > + Add Details",
+   "Set Limit 500 and Credit Limit Action = 'Stop Billing', Update, then F10 to save the ledger",
+   "Open Sale > Bill > + (Create), select QA_Credit, add items worth more than 500 and press F10",
+   "Read the alert title and text",
+   "Change QA_Credit's Credit Limit Action to 'Only Indicate' and repeat step 3"
+  ],
+  "expected": [
+   "Stop Billing: alert titled 'Stop Billing For This Party' with text 'Billing Stop for this Party'; the bill is not saved",
+   "Only Indicate: the limit is only indicated and the same bill saves"
+  ]
+ },
+ {
+  "id": "TC_CSAL_137",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Custom date filter then scrolling still shows records (regression MBC-12380)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "More than one page of sale bills (e.g. 60+) in a past date range"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill (list)",
+   "Open the date filter, choose Custom and enter the from/to dates of the range",
+   "Submit and see the first page",
+   "Scroll down to the end of the list and keep scrolling"
+  ],
+  "expected": [
+   "Further pages of bills load while scrolling",
+   "'No record found' does not appear while bills exist in the range",
+   "All bills shown are within the chosen dates"
+  ]
+ },
+ {
+  "id": "TC_COTH_174",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Daily flow 3: sell 4 to a registered customer - stock 6, customer debit, receivable outstanding",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA GST Billing General (any QA trade company works; the daily flow is common to all trades). Calculation Type in Sale = Exclusive (tax added on top of the rate).",
+   "Logged-in user is the Supervisor / admin (create, modify, delete and report rights).",
+   "Data: TC_COTH_172 done (QA-E2E-<run> stock 10 at 100). Customer QA-CUS-<run> (Sundry Debtors, same state, valid test GSTIN) created in Master > Ledger, or use QA_Party_B2B (registered)."
+  ],
+  "manual_steps": [
+   "Press Alt+N (Sale > Bill): 'Select Party' opens",
+   "Pick QA-CUS-<run> (or QA_Party_B2B) and press Enter; check Party Name shows it",
+   "Note the Bill No.",
+   "In the Product cell type QA-E2E-<run>, press Enter to take it",
+   "Qty 4, Enter; Rate 150, Enter; Disc % Enter (next line)",
+   "Check the totals: taxable 600.00, CGST 36.00, SGST 36.00, Invoice Value 672.00",
+   "Press F10 (the first F10 moves to the customer field), then F10 / End again to save; if a 'Mode Of Payment' window opens, click SAVE (bill stays unpaid on the party); the 'Select Format' print window opening = bill saved; press Esc to close it",
+   "Open Report > Inventory Report > Stock Summary and read QA-E2E-<run>",
+   "Open Master > Ledger, search the customer, read the balance; press F8 on it for bill-wise outstanding",
+   "Open Report > Outstanding Report > Receivable > Ledger Wise and find the customer"
+  ],
+  "expected": [
+   "Stock Summary closing qty 6 (10 - 4)",
+   "Customer ledger: Debit 672.00 for this bill (balance 672.00 Dr for a new customer)",
+   "F8 / Receivable outstanding shows this Bill No. with BillAmt 672.00 and Outstanding 672.00"
+  ]
+ },
+ {
+  "id": "TC_CSAL_118",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Default of Ask Party/Cash on Bill Conversion from Counter Sale is Cash for Billing and Chemist",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Fresh QA companies: QA Billing General (type 3), QA Chemist (type 5) and QA Grocery (another trade)",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Counter Sale = Yes in each company; one counter sale line in each"
+  ],
+  "manual_steps": [
+   "In each company open Settings (gear icon) > Control Room > Configure, search the setting by name 'Ask Party/Cash on Bill Conversion from Counter Sale' and read the value",
+   "In QA Grocery open Sale > Counter Sale, Convert to Bill with the line's customer id",
+   "See whether a party is asked; Esc out",
+   "In QA Chemist repeat step 2"
+  ],
+  "expected": [
+   "QA Billing General and QA Chemist: default = Cash; QA Grocery: default = Ask party",
+   "Ask party: the conversion asks to select a party; Cash: the Cash ledger is used directly"
+  ]
+ },
+ {
+  "id": "TC_GRBI_106",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Divide barcode quantity 1000 on a decimal item: '0000011250' gives 1.25 kg",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "Control Room > Barcode Required (CR 103) = Master wise (the sale bill shows a Barcode column)",
+   "Control Room > Weighing Scale Required (CR 4332) = Yes, with the Weighing Scale Configuration values given below saved",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Weighing Scale Configuration: Separator blank, Barcode width = 6, Divide barcode quantity = 1000",
+   "QA test item barcode 000001, Unit in Decimal = Y, Rate 80.00 per kg, stock 10"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "In the Control Room search box type 'Weighing'",
+   "Row 'Weighing Scale Required': set Action = Yes",
+   "Click 'Configure' on that row (the 'Weighing Scale Configuration' window opens)",
+   "Clear Separator; Barcode width: 6; Divide barcode quantity: 1000",
+   "Click Save and close the Control Room",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Move the cursor to the Barcode cell of the first row",
+   "Scan / type 0000011250 and press Enter",
+   "Read Qty and Amount",
+   "Esc and exit without saving"
+  ],
+  "expected": [
+   "Qty = 1250 / 1000 = 1.25",
+   "Amount = 1.25 x 80 = 100.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_108",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Divide barcode quantity = 1 leaves the scanned quantity unchanged",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "Control Room > Barcode Required (CR 103) = Master wise (the sale bill shows a Barcode column)",
+   "Control Room > Weighing Scale Required (CR 4332) = Yes, with the Weighing Scale Configuration values given below saved",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Weighing Scale Configuration: Barcode width = 6, Divide barcode quantity = 1",
+   "QA test item barcode 000001, Unit in Decimal = Y, Rate 10.00"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "In the Control Room search box type 'Weighing'",
+   "Row 'Weighing Scale Required': set Action = Yes",
+   "Click 'Configure' on that row (the 'Weighing Scale Configuration' window opens)",
+   "Clear Separator; Barcode width: 6; Divide barcode quantity: 1",
+   "Click Save and close the Control Room",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Move the cursor to the Barcode cell of the first row",
+   "Scan / type 0000017 and press Enter",
+   "Read Qty and Amount",
+   "Esc and exit without saving"
+  ],
+  "expected": [
+   "Qty = 7 (not divided)",
+   "Amount = 70.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_107",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Divide barcode quantity is not applied to a non-decimal item",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "Control Room > Barcode Required (CR 103) = Master wise (the sale bill shows a Barcode column)",
+   "Control Room > Weighing Scale Required (CR 4332) = Yes, with the Weighing Scale Configuration values given below saved",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Weighing Scale Configuration: Barcode width = 6, Divide barcode quantity = 1000",
+   "QA test item barcode 000002, Unit in Decimal = N, Rate 5.00, stock 100"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "In the Control Room search box type 'Weighing'",
+   "Row 'Weighing Scale Required': set Action = Yes",
+   "Click 'Configure' on that row (the 'Weighing Scale Configuration' window opens)",
+   "Clear Separator; Barcode width: 6; Divide barcode quantity: 1000",
+   "Click Save and close the Control Room",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Move the cursor to the Barcode cell of the first row",
+   "Scan / type 0000020012 and press Enter",
+   "Read Qty and Amount",
+   "Esc and exit without saving"
+  ],
+  "expected": [
+   "Qty = 12 (NOT 0.012)",
+   "Amount = 12 x 5 = 60.00"
+  ]
+ },
+ {
+  "id": "TC_GARM_129",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "End to end: group -> item -> purchase matrix -> scan sale -> return -> stock report",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade, Parameters wise Inventory = Yes).",
+   "Supplier QA_Supplier_Reg and customer QA_Party_Debtor exist.",
+   "Control Room: Barcode Required = Parameter wise, Numbering Style = Automatic.",
+   "Destructive: everything created gets a QA_ prefix; delete afterwards where possible."
+  ],
+  "manual_steps": [
+   "Multi Group (+): create group QA_Garment, Parameter Wise, with Size / Color (Predefine) and Style (Manual); save (TC_GARM_013)",
+   "Master > Inventory Master > Item, F2: create QA_E2E_Shirt; in Groups press Spacebar > Parameter Groups > QA_Garment; save (TC_GARM_028)",
+   "Purchase > Bill, party QA_Supplier_Reg, Product QA_E2E_Shirt: in the variant window enter S/Black 3, M/Black 2, L/Red 1 with P.Rate / MRP; F10/End to save (TC_GARM_038)",
+   "Note the barcode auto-generated for each variant (TC_GARM_044)",
+   "Sale > Bill, party QA_Party_Debtor: scan the S/Black barcode in the Barcode cell, Enter (qty 1); F10/End to save (TC_GARM_086)",
+   "Sale > Return against that bill: return the S/Black line qty 1; save (TC_GARM_094)",
+   "Report > Stock Summary Parameter wise, search QA_E2E_Shirt (TC_GARM_114)",
+   "Open the ledgers of QA_Supplier_Reg and QA_Party_Debtor and the GST report for the period"
+  ],
+  "expected": [
+   "Every step saves with a success toast",
+   "Stock Summary Parameter wise: S/Black 3, M/Black 2, L/Red 1 (purchased - sold + returned per variant)",
+   "Party ledgers show the bill amounts; GST totals match the bills"
+  ]
+ },
+ {
+  "id": "TC_CHEM_182",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "F3 on the batch cell opens batch master when negative stock is allowed",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (or QA Pharma Distribution). Admin user (full rights).",
+   "Control Room: negative stock allowed (CR 151 negativeAllowed) = 1 / Yes.",
+   "Item QA_BATCH_ITEM is batch-wise and has at least one batch."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press F2 (or click Create): a new Sale Bill tab opens with Party Name = Cash Account",
+   "Pick a party (Cash Account is fine) and press Enter to the grid",
+   "In 'Product' press Enter, pick QA_BATCH_ITEM and press Enter",
+   "When focus is on the Batch cell press F3",
+   "Look at the window that opens and its fields (Batch, Exp. Date, MRP, rates)",
+   "Press Esc to close it without saving",
+   "Set CR 151 to No and repeat steps 1-4",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved"
+  ],
+  "expected": [
+   "With negative stock allowed: F3 on the batch cell opens the Batch master window to create / edit a batch",
+   "With negative stock not allowed: F3 does not open the batch master",
+   "No bill is saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_102",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "F8 weighing on a non-decimal item (Unit in Decimal = N) with scale reading 0.500",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Weighing Scale Required = Yes; agent running; scale shows 0.500",
+   "QA test item with Unit in Decimal = N (e.g. QA_Item_GST5)",
+   "Sale > POS available"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Sale > POS",
+   "Add the non-decimal item",
+   "Qty cell: press F8",
+   "Read Qty and any message"
+  ],
+  "expected": [
+   "Record the actual behaviour: 0.500 refused, truncated, or accepted",
+   "A non-decimal item must not silently keep a fractional Qty; the user should be told to set Unit in Decimal = Y"
+  ]
+ },
+ {
+  "id": "TC_GRBI_105",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Fixed-width weighing barcode: width 6, scan '0000011250' -> barcode 000001, qty 1250",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "Control Room > Barcode Required (CR 103) = Master wise (the sale bill shows a Barcode column)",
+   "Control Room > Weighing Scale Required (CR 4332) = Yes, with the Weighing Scale Configuration values given below saved",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Weighing Scale Configuration: Separator blank, Barcode width = 6, Divide barcode quantity = 0 or 1",
+   "QA test item barcode 000001, Unit in Decimal = N, Rate 2.00, stock 5000"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "In the Control Room search box type 'Weighing'",
+   "Row 'Weighing Scale Required': set Action = Yes",
+   "Click 'Configure' on that row (the 'Weighing Scale Configuration' window opens)",
+   "Clear Separator; Barcode width: 6; Divide barcode quantity: 1",
+   "Click Save and close the Control Room",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Move the cursor to the Barcode cell of the first row",
+   "Scan / type 0000011250 and press Enter",
+   "Read product, Qty and Amount",
+   "Esc and exit without saving"
+  ],
+  "expected": [
+   "Item 000001 is added",
+   "Qty = 1250",
+   "Amount = 1250 x 2 = 2500.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_282",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Fraction points are earned on the value after redemption (redeem row is a negative expense)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Loyalty Setup (CRM > Loyalty Management): Point Apply on Bill wise, Fraction Rs 100 = 1 Point, Point Redeem Rate = 1, Point Round Off = No; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). Balance 100 points."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N (new bill)",
+   "Party Name: select QA_Party_Debtor",
+   "Add one QA item at GST 0 % so that the bill value is 1,000.00 (e.g. Qty 1, Rate 1,000.00)",
+   "Look at the loyalty strip at the bottom: note 'Total Points Earned' and 'Bill Points earned'",
+   "Click the 'Reedem' button in the bill footer (spelled 'Reedem' on screen); the Redeem Point window opens",
+   "Point Type 'No.', Redeem Point 100, tick 'Redeemed', OK",
+   "Read 'Bill Points earned' and the Invoice Value (900.00)",
+   "Press F10 (Save)",
+   "Open the Loyalty Report and read the points earned on this bill",
+   "Change the setup to Range of Amount (900-1000 = 10, 1001-2000 = 20) and repeat steps 1-9 with a customer holding 100 points"
+  ],
+  "expected": [
+   "Fraction: Invoice 900.00 earns 9.00 points",
+   "Range: the band is chosen on 1,000.00 (pre-redemption) and 10 points are earned"
+  ]
+ },
+ {
+  "id": "TC_CSAL_134",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Held (unsaved) bills older than yesterday are no longer listed",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "A held (not draft) sale bill created 2 days ago by the same user, and one held today"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > + (Create)",
+   "Open the held bills list (hold / recall option of the sale bill)",
+   "Read the dates of the held bills listed"
+  ],
+  "expected": [
+   "Only held bills from yesterday and today are listed; the one from 2 days ago is gone",
+   "Record whether any warning was shown before it was removed"
+  ]
+ },
+ {
+  "id": "TC_GRBI_235",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Home Delivery checkbox and time fields show on the sale bill only when Home Delivery = Yes",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: 'Home Delivery' (CR 4131) first = No, later = Yes (Dashboard Settings > Control Room > Configure, search 'Home Delivery', Esc > Save > OK)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Set Home Delivery = No in Control Room and save",
+   "Open Sale > Bill and press + (new bill)",
+   "Look below the item grid for a 'Home Delivery' checkbox and 'Time :' fields",
+   "Press Esc and close without saving",
+   "Set Home Delivery = Yes in Control Room and save (page refreshes)",
+   "Open Sale > Bill and press + again",
+   "Look below the item grid again",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "With Home Delivery = No there is no 'Home Delivery' checkbox and no 'Time :' fields",
+   "With Home Delivery = Yes the 'Home Delivery' checkbox is shown with a 'Time :' From / To pair",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_SALE_318",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "If multi-unit is enable first focus will move to unit 2 column after that unit1 column (Control Room Base Work this)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; a non-chemist company is used because chemist turns off the automatic free scheme and the net-scheme value: transaction-flow.md 7ac section 6)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Control Room 2303 'Multi Unit Required In Sale' = Yes and 2321 number of units = 2",
+   "QA_Item_GST12 with two units, e.g. Unit1 BOX, Unit2 PCS, 1 BOX = 10 PCS (Master > Item > multi unit)",
+   "Party QA_Party_Debtor",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create, party QA_Party_Debtor",
+   "Add QA_Item_GST12 and press Enter",
+   "Note which quantity column the cursor lands on first",
+   "Type 5 and press Enter; note the next column",
+   "Type 1 and press Enter; read the total qty and amount",
+   "Esc without saving; set 'Multi Unit Required In Sale' = No, repeat and note the cursor; restore"
+  ],
+  "expected": [
+   "Multi unit on: the cursor goes first to the Unit 2 qty column (PCS), then to Unit 1 (BOX)",
+   "Qty = 1 BOX + 5 PCS = 15 PCS and the amount follows the unit rate",
+   "Multi unit off: one Qty column, no unit columns"
+  ]
+ },
+ {
+  "id": "TC_MCAU_088",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Invoice print preview shows the IMEI / serial of each mobile sold",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "A saved sale bill with two IMEIs of 'Samsung A15 8/128'."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill (list)",
+   "Select the bill and click Print",
+   "Open the preview (do not send or print)",
+   "Read the item line area",
+   "Repeat with each available invoice template"
+  ],
+  "expected": [
+   "Both IMEIs appear with the item line in the web print preview",
+   "Record the templates where IMEIs are missing"
+  ]
+ },
+ {
+  "id": "TC_GRBI_242",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Invoice print shows the home delivery date and delivery to-time of the bill",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Home Delivery', select Home Delivery = Yes (CR 4131), Esc > Save > OK on the refresh message",
+   "Invoice print template with fields HomeDeliveryDate, HomeDeliveryfromTime, HomeDeliverytoTime added in the template designer",
+   "A home-delivery bill with delivery date tomorrow, From 10:30 AM, To 11:30 AM",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill list",
+   "Select the home-delivery bill",
+   "Click Print and choose the template with the home-delivery fields",
+   "Open the preview only (do not send / e-mail)",
+   "Read the home delivery date, from-time and to-time on the print"
+  ],
+  "expected": [
+   "The print shows the delivery date (formatted) and To time 11:30 AM",
+   "From time 10:30 AM should also print (to be confirmed: code copies only date and to-time)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_084",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "InvoiceFormat (CR 4102): Invoice Template vs Invoice Design decides which print path is used",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (Supermarket / Grocery, business type 17)",
+   "Control Room > Invoice Format (CR 4102): run 1 = Invoice Template (2), run 2 = Invoice Design (1)",
+   "At least one custom invoice design exists for Sale Bill",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "Search 'Invoice Format', set Invoice Template, Save; press Ctrl+F5",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Product: type QA_Item_GST12, pick it from the list and take the M.R.P lot in the M.R.P window",
+   "Qty: 1, press Enter",
+   "Press F10 to save; in Mode Of Payment press F10 / click SAVE",
+   "The Print window opens after the save: open the 'Format' dropdown",
+   "Read the formats offered",
+   "Close the Print window and Esc the new bill",
+   "Set Invoice Format = Invoice Design, Save, Ctrl+F5",
+   "Open the saved bill again and print it (Print window > Format)"
+  ],
+  "expected": [
+   "Invoice Template: the Format list offers only the invoice templates",
+   "Invoice Design: only the designed formats are offered",
+   "Without Ctrl+F5 the old list may still show"
+  ]
+ }
+]

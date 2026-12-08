@@ -1,0 +1,826 @@
+[
+ {
+  "id": "TC_CMAS_112",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a Manufacturer used by an item is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Data: QA_MFR_1 set on an item (Item > Edit > Manufacturer = QA_MFR_1).",
+   "User: admin."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Manufacturer",
+   "Search QA_MFR_1, click Delete",
+   "Click Yes",
+   "Read the message and search QA_MFR_1 again"
+  ],
+  "expected": [
+   "Deletion refused while an item uses it",
+   "QA_MFR_1 still listed"
+  ]
+ },
+ {
+  "id": "TC_MCAU_038",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a Multi Group that is linked with items is blocked",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Data: group 'Mobile Setup' is linked to at least one item (e.g. 'Samsung A15 8/128' from TC_MCAU_041). Not destructive."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group (list)",
+   "Find Mobile Setup",
+   "Click the Delete action on its row",
+   "Read the message",
+   "Refresh the list"
+  ],
+  "expected": [
+   "Message 'Group is linked with Items'",
+   "No delete confirmation is asked",
+   "Mobile Setup is still in the list"
+  ]
+ },
+ {
+  "id": "TC_CMAS_044",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a Sale Type used on an item or bill is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA GST Pharma Distribution",
+   "Master data: a Sale Type QA_Sale_Used set as the Tax Category of item QA_Item_GST12, and at least one saved Sale > Bill containing QA_Item_GST12 (create the type via Master > Accounts Master > Sale > F2 if absent)",
+   "User rights: Sale Master Delete right (Admin)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA GST Pharma Distribution",
+   "Open Master > Accounts Master > Sale (the 'Sale Master' list opens)",
+   "Type QA_Sale_Used in the search box and click its row",
+   "Press Del",
+   "Read the confirmation (ends with 'Sale Type?') and click Yes",
+   "Look at the message shown and at the list",
+   "Press Alt+I, search QA_Item_GST12, press F3 and look at the Tax Category field"
+  ],
+  "expected": [
+   "Deletion is refused with a message saying the Sale Type is in use; no 'Sale Type deleted successfully !' toast",
+   "QA_Sale_Used stays in the Sale Master list",
+   "QA_Item_GST12 still shows QA_Sale_Used in Tax Category",
+   "If the type is deleted instead, record it as a defect (bill and item would point to a deleted tax type)"
+  ]
+ },
+ {
+  "id": "TC_CMAS_104",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a Salt linked to an item is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Data: QA_Salt_1 set on an item (Item > Edit > Salt = QA_Salt_1).",
+   "User: admin."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Salt",
+   "Search QA_Salt_1",
+   "Click Delete, then Yes",
+   "Read the message and search QA_Salt_1 again",
+   "Open the item and read its Salt"
+  ],
+  "expected": [
+   "Expected: deletion refused while an item uses the salt; QA_Salt_1 stays",
+   "If the salt is deleted while in use, log a defect (note what the item shows)"
+  ]
+ },
+ {
+  "id": "TC_MSTR_162",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a code set on an item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; the Unit and HSN/SAC masters are the same for every trade).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company.",
+   "An HSN code (e.g. 99887766) is set on an item (e.g. QA_Unit_Item, see TC_MSTR_152)."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Inventory Master > HSN/SAC (the \"HSN/SAC List\" opens, URL /mstr/hsn)",
+   "In \"Search By\" pick \"HSN Code\"",
+   "Search 99887766",
+   "Click \"Delete\" on its row",
+   "On \"Are you sure you want to delete the selected Record?\" click \"Yes\"",
+   "Search 99887766 again"
+  ],
+  "expected": [
+   "The confirmation is asked first",
+   "Then a red error toast \"Item Are Available For This Hsn.\" (it cannot be deleted)",
+   "99887766 is still listed and still shown in the item's Tax Info"
+  ]
+ },
+ {
+  "id": "TC_MSTR_151",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a predefined unit",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; the Unit and HSN/SAC masters are the same for every trade).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Inventory Master > Unit (the \"Unit List\" opens, URL /mstr/unit)",
+   "Search a predefined unit, e.g. TUBE",
+   "Click \"Delete\" on its row"
+  ],
+  "expected": [
+   "Warning toast \"Pre-Defined Unit Can't Be Deleted!\"",
+   "No \"Are you sure\" confirmation is shown",
+   "TUBE is still listed"
+  ]
+ },
+ {
+  "id": "TC_CHEM_139",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a salt that is linked to an item",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5)",
+   "Salt QA_SALT_PARA linked to item QA_PARA_500_A (item Salt = QA_SALT_PARA)",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Salt",
+   "Search QA_SALT_PARA in the Salt List",
+   "Click the Delete icon of that row",
+   "Click Yes on 'Are you sure you want to delete the selected Record'",
+   "Read the message shown",
+   "Search QA_SALT_PARA again"
+  ],
+  "expected": [
+   "Delete is refused with a message that items are available for this salt (server text '<table names> are available for this sa...' from Salt.Delete, table Itemmaster)",
+   "No 'Record Deleted Successfully' message",
+   "QA_SALT_PARA is still in the Salt List; QA_PARA_500_A still shows the salt"
+  ]
+ },
+ {
+  "id": "TC_MSTR_150",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a unit selected in an item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; the Unit and HSN/SAC masters are the same for every trade).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company.",
+   "A user unit QAUNIT03 exists and an item (e.g. QA_Unit_Item) was saved with \"Unit 1st\" = QAUNIT03 (see TC_MSTR_152)."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Inventory Master > Unit (the \"Unit List\" opens, URL /mstr/unit)",
+   "Search QAUNIT03",
+   "Click \"Delete\" on its row",
+   "On \"Are you sure you want to delete?\" click \"Yes\"",
+   "Search QAUNIT03 again"
+  ],
+  "expected": [
+   "The confirmation is asked first (open question: should it refuse before asking, as for predefined units?)",
+   "Then a red error toast \"ItemAre Available For This Unit.\" (app wording, missing space)",
+   "QAUNIT03 is still listed; the item still shows unit QAUNIT03",
+   "Help text rule: neither predefined units nor units already selected in an item can be deleted"
+  ]
+ },
+ {
+  "id": "TC_CMAS_090",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an Agency used by an item is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Data: QA_Agency_1 exists and item QA_Item_Ag has Company / Agency = QA_Agency_1 (set in Master > Inventory Master > Item, Company field).",
+   "User: admin with Agency delete right."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Item, edit QA_Item_Ag and check Company = QA_Agency_1; Esc",
+   "Open Master > Inventory Master > Agency (the menu may be renamed 'Company' through Control Room; the list window is titled 'Agency List' / 'Company List')",
+   "Search QA_Agency_1",
+   "Click Delete in the Action column",
+   "Click Yes on the confirm",
+   "Read the message, then search QA_Agency_1 again"
+  ],
+  "expected": [
+   "Deletion is refused with an error that the agency is used by items (server error ErrItemCompanyitemavailable)",
+   "QA_Agency_1 is still in the list",
+   "QA_Item_Ag still shows Company QA_Agency_1"
+  ]
+ },
+ {
+  "id": "TC_CMAS_083",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an item referenced only by a sale challan is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "Master data: item QA_Chl_Item with no opening stock and no bills, used only on one saved Sale > Challan to QA_Party_Debtor"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Sale > Challan, F2, party QA_Party_Debtor, item QA_Chl_Item qty 1, F10 Save (if not already done)",
+   "Press Alt+I; search QA_Chl_Item and click its row",
+   "Click Delete (or press Del), then Yes",
+   "Read the message and search QA_Chl_Item again"
+  ],
+  "expected": [
+   "Deletion refused with a message that the item is used in a challan",
+   "QA_Chl_Item stays in the Item List"
+  ]
+ },
+ {
+  "id": "TC_MSTR_015",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an item that has no transactions",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again.",
+   "An item you created with no opening stock and no transactions."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item",
+   "In the Item List type the product name key by key in the \"Search\" box and click its row so it is highlighted (selected)",
+   "Click the row's \"Delete\" button",
+   "In the alert \"Are you sure you want to delete the selected Record?\" click \"Yes\"",
+   "Search the product name again"
+  ],
+  "expected": [
+   "Toast \"Record deleted successfully\"",
+   "The item no longer appears in the Item List",
+   "No other item is removed (Delete acts on the selected row, so check the highlight first)"
+  ]
+ },
+ {
+  "id": "TC_MSTR_016",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an item that has transactions",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again.",
+   "An item used in a saved bill: create QA-<ddmm>-Used, purchase 5 PCS from QA_Supplier_Reg (Purchase > Bill), sell 1 PCS to QA_Party_Debtor (Sale > Bill)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item",
+   "Search QA-<ddmm>-Used and select its row",
+   "Click \"Delete\"",
+   "If the alert \"Are you sure you want to delete the selected Record?\" appears, click \"Yes\"",
+   "Read the toast / alert text",
+   "Search the item again"
+  ],
+  "expected": [
+   "The item is NOT deleted and stays in the Item List with Stock 4",
+   "An error message says the item is in use / has stock (for opening stock the live text is \"Opening Available In Main Store\"; a Jira quotes \"item is used\")",
+   "The bills that use the item are unchanged"
+  ]
+ },
+ {
+  "id": "TC_GARM_130",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an item that has variant stock is refused",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade, Parameters wise Inventory = Yes).",
+   "Master data: item QA_Shirt (parameter group 'Garment' = Design / Color / Size) with variants bought on purchases QA-SH1 / QA-SH2: barcodes 11110001 Black/S, 11110002 Red/M, 11110003 Blue/L, 11110004 White/XL (QA-SH1) and 11110005-11110008 (QA-SH2). QA_Shirt has purchase stock in its variants.",
+   "User has delete rights on the Item master. Do not answer Yes on any other item."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Garment",
+   "Open Master > Inventory Master > Item (Item List)",
+   "Type QA_Shirt in the search box so only that row is listed; click it (row is highlighted)",
+   "Click the row's Delete button",
+   "If the alert 'Are you sure you want to delete the selected Record?' appears, answer Yes",
+   "Read the toast",
+   "Clear the search and search QA_Shirt again; open Report > Stock Summary Parameter wise for QA_Shirt"
+  ],
+  "expected": [
+   "Delete is refused with an error toast (e.g. 'Opening Available In Main Store' for opening stock, or an 'item is used' message for transaction stock); no 'Record deleted successfully'",
+   "QA_Shirt is still in the Item List and its variant stock is unchanged"
+  ]
+ },
+ {
+  "id": "TC_CMAS_082",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an item used as a Bundle component is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "Control Room: Bundle Master = Yes (select#ddl4566)",
+   "Master data: item QA_Comp_1 used as a component of bundle QA_Bundle_1 (create via the Item List 'Bundle Item' option)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I; search QA_Comp_1 and click its row",
+   "Click the Delete icon (or press Del)",
+   "On 'Are you sure you want to delete the selected Record?' click Yes",
+   "Read the message and search QA_Comp_1 again"
+  ],
+  "expected": [
+   "Deletion refused with a message that the item is used in a combo / bundle; no 'Record deleted successfully'",
+   "QA_Comp_1 stays in the Item List and QA_Bundle_1 still lists it"
+  ]
+ },
+ {
+  "id": "TC_MSTR_017",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an item with zero stock but with no transactions vs stock > 0",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again.",
+   "Item A: no transactions, opening 0 (TC_MSTR_004 flow). Item B: no transactions but opening stock 5 entered from the opening prompt (TC_MSTR_003 flow). Disposable QA company."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item",
+   "Search item A, select it, click \"Delete\", answer \"Yes\"",
+   "Read the toast",
+   "Search item B, select it, click \"Delete\", answer \"Yes\"",
+   "Read the toast",
+   "Search both items again"
+  ],
+  "expected": [
+   "Item A: \"Record deleted successfully\" and it disappears",
+   "Item B: refused with an error toast (seen live: \"Opening Available In Main Store\"); item B stays",
+   "Code rule: delete is blocked when stock remains OR transactions reference the item OR it is in a combo"
+  ]
+ },
+ {
+  "id": "TC_MSTR_149",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an unused user unit, confirm Yes",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; the Unit and HSN/SAC masters are the same for every trade).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company.",
+   "A user unit exists that no item uses, e.g. QAUNIT02 (just created)."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Inventory Master > Unit (the \"Unit List\" opens, URL /mstr/unit)",
+   "Search QAUNIT02",
+   "Click \"Delete\" on its row",
+   "On \"Are you sure you want to delete?\" click \"Yes\"",
+   "Search QAUNIT02 again"
+  ],
+  "expected": [
+   "Toast \"Record Deleted Successfully.\"",
+   "QAUNIT02 is no longer in the Unit List"
+  ]
+ },
+ {
+  "id": "TC_MSTR_041",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Item create/list/update/delete via API",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Browser DevTools Network tab open, filtered on \"item/\"."
+  ],
+  "manual_steps": [
+   "Create an item (mandatory fields) and press F10; find POST item/Save and read status and response",
+   "Open the Item List; find POST item/ListNew and check the new item is in the response",
+   "Edit the item (F3, change Sale Rate, F10); find the item/Save request of the update",
+   "Delete the item (Delete > Yes); find the delete request and its response"
+  ],
+  "expected": [
+   "Create: POST item/Save returns 200 and the new item id, followed by POST item/SavePriceList",
+   "List: the response contains the new product",
+   "Update: item/Save returns 200 and the payload has the changed rate",
+   "Delete: the request returns success and the item is absent from the next list call"
+  ]
+ },
+ {
+  "id": "TC_MSTR_043",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Multi Deletion of unused items and brands",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Items and a brand with no bills in the current and previous FY (fresh QA-<ddmm>-Unused items).",
+   "Destructive bulk path: disposable QA company."
+  ],
+  "manual_steps": [
+   "Open Utilities & Tools > Non Working Data",
+   "Select \"Non-Working Item\"",
+   "Click the company dropdown; in \"Select Agency\" tick the brand whose items to check",
+   "Load the list",
+   "Tick only the QA-<ddmm>-Unused items",
+   "Click \"Delete\" and confirm \"Yes\"",
+   "Search the deleted items in the Item List",
+   "Repeat with \"Non-Working company\" for an unused brand"
+  ],
+  "expected": [
+   "The list shows only items / brands with no billing in the current and previous FY",
+   "Ticked items are deleted and disappear from the Item List",
+   "Items with bills are never listed or deleted"
+  ]
+ },
+ {
+  "id": "TC_MSTR_039",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Operator / limited user opens Item master (create, edit, delete)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "QA company with an operator / limited user whose user rights deny Item master create, modify and delete (set by the owner).",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company)."
+  ],
+  "manual_steps": [
+   "Log in as the limited user",
+   "Open Master > Inventory Master > Item",
+   "Press F2 / click \"Create\" and note what happens",
+   "Select any item, press F3, change Sale Rate and press F10",
+   "Select an item and click \"Delete\""
+  ],
+  "expected": [
+   "Create, Update and Delete are refused (button hidden / disabled or a no-rights message); nothing is created, changed or deleted",
+   "The list itself is still viewable if the view right is given"
+  ]
+ },
+ {
+  "id": "TC_MSTR_038",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Remove a duplicate item via Utilities & Tools > Non Working Data > Delete > Duplicate Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Two items with the same Product name (duplicates allowed, TC_MSTR_022), one with no transactions and zero stock.",
+   "Destructive bulk path: disposable QA company."
+  ],
+  "manual_steps": [
+   "Open Utilities & Tools",
+   "Click \"Non Working Data\"",
+   "In the \"Delete\" option click \"Duplicate Item\"",
+   "Click \"Load\"",
+   "Tick the duplicate that has no transactions",
+   "Click \"Delete\"",
+   "In the alert \"Delete The Selected Record?\" click \"Yes\"",
+   "Open Master > Inventory Master > Item and search the name"
+  ],
+  "expected": [
+   "The loaded list shows the duplicate items",
+   "After Yes the ticked item is removed; one row with that name remains in the Item List",
+   "An item with transactions or stock is not deleted"
+  ]
+ },
+ {
+  "id": "TC_MCAU_017",
+  "area": "Item",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Serial No. Wise group pre-fills the title 'Item Serial Number', which can be renamed or deleted",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Temporary group; delete it at the end."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Group Name: QA_TmpSerial",
+   "Click 'Serial No Wise'",
+   "Read the title grid: note the default row",
+   "Click the edit (pencil) icon on 'Item Serial Number' and rename it to Serial No; confirm",
+   "Click the delete (trash) icon on that row",
+   "Add a new title IMEI Number",
+   "Click 'Save' (F10) and reopen the group"
+  ],
+  "expected": [
+   "When Serial No Wise is chosen a default title 'Item Serial Number' appears in the grid",
+   "The default title can be renamed and then deleted before save",
+   "After save only IMEI Number is stored"
+  ]
+ },
+ {
+  "id": "TC_GRBI_145",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "'Set Unitwise Sales/Purchase rate?' = No hides Pur. Rate and Sale Rate columns in item multi unit",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Item create/modify rights.",
+   "Control Room: Multi Unit Required In Sale = Yes.",
+   "Set Unitwise Sales/Purchase rate? (2323) = No (stored default)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and click Create (or open the test item in Modify)",
+   "Type Item Name, select Unit 1st = PCS",
+   "Open Multi Unit (Multi Unit button on the item form)",
+   "Read the column headers of the multi unit grid",
+   "Close; in Dashboard > Settings icon > Control Room > Configure set 2323 = Yes, Save",
+   "Reopen Item > Multi Unit and read the headers"
+  ],
+  "expected": [
+   "2323 = No: no Pur. Rate / Sale Rate columns",
+   "2323 = Yes: both columns appear"
+  ]
+ },
+ {
+  "id": "TC_GRBI_146",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "'Set default purchase & sales unit?' = Yes shows Default Purchase Unit and Default Sale Unit selectors",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Item create/modify rights.",
+   "Control Room: Multi Unit Required In Sale = Yes.",
+   "Set default purchase & sales unit? (2324) = Yes.",
+   "Test item with PCS and BOX (12)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and click Create (or open the test item in Modify)",
+   "Type Item Name, select Unit 1st = PCS",
+   "Open Multi Unit (Multi Unit button on the item form)",
+   "Set Default Purchase Unit = BOX, Default Sale Unit = PCS",
+   "Close Multi Unit and save the item with F10 / End",
+   "Reopen the item in Modify > Multi Unit and read both selectors",
+   "Set 2324 = No in Dashboard > Settings icon > Control Room > Configure and reopen Multi Unit"
+  ],
+  "expected": [
+   "Both selectors visible; saved values BOX / PCS reload",
+   "With 2324 = No the selectors are hidden"
+  ]
+ },
+ {
+  "id": "TC_MCAU_106",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Automobile: Item code / alias search finds a spare part by part number",
+  "trade": [
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Automobile.",
+   "Control Room id 1 'Item Code Required' (isItemCodeRequired) = Yes (gear icon > Configure, search 'Item Code'); note and restore the old value.",
+   "Master data: item 'QA_Brake_Pad' with Item Code 'BP-1001', with stock; customer QA_Party_Debtor."
+  ],
+  "manual_steps": [
+   "Master > Inventory Master > Item: confirm QA_Brake_Pad has Item Code BP-1001",
+   "Sale > Bill (Alt+N); party QA_Party_Debtor",
+   "In the Product cell type BP-1001 and press Enter",
+   "Read the item offered / loaded",
+   "Clear and type BP-10 (first characters only); read the list",
+   "Esc and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Typing BP-1001 finds and loads QA_Brake_Pad on the line",
+   "Typing the first characters BP-10 lists QA_Brake_Pad",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_MCAU_105",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Automobile: item master has no dedicated part number / vehicle fields beyond parameters",
+  "trade": [
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Automobile (Automobile, Parameters wise Inventory = Yes).",
+   "Read only: do not save."
+  ],
+  "manual_steps": [
+   "Log in and open QA Automobile",
+   "Open Master > Inventory Master > Item, press F2 (new item)",
+   "Note every field in Basic Info, Advance Info tabs and Item Setting (gear)",
+   "Look for Part No., Vehicle Model, Chassis No., Engine No. or Vehicle No. fields",
+   "Esc to close without saving",
+   "Open Sale > Bill (Alt+N) and note the header fields; look for vehicle fields",
+   "Esc, answer Yes to close without saving"
+  ],
+  "expected": [
+   "Record the fields seen",
+   "Expected per KB: same item fields as Billing [General] plus the Groups (parameter) link; no dedicated part number / vehicle fields in Item or Sale Bill header"
+  ]
+ },
+ {
+  "id": "TC_GRBI_297",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Barcode/Parameter wise Discount offers Barcode and Sr. No.; No Scheme offers Item and Barcode",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok)."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Type: select Barcode/Parameter wise Discount",
+   "Open Selection Criteria and read the options",
+   "Scheme Type: select No Scheme",
+   "Open Selection Criteria and read the options",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Barcode/Parameter wise Discount: Barcode, Sr. No.",
+   "No Scheme: Item, Barcode"
+  ]
+ },
+ {
+  "id": "TC_GRBI_298",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Basis dropdown in the item grid offers <>, >= and =",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok).",
+   "A QA item, e.g. QA_Item_GST12."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Name: type a test name (e.g. 'QA Scheme Test')",
+   "Scheme Type: Item - Free/Discount; Selection Criteria: Item",
+   "In the applicability grid enter From date / To date = today and From / To time 00:00 - 23:59",
+   "Click Go To Grid or press F10; focus moves to the scheme detail grid",
+   "On row 1 select the item",
+   "Open the Basis dropdown and read the options",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Basis offers exactly '<>' (range From-To), '>=' and '='"
+  ]
+ },
+ {
+  "id": "TC_MSTR_035",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Billing prohibited = No/Yes on an item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (the \"Item List\" window opens)",
+   "Press F2 or click \"Create\" (the \"Create Item\" window opens with Product empty)",
+   "In Product type QA-<ddmm>-Proh",
+   "In Unit (Unit 1st) type PCS and pick PCS from the suggestion list (do not press Esc: Esc closes the whole form)",
+   "In HSN/SAC type 12345678 and pick it from the list (SpaceBar also opens the HSN List)",
+   "In Tax Category type GST Sale - 12% and pick it",
+   "In Company type Others; in the \"Select Agency\" window click (or press Enter on) the row \"Others\"",
+   "In the other info part set \"Prohibited\" = Yes",
+   "Press F10 (or click \"Save\")",
+   "When the alert \"Do you want to add item Opening\" appears, click \"No\"",
+   "Open Sale > Bill and pick party QA_Party_Debtor",
+   "In the item column type QA-<ddmm>-Proh and try to add it with Qty 1",
+   "Esc out of the bill without saving; edit the item (F3), set Prohibited = No, F10, and repeat the bill step"
+  ],
+  "expected": [
+   "With Prohibited = Yes the item cannot be billed (not offered, or refused with a message)",
+   "With Prohibited = No it is added to the bill normally",
+   "F3 on the item shows the saved Prohibited value each time"
+  ]
+ }
+]

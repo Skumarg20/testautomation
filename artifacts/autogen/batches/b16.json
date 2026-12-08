@@ -1,0 +1,901 @@
+[
+ {
+  "id": "TC_GRBI_272",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Redeem 10 points at redeem rate 10: Rs 100 is posted as a negative Loyalty Point Redeem expense",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Loyalty Setup (CRM > Loyalty Management): Point Redeem Rate = 10; Minimum Amount 0, Minimum Points Required 0, Maximum Points Avail 0, OTP not required; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). Balance 120 points."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N (new bill)",
+   "Party Name: select QA_Party_Debtor",
+   "Add one QA item at GST 0 % so that the bill value is 3,000.00 (e.g. Qty 1, Rate 3,000.00)",
+   "Look at the loyalty strip at the bottom: note 'Total Points Earned' and 'Bill Points earned'",
+   "Click the 'Reedem' button in the bill footer (spelled 'Reedem' on screen); the Redeem Point window opens",
+   "Point Type: select 'No.'",
+   "Redeem Point: type 10 and press Tab",
+   "Read 'Point in Rs'",
+   "Tick 'Redeemed' and click OK",
+   "Look at the additional-expense grid and the Invoice Value",
+   "Press F10 (Save) and confirm",
+   "Open Accounts Report > Ledger for the Loyalty Point Redeem ledger and find this bill"
+  ],
+  "expected": [
+   "Point in Rs = 100.00 (10 points x rate 10)",
+   "The expense grid shows a 'Loyalty Point Redeem' row of -100.00 and Invoice Value = 2,900.00",
+   "After save the redeem ledger shows 100.00 for this bill",
+   "Customer balance = 120 - 10 + points earned on this bill"
+  ]
+ },
+ {
+  "id": "TC_GRBI_274",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Redeem more points than available: 'Redeem point should less then total earned points.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Loyalty Setup (CRM > Loyalty Management): no minimum / maximum limits, OTP not required; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). Balance 50 points."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N (new bill)",
+   "Party Name: select QA_Party_Debtor",
+   "Add one QA item at GST 0 % so that the bill value is 1,000.00 (e.g. Qty 1, Rate 1,000.00)",
+   "Look at the loyalty strip at the bottom: note 'Total Points Earned' and 'Bill Points earned'",
+   "Click the 'Reedem' button in the bill footer (spelled 'Reedem' on screen); the Redeem Point window opens",
+   "Point Type: select 'No.'",
+   "Redeem Point: type 60 and press Tab",
+   "Read the warning",
+   "Look at Redeem Point and Point in Rs",
+   "Close the window with Esc and close the bill without saving"
+  ],
+  "expected": [
+   "Warning 'Redeem point should less then total earned points.'",
+   "Redeem Point and Point in Rs are reset to 0; nothing is redeemed"
+  ]
+ },
+ {
+  "id": "TC_GRBI_276",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Redeem on a bill below Minimum Amount (MinimumLimit) is refused with the minimum amount shown",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Loyalty Setup (CRM > Loyalty Management): Minimum Amount (MinimumLimit) = 500; no other limits; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). Balance 100 points."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N (new bill)",
+   "Party Name: select QA_Party_Debtor",
+   "Add one QA item at GST 0 % so that the bill value is 499.00 (e.g. Qty 1, Rate 499.00)",
+   "Look at the loyalty strip at the bottom: note 'Total Points Earned' and 'Bill Points earned'",
+   "Click the 'Reedem' button in the bill footer (spelled 'Reedem' on screen); the Redeem Point window opens",
+   "Point Type 'No.', Redeem Point 10, press Tab",
+   "Read the warning",
+   "Esc; change the item rate so the bill value is 500.00",
+   "Click 'Reedem' again, Point Type 'No.', Redeem Point 10, Tab",
+   "Read Point in Rs; Esc and close without saving"
+  ],
+  "expected": [
+   "499.00: a warning (CannotRedeempoints text) followed by the minimum amount 500, and nothing is redeemed",
+   "500.00: 10 points are accepted (Point in Rs = 10 x redeem rate)"
+  ]
+ },
+ {
+  "id": "TC_CSAL_110",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Return against a bill carries the bill's volume discount proportionally",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "A saved sale bill for QA_Party1 with QA_Item1 Qty 10 and a volume discount on that row (e.g. 100 lumpsum)"
+  ],
+  "manual_steps": [
+   "Open the bill and note its net rate per unit (row amount / 10)",
+   "Open Sale > Return > + (Create), select QA_Party1",
+   "Choose the return against that bill and load QA_Item1",
+   "Change Qty to 5 and press Enter",
+   "Read the row amount, then press F10"
+  ],
+  "expected": [
+   "Return row value = 5 x the bill's net rate (half of the volume discount deducted)",
+   "The volume discount is not ignored on the return (return value is not 5 x gross rate)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_291",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Sale Bill Free column appears when Sales Promotions = Yes even if Free Quantity Required in Sale = No",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Free Quantity Required in Sale (CR 188) = No.",
+   "Control Room > Sales Promotions (CR 4161) = Yes."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N",
+   "Party Name: QA_Party_Debtor",
+   "Look at the column headers of the item grid (Free)",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "The Free column is visible in the sale item grid"
+  ]
+ },
+ {
+  "id": "TC_GRBI_292",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Sale Bill Free column hidden when both Free Quantity Required in Sale and Sales Promotions are No",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Free Quantity Required in Sale (CR 188) = No.",
+   "Control Room > Sales Promotions (CR 4161) = No."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N",
+   "Party Name: QA_Party_Debtor",
+   "Look at the column headers of the item grid (Free)",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "The Free column is not shown in the sale item grid"
+  ]
+ },
+ {
+  "id": "TC_MCAU_072",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Sale Bill amount and GST from the selected serials' sale rates",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041). GST 18%, Calculation Type Exclusive.",
+   "Serials in stock: S-15 with Sale Rate 15000 and S-16 with Sale Rate 16000.",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger). Customer in the same state."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (or F2) to start a new sale bill",
+   "In Party select QA_Party_Debtor",
+   "Go to the Product column and press Enter; in the 'Select Item' window pick 'Samsung A15 8/128' and press Enter",
+   "The 'Selected Product Parameters' window opens listing the serials in stock",
+   "Select S-15 and S-16",
+   "Click Save in the window",
+   "Read the item row Qty, Rate, Amount, GST and bill total",
+   "Save the bill (F10)"
+  ],
+  "expected": [
+   "Item row Qty 2, Rate 15500, Amount 31000",
+   "GST 18% = 5580",
+   "Bill total 36580 before round-off"
+  ]
+ },
+ {
+  "id": "TC_CHEM_119",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Sale rate above batch MRP is blocked or warned per \"Billing rate greater then M.R.P on sale\"",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Setting 'Billing rate greater then M.R.P on sale' (CR 4124, key BillingrategreaterthenMRP) at default; 'Allow to modify Rate and Discount in Sale' = Allow",
+   "QA_BATCH_ITEM batch QA_B_A MRP 100",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Destructive: saves a bill in the Yes run"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create; party Cash Account",
+   "Add QA_BATCH_ITEM batch QA_B_A, Qty 1",
+   "In Rate type 105, Enter",
+   "Read the message / rate cell",
+   "Press Esc without saving",
+   "Set 'Billing rate greater then M.R.P on sale' = Yes",
+   "Repeat steps 1-3 and press F10",
+   "Restore the setting"
+  ],
+  "expected": [
+   "Default: rate 105 above MRP 100 is not accepted (message shown or the rate is refused)",
+   "Yes: rate 105 is accepted and the bill saves with rate 105"
+  ]
+ },
+ {
+  "id": "TC_GRBI_368",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Sale return of a scheme bill returns the free quantity as per 'Free Quantity calculate in Sale Return'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes",
+   "Control Room > search 'Free Quantity calculate in Sale Return' (CR 221) = Master (default)",
+   "A saved bill: Tata Salt 1kg Qty 5 + Free 1 (stock 44)",
+   "Party QA_Party_Debtor exists"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Open Sale > Return > Create",
+   "Party: QA_Party_Debtor",
+   "Pick the original bill (against bill) and its Tata Salt 1kg line",
+   "Return Qty: 5; read the Free cell offered on the return line",
+   "Press F10 to save; Esc on the print window",
+   "Press Alt+I (Item List), filter 'Tata Salt 1kg' and read the Stock column"
+  ],
+  "expected": [
+   "Return line shows Free 1 (setting = Master)",
+   "Stock goes up by 6 (back to 50) - record the actual free and stock"
+  ]
+ },
+ {
+  "id": "TC_GRBI_356",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Scheme outside its date range is not applied",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes",
+   "Item 'Tata Salt 1kg' rate 28.00, stock 50 (check with Alt+I Item List)",
+   "Scheme 'Salt 5+1 Old' like 'Salt 5+1' but From Date = today-11, To Date = yesterday (no other Tata Salt scheme active)",
+   "Party QA_Party_Debtor exists",
+   "User with rights to create/modify Sales Promotions and to create, modify and delete Sale bills"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Open Master > Sales Promotions (the 'Scheme Management' list opens)",
+   "Press F2 (Create): the 'Create Scheme' window opens",
+   "Scheme Name: type 'Salt 5+1 Old'",
+   "Scheme Type: select 'Item - Free/Discount'",
+   "Criteria: select 'Item'",
+   "Applicability row: From Date = today minus 11 days, To Date = yesterday, From Time 12:00 am, To Time 11:59 pm, Days: All (Enter after each cell)",
+   "Click Go to Grid: the 'Scheme Item-Wise' list opens",
+   "Tick 'Tata Salt 1kg'",
+   "Basis: >=; From Qty: 5; Unit: PCS",
+   "Offer: Free (Same Item); value 1",
+   "Press F10 to save the scheme; it is listed as Active in Scheme Management",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Tata Salt 1kg', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Click Load Scheme: the 'Applicable Scheme' window lists the scheme; the green tick shows the applied scheme; click Apply / close",
+   "Read Free (bill dated today)",
+   "Change the bill Date to yesterday; re-enter Qty 5 and click Load Scheme",
+   "Read Free; Esc - discard"
+  ],
+  "expected": [
+   "Bill dated today: scheme not listed / no green tick, Free = 0",
+   "Bill dated yesterday: Free 1 only if applicability uses the bill date - record the actual result"
+  ]
+ },
+ {
+  "id": "TC_SALE_152",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Seelct exclusive",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; a non-chemist company is used because chemist turns off the automatic free scheme and the net-scheme value: transaction-flow.md 7ac section 6)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Item QA_Item_GST12 (GST 12%); Control Room 4584 'Calculation type' (TaxType) not item-wise",
+   "Party QA_Party_Debtor (same state)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Changes a tenant setting; restore it after the test",
+   "Destructive: saves a bill"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create, click Settings, set 'Calculation Type in Sale' = Exclusive, save the setting",
+   "Party QA_Party_Debtor",
+   "Add QA_Item_GST12, Qty 1, Rate 112, Enter",
+   "Read Amount, taxable value, Tax Info and bill total",
+   "Press F10 to save and note the bill no."
+  ],
+  "expected": [
+   "Taxable value 112.00; CGST 6.72, SGST 6.72",
+   "Bill total 125.44 (tax added on top of the rate)",
+   "Saved bill shows the same figures"
+  ]
+ },
+ {
+  "id": "TC_SALE_151",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Select inclusive",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; a non-chemist company is used because chemist turns off the automatic free scheme and the net-scheme value: transaction-flow.md 7ac section 6)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Item QA_Item_GST12 (GST 12%); Control Room 4584 'Calculation type' (TaxType) not item-wise",
+   "Party QA_Party_Debtor (same state)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Changes a tenant setting; restore it after the test",
+   "Destructive: saves a bill"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create, click Settings, set 'Calculation Type in Sale' = Inclusive, save the setting",
+   "Party QA_Party_Debtor",
+   "Add QA_Item_GST12, Qty 1, Rate 112, Enter",
+   "Read Amount, taxable value, Tax Info (CGST / SGST) and bill total",
+   "Press F10 to save and note the bill no."
+  ],
+  "expected": [
+   "Rate 112 includes tax: taxable value 100.00, CGST 6.00, SGST 6.00",
+   "Bill total 112.00 (tax NOT added on top)",
+   "Saved bill shows the same figures"
+  ]
+ },
+ {
+  "id": "TC_MCAU_083",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Serial Wise Rate = Yes: each IMEI is billed at its own purchase-entry sale rate",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Control Room > Parameters wise Inventory > Configure > Serial Wise Rate = Yes (restore No afterwards).",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041). Serials SN1 (Sale Rate 15000) and SN2 (Sale Rate 16000); item master sale rate different (e.g. 14000).",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger)."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (or F2) to start a new sale bill",
+   "In Party select QA_Party_Debtor",
+   "Go to the Product column and press Enter; in the 'Select Item' window pick 'Samsung A15 8/128' and press Enter",
+   "The 'Selected Product Parameters' window opens listing the serials in stock",
+   "Select SN1 only, Save the window; read the Rate",
+   "Add the item again, select SN2, Save; read the Rate",
+   "Repeat with Serial Wise Rate = No; do not save"
+  ],
+  "expected": [
+   "Yes: SN1 line rate 15000, SN2 line rate 16000",
+   "No: both lines at the item master rate (14000)"
+  ]
+ },
+ {
+  "id": "TC_CSAL_055",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Show Bill wise Margin in Percentage / Amount / Both / No",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Master data: item with Cost 80 and Sale rate 100 (0% tax item keeps the numbers simple)"
+  ],
+  "manual_steps": [
+   "Open Settings (gear icon) > Control Room > Configure, search the setting by name 'Show Bill wise Margin in' (Sale Bill settings), set Percentage and save",
+   "Open Sale > Bill > + (Create), add the item Qty 1 Rate 100",
+   "Look at the margin display in the bill footer / summary area",
+   "Press Esc and close without saving",
+   "Repeat steps 1-4 with Amount, then Both, then No",
+   "Repeat once in Sale > Challan with Amount"
+  ],
+  "expected": [
+   "Percentage: margin shown only as % (write down whether it is 25% on cost or 20% on sale)",
+   "Amount: margin shown as 20.00",
+   "Both: the % and 20.00 are both shown",
+   "No: no margin is shown",
+   "Sale Challan follows the same setting"
+  ]
+ },
+ {
+  "id": "TC_GRBI_128",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Supermarket 'mrp wise' barcode scan in sale bill loads the item and MRP batch (regression MBC-14307)",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Purchase and Sale rights.",
+   "Control Room: Barcode Management = Yes > Configure > Barcode Required = mrp wise; Barcode Numbering Style = manual.",
+   "Item purchased at two MRPs (40 and 45), each with its own manual barcode."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and click Create (new sale bill)",
+   "In Party select Cash (or any debtor) and press Enter until the cursor is in the item / barcode cell",
+   "Scan the barcode of the MRP 45 purchase and press Enter",
+   "Read Item, MRP and batch of the row",
+   "Save with F10 / End (or discard)"
+  ],
+  "expected": [
+   "Item added with the MRP 45 batch",
+   "No 'BARCODE NOT AVILBLE' / 'Not Available' alert"
+  ]
+ },
+ {
+  "id": "TC_GRBI_126",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Supermarket company: Barcode Required dropdown shows 'mrp wise' instead of 'Batch wise'",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Master view rights."
+  ],
+  "manual_steps": [
+   "Open Dashboard > Settings icon > Control Room > Configure",
+   "Search 'Barcode'",
+   "Set Barcode Management = Yes and click Configure",
+   "Open the 'Barcode Required' dropdown and read all options",
+   "Close without saving"
+  ],
+  "expected": [
+   "Options include 'mrp wise'",
+   "'Batch wise' is not listed"
+  ]
+ },
+ {
+  "id": "TC_CHEM_116",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Tax on MRP (item mode 3): GST backed out of the MRP; bill discount does not lower the tax base",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Control Room 'Item Wise Tax Inclusive?' = Yes (TaxType 1)",
+   "Item QA_MRP_TAX_ITEM: Tax on MRP = 3 'Tax on MRP(inc.)', GST 12%; batch MRP 112, sale rate 100",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Destructive: saves a bill"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create",
+   "Party Cash Account, Enter",
+   "Add QA_MRP_TAX_ITEM, its batch, Qty 1, Enter",
+   "Enter Bill Discount 10%",
+   "Open the tax / GST summary of the bill",
+   "Read Taxable value and GST",
+   "Press F10 to save"
+  ],
+  "expected": [
+   "Taxable = 100.00 and GST = 12.00 (CGST 6.00 + SGST 6.00), backed out of MRP 112",
+   "The 10% bill discount does NOT lower the taxable value or the GST"
+  ]
+ },
+ {
+  "id": "TC_GRBI_085",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Thermal invoice prints Total MRP and Savings = Total MRP - Net amount",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (Supermarket / Grocery, business type 17)",
+   "A Thermal invoice template / design that contains the Total MRP and Savings fields (the stock predefined Thermal did NOT print them in the 19-Nov-2026 run)",
+   "Data: item A with M.R.P 50 and item B with M.R.P 100 (QA test items with stock)",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Row 1: item A, Qty 2, Rate 45.00",
+   "Row 2: item B, Qty 1, Rate 90.00",
+   "Check the screen Net amount = 180.00",
+   "Press F10; in Mode Of Payment click SAVE",
+   "In the Print window choose the Thermal format that has Total MRP / Savings and click Preview",
+   "Read Total MRP, Net amount and Savings ('You saved') on the preview"
+  ],
+  "expected": [
+   "Total MRP = 2 x 50 + 100 = 200.00",
+   "Net amount = 180.00",
+   "Savings = 200.00 - 180.00 = 20.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_359",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Two schemes on the same item - which one is applied",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes",
+   "Item 'Tata Salt 1kg' rate 28.00, stock 50 (check with Alt+I Item List)",
+   "Scheme 'Salt 5+1': Scheme Type Item - Free/Discount, Criteria Item = Tata Salt 1kg, Basis >=, From Qty 5, Offer Free (Same Item) 1, valid today, Days All",
+   "Second active scheme 'Salt 5% Off': Item - Free/Discount, Criteria Item Tata Salt 1kg, Basis >= 5, (Same) Discount % 5, same dates",
+   "Party QA_Party_Debtor exists"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Master > Sales Promotions: check both 'Salt 5+1' and 'Salt 5% Off' are Active; note the Priority of each (if shown)",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Tata Salt 1kg', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Click Load Scheme: the 'Applicable Scheme' window lists the scheme; the green tick shows the applied scheme; click Apply / close",
+   "In the Applicable Scheme window note which scheme has the green tick",
+   "Read Free and Disc % of the line; Esc - discard"
+  ],
+  "expected": [
+   "Only one scheme is applied: either Free 1 or Disc 5%, not both",
+   "Load Scheme shows the green tick on the applied one - record which and the rule (Priority)"
+  ]
+ },
+ {
+  "id": "TC_GARM_057",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Two variants of one item in a sale: line qty = sum, amount = sum, rate = amount / qty",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade) with Control Room > Configure > 'Parameters wise Inventory' = Yes (search 'Parameter').",
+   "Control Room > Barcode Management > Configure: Barcode Required = Parameter wise, Barcode Numbering Style = Automatic.",
+   "Item QA_Shirt linked to parameter group QA_Garment (Size and Color = Predefine, Design/Style = Manual); QA data variants: 11110001 Black/S, 11110002 Red/M, 11110003 Blue/L, 11110004 White/XL (config/qa_data.json 'QA Garment').",
+   "Supplier QA_Supplier_Reg and customer QA_Party_Debtor exist (the case's 'QA_Party' = QA_Party_Debtor).",
+   "User rights: create Sale bills and Sale returns (Admin user is fine).",
+   "Data: QA_Shirt S/Black sale rate 500, M/Red sale rate 600, 5% GST, rate exclusive of tax; stock >= 2 S/Black and >= 1 M/Red"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill and press Alt+N (new 'Sale Bill' tab)",
+   "Party: press Enter, pick QA_Party_Debtor in 'Select Party', Enter (focus moves to Store / Barcode cell)",
+   "On the empty Barcode cell press Enter - 'Select Item' opens; pick QA_Shirt and press Enter - the variant list opens (Barcode / Design / Color / Size / Quantity / MRP / Sale Rate)",
+   "Choose S/Black and press Enter - qty window opens; Qty 2 (Sale Rate 500)",
+   "Add M/Red in the variant list / qty window; Qty 1 (Sale Rate 600)",
+   "Press F10 to commit the variants to the bill",
+   "Read the QA_Shirt line: Qty, Rate, Amount; then the tax and Invoice Value",
+   "Press F10 (or End) to save the bill; note the bill no. from the save message"
+  ],
+  "expected": [
+   "Line Qty 3, Amount 1600.00, Rate 533.333 (amount / qty, 3 decimals)",
+   "GST 5% = 80.00, Invoice Value 1680.00",
+   "Bill saves"
+  ]
+ },
+ {
+  "id": "TC_GRBI_153",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Unit-wise rates: Rate in Unit = Unit1 / Unit2 picks the matching unit row's sale rate",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test; Unit wise rate (2323) = Yes; Rate in unit (2353) = 0 (Unit1) first, then 1 (Unit2)",
+   "Item with two units PCS and BOX, Conversion 12 (1 BOX = 12 PCS): Master > Item > Create, Unit 1 / Unit 2 = BOX / PCS, Conversion 12, Unit in Decimal = No, then Save (e.g. a new item QA_MU_BOX12); unit rows: PCS sale rate 50.00, BOX sale rate 550.00",
+   "DESTRUCTIVE: changes Control Room settings - note the old values and put them back afterwards"
+  ],
+  "manual_steps": [
+   "Set Rate in unit = Unit1 (0) in Control Room > Multi Unit > Configure, Save, refresh",
+   "Open Sale > POS",
+   "Scan / search the PCS / BOX item and add it",
+   "Read the Rate of the row and note it",
+   "Remove the row (Action delete icon) and press Esc > Yes to close POS",
+   "Set Rate in unit = Unit2 (1), Save, refresh",
+   "Open Sale > POS, add the same item, read the Rate",
+   "Close POS without saving; put Rate in unit back"
+  ],
+  "expected": [
+   "Rate in unit = Unit1 takes the rate of unit row MultiUnits[1]; Unit2 takes MultiUnits[0] - the two runs give different rates, one 550.00 and one 50.00",
+   "Record which of 550.00 / 50.00 each setting gives; they must not be equal",
+   "No POS bill is saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_159",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Volume discount per unit with 'Calculate volume discount in' = 1st unit multiplies the whole quantity",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test; 'Calculate volume discount in' (CR 2325) = 0 (1st Unit, default)",
+   "Volume discount mode perUnit (Sale Bill Discount window) as in TC_GRBI_158",
+   "Item with two units PCS and BOX, Conversion 15 (1 BOX = 15 PCS) (Master > Item > Create, Unit 1 / Unit 2, Conversion 15, Save); volume discount 2.00 per unit",
+   "Party QA_Party_Debtor"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create; Party QA_Party_Debtor, Enter",
+   "Item cell: pick the conversion-15 item, Enter",
+   "Box cell: 1, Enter; piece cell: 10, Enter (quantity 25)",
+   "Read the volume discount of the row",
+   "Esc > Yes to close without saving"
+  ],
+  "expected": [
+   "Volume discount = 2.00 x 25 = 50.00 (whole quantity)",
+   "Nothing is saved (close with Esc and answer Yes to the close question)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_158",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Volume discount per unit with 'Calculate volume discount in' = 2nd unit uses only the unit-1 part",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test; 'Calculate volume discount in' (CR 2325) = 1 (2nd Unit)",
+   "Volume discount mode = perUnit: Sale > Bill > Create > Settings icon > Sale Bill Discount window, first mode 'perUnit'",
+   "Item with two units PCS and BOX, Conversion 15 (1 BOX = 15 PCS) (Master > Item > Create, Unit 1 / Unit 2, Conversion 15, Save); volume discount 2.00 per unit on the item",
+   "Party QA_Party_Debtor",
+   "DESTRUCTIVE: saves a bill - delete it afterwards (bill list > row Action > Delete > Yes) and put the settings back"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create; Party QA_Party_Debtor, Enter",
+   "Item cell: pick the conversion-15 item, Enter",
+   "Box cell: type 1, Enter",
+   "Piece cell: type 10, Enter (total quantity 25 PCS)",
+   "Read the volume discount value of the row and the line amount",
+   "Esc > Yes to close without saving",
+   "Put CR 2325 back to 0"
+  ],
+  "expected": [
+   "Volume discount = 2.00 x 1 = 2.00 (only the unit-1 part, not 25)",
+   "Line amount = gross - 2.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_381",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Whole-number free never reduces the line amount (10+1 billed at 10)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Net Scheme' (select#ddl4109, CR 4109) = Yes",
+   "netschemeFormula (CR 4110) = 1",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes",
+   "Item 'Lux Soap 100g' (Master > Item: Unit in Decimal unticked) rate 40.00, item master Scheme 10 + Free 1, stock >= 50",
+   "Party QA_Party_Debtor exists"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Lux Soap 100g', Enter; Qty: type 10, Enter (move through Free / Rate to the next line)",
+   "Read Free, scheme value and Amount (no prompt expected for a whole free); Esc"
+  ],
+  "expected": [
+   "Free 1, scheme value 0",
+   "Amount = 400.00 (a whole free never reduces the amount)"
+  ]
+ },
+ {
+  "id": "TC_SALE_238",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "check rate from master, batch, parameter(manual and barcode)",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Control Room 160 'Rates Pick from Item Master or Batch' (note value); 'Pick rate from barcode' = Yes for the barcode part",
+   "QA_BATCH_ITEM: item-master Sale Rate 100; batch QA_B_A Sale Rate 90; a barcode / parameter label of QA_B_A with rate 95",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Set 'Rates Pick from Item Master or Batch' = Item Master; Sale > Bill > Create, Cash Account, add QA_BATCH_ITEM batch QA_B_A by name; read Rate; Esc",
+   "Set it to Batch; repeat and read Rate",
+   "With 'Pick rate from barcode' = Yes, scan or type the barcode of QA_B_A in the item field; read Rate",
+   "On a row type the rate by hand (88) and press Enter; read Amount",
+   "Esc without saving; restore the settings"
+  ],
+  "expected": [
+   "Item Master: rate 100",
+   "Batch: rate 90",
+   "Barcode / parameter: rate 95 from the label",
+   "Manual: typed 88 is kept and Amount = 88 x Qty"
+  ]
+ },
+ {
+  "id": "TC_CPUR_185",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "'Item Opening' = No skips the opening question when creating an item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; case is trade:all)",
+   "Control Room 'Item Opening' (field 4334, select#ddl4334) is Yes now (crawled value)",
+   "User may create items and change Control Room",
+   "Destructive: creates a new item"
+  ],
+  "manual_steps": [
+   "On the Dashboard click the Settings icon; at 'Control Room' click 'Configure'",
+   "In the Control Room search box type 'Item Opening'",
+   "Set 'Item Opening' = No",
+   "Press Esc; at 'Save Changes ?' click 'Save'; at the 'page needs to refresh' alert click 'Ok'",
+   "Open Master > Inventory Master > Item and click '+' (Create)",
+   "Fill only the mandatory (red *) fields: Item Name 'QA_NoOpening_<ddmm>', Unit PCS, GST 12%",
+   "Click 'Save'",
+   "Watch the screen for 2-3 seconds after the save message",
+   "At the end set 'Item Opening' back to Yes (same Control Room steps)"
+  ],
+  "expected": [
+   "The item saves (success message; item appears in the Items list)",
+   "The alert 'Do you want to add item opening' does NOT appear and no opening stock screen opens",
+   "Control: with 'Item Opening' = Yes the same Save shows 'Do you want to add item opening' (Yes opens batch / pcs / rate entry)"
+  ]
+ },
+ {
+  "id": "TC_CPUR_193",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Branch Master > Min/Max Qty saves minimum, maximum, re-order qty and days per item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General with at least one branch",
+   "Control Room 'Multi branch management' (select#ddl321) = Yes",
+   "Item QA_Item_GST12",
+   "Destructive: saves branch min / max"
+  ],
+  "manual_steps": [
+   "On the Dashboard click the Settings icon; at 'Control Room' click 'Configure'",
+   "In the Control Room search box type 'Multi branch management'",
+   "Set 'Multi branch management' = Yes",
+   "Press Esc; at 'Save Changes ?' click 'Save'; at the 'page needs to refresh' alert click 'Ok'",
+   "Open Master > Branch Master > Min/Max Qty and click Create",
+   "Tag the branch in the branch selector",
+   "Pick item QA_Item_GST12",
+   "Enter Minimum Qty. 5, Maximum Qty. 20, Reorder Qty. 10, Reorder Days 7",
+   "Click Save",
+   "Back in the Min/Max Qty list for that branch, search the item"
+  ],
+  "expected": [
+   "Save success message",
+   "Row for the branch: QA_Item_GST12, Minimum Qty. 5, Maximum Qty. 20, Reorder Qty. 10, Reorder Days 7"
+  ]
+ },
+ {
+  "id": "TC_CMAS_134",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Branch Price List empty state invites to create one",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user. Use a QA company that has no branch price list yet.",
+   "Control Room: 'Multi branch management' = Yes. Control Room is opened from Dashboard > Settings icon > Control Room > Configure; use its search box to find a setting."
+  ],
+  "manual_steps": [
+   "Open Master > Branch Master > Price List",
+   "Wait for the list to load",
+   "Read the text in the empty list area"
+  ],
+  "expected": [
+   "The text 'It seems that you do not have any Price List. Please create one now.' is shown",
+   "A Create button is available"
+  ]
+ }
+]

@@ -1,0 +1,914 @@
+[
+ {
+  "id": "TC_ACC_043",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create journal without debit account",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal (the Journal voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 100 and press Enter",
+   "In the second grid row set the Cr./Dr. column to 'Dr' (each row starts as Dr)",
+   "Leave the second row empty (no debit account), then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen (the voucher has only one side; there is no debit account)",
+   "No voucher is saved and no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_049",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create payment with invalid past entry date - date validation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment (the Payment voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Payment Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row, type 'Additional Charges On Free Items' in the ledger window search box and click it",
+   "In the Date cell of the row type 01-01-2025 (a date before the open financial year) and press Enter",
+   "Click the Account cell again so focus leaves the date"
+  ],
+  "expected": [
+   "a yellow warning toast (notifier warning) appears at the top of the screen for the date (outside the financial year / back date) and it stays visible",
+   "The voucher cannot be saved with that date; nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_ACC_047",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create payment with short amount - store for reuse",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers).",
+   "Note the current balance of 'Additional Charges On Free Items': Master > Ledger, find it, refresh it and read the Balance."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment (the Payment voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Payment Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row, type 'Additional Charges On Free Items' in the ledger window search box and click it",
+   "Keep today's date in the Date cell (DD-MM-YYYY) and press Enter",
+   "In Amount type 10000 and press Enter",
+   "In Short Amount type 500 and press Enter; if the ledger window opens close it with Esc",
+   "In 'Narration' type 'Payment with short amount'",
+   "Note the voucher number in the grid (Voucher No. column), then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "a green success toast appears; the voucher is saved (close the print window with x if it opens)",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': the balance goes up (towards Debit) by 10500 (Amount 10000 + Short Amount 500)",
+   "The voucher is kept (not deleted) and is listed under 'This Week'"
+  ]
+ },
+ {
+  "id": "TC_ACC_050",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create payment with zero amount - amount validation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment (the Payment voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Payment Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row, type 'Additional Charges On Free Items' in the ledger window search box and click it",
+   "Keep today's date in the Date cell (DD-MM-YYYY) and press Enter",
+   "In Amount type 0 and press Enter"
+  ],
+  "expected": [
+   "Right after the 0 amount is entered, a yellow warning toast (notifier warning) appears at the top of the screen (amount must be at least 1)",
+   "If End (Save) is pressed anyway, the voucher is not saved"
+  ]
+ },
+ {
+  "id": "TC_ACC_048",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create payment without account name - missing account validation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment (the Payment voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Payment Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row (the ledger picker window opens) and close it with x WITHOUT choosing a ledger",
+   "Leave Account empty; type 5000 in Amount if the cell opens, then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the account is missing",
+   "No voucher is saved; no new row in the list"
+  ]
+ },
+ {
+  "id": "TC_ACC_054",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create receipt with invalid past entry date - date validation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (the Receipt voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Receipt Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row, type 'Additional Charges On Free Items' in the ledger window search box and click it",
+   "In the Date cell of the row type 01-01-2025 (a date before the open financial year) and press Enter",
+   "Click the Account cell again so focus leaves the date"
+  ],
+  "expected": [
+   "a yellow warning toast (notifier warning) appears at the top of the screen for the date (outside the financial year / back date) and it stays visible",
+   "The voucher cannot be saved with that date; nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_ACC_052",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create receipt with short amount - store for reuse",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers).",
+   "Note the current balance of 'Additional Charges On Free Items': Master > Ledger, find it, refresh it and read the Balance."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (the Receipt voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Receipt Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row, type 'Additional Charges On Free Items' in the ledger window search box and click it",
+   "Keep today's date in the Date cell (DD-MM-YYYY) and press Enter",
+   "In Amount type 10000 and press Enter",
+   "In Short Amount type 500 and press Enter; if the ledger window opens close it with Esc",
+   "In 'Narration' type 'Receipt with short amount'",
+   "Note the voucher number in the grid (Voucher No. column), then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "a green success toast appears; the voucher is saved (close the print window with x if it opens)",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': the balance goes down (towards Credit) by 10500 (Amount 10000 + Short Amount 500)",
+   "The voucher is kept (not deleted) and is listed under 'This Week'"
+  ]
+ },
+ {
+  "id": "TC_ACC_055",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create receipt with zero amount - amount validation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (the Receipt voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Receipt Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row, type 'Additional Charges On Free Items' in the ledger window search box and click it",
+   "Keep today's date in the Date cell (DD-MM-YYYY) and press Enter",
+   "In Amount type 0 and press Enter"
+  ],
+  "expected": [
+   "Right after the 0 amount is entered, a yellow warning toast (notifier warning) appears at the top of the screen (amount must be at least 1)",
+   "If End (Save) is pressed anyway, the voucher is not saved"
+  ]
+ },
+ {
+  "id": "TC_ACC_053",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create receipt without account name - missing account validation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers: 'Cash Account' (used as the mode) and 'Additional Charges On Free Items' (both default ledgers)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (the Receipt voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In the Receipt Mode box ('Search here..') type 'Cash Account' and pick it from the list",
+   "Click the Account cell of the first grid row (the ledger picker window opens) and close it with x WITHOUT choosing a ledger",
+   "Leave Account empty; type 5000 in Amount if the cell opens, then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the account is missing",
+   "No voucher is saved; no new row in the list"
+  ]
+ },
+ {
+  "id": "TC_CACC_194",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Daily cashbook physical count is generated at day end",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: a dedicated QA company (e.g. QA Billing General) where Daily Cashbook may be switched on. WARNING: Daily Cashbook is company-wide (every sale bill then needs Start Billing first; an approved day cannot be reopened); do not use a company shared with other suites.",
+   "Control Room \"Daily Cashbook\" = Yes with Enable Physical Count = Yes.",
+   "Users: an Admin/Supervisor user and an operator user with company powers and a cash ledger mapped to the user (User Cash Map); without it Start Billing says \"Can't Start Billing Before User Cash Map\"."
+  ],
+  "manual_steps": [
+   "Operator: Start Billing and make a cash sale",
+   "Stop Billing: Next; enter Note Count(s) (e.g. 500 x 1); Next",
+   "Count stock items: enter the physical count if asked; Next",
+   "Click Submit and type Sure",
+   "Open the day closure report for today"
+  ],
+  "expected": [
+   "The physical count (denominations) is stored and shown in the day closure report",
+   "No blank physical count"
+  ]
+ },
+ {
+  "id": "TC_ACC_001",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Deposit cash in bank: Cr cash ledger, Dr bank ledger, same amount; saves",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the contra screen is the same for every trade).",
+   "User: admin, or an operator with Add/Modify/Delete rights on Accounting Trans. > Contra.",
+   "Master data: one ledger in group Cash-in-Hand (e.g. \"QA_Cash_Contra\") and one ledger in group Bank Accounts (e.g. \"QA_Bank_Contra\", station Others, any account no.). Create them in Master > Ledger if they do not exist; fresh ledgers make the balances start at 0.",
+   "Note the current balance of both ledgers (Report > Ledger, or the \"Current Balance\" shown under the contra grid when the ledger is picked)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Contra (the \"Contra Voucher List\" opens)",
+   "Press F2 / click \"Create/F2\" to start a new contra voucher",
+   "Leave Date as today (dd-mm-yyyy) and note the Voucher No. shown",
+   "Row 1: keep Cr./Dr. = \"Cr\", in Account pick QA_Cash_Contra, type Credit = 500 and press Enter",
+   "Row 2: set Cr./Dr. = \"Dr\", in Account pick QA_Bank_Contra (Inst. Type becomes \"Cheque\"), type Debit = 500 and press Enter",
+   "In Inst. No type 123456 (max 6 characters) and press Enter; if \"Do you want to create cheque book ?\" appears, click No",
+   "Type a narration, e.g. \"QA cash deposit into QA_Bank_Contra\"",
+   "Check the footer: Dr total and Cr total",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "Footer shows Dr total 500.00 and Cr total 500.00 before saving",
+   "A success toast appears (care portal text: \"Contra Voucher Saved Successfully\") and the form clears / returns to the list",
+   "The voucher is listed in today's Contra Voucher List with Party Name = QA_Cash_Contra, Inst. Type. = Cheque, Inst. No. = 123456, ₹ Amount = 500.00"
+  ]
+ },
+ {
+  "id": "TC_CACC_162",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Double click on Save creates only one voucher",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (banking is common to all trades; any QA trade company works). Books 01-04-2026 to 31-03-2027.",
+   "Bank ledgers QA_Bank_1 and QA_Bank_2 exist (Master > Ledger > F2, Group \"Bank Accounts\", Station \"Others\", Account No filled; Station and Account No are mandatory for this group).",
+   "Expense ledger QA_Exp_BankCharges (group \"Indirect Expenses\") exists.",
+   "User: super admin / owner login with Accounting Trans. and Banking rights.",
+   "Note the number of Payment vouchers of today before starting."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment; the Payment voucher list opens",
+   "Press F2 (Create) to open a new Payment voucher; keep Date = today and press Enter",
+   "Payment Mode (\"Search here..\" box): press Space, pick QA_Bank_1, press Enter",
+   "Account: QA_Exp_BankCharges; Inst. Type: change to \"NEFT\" (no cheque needed)",
+   "Amount: type 111, press Enter",
+   "Click the \"F10 Save\" button twice very quickly (double click); repeat once with F10 pressed twice",
+   "Wait for the toast",
+   "In the Payment list (date Today) count the vouchers of 111",
+   "Open Report > Day Book for today and look for amount 111"
+  ],
+  "expected": [
+   "Only one \"Payment Voucher Saved Successfully !\" toast per voucher",
+   "Exactly one new voucher of 111 per attempt in the Payment list and the Day Book (one voucher number)",
+   "No error toast and no duplicate voucher number"
+  ]
+ },
+ {
+  "id": "TC_COTH_065",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Generate Payslip shows earnings, loss of pay, advance recovery and net pay in words",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "QA_Staff_A has attendance in the month (including A days) and an advance in recovery."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Attendance & Payroll and open QA_Staff_A",
+   "Click 'Generate Payslip' and choose the month",
+   "Read earnings, loss of pay, advance recovery, net pay and net pay in words",
+   "Click Print, look at the preview only, then cancel the print",
+   "Press Esc to close the payslip"
+  ],
+  "expected": [
+   "Payslip shows earnings, loss of pay (LOP), advance recovery, total deductions and net pay",
+   "Net pay = gross - deductions; the amount in words matches net pay",
+   "Print opens the browser print preview; nothing is paid",
+   "No message 'Unable to load payroll and advance balances. Reopen the payslip before paying.'"
+  ]
+ },
+ {
+  "id": "TC_CACC_221",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "In single entry Short amount cannot be entered before the main amount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt > Create (single entry).",
+   "Before choosing an account, click the Amount cell and try typing.",
+   "Select party QA_Party_Debtor.",
+   "Click the 'Short Amount' cell and try typing 10.",
+   "Enter the main Amount 500.",
+   "Click Short Amount again and type 10.",
+   "Press Esc to close without saving."
+  ],
+  "expected": [
+   "Amount cannot be typed before an account is chosen.",
+   "Short Amount is not editable before the main amount is entered.",
+   "After the main amount, Short Amount accepts 10."
+  ]
+ },
+ {
+  "id": "TC_CACC_116",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Narration mandatory = No saves a payment with no narration",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Control Room > 'Is Narration Mandatory in Accounting Transaction ?' (field 4504, select#ddl4504) = No (QA value: No). Control Room is opened from Utilities & Tools > Control Room; change the value and save with F10 / End.",
+   "Expense ledger QA_Exp_Txn (group Indirect Expenses). Create it in Master > Ledger if it does not exist."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Utilities & Tools > Control Room, find 'Is Narration Mandatory in Accounting Transaction ?' and confirm it is No (F10 to save if you changed it)",
+   "Open Accounting Trans. > Payment and press F2 (Create)",
+   "Payment Mode: pick Cash and press Enter",
+   "Account: pick QA_Exp_Txn, Amount = 100, press Enter",
+   "Leave the Narration box completely empty (do not type a space)",
+   "Press F10 / End to save",
+   "Find the new voucher in the Payment Voucher List"
+  ],
+  "expected": [
+   "No narration warning appears; the voucher saves with a success message",
+   "The new voucher is listed in the Payment Voucher List with amount 100.00 and an empty narration"
+  ]
+ },
+ {
+  "id": "TC_CACC_115",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Narration mandatory = Yes blocks saving a voucher with blank narration",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Chemist.",
+   "Control Room: 'Is Narration Mandatory in Accounting Transaction ?' (4504) = Yes.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment; the payment voucher list opens",
+   "Click Create (or press F2) to open a new payment",
+   "In Payment Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Supplier_Reg, Enter; Date, Enter; Amount 10, Enter",
+   "In Narration type only spaces",
+   "Press End to save",
+   "Type a real narration and save again"
+  ],
+  "expected": [
+   "A warning is shown and the voucher is not saved with blank narration",
+   "With a real narration the voucher saves"
+  ]
+ },
+ {
+  "id": "TC_CACC_259",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Once a disallowed back date is entered in double entry, correcting it to today allows save",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General.",
+   "Log in as a non-super-admin user (Operator / Manager) whose back-date right for accounting blocks back dates (User Power 54 'Back Date Billing Allowed - Common Rights').",
+   "Control Room 'Is double entry required' (4071) = Yes so the Single / Double radio shows.",
+   "Ledgers: an Indirect Expenses ledger and QA_Party_Debtor.",
+   "Destructive: saves a journal."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal",
+   "Choose the 'Double' entry radio",
+   "In Date type a date 5 days before today and press Tab",
+   "Note any back-date warning",
+   "Change Date back to today's date",
+   "Line 1: Dr Indirect Expenses ledger 100",
+   "Line 2: Cr QA_Party_Debtor 100",
+   "Press F10 / End to save",
+   "Read the result"
+  ],
+  "expected": [
+   "Expected: with today's date the journal saves and gets a voucher number",
+   "Known defect: the save stays blocked until the tab is reopened; if so, log it with the message shown",
+   "No journal with the back date is saved"
+  ]
+ },
+ {
+  "id": "TC_CACC_097",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Payment voucher F2 opens create; Space in Payment Mode lists cash and bank ledgers",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: Cash Account and at least one bank ledger exist.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment",
+   "Press F2; a new payment opens",
+   "With focus in Payment Mode press Space",
+   "Read the list of modes",
+   "Move to a bank ledger and press Enter",
+   "Press Esc to close without saving"
+  ],
+  "expected": [
+   "F2 opens a new payment (Create)",
+   "Space lists the payment modes: Cash Account and the bank ledgers",
+   "Enter puts the chosen ledger in Payment Mode and moves focus to the party account"
+  ]
+ },
+ {
+  "id": "TC_CACC_156",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Price difference credit note with a zero-qty item saves without batch popup",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Chemist (also run on QA Pharma Distribution).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Control Room > Sale Difference In Credit Note (select#ddl4523) = Yes (QA value No: set it back after). Control Room is opened from Utilities & Tools > Control Room; change the value and save with F10 / End.",
+   "Party ledger QA_Party_Debtor (Sundry Debtors, Balancing Method 'Bill By Bill').",
+   "A sale bill for QA_Party_Debtor with QA_Item_GST12 (batch item)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Chemist",
+   "Set Control Room > Sale Difference In Credit Note = Yes, F10",
+   "Open the price-difference credit note for the sale bill",
+   "Party QA_Party_Debtor; item QA_Item_GST12 with Qty 0 and the rate difference",
+   "Press F10 / End"
+  ],
+  "expected": [
+   "No 'batch required' popup appears for the zero-qty line",
+   "The credit note saves; the party is credited by the difference; stock does not change"
+  ]
+ },
+ {
+  "id": "TC_CACC_101",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Receipt from an On Account party saves without the Bill Adjustment window",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Party_OnAcc (Balancing Method = On Account) with a debit balance of 1000.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens",
+   "Click Create (or press F2) to open a new receipt",
+   "In Receipt Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Party_OnAcc, Enter",
+   "Date today, Enter; Amount 400, Enter",
+   "Save with End",
+   "Open Master > Accounts Master > Ledger and read QA_Party_OnAcc's balance"
+  ],
+  "expected": [
+   "No Bill Adjustment window opens",
+   "Message 'Receipt Voucher Saved Successfully !'",
+   "Party balance falls from 1000 Dr to 600 Dr"
+  ]
+ },
+ {
+  "id": "TC_CACC_098",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Receipt list opens with Alt+R and Create starts a new receipt",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "From the dashboard press Alt+R",
+   "Read the window title",
+   "Click Create",
+   "Press Esc to close without saving"
+  ],
+  "expected": [
+   "'Receipt Voucher List' window opens on Alt+R",
+   "Create opens a new empty receipt with Receipt Mode ready for input"
+  ]
+ },
+ {
+  "id": "TC_CACC_104",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Saving the adjustment with an unadjusted remainder asks to transfer it into Advance",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Party_Debtor with one pending bill of 500.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens",
+   "Click Create (or press F2) to open a new receipt",
+   "In Receipt Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Party_Debtor, Enter; Date, Enter; Amount 800, Enter",
+   "In Bill Adjustment press Space on the 500 bill (Adjusted Amount 500, Pending Amount 300)",
+   "Press F10 / click Save",
+   "Read the prompt and click Yes (Proceed)",
+   "Save the receipt with End",
+   "Open the party outstanding (Master > Ledger, F8)"
+  ],
+  "expected": [
+   "Prompt '300 Amount will be transfered into Advance. Want to proceed ?'",
+   "After Yes: 500 adjusted to the bill (bill leaves the outstanding) and 300 shown as an advance (negative row)",
+   "Receipt saves: 'Receipt Voucher Saved Successfully !'"
+  ]
+ },
+ {
+  "id": "TC_ACC_002",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "The saved contra moves both ledger balances (cash down, bank up by the amount)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the contra screen is the same for every trade).",
+   "User: admin, or an operator with Add/Modify/Delete rights on Accounting Trans. > Contra.",
+   "Master data: one ledger in group Cash-in-Hand (e.g. \"QA_Cash_Contra\") and one ledger in group Bank Accounts (e.g. \"QA_Bank_Contra\", station Others, any account no.). Create them in Master > Ledger if they do not exist; fresh ledgers make the balances start at 0.",
+   "Note the current balance of both ledgers (Report > Ledger, or the \"Current Balance\" shown under the contra grid when the ledger is picked)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Contra (the \"Contra Voucher List\" opens)",
+   "Press F2 / click \"Create/F2\" to start a new contra voucher",
+   "Leave Date as today (dd-mm-yyyy) and note the Voucher No. shown",
+   "Row 1: keep Cr./Dr. = \"Cr\", in Account pick QA_Cash_Contra, type Credit = 500 and press Enter",
+   "Row 2: set Cr./Dr. = \"Dr\", in Account pick QA_Bank_Contra (Inst. Type becomes \"Cheque\"), type Debit = 500 and press Enter",
+   "In Inst. No type 123456 (max 6 characters) and press Enter; if \"Do you want to create cheque book ?\" appears, click No",
+   "Type a narration, e.g. \"QA cash deposit into QA_Bank_Contra\"",
+   "Press F10 / End to save and wait for the success toast",
+   "Open Report > Ledger for QA_Cash_Contra with today's date and read the \"₹ Balance\" column",
+   "Open Report > Ledger for QA_Bank_Contra with today's date and read the \"₹ Balance\" column"
+  ],
+  "expected": [
+   "QA_Cash_Contra ledger report has one new line: voucher type Contra, Debit empty, Credit 500; its balance is 500 lower (Cr 500 for a fresh ledger)",
+   "QA_Bank_Contra balance is 500 higher (Dr 500 for a fresh ledger)",
+   "No other ledger changes because of this voucher"
+  ]
+ },
+ {
+  "id": "TC_CACC_216",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Voucher number blank is saved as blank in double entry (no auto mint)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise.",
+   "Journal (double entry)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal > Create.",
+   "Clear the 'Voucher No.' box; if it asks for a number on focus, dismiss and leave it blank.",
+   "Line 1: Dr QA_Exp_BankCharges 150; Line 2: Cr Cash 150.",
+   "Press F10 / End to Save.",
+   "Open the Journal list and Report > Day Book for today; find the voucher.",
+   "Re-open it for Modify and look at Voucher No."
+  ],
+  "expected": [
+   "Record what is stored: blank stays blank (as the code docs say for double entry) or a number is given.",
+   "Journal list, Day Book and the Modify screen show the same number (or the same blank).",
+   "The save does not fail."
+  ]
+ },
+ {
+  "id": "TC_ACC_133",
+  "area": "Accounting",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Advance Delete (No Adjustment)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV and open it",
+   "Press Delete, answer Yes; a success message shows",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Receipt delete succeeds; the customer has no rows (Grand Total 0)",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_ACC_140",
+  "area": "Accounting",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Advance Un-Adjust Partial Then Invoice Delete",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000 / Bill Amount = ₹600 / Advance adjusted = ₹300"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 600 (line amount ₹600, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 300",
+   "Press F10; at \"700 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10 again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens with the adjusted bill(s) selected",
+   "Press Space on each selected bill to unselect it (Adjusted Amount 0, Pending Amount = full amount)",
+   "Press F10; at \"1000 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10",
+   "Press End to save the receipt",
+   "Open Sale > Bill (list), search Bill-A, open its ⋮ menu and click Delete",
+   "Answer Yes to the confirmation; a success message shows",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Delete is allowed after un-adjust",
+   "Bill-A gone; ADV negative row 1,000",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹1,000"
+  ]
+ },
+ {
+  "id": "TC_ACC_138",
+  "area": "Accounting",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Advance Un-Adjust Then Invoice Delete",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹500 / Bill Amount = ₹500"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 500, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 500 (line amount ₹500, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 500",
+   "Check the footer Pending Amount = 0 and press F10",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens with the adjusted bill(s) selected",
+   "Press Space on each selected bill to unselect it (Adjusted Amount 0, Pending Amount = full amount)",
+   "Press F10; at \"500 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10",
+   "Press End to save the receipt",
+   "Open Sale > Bill (list), search Bill-A, open its ⋮ menu and click Delete",
+   "Answer Yes to the confirmation; a success message shows",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Delete is allowed after un-adjust",
+   "Bill-A gone; ADV negative row 500",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹500"
+  ]
+ },
+ {
+  "id": "TC_ACC_152",
+  "area": "Accounting",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Advance Un-Adjust Then Invoice Delete",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the ai-projects pack ran it live on a garments company). Log in as a user with Create, Modify and Delete rights on Sale > Bill, Sale > Return and Accounting Trans. > Receipt, and View on the Outstanding Report.",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a bill or return opens the Mode Of Payment window).",
+   "Item \"QA Outstanding Exempt Item\" exists: Unit PCS, HSN 12345678, Tax Category \"GST Sale-Exempt\" (IGST/CGST/SGST 0%), so the bill amount equals the rate typed.",
+   "Create a NEW customer for this case: Master > Ledger, Name \"QA OA-086 Cust\", Group Sundry Debtors, Balancing Method \"Bill By Bill\", F10 to save. A fresh party makes the report show only this case's documents.",
+   "Destructive case: run only in a QA company; documents are deleted or changed."
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt and press F2; Mode = Cash Account; Account = QA OA-086 Cust; Amount = 500; press Enter on Short Amount to open Bill Adjustment",
+   "In Bill Adjustment set Reference Type = Advance (or click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"), then Save, so the whole amount stays as advance",
+   "Press End to save the receipt (toast \"Receipt Voucher Saved Successfully !\"); note its number as ADV",
+   "Open Sale > Bill and press F2 (Create); in Party select QA OA-086 Cust",
+   "In row 1 pick item QA Outstanding Exempt Item, Qty 1, Rate 500 (bill amount ₹500)",
+   "Press Tab on the first empty grid row, then click Save / F10 (press F10 again if the cursor only moves into Additional Details)",
+   "In Mode Of Payment leave the Cash Account amount 0 (credit bill) and click SAVE",
+   "If Bill Adjustment opens, click Save as shown; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt list, filter This Week, search ADV and open it; press F3 (Modify)",
+   "Click the party's Credit amount cell and press Enter to open Bill Adjustment",
+   "If the window shows the Advance view (Ref No AD.., no bills), set Reference Type = Agst Ref so the bills are listed",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 500",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt list, filter This Week, search ADV and open it; press F3 (Modify)",
+   "Click the party's Credit amount cell and press Enter to open Bill Adjustment",
+   "Untick every selected bill (click the row, Space) until Adjusted Amount = 0 and Pending Amount = the full ADV amount",
+   "Click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"; Reference Type turns to Advance; click Save again",
+   "Press End to save the receipt",
+   "Open Sale > Bill list (GST Invoice List), search Bill-A, open the row's ⋮ menu > Delete and answer Yes",
+   "Open Report > Outstanding Report > Receivable > Ledger Wise, press Enter on the filter, press F7 (Show All Ledger) and double-click QA OA-086 Cust",
+   "In the bill-wise view (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) read each row and the Grand Total"
+  ],
+  "expected": [
+   "After the un-adjust, the Bill-A delete is accepted (success toast)",
+   "Receipt ADV is back to 500 unadjusted (credit row -500)",
+   "Party outstanding = ₹0 (sum of the positive Outstanding rows)",
+   "Party advance = ₹500 (shown as negative / credit row(s); the report has no separate Advance column)",
+   "Workbook expected: Outstanding: 0, Advance: 500"
+  ]
+ }
+]

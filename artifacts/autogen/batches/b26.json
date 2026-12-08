@@ -1,0 +1,814 @@
+[
+ {
+  "id": "TC_MCAU_023",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Duplicate parameter name in the same group is flagged while typing",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Read-only (group not saved)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Group Name: QA_TmpDup; click 'Parameter Wise'",
+   "Parameter Name: Colour; Input Method: Manual; click 'Save Parameter'",
+   "In Parameter Name type Colour again (watch while typing)",
+   "Click 'Save Parameter'",
+   "Count the grid rows; close without saving"
+  ],
+  "expected": [
+   "While typing the second 'Colour' a duplicate-name error shows on Parameter Name and focus stays there",
+   "The second Colour row is not added (grid keeps 1 row)"
+  ]
+ },
+ {
+  "id": "TC_GARM_016",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Duplicate parameter name in the same group is flagged while typing and keeps focus",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Temporary group, not saved."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group and click '+' (Create)",
+   "The 'Multi Group' (Group Master) window opens",
+   "Group Name: QA_TmpDup; click 'Parameter Wise'",
+   "Add parameter Size (Input Method Manual) and click 'Save Parameter'",
+   "In Parameter Name type ' Size ' (with a leading and trailing space)",
+   "Press Tab / Enter to leave the field",
+   "Click 'Save Parameter'",
+   "Close without saving"
+  ],
+  "expected": [
+   "While typing, Parameter Name is marked invalid (duplicate) and the cursor stays in Parameter Name",
+   "'Save Parameter' does not add a second Size row; the grid still has one Size"
+  ]
+ },
+ {
+  "id": "TC_MSTR_056",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Group name: long, special characters (& / ( ) .), leading/trailing spaces",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "Press F2; in \"Group Name\" type QA_Grp & Co. (A/B) - Test, Under Group = Indirect Expenses, Save; read the toast",
+   "Press F2; type a 100-character name starting QA_Grp_Long, Under Group = Indirect Expenses, Save; note how many characters the field kept",
+   "Press F2; type \"  QA_Grp_Space  \" (two spaces before and after), Under Group = Indirect Expenses, Save",
+   "Search each name in the list and open it with Edit/F3; compare the stored name",
+   "Clean up: delete the groups created"
+  ],
+  "expected": [
+   "Names with & / ( ) . - are accepted and saved (\"Record Saved Successfully.\"); predefined names already use these characters",
+   "The long name is either limited by the field max length or refused with a message; record the limit",
+   "Leading/trailing spaces are trimmed or kept consistently; a second save of the trimmed name must give \"Account Group Name Already Exists !\""
+  ]
+ },
+ {
+  "id": "TC_MSTR_060",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Jira \"Account Group Fixed ID duplicate issue\"",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "Press F2 (or click \"Create/F2\"); the \"Create Account Group\" form opens",
+   "In \"Group Name\" type QA_Grp_Fix1",
+   "In \"Under Group\" type Indir and pick \"Indirect Expenses\" from the list",
+   "Leave \"Prohibited\" = No",
+   "Click \"Save\" (F10)",
+   "Press F2 (or click \"Create/F2\"); the \"Create Account Group\" form opens",
+   "In \"Group Name\" type QA_Grp_Fix2",
+   "In \"Under Group\" type Indir and pick \"Indirect Expenses\" from the list",
+   "Leave \"Prohibited\" = No",
+   "Click \"Save\" (F10)",
+   "Open each new group with Edit/F3 and check its name and Under Group",
+   "Open Master > Accounts Master > Ledger, press F2, open the \"Account Group\" list and type QA_Grp_Fix"
+  ],
+  "expected": [
+   "Both saves give \"Record Saved Successfully.\"",
+   "Each group opens with its own name and parent; neither overwrites the other or a predefined group",
+   "Each name appears exactly once in the Account Group pick list of the ledger form"
+  ]
+ },
+ {
+  "id": "TC_CMAS_033",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Ledger Default Search By? decides the list search field",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Control Room: 'Ledger Default Search By?' = Name, later another option (e.g. D.L. No). Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test."
+  ],
+  "manual_steps": [
+   "With Name: open Master > Accounts Master > Ledger and type part of a ledger name",
+   "Read the result",
+   "Change the setting to another option; log in again",
+   "Open the Ledger list; read the search placeholder; type a value of that field"
+  ],
+  "expected": [
+   "The list search matches the field chosen in the setting"
+  ]
+ },
+ {
+  "id": "TC_CMAS_034",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Ledger List (Filter / Bottom Details) = Yes shows the filter and bottom detail panel",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Control Room: 'Ledger List (Filter / Bottom Details)' = Yes, then No. Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test."
+  ],
+  "manual_steps": [
+   "With Yes: open Master > Accounts Master > Ledger",
+   "Look for the filter area and the bottom details panel",
+   "Select a party row; read the bottom panel",
+   "Set the setting to No; log in again; reopen the list"
+  ],
+  "expected": [
+   "With Yes: filter and bottom party details are shown",
+   "With No: both are hidden"
+  ]
+ },
+ {
+  "id": "TC_CMAS_008",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Ledger Name Duplicate allowed? = No refuses the same name with a 'Ledger name' warning",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Control Room: 'Ledger Name Duplicate allowed?' = No. Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test.",
+   "Master data: ledger QA_Dup_Party under Sundry Debtors."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger (window 'Ledger Master' list opens)",
+   "Press F2 (or click Create); the Create Ledger / Create Party form opens on General Info",
+   "In Ledger Name type: qa_dup_party (lower case)",
+   "In Account Group pick 'Sundry Debtors'",
+   "Fill Station if asked",
+   "Press F10 or click Save",
+   "Read the warning",
+   "Press Esc and search the list for qa_dup"
+  ],
+  "expected": [
+   "A warning that the 'Ledger name' already exists (careportal wording 'Ledger Name Already Exist')",
+   "No 'Record Saved Successfully'",
+   "The list still has only the original QA_Dup_Party"
+  ]
+ },
+ {
+  "id": "TC_CMAS_032",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Ledger list pages 20 rows and Excel/PDF export contains all rows",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "More than 20 ledgers in the company."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Count the rows loaded at first",
+   "Scroll to the bottom so page 2 loads; count again",
+   "Click Export > Excel; open the file and count rows",
+   "Click Export > PDF; open the file and count rows"
+  ],
+  "expected": [
+   "The list loads 20 rows per page",
+   "Excel and PDF contain every ledger (up to 9999), not only the visible page"
+  ]
+ },
+ {
+  "id": "TC_CMAS_031",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Ledger list search keeps a trailing space and finds no match",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Ledger QA_Search_Party exists."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "In the search box type: QA_Search_Party followed by one space",
+   "Wait for the list to refresh; note whether QA_Search_Party is shown",
+   "Delete the trailing space; note the list"
+  ],
+  "expected": [
+   "Without the space QA_Search_Party is listed",
+   "With the trailing space: record whether it is found (code sends the space to the server; expected trim both ends)"
+  ]
+ },
+ {
+  "id": "TC_MSTR_066",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Ledger name duplicate when \"Ledger Name Duplicate allowed ?\" = No",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Setting \"Ledger Name Duplicate allowed?\" = No (select ddl202; in the Create Party / Ledger form > Settings panel and in Control Room).",
+   "Expense ledger QA_Exp_Dup (Indirect Expenses) already exists."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Ledger (\"Ledger Master\" list)",
+   "Press F2; in the name field type QA_Exp_Dup",
+   "In \"Account Group\" pick Indirect Expenses",
+   "Click \"Save\" (F10)",
+   "Read the message",
+   "Repeat with QA_EXP_DUP (upper case)"
+  ],
+  "expected": [
+   "Error toast \"Ledger Already Exists!\" (KB wording: \"Ledger Name Already Exist\")",
+   "The same toast for the upper-case name (the check is case-blind)",
+   "Only one QA_Exp_Dup in the list"
+  ]
+ },
+ {
+  "id": "TC_MSTR_085",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Ledger name: very long, special characters (& ' / -), unicode, leading/trailing spaces",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Control Room (Settings > Control Room): \"Station Required?\" (field 4172) = Yes, \"Ledger Name Duplicate allowed?\" (field 202) = No (QA baseline values).",
+   "Log in as the admin user of the company (full Master rights).",
+   "Exploratory: delete every ledger you save."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Accounts Master > Ledger",
+   "The \"Ledger Master\" list opens; press F2 (or click \"Create/F2\")",
+   "Party Name: paste a 150-character name; check how many characters the field keeps",
+   "Fill Account Group Sundry Debtors, Station Others, a new Mobile; press F10",
+   "New ledger: Party Name QA-<run> A&B's Co/-1; save",
+   "New ledger: a Hindi (unicode) name, e.g. QA-<run>-राम; save",
+   "New ledger: name with spaces before and after, e.g. '  QA-<run>-Sp  '; save",
+   "Search each in the list, open with Edit/F3 and read the name"
+  ],
+  "expected": [
+   "Over-long names are cut at the field maximum or refused (record the length)",
+   "& ' / - and unicode are stored and shown exactly as typed",
+   "Leading/trailing spaces are trimmed (duplicate check trims the name)"
+  ]
+ },
+ {
+  "id": "TC_MSTR_090",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Limited user without Master rights opens Master > Ledger by menu and by URL",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "A second user with a role that has NO Master rights (set in user role management).",
+   "The Ledger Master URL copied from the admin session."
+  ],
+  "manual_steps": [
+   "Log in as the limited user and open QA Billing General",
+   "Open the left menu and look for Master > Accounts Master > Ledger",
+   "Paste the Ledger Master URL into the address bar and press Enter",
+   "If the list opens, press F2 and try to save a ledger"
+  ],
+  "expected": [
+   "The Ledger menu item is hidden or disabled",
+   "Opening the URL directly does not show the list (redirect or access denied)",
+   "No ledger can be saved by this user"
+  ]
+ },
+ {
+  "id": "TC_CMAS_155",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Master > Party Incentive lists M.R. ledgers to set incentives",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (agency-based discounts are used mostly in pharma; the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'M.R.Master' / 'MR Required?' = Yes.",
+   "Master data: an M.R. ledger QA_MR_1."
+  ],
+  "manual_steps": [
+   "Open Master > Party Incentive",
+   "Read the list that opens",
+   "Select QA_MR_1",
+   "Read the grid that opens (party / item incentive)",
+   "Press Esc"
+  ],
+  "expected": [
+   "A ledger list is shown",
+   "Choosing an M.R. opens the party / item incentive grid"
+  ]
+ },
+ {
+  "id": "TC_CMAS_150",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Minimum Margin Required in Party Wise Agency Discount = Yes stops a discount below margin",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (agency-based discounts are used mostly in pharma; the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Minimum Margin Required in Party Wise Agency Discount?' = Yes (restore after).",
+   "Master data: QA_Agency_1 item with purchase rate 100, sale rate 110, minimum margin 10%."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger > QA_PAD_Party > Edit > Others",
+   "Discount > Add Details > Party wise Agency Discount > Add Details",
+   "For QA_Agency_1 type Disc 20; press Right Arrow",
+   "Read any message",
+   "Set the setting to No and repeat"
+  ],
+  "expected": [
+   "With Yes: a discount that breaks the item margin is refused or warned",
+   "With No: it is accepted"
+  ]
+ },
+ {
+  "id": "TC_CMAS_142",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Minimum Margin Required in Party wise Special Rate = Yes warns when the rate breaks the margin",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Minimum Margin Required in Party wise Special Rate?' = Yes (restore after). Control Room is opened from Dashboard > Settings icon > Control Room > Configure; use its search box to find a setting.",
+   "Master data: QA item with purchase rate 100 and minimum margin 10% in the item master; party QA_Party_Debtor."
+  ],
+  "manual_steps": [
+   "Open Master > Rate Master > Party wise Special Rate",
+   "Select QA_Party_Debtor",
+   "Find the QA item and type Rate 105, press Enter",
+   "Read any message",
+   "Set the setting to No and repeat with Rate 105"
+  ],
+  "expected": [
+   "With Yes: rate 105 (below 110 = purchase + 10%) is refused or warned",
+   "With No: rate 105 is accepted"
+  ]
+ },
+ {
+  "id": "TC_CMAS_012",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Mobile Number Mandatory in Ledger = Yes makes mobile required",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Control Room: 'Mobile Number Mandatory in Ledger' = Yes (CR 4552). Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test.",
+   "Clean-up: delete the QA_ records this case creates (or reuse them on the next run)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger (window 'Ledger Master' list opens)",
+   "Press F2 (or click Create); the Create Ledger / Create Party form opens on General Info",
+   "In Ledger Name type: QA_NoMob",
+   "In Account Group pick 'Sundry Debtors'",
+   "Leave Mobile empty",
+   "Press F10 or click Save; note the message / highlighted field",
+   "Type Mobile 9000000001 and press F10 again",
+   "Set the setting to No; create QA_NoMob2 without a mobile and press F10"
+  ],
+  "expected": [
+   "With Yes: save refused while Mobile is empty",
+   "With a mobile entered: 'Record Saved Successfully'",
+   "With No: QA_NoMob2 saves without a mobile"
+  ]
+ },
+ {
+  "id": "TC_MSTR_067",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Move a ledger to another account group",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Own groups QA_Grp_F1 and QA_Grp_F2 under Indirect Expenses; ledger QA_Exp_Move in QA_Grp_F1."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Ledger (\"Ledger Master\" list)",
+   "Search QA_Exp_Move and click \"Edit/F3\"; \"Account Group\" shows QA_Grp_F1",
+   "In \"Account Group\" pick QA_Grp_F2",
+   "Click \"Update\"",
+   "Read the toast",
+   "Reopen QA_Exp_Move with \"Edit/F3\""
+  ],
+  "expected": [
+   "Toast \"Record Updated Successfully.\"",
+   "On reopen, Account Group = QA_Grp_F2",
+   "QA_Grp_F1 can now be deleted (no \"Ledger Available!\")"
+  ]
+ },
+ {
+  "id": "TC_MCAU_036",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Multi Group list shows Group name and Type (Serial Wise / Parameter Wise)",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Data: one Serial No Wise group (Mobile Setup, TC_MCAU_016) and one Parameter Wise group (Mobile Variants, TC_MCAU_019). Read-only."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group (list)",
+   "Read the column headers",
+   "Find Mobile Setup and Mobile Variants and read their Type"
+  ],
+  "expected": [
+   "Columns: Group name, Type, Action",
+   "Mobile Setup: Type 'Serial Wise'",
+   "Mobile Variants: Type 'Parameter Wise'"
+  ]
+ },
+ {
+  "id": "TC_GARM_012",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Multi Group window opens with Group Name, Parameter Wise / Serial No. Wise and parameter grid",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Read-only: close without saving."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group and click '+' (Create)",
+   "The 'Multi Group' (Group Master) window opens",
+   "Read the window title and the header fields",
+   "Click 'Parameter Wise' and read the fields that appear",
+   "Read the column headers of the parameter grid and the red note under the inputs",
+   "Press Esc / Close without saving"
+  ],
+  "expected": [
+   "Window titled 'Group Master' with Group Name and the options Parameter Wise / Serial No. Wise",
+   "Parameter Wise shows Parameter Name, Input Method, Predefined Value, 'Link barcode with this Parameter' and the 'Save Parameter' button",
+   "Grid columns: S.NO, Parameter Name, Input Method, Barcode Linked, Predefined Value, Action",
+   "Red note 'You can use maximum 5 Parameter'"
+  ]
+ },
+ {
+  "id": "TC_MCAU_040",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Multi Group: Group Name is required",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Read-only (nothing should save)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Leave Group Name blank",
+   "Click 'Parameter Wise'; Parameter Name Colour, Input Method Manual; click 'Save Parameter'",
+   "Click 'Save' (F10)",
+   "Read the message and the Group Name field",
+   "Close without saving"
+  ],
+  "expected": [
+   "Save is refused; a 'Group Name' required message is shown or the field is marked red",
+   "No group without a name appears in the list"
+  ]
+ },
+ {
+  "id": "TC_CHEM_013",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Narco/Sch-H Item Billing option is visible on the ledger only when the setting is Yes",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Backup Control Room; 'Narco/Sch-H Item Billing Required?' = Yes, later No"
+  ],
+  "manual_steps": [
+   "Check Control Room 'Narco/Sch-H Item Billing Required?' = Yes",
+   "Press Alt+L and F2 (Create Party)",
+   "Click the 'Others' tab, then '+ Add Details' (Other Info)",
+   "Look for 'Narco/Sch-H Item Billing' and open its dropdown",
+   "Press Esc twice and leave without saving",
+   "Set 'Narco/Sch-H Item Billing Required?' = No in Control Room (Esc > Save Changes Yes)",
+   "Repeat steps 2-4",
+   "Restore the setting to Yes"
+  ],
+  "expected": [
+   "With Yes: Other Info shows 'Narco/Sch-H Item Billing' with options Allow All / Ban Both / Ban Narco / Ban Sch-H1 / Ban Sch-H2",
+   "With No: the 'Narco/Sch-H Item Billing' field is not shown"
+  ]
+ },
+ {
+  "id": "TC_CMAS_056",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "No. of Cost Centres of a parent group counts its child groups' centres",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Cost Centre is trade-independent)",
+   "Control Room > Accounting Features > Cost Centre Management = Yes (select#ddl411; note the original value and restore it after)",
+   "User rights: Admin",
+   "QA_CCG_1 with 1 cost centre (QA_CC_1)",
+   "Child group QA_CCG_1a (under QA_CCG_1) with 2 cost centres (QA_CC_1a1, QA_CC_1a2)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Master > Accounts Master > Cost Centre > Cost Centre Group (the group list opens)",
+   "Find the row QA_CCG_1 (expand the tree if needed)",
+   "Read its No. of Cost Centres column",
+   "Read the No. of Cost Centres of QA_CCG_1a"
+  ],
+  "expected": [
+   "QA_CCG_1 shows 3 (its own 1 + 2 of its child group)",
+   "QA_CCG_1a shows 2"
+  ]
+ },
+ {
+  "id": "TC_MSTR_044",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Open Master > Accounts Master > Group",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "Look at the window heading, the toolbar and the grid",
+   "Click \"- Collapse All\", then expand Revenue Account > Expenditure Account",
+   "Press Esc to close the list"
+  ],
+  "expected": [
+   "Window heading \"Account Group List\"",
+   "A \"Create/F2\" button, a \"Search\" box and \"- Collapse All\" are shown",
+   "The grid is a tree of groups with \"Edit/F3\" and \"Delete\" buttons on each row; Indirect Expenses sits under Revenue Account > Expenditure Account",
+   "Nothing is created or changed"
+  ]
+ },
+ {
+  "id": "TC_MSTR_068",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Open Master > Accounts Master > Ledger",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Log in as the admin user of the company (full Master rights)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Billing General",
+   "In the left menu click Master > Accounts Master > Ledger",
+   "Look at the window heading, the toolbar and the grid columns",
+   "Type a few letters of an existing ledger (e.g. Cash) in the \"Search\" box",
+   "Press Esc to close the list"
+  ],
+  "expected": [
+   "Window heading \"Ledger Master\" is shown with a \"Create/F2\" button and a \"Search\" box",
+   "Grid columns: Ledger Name, Station, Balance, Action; each row has \"Edit/F3\" and \"Delete\" icons",
+   "Search moves the matching rows to the top (other rows stay; it does not filter)",
+   "No error toast appears"
+  ]
+ },
+ {
+  "id": "TC_MSTR_089",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Opening balance on the ledger shows in the ledger report / trial balance",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Log in as the admin user of the company (full Master rights).",
+   "Create ledger QA-<run>-OB with Opening Balance 1500 Dr (as in TC_MSTR_071)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger and read the Balance column of QA-<run>-OB",
+   "Open the Ledger report (Reports > ledger) for QA-<run>-OB from the start of the year",
+   "Read the Opening Balance line",
+   "Open Trial Balance as on today and find the ledger under Sundry Debtors"
+  ],
+  "expected": [
+   "Ledger Master Balance column shows 1,500.00 Dr",
+   "Ledger report opening line shows 1,500.00 Dr",
+   "Trial Balance includes 1,500.00 on the debit side for this ledger"
+  ]
+ },
+ {
+  "id": "TC_MCAU_019",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Parameter Wise group allows at most 5 parameters (Brand / Model / Colour / Storage / RAM)",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile",
+   "garment"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Data: no group 'Mobile Variants' exists. Destructive (group is saved)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Group Name: Mobile Variants",
+   "Click 'Parameter Wise' and read the red note under the inputs",
+   "Parameter Name: Brand, Input Method: Manual; click 'Save Parameter'",
+   "Add Model, Colour, Storage and RAM the same way (Save Parameter after each)",
+   "Try to add a 6th parameter Grade and click 'Save Parameter'",
+   "Count the grid rows",
+   "Click 'Save' (F10)"
+  ],
+  "expected": [
+   "Red note 'You can use maximum 5 Parameter' is shown",
+   "Brand, Model, Colour, Storage, RAM appear as 5 grid rows",
+   "Grade is not added (grid stays at 5 rows)",
+   "Group saves with 5 parameters"
+  ]
+ },
+ {
+  "id": "TC_CMAS_154",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Party discount wins over item discount by default",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: Item Wise Discount (4449) at default.",
+   "Master data: party QA_Party_Debtor with party Item Discount 10% (Ledger > Others > Discount); QA_Item_GST12 item discount 5%."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger > QA_Party_Debtor > Edit > Others",
+   "Discount > Add Details; Item Discount 10; Save; Update",
+   "Open Master > Inventory Master > Item > QA_Item_GST12 > Edit; Discount Applicable, Item Disc% 5; Update",
+   "Open Sale > Bill for QA_Party_Debtor",
+   "Add QA_Item_GST12 qty 1",
+   "Read Disc % of the line; Esc without saving"
+  ],
+  "expected": [
+   "Bill line gets 10% (party discount wins)",
+   "With setting 4449 = 2 the item 5% comes first (optional control)"
+  ]
+ },
+ {
+  "id": "TC_CMAS_027",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Party wise Billing Rate set to M.R.P is picked in that party's sale bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Party QA_Rate_Party; item QA_Item_GST12 whose MRP differs from its sale rate (e.g. MRP 120, Rate A 100)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA_Rate_Party in the search box and select the row",
+   "Press F3 (or click the Edit icon); the Modify Ledger window opens",
+   "Click Others; in Billing Rate click 'Add Details'",
+   "Sales Rate: M.R.P",
+   "Click Update; click Update again",
+   "Open Sale > Bill; Party = QA_Rate_Party; add QA_Item_GST12; read Rate",
+   "Start another bill for QA_Party_Debtor with the same item; read Rate; discard both"
+  ],
+  "expected": [
+   "QA_Rate_Party bill: Rate defaults to MRP (120)",
+   "QA_Party_Debtor bill: normal rate (100) - the setting applies to that party only"
+  ]
+ }
+]

@@ -2990,10 +2990,12 @@
   tags:
   - trade:chemist
   - settings
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Free Quantity Required in Sale = Yes in a Chemist company'
   - 'KB: careportal:296580 (''Free Qty does not work in the Chemist trade''); careportal:296580#0 re-checked'
   - 'Answered from KB: careportal:296580 states ''Free Qty does not work in the Chemist trade'' (the article shows
@@ -3001,7 +3003,339 @@
     a Chemist sale bill even when the crawl shows the setting Yes.'
   expected:
   - Free column is not available in the Chemist sale bill
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Chemist
+  - action: press
+    value: Alt+H
+    note: Dashboard first
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Only if an unsaved bill was open
+  - action: sleep
+    value: 2
+  - action: wait_text
+    value: Welcome To Marg Books
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+N
+    note: New sale bill (Alt+N)
+  - action: wait_text
+    value: Bill No.
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//input[contains(@class,"mydate")]
+    note: Bill Date (also closes Set Transaction Preferences)
+  - action: press
+    value: Enter
+    note: Accept date; Cash Account fills in
+  - action: sleep
+    value: 4
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: Cash Account
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+    note: First Barcode cell
+  - action: click
+    target: '#aControlRoomSetting'
+    note: Bill Settings (gear icon)
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=(//tabs//ul/li)[last()]
+    note: Advance Setting tab
+  - action: sleep
+    value: 2
+  - action: select
+    target: '#freeQtyConditionOnSale'
+    value: 'Yes'
+    note: Free Quantity Required in Sale = Yes (if offered)
+    optional: true
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '#freeQtyConditionOnSale >> visible=true'
+    value: 'Yes'
+    optional: true
+  - action: press
+    value: Escape
+    note: Close the settings panel
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    note: Esc Close the empty bill
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Dashboard first
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Only if an unsaved bill was open
+  - action: sleep
+    value: 2
+  - action: wait_text
+    value: Welcome To Marg Books
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+N
+    note: New sale bill (Alt+N)
+  - action: wait_text
+    value: Bill No.
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//input[contains(@class,"mydate")]
+    note: Bill Date (also closes Set Transaction Preferences)
+  - action: press
+    value: Enter
+    note: Accept date; Cash Account fills in
+  - action: sleep
+    value: 4
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: Cash Account
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="tmp_barcode"])[1]
+    note: Barcode cell of line 1
+  - action: press
+    value: Enter
+    note: Enter on the empty Barcode cell opens Select Item
+  - action: wait_text
+    value: Select Item
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@placeholder="Search here.."]
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_GST12
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: xpath=//ngb-modal-window//input[@placeholder="Search here.."]
+    note: Select QA_Item_GST12
+  - action: wait_text
+    value: Closing Qty.
+    note: Batch window
+  - action: sleep
+    value: 2
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@placeholder="Search here.."]
+    value: QAB1
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="batchName" and normalize-space()="QAB1"]
+    inside_modal: true
+    note: Batch QAB1
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Select batch QAB1
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=(//div[@row-index="0"]//div[@col-id="batchLinkID" and contains(.,"QAB1")])[1]
+  - action: press
+    value: '1'
+    target: '#txt-unitToEnteredValue-0'
+    note: Quantity 1
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-unitToEnteredValue-0'
+    value: '1'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: assert_not_visible
+    target: xpath=//div[contains(@class,"ag-header-cell")][normalize-space()="Free"]
+    note: 'QA Chemist: no Free column'
+  - action: assert_not_visible
+    target: '#txt-free-0'
+    note: No Free qty box on the row
+  - action: screenshot
+    value: TC_CSAL_024_chemist
+  - action: press
+    value: Escape
+    note: Clear the unfinished line
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    note: Close the bill
+  - action: sleep
+    value: 2
+  - action: wait_text
+    value: without saving
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: use_company
+    value: QA Billing General
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Only if an unsaved bill was open
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+n
+    note: New sale bill (Cash Account)
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: click
+    target: '#aControlRoomSetting'
+    note: Sale Bill Setting panel
+  - action: wait_text
+    value: Sale Bill Setting
+  - action: sleep
+    value: 1
+  - action: click_text
+    value: Advance Setting
+    inside_modal: true
+  - action: select
+    target: '#freeQtyConditionOnSale'
+    value: 'Yes'
+    note: Free Quantity Required in Sale = Yes
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '#freeQtyConditionOnSale'
+    value: 'Yes'
+  - action: click
+    target: button.itemcontrolClose >> visible=true
+    note: Close the settings panel
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]
+    note: Product cell of line 1
+  - action: sleep
+    value: 1
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Open Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    target: '#txt-quantity-0'
+    value: Control+A
+  - action: press
+    target: '#txt-quantity-0'
+    value: '1'
+  - action: sleep
+    value: 0.3
+  - action: press
+    target: '#txt-quantity-0'
+    value: Enter
+    note: Qty 1
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: '#txt-free-0:focus'
+    note: 'QA Billing General: Free cell asked after Qty'
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"ag-header-cell")][normalize-space()="Free"]
+    note: Free column shown
+  - action: screenshot
+    value: TC_CSAL_024_billing
+  - action: click
+    target: '#aControlRoomSetting'
+    note: Sale Bill Setting panel
+  - action: wait_text
+    value: Sale Bill Setting
+  - action: sleep
+    value: 1
+  - action: click_text
+    value: Advance Setting
+    inside_modal: true
+  - action: select
+    target: '#freeQtyConditionOnSale'
+    value: 'No'
+    note: Free Quantity Required in Sale back to No
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '#freeQtyConditionOnSale'
+    value: 'No'
+  - action: click
+    target: button.itemcontrolClose >> visible=true
+    note: Close the settings panel
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Leave the bill without saving
+  - action: wait_text
+    value: Transaction data will be loss
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
 - id: TC_CSAL_025
   module: sales
   title: Delete key on a grid row asks 'Are you sure want to delete the selected Record?'
@@ -7762,17 +8096,94 @@
   - trade:all
   - settings
   - gst
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Control Room ''Calculation type'' (CR 4584 TaxType) = Item Wise, then Bill Wise'
   - 'Manual steps: Master > Inventory Master > Item > Create'
   - 'KB: transaction-flow.md 7ad; sales-purchase/08 CALC-TAX-04 (labels 1 Item Wise, 2 Bill Wise)'
   expected:
   - 'Item Wise: field ''Calc. on Sale'' with options Inclusive, Exclusive, Tax on MRP (Inc.)'
   - 'Bill Wise: the field is not shown'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA GST Billing General
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Calculation type = Item Wise
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//label[contains(normalize-space(),"Calc. on Sale")]
+    value: Calc. on Sale shown
+  - action: assert_options
+    target: xpath=//label[contains(normalize-space(),"Calc. on Sale")]/following::select[1]
+    value: Inclusive | Exclusive | Tax on MRP (Inc.)
+  - action: screenshot
+    value: TC_CSAL_051_itemwise
+  - action: press
+    value: Escape
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Calculation type = Bill Wise
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: assert_not_visible
+    target: xpath=//label[contains(normalize-space(),"Calc. on Sale")]
+    value: Not shown for Bill Wise
+  - action: screenshot
+    value: TC_CSAL_051
+  - action: press
+    value: Escape
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
 - id: TC_CSAL_052
   module: gst
   title: Tax on MRP item - GST is backed out of the MRP, not the sale rate
@@ -8164,16 +8575,287 @@
   - trade:all
   - settings
   - profit
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Sale Bill > Settings > Show Bill wise Margin in = each value in turn'
   - 'Data: item cost 80, rate 100'
   - 'KB: registry 227 (0 percentage, 1 Amount, 2 Both, 3 No; applies to sale bill and sale challan)'
   expected:
   - 'Percentage: margin shown as %; Amount: as rupees (20.00); Both: both; No: margin not shown'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Billing General
+  - action: set_setting
+    value: Show Bill wise Margin in = Percentage
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: press
+    value: Alt+n
+    note: New sale bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+  - action: wait_text
+    value: Total no of items
+  - action: wait_text
+    value: QA_Item_GST12
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Control+A
+    target: '#txt-quantity-0'
+  - action: press
+    value: '1'
+    target: '#txt-quantity-0'
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 1
+  - action: assert_value
+    target: '#txt-salePurchaseRate-0'
+    value: '100'
+    note: Rate 100 (cost 80)
+  - action: press
+    value: Enter
+    target: '#txt-salePurchaseRate-0'
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    target: '#txt-discount1-0'
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//*[contains(normalize-space(.),"Margin")][contains(.,"%")]
+    note: Margin shown as %
+  - action: assert_not_visible
+    target: xpath=//*[contains(normalize-space(.),"Margin")][contains(normalize-space(.),"20.00")]
+    note: no amount
+  - action: screenshot
+    value: TC_CSAL_055_Percentage
+  - action: press
+    value: Escape
+    note: Close any open list
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    note: Esc Close the bill
+    optional: true
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Show Bill wise Margin in = Amount
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: press
+    value: Alt+n
+    note: New sale bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+  - action: wait_text
+    value: Total no of items
+  - action: wait_text
+    value: QA_Item_GST12
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Control+A
+    target: '#txt-quantity-0'
+  - action: press
+    value: '1'
+    target: '#txt-quantity-0'
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 1
+  - action: assert_value
+    target: '#txt-salePurchaseRate-0'
+    value: '100'
+    note: Rate 100 (cost 80)
+  - action: press
+    value: Enter
+    target: '#txt-salePurchaseRate-0'
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    target: '#txt-discount1-0'
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//*[contains(normalize-space(.),"Margin")][contains(normalize-space(.),"20.00")]
+    note: Margin 20.00
+  - action: screenshot
+    value: TC_CSAL_055_Amount
+  - action: press
+    value: Escape
+    note: Close any open list
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    note: Esc Close the bill
+    optional: true
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Show Bill wise Margin in = Both(% and amount)
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: press
+    value: Alt+n
+    note: New sale bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+  - action: wait_text
+    value: Total no of items
+  - action: wait_text
+    value: QA_Item_GST12
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Control+A
+    target: '#txt-quantity-0'
+  - action: press
+    value: '1'
+    target: '#txt-quantity-0'
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 1
+  - action: assert_value
+    target: '#txt-salePurchaseRate-0'
+    value: '100'
+    note: Rate 100 (cost 80)
+  - action: press
+    value: Enter
+    target: '#txt-salePurchaseRate-0'
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    target: '#txt-discount1-0'
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//*[contains(normalize-space(.),"Margin")][contains(normalize-space(.),"20.00")]
+    note: amount
+  - action: assert_visible
+    target: xpath=//*[contains(normalize-space(.),"Margin")][contains(.,"%")]
+    note: and %
+  - action: screenshot
+    value: TC_CSAL_055_Both
+  - action: press
+    value: Escape
+    note: Close any open list
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    note: Esc Close the bill
+    optional: true
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
 - id: TC_CSAL_056
   module: sales
   title: Round off Auto/Normal rounds 0.50 up and 0.49 down to whole rupees
@@ -10214,16 +10896,236 @@
   - trade:all
   - charges
   - ledger
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: bill item 1000 + Freight 50'
   - 'Manual steps: save bill -> Report > Ledger > Freight ledger and party ledger'
   - 'KB: sales-purchase/08 E9 (one AccountingDetails line per expense row)'
   expected:
   - Freight ledger shows 50.00 for the bill; party ledger debit equals invoice incl. freight and tax
-  steps: []
+  steps:
+  - action: use_company
+    value: QA GST Billing General
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+L
+    note: Ledger list
+  - action: wait_text
+    value: Ledger Master
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Party_Debtor
+  - action: sleep
+    value: 2.5
+  - action: read_value
+    target: xpath=//div[@col-id="0"][ancestor::div[@row-index=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_Debtor"]]/@row-index]]
+    save_as: p0
+    note: QA_Party_Debtor balance
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+n
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+  - action: sleep
+    value: 3
+  - action: read_value
+    target: '[formcontrolname="entryNo"]'
+    save_as: bno
+  - action: press
+    value: Q
+  - action: press
+    value: A
+  - action: press
+    value: _
+  - action: press
+    value: I
+  - action: press
+    value: t
+  - action: press
+    value: e
+  - action: press
+    value: m
+  - action: press
+    value: _
+  - action: press
+    value: G
+  - action: press
+    value: S
+  - action: press
+    value: T
+  - action: press
+    value: '1'
+  - action: press
+    value: '2'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: assert_visible
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 1
+  - action: press
+    value: Control+a
+  - action: press
+    value: '1'
+  - action: press
+    value: Enter
+  - action: assert_visible
+    target: '#txt-salePurchaseRate-0'
+  - action: press
+    value: Control+a
+  - action: press
+    value: '1'
+  - action: press
+    value: '0'
+  - action: press
+    value: '0'
+  - action: press
+    value: '0'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Tab
+    note: 'Tab: to the additional ledgers'
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Space
+    note: 'Spacebar: expense ledgers'
+  - action: wait_text
+    value: Select Expense
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=(//ngb-modal-window//div[@col-id][contains(normalize-space(),"Freight")])[1]
+    inside_modal: true
+    note: Freight ledger
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: '% empty'
+  - action: sleep
+    value: 1
+  - action: press
+    value: Control+A
+  - action: press
+    value: '5'
+  - action: press
+    value: '0'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"1,170.00")]
+    note: 1000 + 120 GST + 50 freight = 1,170.00
+  - action: press
+    value: F10
+  - action: sleep
+    value: 2
+  - action: press
+    value: F10
+  - action: click
+    target: role=button:SAVE
+    inside_modal: true
+    optional: true
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Select Format
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 4
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+L
+    note: Ledger list
+  - action: wait_text
+    value: Ledger Master
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Party_Debtor
+  - action: sleep
+    value: 2.5
+  - action: read_value
+    target: xpath=//div[@col-id="0"][ancestor::div[@row-index=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_Debtor"]]/@row-index]]
+    save_as: p1
+    note: QA_Party_Debtor balance
+  - action: assert_same
+    value: '{ctx.p0} + 1170 = {ctx.p1}'
+    note: Party debited the full invoice incl. freight
+  - action: screenshot
+    value: TC_CSAL_064
 - id: TC_CSAL_065
   module: sales
   title: Mode of Payment = Yes opens the payment window at save; No saves without it
@@ -12963,16 +13865,326 @@
   - trade:all
   - credit-limit
   - boundary
+  - ai-script
+  - not-run-yet
+  - conf:medium
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_Credit limit 500, Follow Strictly, Cr balance (advance) 200'
   - 'Manual steps: bill of 700'
   - 'KB: sales-purchase/11 CALC-PO-07 (Cr balance: available = limit + balance)'
   expected:
   - 700 is allowed; 700.01 is blocked
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Computer Hardware
+  - action: press
+    value: Alt+H
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+l
+    note: Ledger list
+  - action: sleep
+    value: 5
+  - action: press
+    value: F2
+    note: Create Party
+  - action: wait_text
+    value: Create Party
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtlegername'
+    value: '{{party_name}}'
+    note: New QA_ party, unique per run
+  - action: read_value
+    target: '#txtlegername'
+    save_as: pty
+  - action: click
+    target: '#ddlstation'
+  - action: fill
+    target: '#ddlstation'
+    value: Oth
+    note: Station Others
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: click
+    target: '#txtOpeningBalance'
+  - action: press
+    value: Control+a
+  - action: fill
+    target: '#txtOpeningBalance'
+    value: '200'
+    note: Advance 200
+  - action: select
+    target: '#ddlIsDebitCredit'
+    value: Cr
+    note: Cr balance (advance)
+  - action: fill
+    target: '#txtMobile'
+    value: '{{mobile}}'
+    note: Mobile (required)
+    save_as: mob_1
+  - action: click
+    target: xpath=//a[normalize-space()="Others"]
+    note: Others tab
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//label[normalize-space()="Credit Limit"]/following::button[1]
+    note: Credit Limit > + Add Details
+  - action: wait_text
+    value: Credit Limit Action
+  - action: sleep
+    value: 1
+  - action: click
+    target: '#txtCreditLimit'
+    inside_modal: true
+  - action: press
+    value: Control+a
+  - action: fill
+    target: '#txtCreditLimit'
+    value: '500'
+    inside_modal: true
+    note: Credit Limit 500
+  - action: select
+    target: '#ddlCreditLimitAction'
+    value: Follow Strictly
+  - action: click
+    target: xpath=//ngb-modal-window//button[@id="btn-Save"]
+    inside_modal: true
+    note: Save the limit
+  - action: sleep
+    value: 2
+  - action: press
+    value: F10
+    note: 'Save the party: opening bill window opens'
+  - action: wait_text
+    value: Bill Value Total
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    note: Save the opening row (200 Cr)
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btn-Save'
+    note: Save the party
+  - action: wait_text
+    value: Record Saved Successfully
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+n
+    note: New Sale Bill
+  - action: sleep
+    value: 5
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: '{ctx.pty}'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="{ctx.pty}"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//*[contains(normalize-space(text()),"200.000 Cr")]
+    note: Party balance 200.000 Cr (available = 500 + 200 = 700)
+  - action: read_value
+    target: '[formcontrolname="entryNo"]'
+    save_as: bn
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_GST12
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '1'
+    inside_modal: true
+    note: Qty 1
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Control+a
+    target: '#txt-salePurchaseRate-0'
+  - action: fill
+    target: '#txt-salePurchaseRate-0'
+    value: '700.01'
+    inside_modal: true
+    note: 'Rate 700.01: bill 700.01 (0.01 over the available 700)'
+  - action: press
+    value: Enter
+    target: '#txt-salePurchaseRate-0'
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[contains(text(),"Invoice Value")][contains(normalize-space(.),"700.010")]
+    note: Invoice Value 700.010
+  - action: press
+    value: F10
+    note: Save attempt 700.01
+  - action: wait_text
+    value: CREDIT LIMIT EXCEED
+    note: Credit-limit alert
+  - action: screenshot
+    value: TC_CSAL_074_over
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Ok"]
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: assert_not_visible
+    target: xpath=//*[normalize-space()="Select Format"]
+    note: 700.01 not saved
+  - action: assert_value
+    target: '[formcontrolname="entryNo"]'
+    value: '{ctx.bn}'
+    note: Still the same unsaved bill
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="salePurchaseRate"]
+  - action: sleep
+    value: 1
+  - action: press
+    value: Control+a
+    target: '#txt-salePurchaseRate-0'
+  - action: fill
+    target: '#txt-salePurchaseRate-0'
+    value: '700'
+    inside_modal: true
+    note: 'Rate 700: bill = available 700'
+  - action: press
+    value: Enter
+    target: '#txt-salePurchaseRate-0'
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[contains(text(),"Invoice Value")][contains(normalize-space(.),"700.000")]
+  - action: press
+    value: F10
+    note: Save attempt 700.00
+  - action: sleep
+    value: 3
+  - action: assert_not_visible
+    target: xpath=//*[normalize-space()="CREDIT LIMIT EXCEED"]
+    note: No credit-limit block at 700.00
+  - action: wait_text
+    value: Select Format
+    note: Bill saved (print window)
+  - action: screenshot
+    value: TC_CSAL_074
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]
+    inside_modal: true
+    optional: true
+    note: Close a print popup, if shown
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: 'Esc: leave the bill'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: exit without saving? -> Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: role=button:Esc Close
+    optional: true
+    note: Close button of the bill
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_CSAL_075
   module: sales
   title: Credit limit 0 means no limit check
@@ -16242,10 +17454,12 @@
   - trade:all
   - settings
   - sale-order
+  - ai-script
+  - not-run-yet
+  - conf:medium
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Sale Bill > Settings > Load Pending Orders = Automatic (crawl value), then Selection'
   - 'Data: QA_Party1 with one pending order'
   - 'KB: registry 286 Load Pending Orders; sales-purchase/01 F2 (CR 286); careportal:296821#0, careportal:302552#0'
@@ -16256,7 +17470,135 @@
   - 'Automatic: after selecting the party the pending order items are loaded into the bill without asking'
   - 'Selection: a ''Pending Sale Order'' window lists the orders, then a ''Pending Order Item'' window lets the
     user pick the items to load'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Pharma Distribution
+  - action: set_setting
+    value: Load Pending Orders = Automatic
+    note: CR 286 Automatic
+  - action: open_screen
+    target: sale_bill
+  - action: wait_text
+    value: Bill No.
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    note: Date -> party list
+  - action: wait_text
+    value: Select Party
+  - action: wait_text
+    value: QA_Party_MH
+    note: Party list loaded
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_MH"]
+    inside_modal: true
+    note: Pick QA_Party_MH
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 4
+  - action: assert_no_text
+    value: Pending Orders of QA_Party_MH
+    note: 'Automatic: no order picker'
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_")]
+    note: Pending order items loaded into the grid
+  - action: screenshot
+    value: TC_CSAL_090_auto
+  - action: press
+    value: Alt+H
+    note: Leave the bill
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Transaction data will be loss? Yes
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: wait_text
+    value: Net Sale
+    note: Dashboard, nothing saved
+    always: true
+  - action: set_setting
+    value: Load Pending Orders = Selection
+    note: CR 286 Selection
+  - action: open_screen
+    target: sale_bill
+  - action: wait_text
+    value: Bill No.
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    note: Date -> party list
+  - action: wait_text
+    value: Select Party
+  - action: wait_text
+    value: QA_Party_MH
+    note: Party list loaded
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_MH"]
+    inside_modal: true
+    note: Pick QA_Party_MH
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 4
+  - action: wait_text
+    value: Pending Orders of QA_Party_MH
+    note: 'Selection: order picker opens'
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//span[normalize-space()="OS000001"]
+    note: Pending order OS000001 listed
+  - action: click
+    target: xpath=//ngb-modal-window//span[normalize-space()="OS000001"]
+    inside_modal: true
+  - action: press
+    value: Space
+    note: Tick the order
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    note: Take it
+  - action: wait_text
+    value: Pending Order Item
+    note: Item window of the order
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: Load the items
+  - action: sleep
+    value: 3
+  - action: sleep
+    value: 1
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_")]
+    note: Only the chosen order's items are in the grid
+  - action: screenshot
+    value: TC_CSAL_090_sel
+  - action: press
+    value: Alt+H
+    note: Leave the bill
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Transaction data will be loss? Yes
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: wait_text
+    value: Net Sale
+    note: Dashboard, nothing saved
+    always: true
 - id: TC_CSAL_091
   module: sales
   title: Pending order still offered in Sale Bill when Challan is also enabled and the party has no pending challan
@@ -18566,17 +19908,397 @@
   - trade:all
   - quotation
   - conversion
+  - ai-script
+  - not-run-yet
+  - conf:medium
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_ quotation SQ for QA_Party1'
   - 'Manual steps: Sale > Order (+) -> Enter -> QA_Party1 -> ''Pending Quotation of QA_Party1'' -> select -> Save
     -> Pending Quotation Item -> Save -> Save'
   - 'KB: careportal:307521'
   expected:
   - Quotation items load into the order; order saves
-  steps: []
+  steps:
+  - action: use_company
+    value: QA GST Billing General
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: set_setting
+    value: Sale Quotation = Yes
+  - action: assert_setting
+    value: Sale Order = Yes
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle")][.//*[local-name()="title" and text()="Purchase"]]
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle")][.//*[local-name()="title" and text()="Sale"]]
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//a[@title="Quotation" and starts-with(@id,"menu-2-")]/following-sibling::a[contains(@class,"addLInks")]
+    note: Sale > Quotation (+)
+  - action: sleep
+    value: 5
+  - action: wait_text
+    value: Quotation No.
+  - action: sleep
+    value: 2
+  - action: read_value
+    target: '[formcontrolname="entryNo"]'
+    save_as: q
+  - action: click
+    target: '[formcontrolname="ledgerName"]'
+  - action: press
+    target: '[formcontrolname="ledgerName"]'
+    value: Space
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Party_Debtor
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-quantity-0'
+    value: Control+A
+  - action: press
+    target: '#txt-quantity-0'
+    value: '4'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-quantity-0'
+    value: '4'
+  - action: press
+    target: '#txt-quantity-0'
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    target: '#txt-salePurchaseRate-0'
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Save quotation
+  - action: wait_text
+    value: Sale Quotation Saved Successfully
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+    note: Leave the bill / popup
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+    note: Exit without saving, when asked
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]
+    inside_modal: true
+    optional: true
+    always: true
+    note: Close button of the bill, if still open
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: open_screen
+    target: sale_order
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Select Party
+    optional: true
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Pending Quotation
+  - action: click
+    target: xpath=//ngb-modal-window//span[normalize-space()="{ctx.q}"]
+    inside_modal: true
+  - action: press
+    value: Space
+    note: Tick the quotation
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+  - action: wait_text
+    value: Pending Quotation Item
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_Item_GST12")]
+    note: Quotation item loaded
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="quantity" and contains(.,"4.00")]
+    note: Qty 4
+  - action: press
+    value: F10
+    note: Save the order
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: assert_no_text
+    value: Pending Quotation Item
+    note: Order saved
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+    note: Leave the bill / popup
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+    note: Exit without saving, when asked
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]
+    inside_modal: true
+    optional: true
+    always: true
+    note: Close button of the bill, if still open
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: open_screen
+    target: sale_order
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Select Party
+    optional: true
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 4
+  - action: assert_not_visible
+    target: xpath=//ngb-modal-window//span[normalize-space()="{ctx.q}"]
+    note: Converted quotation not offered again
+  - action: screenshot
+    value: TC_CSAL_100
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+    note: Leave the bill / popup
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+    note: Exit without saving, when asked
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]
+    inside_modal: true
+    optional: true
+    always: true
+    note: Close button of the bill, if still open
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_CSAL_101
   module: sales
   title: Pending quotation picker opens in a Sale Bill only when Load Pending Challan = Selection
@@ -19991,16 +21713,389 @@
   - sale-return
   - payment
   - regression
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: bill 1000 with MOP 300; return 400 with 100 paid in its MOP'
   - 'Manual steps: adjust the return against the bill for 300'
   - 'KB: jira:MBC-17560 (showing -200)'
   expected:
   - Adjustment is limited to the return's balance (300) and no negative balance appears
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Billing General
+  - action: set_setting
+    value: Mode of Payment required in Sale = Yes
+    note: MOP window on save
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+    note: Transaction data will be loss? Yes (only when a new empty form is open)
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+n
+    note: New sale bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: read_value
+    target: '[formcontrolname="entryNo"]'
+    save_as: A
+  - action: click
+    target: '[formcontrolname="ledgerName"]'
+  - action: press
+    target: '[formcontrolname="ledgerName"]'
+    value: Space
+    note: Open Select Party
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1
+  - action: press
+    target: input#SearchBox
+    value: F2
+    note: Create/F2 in the Select Party window
+  - action: wait_text
+    value: Create Ledger
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtlegername'
+    value: QA_OA111_{today}
+    inside_modal: true
+    note: New Bill-By-Bill customer for this case
+  - action: assert_value
+    target: '#drpAccountGroup'
+    value: Sundry Debtors
+  - action: click
+    target: '#ddlstation'
+    inside_modal: true
+  - action: fill
+    target: '#ddlstation'
+    value: Oth
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//*[self::li or self::button or self::a][normalize-space()="Others"]
+    inside_modal: true
+    note: Station Others
+  - action: fill
+    target: '#txtMobile'
+    value: '{{mobile}}'
+    inside_modal: true
+    note: Mobile (mandatory)
+  - action: press
+    target: '#txtMobile'
+    value: F10
+    note: Save
+  - action: wait_text
+    value: Record Saved Successfully
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    note: Close the (cleared) Create Ledger window
+  - action: wait_text
+    value: Are you sure you want to close?
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#SearchBox
+    value: QA_OA111_{today}
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: press
+    target: input#SearchBox
+    value: Enter
+    note: Select the new party
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_OA111_{today}
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-quantity-0'
+    value: Control+A
+  - action: press
+    target: '#txt-quantity-0'
+    value: '1'
+  - action: sleep
+    value: 0.3
+  - action: press
+    target: '#txt-quantity-0'
+    value: '0'
+  - action: sleep
+    value: 0.3
+  - action: press
+    target: '#txt-quantity-0'
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    target: '#txt-salePurchaseRate-0'
+    value: Control+A
+  - action: press
+    target: '#txt-salePurchaseRate-0'
+    value: '1'
+  - action: sleep
+    value: 0.3
+  - action: press
+    target: '#txt-salePurchaseRate-0'
+    value: '0'
+  - action: sleep
+    value: 0.3
+  - action: press
+    target: '#txt-salePurchaseRate-0'
+    value: '0'
+  - action: sleep
+    value: 0.3
+  - action: press
+    target: '#txt-salePurchaseRate-0'
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    target: '#txt-discount1-0'
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: click_text
+    value: Bill No.
+  - action: press
+    value: F10
+  - action: assert_visible
+    target: '#BalanceAdjusted'
+    note: Mode Of Payment opens
+  - action: sleep
+    value: 1
+  - action: press
+    target: '.modal.show #txt-amount-0 >> nth=0'
+    value: Control+a
+  - action: fill
+    target: '.modal.show #txt-amount-0 >> nth=0'
+    value: '300'
+    inside_modal: true
+    note: Cash 300
+  - action: press
+    target: '.modal.show #txt-amount-0 >> nth=0'
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: click
+    target: role=button:SAVE
+    inside_modal: true
+  - action: wait_text
+    value: Select Format
+  - action: click
+    target: role=button:Close
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+    note: Transaction data will be loss? Yes (only when a new empty form is open)
+  - action: sleep
+    value: 2
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Return
+    inside_modal: true
+    note: 'Menu search: Return'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Sale / Return"]
+    inside_modal: true
+    note: Open Sale / Return
+  - action: wait_text
+    value: Create/F2
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 2
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_OA111_{today}
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_OA111_{today}"]
+    inside_modal: true
+    note: Party QA_OA111_{today}
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Returns of Bills
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Ok"]
+    inside_modal: true
+  - action: wait_text
+    value: Loading Bills
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Ok"]
+    inside_modal: true
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="quantity"]
+  - action: sleep
+    value: 1
+  - action: press
+    value: Control+a
+  - action: press
+    value: '4'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: press
+    value: F10
+  - action: sleep
+    value: 2
+  - action: press
+    target: '.modal.show #txt-amount-0 >> nth=0'
+    value: Control+a
+  - action: fill
+    target: '.modal.show #txt-amount-0 >> nth=0'
+    value: '100'
+    inside_modal: true
+    note: Refund 100 paid in MOP
+  - action: press
+    target: '.modal.show #txt-amount-0 >> nth=0'
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: click
+    target: role=button:SAVE
+    inside_modal: true
+  - action: wait_text
+    value: Bill Adjustment
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F3
+    optional: true
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="cus_invoiceNo" and normalize-space()="{ctx.A}"]]//span[contains(@class,"checkbox")]
+    inside_modal: true
+    note: Tick / untick Bill A
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="cus_invoiceNo" and normalize-space()="{ctx.A}"]]//div[contains(@col-id,"djust")]
+    inside_modal: true
+    note: Adjusted Amt. cell
+  - action: press
+    value: Control+a
+  - action: press
+    value: '4'
+  - action: press
+    value: '0'
+  - action: press
+    value: '0'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_not_visible
+    target: xpath=//ngb-modal-window//*[normalize-space(text())="Adjusted Amount"]/following::*[contains(normalize-space(),"400.00")][1]
+    note: Adjustment cannot exceed the open 300
+  - action: assert_no_text
+    value: '-200'
+  - action: screenshot
+    value: TC_CSAL_111
+  - action: press
+    value: Escape
+    always: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: Escape
+    always: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: Alt+H
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+    note: Transaction data will be loss? Yes (only when a new empty form is open)
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: set_setting
+    value: Mode of Payment required in Sale = No
+    always: true
+    note: Put back (runner also restores)
 - id: TC_CSAL_112
   module: sales
   title: Print a Sale Return Credit Note with a chosen format
@@ -20228,17 +22323,200 @@
   - trade:all
   - counter-sale
   - conversion
+  - ai-script
+  - not-run-yet
+  - conf:high
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Counter Sale = Yes'
   - 'Data: two counter sale entries with customer id 1'
   - 'Manual steps: Counter Sale -> Convert to Bill -> customer id 1 -> Save -> Cash ledger -> Save'
   - 'KB: careportal:297032; pos-counter-sale.md 7.2'
   expected:
   - Sale Bill contains both entries; counter entries are marked converted
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Billing General
+  - action: set_setting
+    value: Counter Sale = Yes
+    note: Counter Sale on
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+A
+    note: Counter Sale (Alt+A)
+  - action: wait_text
+    value: Counter Sale [Multi Customers]
+  - action: sleep
+    value: 3
+  - action: press
+    target: '#txt-Customer-0'
+    value: Enter
+    note: Customer 1
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Enter on Barcode opens the item list
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+    note: Take QA_Item_GST12 (qty 1)
+  - action: sleep
+    value: 3
+  - action: press
+    target: '#txt-Customer-1'
+    value: Control+A
+  - action: press
+    target: '#txt-Customer-1'
+    value: '1'
+    note: Customer 1
+  - action: press
+    target: '#txt-Customer-1'
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Enter on Barcode opens the item list
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST5
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Item_GST5"]
+    inside_modal: true
+  - action: press
+    value: Enter
+    note: Take QA_Item_GST5 (qty 1)
+  - action: sleep
+    value: 3
+  - action: press
+    value: Escape
+    note: Leave the empty next line
+  - action: click_text
+    value: 'No'
+    note: 'No: stay in Counter Sale (lines are stored)'
+    inside_modal: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: F10
+    note: Convert To Bill
+  - action: wait_text
+    value: Bill Conversion
+  - action: fill
+    target: '#fromCustId'
+    value: '1'
+    note: Customer Id 1
+    inside_modal: true
+  - action: click
+    target: '#btn-Save'
+    note: Load the customer into a sale bill
+    inside_modal: true
+  - action: wait_text
+    value: Sale Bill 1
+  - action: sleep
+    value: 4
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_Item_GST12")]
+  - action: assert_visible
+    target: xpath=//div[@row-index="1"]//div[@col-id="itemLinkID" and contains(.,"QA_Item_GST5")]
+    note: Both customer-1 entries in the bill
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: Cash Account
+  - action: screenshot
+    value: TC_CSAL_113_bill
+  - action: press
+    value: F10
+  - action: wait_text
+    value: Select Format
+  - action: click
+    target: role=button:Close
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+A
+    note: Reopen Counter Sale
+  - action: wait_text
+    value: Counter Sale [Multi Customers]
+  - action: sleep
+    value: 3
+  - action: assert_not_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_Item")]
+    note: Converted entries not offered again
+  - action: press
+    value: F10
+    note: Convert To Bill
+  - action: wait_text
+    value: Bill Conversion
+  - action: fill
+    target: '#fromCustId'
+    value: '99'
+    inside_modal: true
+  - action: click
+    target: '#btn-Save'
+    inside_modal: true
+  - action: wait_text
+    value: Customer Id 99 not found!
+  - action: screenshot
+    value: TC_CSAL_113
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
 - id: TC_CSAL_114
   module: sales
   title: Converting an unknown counter-sale customer id shows 'Customer Id <id> not found!'
@@ -20636,16 +22914,198 @@
   - settings
   - defaults
   - counter-sale
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: fresh company of each trade'
   - 'KB: registry setting 287 (0 ask party, 1 cash; business types 3 and 5 = 1)'
   expected:
   - 'Billing and Chemist: Cash; other trades: Ask party'
   - With Ask party the conversion asks for a party; with Cash the Cash ledger is used
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Billing General
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: assert_setting
+    value: Ask Party/Cash on Bill Conversion from Counter Sale = Cash
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: use_company
+    value: QA Chemist
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: assert_setting
+    value: Ask Party/Cash on Bill Conversion from Counter Sale = Cash
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: use_company
+    value: QA Grocery
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: assert_setting
+    value: Ask Party/Cash on Bill Conversion from Counter Sale = Ask Party
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: use_company
+    value: QA Billing General
+  - action: set_setting
+    value: Counter Sale = Yes
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+A
+    note: Counter Sale (Alt+A)
+  - action: wait_text
+    value: Counter Sale [Multi Customers]
+  - action: sleep
+    value: 3
+  - action: press
+    target: '#txt-Customer-0'
+    value: Enter
+    note: Customer 1
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Enter on Barcode opens the item list
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+    note: Take QA_Item_GST12 (qty 1)
+  - action: sleep
+    value: 3
+  - action: press
+    value: Escape
+    note: Leave the empty next line
+  - action: click_text
+    value: 'No'
+    note: 'No: stay in Counter Sale (lines are stored)'
+    inside_modal: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: F10
+    note: Convert To Bill
+  - action: wait_text
+    value: Bill Conversion
+  - action: fill
+    target: '#fromCustId'
+    value: '1'
+    note: Customer Id 1
+    inside_modal: true
+  - action: click
+    target: '#btn-Save'
+    note: Load the customer into a sale bill
+    inside_modal: true
+  - action: wait_text
+    value: Sale Bill 1
+  - action: sleep
+    value: 4
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: Cash Account
+    note: 'Cash: Cash ledger used directly'
+  - action: screenshot
+    value: TC_CSAL_118
+  - action: press
+    value: F10
+  - action: wait_text
+    value: Select Format
+  - action: click
+    target: role=button:Close
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    note: Leave an open form if asked
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
 - id: TC_CSAL_119
   module: users
   title: Operator without Add right cannot convert counter sale by F10 or by the toolbar button
@@ -20676,14 +23136,176 @@
   - settings
   - defaults
   - counter-sale
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'KB: registry setting 180 CSdefaultBillingRate (base 5 = A-Rate; business type 5 = 3 M.R.P.)'
   expected:
   - 'Chemist: counter sale picks MRP; other trades: Rate A'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Chemist
+  - action: set_setting
+    value: Counter Sale = Yes
+    note: Counter Sale on
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+A
+    note: Counter Sale (Alt+A)
+  - action: wait_text
+    value: Counter Sale [Multi Customers]
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '#txt-Customer-0'
+    value: '1'
+    note: Cust 1 on the first line
+    optional: true
+  - action: press
+    target: '#txt-Customer-0'
+    value: Enter
+    note: Customer 1
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Enter on Barcode opens the item list
+  - action: wait_text
+    value: Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+    note: Take QA_Item_GST12 (qty 1)
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Closing Qty.
+    note: Batch window
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="batchName" and normalize-space()="QAB1"]
+    inside_modal: true
+  - action: press
+    value: Enter
+    note: Batch QAB1
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and contains(.,"QA_Item_GST12")]]//div[@col-id="Amount"
+      and contains(.,"120.00")]
+    note: 'QA Chemist: counter sale rate = M.R.P. 120 (amount 120.00 for qty 1)'
+  - action: screenshot
+    value: TC_CSAL_120_chemist
+  - action: press
+    value: Alt+H
+    note: Back to the dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Leave Counter Sale
+  - action: sleep
+    value: 2
+  - action: use_company
+    value: QA Billing General
+  - action: assert_setting
+    value: Counter Sale = Yes
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+A
+    note: Counter Sale (Alt+A)
+  - action: wait_text
+    value: Counter Sale [Multi Customers]
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '#txt-Customer-0'
+    value: '1'
+    note: Cust 1 on the first line
+    optional: true
+  - action: press
+    target: '#txt-Customer-0'
+    value: Enter
+    note: Customer 1
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Enter on Barcode opens the item list
+  - action: wait_text
+    value: Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Item_GST12"]
+    inside_modal: true
+  - action: press
+    value: Enter
+    note: Take QA_Item_GST12 (qty 1)
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and contains(.,"QA_Item_GST12")]]//div[@col-id="Amount"
+      and contains(.,"100.00")]
+    note: 'QA Billing General: counter sale rate = Rate A 100 (amount 100.00)'
+  - action: screenshot
+    value: TC_CSAL_120_billing
+  - action: press
+    value: Alt+H
+    note: Back to the dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Leave Counter Sale
+  - action: sleep
+    value: 2
 - id: TC_CSAL_121
   module: sales
   title: POS keys - F10 saves, Esc asks 'Are you sure you want to close?', Tab/End jump to bill discount amount

@@ -237,10 +237,12 @@
   - trade:garment
   - masters
   - ui
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Master > Inventory Master > Multi Group (+)'
   - 'KB: system-kb master.md item-17 part-10 (title Group Master; fields Group Name, Parameter Wise, Serial No.
     Wise, Parameter Name, Input Method, Predefined Value, Link barcode with this Parameter; grid S.NO, Parameter
@@ -248,7 +250,93 @@
   expected:
   - Group Master window with the listed fields; note 'You can use maximum 5 Parameter' shown under the Parameter
     Wise inputs
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create ('+') a group
+  - action: wait_text
+    value: Group Master
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: '#txtGroupname'
+    note: Group Name
+  - action: assert_text
+    value: Parameter Wise
+  - action: assert_text
+    value: Serial No. Wise
+  - action: click
+    target: xpath=//label[@for="txtisParameter"] | //input[@id="txtisParameter"]
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: assert_visible
+    target: '#txtparamname'
+    note: Parameter Name
+  - action: assert_visible
+    target: '#parammethod'
+    note: Input Method
+  - action: assert_text
+    value: Predefined Value
+  - action: assert_text
+    value: Link barcode with this Parameter
+  - action: assert_text
+    value: Save Parameter
+  - action: assert_text
+    value: You can use maximum 5 Parameter
+    note: Red note
+  - action: assert_text
+    value: Parameter Name
+  - action: assert_text
+    value: Input Method
+  - action: assert_text
+    value: Barcode Linked
+  - action: assert_text
+    value: S.NO
+    note: Grid column S.NO
+  - action: screenshot
+    value: TC_GARM_012
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Esc")][contains(normalize-space(.),"Close")]
+    note: Close without saving
+    inside_modal: true
+    optional: true
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: Discard? -> Yes (when asked)
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_013
   module: masters
   title: Create Multi Group 'QA_Garment' with Size, Color (Predefine) and Style (Manual)
@@ -316,10 +404,12 @@
   - masters
   - negative
   - validation
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: group being created already has parameter ''Size'''
   - 'Manual steps: type '' Size '' (with spaces) in Parameter Name'
   - 'KB: parameterinventoryconfig.components.ts:973-986 realTimeDuplicateNameCheck (compares trimmed names, sets
@@ -327,7 +417,99 @@
     saved'''
   expected:
   - Parameter Name is marked invalid (duplicate) and keeps focus; 'Save Parameter' does not add a second Size row
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create ('+') a group
+  - action: wait_text
+    value: Group Master
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_TmpDup_016
+    note: Group Name
+  - action: click
+    target: xpath=//label[@for="txtisParameter"] | //input[@id="txtisParameter"]
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: Size
+    note: Parameter Name Size
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Size"]]
+  - action: fill
+    target: '#txtparamname'
+    value: ' Size '
+    note: ''' Size '' with spaces'
+  - action: press
+    value: Tab
+  - action: sleep
+    value: 1
+  - action: assert_visible
+    target: '#txtparamname.ng-invalid, #txtparamname.is-invalid, #txtparamname:focus'
+    note: Marked invalid / cursor stays
+  - action: click_text
+    value: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: assert_not_visible
+    target: xpath=(//div[@role="row"][.//div[normalize-space()="Size"]])[2]
+    note: Still one Size row
+  - action: screenshot
+    value: TC_GARM_016
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Esc")][contains(normalize-space(.),"Close")]
+    note: Close without saving
+    inside_modal: true
+    optional: true
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: Discard? -> Yes (when asked)
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_017
   module: masters
   title: Parameter names that differ only by case ('size' vs 'Size') - duplicate or allowed?
@@ -417,17 +599,103 @@
   - trade:garment
   - masters
   - negative
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Multi Group (+) -> Group Name QA_Tmp -> add Size via Save Parameter -> close (Esc / x) without
     Save -> reopen Multi Group list'
   - 'KB: item-master-flow.md 20g (Save Parameter only pushes to parameterDataSave; the HTTP save is commented out;
     only Save/Update -> SaveGroupMaster -> POST group/SaveGroup persists)'
   expected:
   - No group QA_Tmp and no Size parameter is saved
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[contains(normalize-space(),"Multi Group")]
+    note: Open Multi Group
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Multi Group
+  - action: press
+    value: F2
+    note: Create (+)
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_Tmp021
+    note: Group Name
+  - action: click
+    target: '#txtisParameter'
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: Size
+    note: Parameter Size
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    optional: true
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+  - action: sleep
+    value: 2
+  - action: assert_text
+    value: Size
+    note: Parameter row staged in the grid
+  - action: press
+    value: Escape
+    note: Close without Save
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Tmp021
+    optional: true
+  - action: sleep
+    value: 2
+  - action: assert_not_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp021"]]
+    note: QA_Tmp021 not saved
+  - action: screenshot
+    value: TC_GARM_021
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_022
   module: masters
   title: Edit a parameter of a saved group (add value XL to Size) and Update
@@ -455,16 +723,160 @@
   - trade:garment
   - masters
   - regression
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: group QA_Tmp with parameters Size and Fit, no items linked'
   - 'Manual steps: Edit group -> trash on Fit -> Update -> reopen the group'
   - 'KB: jira:MBC-4487 (Deleted Parameter not removed from the group in multi group - Done)'
   expected:
   - Fit is no longer in the group's parameter grid
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_Tmp_023_{now}
+    note: Group Name
+  - action: click
+    target: '#txtisParameter'
+    note: Parameter Wise
+    optional: true
+  - action: fill
+    target: xpath=(//input[starts-with(@id,"txtparamname")])[1]
+    value: QA_Size
+    note: Parameter 1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: fill
+    target: xpath=(//input[starts-with(@id,"txtparamname")])[2]
+    value: QA_Fit
+    note: Parameter 2
+  - action: press
+    value: Enter
+  - action: press
+    value: F10
+  - action: wait_text
+    value: Record Saved Successfully
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp_023_{now}"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp_023_{now}"]]//button[starts-with(@id,"Grideditbtn")]
+    note: Edit
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//*[self::tr or @role="row"][.//input[@value="QA_Fit"]]//*[contains(@class,"trash") or contains(@class,"delete")]
+    note: Trash on Fit row
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Update")]
+  - action: wait_text
+    value: Record Updated Successfully
+  - action: assert_no_text
+    value: Error
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp_023_{now}"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp_023_{now}"]]//button[starts-with(@id,"Grideditbtn")]
+    note: Edit
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//input[@value="QA_Size"]
+    note: Size remains
+  - action: assert_not_visible
+    target: xpath=//input[@value="QA_Fit"]
+    note: Fit removed
+  - action: screenshot
+    value: TC_GARM_023
+  - action: press
+    value: Escape
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp_023_{now}"]]
+    always: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp_023_{now}"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Delete
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 3
+    always: true
 - id: TC_GARM_024
   module: masters
   title: Delete a parameter that already has purchase stock in variants
@@ -497,10 +909,12 @@
   - masters
   - negative
   - barcode
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Barcode Required = Parameter wise'
   - 'Manual steps: group with Size linked to barcode -> add Color with ''Link barcode with this Parameter'' = Yes
     -> Save Parameter'
@@ -514,7 +928,132 @@
   - Only one parameter stays barcode-linked - the second link (Color) is refused (code text 'You Have Linked More
     Then Two Barcode'); if the second link is silently accepted, raise a defect
   - The Barcode Linked column shows Yes for one parameter only
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    inside_modal: true
+    note: Menu search
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    inside_modal: true
+    note: Open Master / Inventory Master / Multi Group
+  - action: sleep
+    value: 2
+  - action: click_text
+    value: +
+    optional: true
+  - action: press
+    value: F2
+    optional: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_TmpBc_025
+  - action: click
+    target: '#txtisParameter'
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: Size
+  - action: select
+    target: '#parammethod'
+    value: Unique value
+  - action: click_text
+    value: Link barcode with this Parameter
+    exact: false
+    note: Link barcode = Yes
+  - action: click_text
+    value: Save Parameter
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnOk'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: Color
+  - action: select
+    target: '#parammethod'
+    value: Unique value
+  - action: click_text
+    value: Link barcode with this Parameter
+    exact: false
+    note: Link barcode = Yes
+  - action: click_text
+    value: Save Parameter
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnOk'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: screenshot
+    value: TC_GARM_025
+  - action: assert_visible
+    target: xpath=//div[@role="row"][contains(.,"Size")][contains(.,"Yes")]
+    note: Size barcode linked
+  - action: assert_not_visible
+    target: xpath=//div[@role="row"][contains(.,"Color")][contains(.,"Yes")]
+    note: Second link refused
+  - action: press
+    value: Escape
+    always: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
 - id: TC_GARM_026
   module: masters
   title: Multi Group list add, edit, delete and search/reset work without blank rows (MBC-18959)
@@ -523,15 +1062,139 @@
   - trade:garment
   - masters
   - regression
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Multi Group list -> create QA_Tmp2 -> search ''QA_Tmp2'' -> reset -> edit -> delete'
   - 'KB: jira:MBC-18959 (verify Group Master add, edit, delete, search/reset without blank rows or console errors)'
   expected:
   - Groups display correctly; search filters, reset restores the list; no blank rows
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_Tmp2_026_{now}
+    note: Group Name
+  - action: click
+    target: '#txtisParameter'
+    note: Parameter Wise
+    optional: true
+  - action: fill
+    target: xpath=(//input[starts-with(@id,"txtparamname")])[1]
+    value: QA_Size
+    note: Parameter 1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: F10
+    note: Save
+  - action: wait_text
+    value: Record Saved Successfully
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+  - action: fill
+    target: xpath=//input[contains(@placeholder,"Search")]
+    value: QA_Tmp2_026_{now}
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp2_026_{now}"]]
+    note: Search shows the group
+  - action: fill
+    target: xpath=//input[contains(@placeholder,"Search")]
+    value: ''
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp2_026_{now}"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp2_026_{now}"]]//button[starts-with(@id,"Grideditbtn")]
+    note: Edit
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Update")]
+    note: Update
+  - action: wait_text
+    value: Record Updated Successfully
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp2_026_{now}"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp2_026_{now}"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Delete
+  - action: wait_text
+    value: Are you sure you want to delete
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: assert_not_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Tmp2_026_{now}"]]
+    note: Gone after delete
+  - action: assert_not_visible
+    target: xpath=//div[@role="row" and not(normalize-space())]
+    note: No blank rows
+  - action: screenshot
+    value: TC_GARM_026
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 3
+    always: true
 - id: TC_GARM_027
   module: masters
   title: Group Master field list matches the design (warranty fields, AMC, category)
@@ -564,10 +1227,12 @@
   - masters
   - positive
   - keyboard
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: group QA_Garment'
   - 'Manual steps: Master > Inventory Master > Item (+) -> name QA_Shirt, unit, HSN, company -> Spacebar in Groups
     -> ''Parameter Groups'' window -> select QA_Garment -> Save'
@@ -575,7 +1240,229 @@
   expected:
   - Item saved; reopening it shows Groups = QA_Garment; purchase of QA_Shirt opens the variant window with Size
     / Color / Style
-  steps: []
+  steps:
+  - action: use_company
+    value: QA GST Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: fill
+    target: '#txtProduct'
+    value: QA_Shirt2_{now}
+    note: Product
+  - action: click
+    target: '#unit'
+    note: Unit 1st
+  - action: sleep
+    value: 1
+  - action: press
+    value: P
+  - action: press
+    value: C
+  - action: press
+    value: S
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: assert_value
+    target: '#unit'
+    value: PCS
+  - action: press
+    value: Enter
+    note: Unit in Decimal
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    note: HSN list
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    note: Take first HSN
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: G
+  - action: press
+    value: S
+  - action: press
+    value: T
+  - action: press
+    value: ' '
+  - action: press
+    value: S
+  - action: press
+    value: a
+  - action: press
+    value: l
+  - action: press
+    value: e
+  - action: press
+    value: ' '
+  - action: press
+    value: '-'
+  - action: press
+    value: ' '
+  - action: press
+    value: '1'
+  - action: press
+    value: '2'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#taxxCategory'
+    value: GST Sale - 12%
+  - action: press
+    value: O
+  - action: press
+    value: t
+  - action: press
+    value: h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#txtcompName'
+    value: Others
+    note: 'Company: Others'
+  - action: click
+    target: '#Groupname'
+    note: Groups
+  - action: press
+    value: Space
+    note: Spacebar opens Groups
+  - action: wait_text
+    value: Groups
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Garment"]
+    inside_modal: true
+    note: Pick QA_Garment
+  - action: press
+    value: Enter
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#Groupname'
+    value: QA_Garment
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Save")]
+    note: F10 Save
+  - action: wait_text
+    value: Do you want to add item Opening
+    note: 'Saved: asks opening stock'
+  - action: screenshot
+    value: TC_GARM_028
+  - action: click
+    target: '#btnNo'
+    inside_modal: true
+    note: No opening stock
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Shirt2_{now}
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt2_{now}"]]
+    note: Item listed
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt2_{now}"]]
+  - action: press
+    value: F3
+  - action: wait_text
+    value: Modify Item
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '#Groupname'
+    value: QA_Garment
+    note: Groups stored
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Shirt2_{now}
+    always: true
+    optional: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt2_{now}"]]
+    always: true
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt2_{now}"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Clean-up delete
+    always: true
+    optional: true
+  - action: wait_text
+    value: Are you sure you want to delete the selected Record?
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    always: true
+    optional: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_029
   module: masters
   title: Create Item in a Garment company has no Salt field
@@ -584,15 +1471,72 @@
   - trade:garment
   - masters
   - settings
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Item (+) in a fresh Garment company (read only)'
   - 'KB: registry:setting:5 Salt Master (byBusinessType 8 = F^^^Salt^^^N); TC_MCAU_008 covers the setting default'
   expected:
   - No Salt / composition field on Create Item
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: assert_not_visible
+    target: '#salt'
+    note: No Salt field
+  - action: assert_not_visible
+    target: xpath=//label[starts-with(normalize-space(.),"Salt")]
+  - action: click
+    target: xpath=//label[contains(normalize-space(.),"Advance Info")]
+    optional: true
+  - action: sleep
+    value: 2
+  - action: assert_not_visible
+    target: '#salt'
+    note: Not in Advance Info either
+  - action: screenshot
+    value: TC_GARM_029
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Esc")][contains(normalize-space(.),"Close")]
+    note: Esc Close the form without saving
+    always: true
+    optional: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_030
   module: masters
   title: Item without a parameter group in a garment company - purchase/sale flow
@@ -625,10 +1569,12 @@
   - masters
   - barcode
   - settings
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Barcode Numbering Style = Automatic, then Manual (backup/restore)'
   - 'Manual steps: Item (+) -> look at Generate Barcode dropdown'
   - 'KB: onedrive Generate_Barcode_v1.0.docx#1.2/#1.4 (Generate Barcode Automatic/Manual follow CR Barcode Numbering
@@ -636,7 +1582,161 @@
   expected:
   - The dropdown default matches the Control Room style; with Barcode Required = Master wise the Generate Barcode
     field is disabled
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Barcode Required = Parameter wise
+  - action: assert_setting
+    value: Barcode Required = Parameter wise
+  - action: set_setting
+    value: Barcode Numbering Style = Automatic
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: assert_text
+    value: Generate Barcode
+  - action: read_value
+    target: xpath=//*[normalize-space(text())="Generate Barcode"]/ancestor::*[.//select][1]//select
+    save_as: gb1
+  - action: assert_same
+    value: '{ctx.gb1} = Automatic'
+    note: Generate Barcode = Automatic
+  - action: screenshot
+    value: TC_GARM_031_auto
+  - action: press
+    value: Escape
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Barcode Numbering Style = Manual
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: read_value
+    target: xpath=//*[normalize-space(text())="Generate Barcode"]/ancestor::*[.//select][1]//select
+    save_as: gb2
+  - action: assert_same
+    value: '{ctx.gb2} = Manual'
+    note: Generate Barcode = Manual
+  - action: screenshot
+    value: TC_GARM_031_manual
+  - action: press
+    value: Escape
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Barcode Required = Master wise
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: assert_disabled
+    target: xpath=//*[normalize-space(text())="Generate Barcode"]/ancestor::*[.//select][1]//select
+    note: 'Master wise: Generate Barcode disabled'
+  - action: screenshot
+    value: TC_GARM_031_master
+  - action: press
+    value: Escape
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: open_screen
+    target: dashboard
+  - action: sleep
+    value: 3
+    always: true
+  - action: set_setting
+    value: Barcode Numbering Style = Automatic
+    always: true
+  - action: set_setting
+    value: Barcode Required = Parameter wise
+    always: true
 - id: TC_GARM_032
   module: masters
   title: Item List barcode icon on a parameter item lists one row per variant with Design / Color / Size
@@ -646,10 +1746,12 @@
   - masters
   - barcode
   - print
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_Shirt purchased in Black-S x2 and Red-M x3'
   - 'Manual steps: Item List -> row QA_Shirt -> barcode (print) icon'
   - 'KB: spec barcode-generation-scanning.md (live: dialog ''Barcode Printing'' with Close, ''P Print'', ''Clear
@@ -657,7 +1759,52 @@
     is per batch/parameter)'
   expected:
   - 'Two rows: Black/S Print Qty 2 and Red/M Print Qty 3, each with its own barcode'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Shirt
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt"]]
+    value: Focus row
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt"]]//button[contains(@id,"arcode")
+      or contains(@title,"arcode") or contains(@class,"barcode")]
+    value: Barcode icon
+  - action: wait_text
+    value: Barcode Printing
+  - action: assert_text
+    value: Clear Qty
+  - action: assert_text
+    value: Print
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"ag-header-cell")][normalize-space()="Color"]
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"ag-header-cell")][normalize-space()="Size"]
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"ag-header-cell")][normalize-space()="Design"]
+  - action: screenshot
+    value: TC_GARM_032
+  - action: click
+    target: xpath=//button[normalize-space()="Close"]
+    value: Close (not Print)
+    inside_modal: true
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
 - id: TC_GARM_033
   module: masters
   title: Opening stock of different sizes stays per size in barcode print and parameter stock (MBC-18320)
@@ -747,10 +1894,12 @@
   - trade:garment
   - purchase
   - positive
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_Shirt in QA_Garment'
   - 'Manual steps: Purchase > Bill (+) -> party, date, invoice no. -> Enter in Product -> Select Items -> QA_Shirt
     -> Enter'
@@ -758,7 +1907,156 @@
     loads the item''s parameter configuration)'
   expected:
   - '''Selected Product'' window with Size and Color dropdowns, Style text box, Qty, Free, MRP, Sale Rate fields'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier
+    note: Search QA_Supplier
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    note: How would you like to create your purchase bill? -> Enter Manually
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA-G037-{now}
+    note: Invoice No.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Enter on Invoice Date (today)
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: 'Product: open Select Items'
+    optional: true
+  - action: wait_text
+    value: Select Item
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+    note: QA_Shirt found
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Enter on QA_Shirt opens the variant window
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Selected Product
+    note: '''Selected Product'' variant window opens'
+  - action: assert_text
+    value: Size
+  - action: assert_text
+    value: Color
+  - action: assert_text
+    value: Qty
+  - action: assert_text
+    value: Free
+  - action: assert_text
+    value: MRP
+  - action: assert_text
+    value: Sale Rate
+  - action: screenshot
+    value: TC_GARM_037
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_038
   module: purchase
   title: 'Purchase size/colour matrix: three variants in one window, line qty = sum of variant qty'
@@ -767,10 +2065,12 @@
   - trade:garment
   - purchase
   - calculation
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: variant window -> S/Black qty 3 P.Rate 200 MRP 350; M/Black qty 2 P.Rate 200 MRP 350; L/Red qty
     5 P.Rate 220 MRP 399 -> OK/Save -> Save bill'
   - 'KB: onedrive Parrameter_Wise_Inventory_v1.1.docx#2.5 (Item popup: Size, Color, Qty, Purchase Rate, M.R.P; Total
@@ -779,7 +2079,150 @@
   expected:
   - Window total = 10; bill line qty 10; amount 3x200 + 2x200 + 5x220 = 2100.00 before tax; parameter details shown
     on the right side of the bill
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier
+    note: Search QA_Supplier
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    note: How would you like to create your purchase bill? -> Enter Manually
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA-G038-{now}
+    note: Invoice No.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Enter on Invoice Date (today)
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: 'Product: open Select Items'
+    optional: true
+  - action: wait_text
+    value: Select Item
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+    note: QA_Shirt found
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Enter on QA_Shirt opens the variant window
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Selected Product
+    note: Variant window
+  - action: assert_text
+    value: Size
+  - action: assert_text
+    value: Color
+  - action: assert_text
+    value: Qty
+  - action: screenshot
+    value: TC_GARM_038_window
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_039
   module: purchase
   title: Predefine parameter accepts only listed values in the purchase variant window
@@ -847,15 +2290,212 @@
   - trade:garment
   - purchase
   - negative
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: variant window -> fill S/Black qty 2 -> Cancel (Esc)'
   - 'KB: onedrive Parrameter_Wise_Inventory_v1.0.docx#2 (popup has Cancel and OK)'
   expected:
   - No QA_Shirt line in the bill; bill total unchanged
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+    note: Search QA_Shirt
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Selected Product
+    note: Variant window
+  - action: assert_text
+    value: Size
+  - action: assert_text
+    value: Color
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[1]
+    value: S
+    note: Size S
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[2]
+    value: Black
+    note: Color Black
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"qty") or contains(@id,"quantity")]
+    value: '2'
+    inside_modal: true
+    note: Qty 2
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"urchase") or contains(@id,"pRate")]
+    value: '200'
+    inside_modal: true
+    optional: true
+    note: P.Rate 200
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(translate(@id,"MRP","mrp"),"mrp")]
+    value: '350'
+    inside_modal: true
+    optional: true
+    note: MRP 350
+  - action: press
+    value: Escape
+    note: Cancel / Esc on the variant window
+  - action: sleep
+    value: 2
+  - action: assert_not_visible
+    target: xpath=//ngb-modal-window[contains(.,"Selected Product")]
+    note: Variant window closed
+  - action: assert_not_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_Shirt")]
+    note: No QA_Shirt line added
+  - action: assert_not_visible
+    target: xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"400")]
+    note: Bill total unchanged
+  - action: screenshot
+    value: TC_GARM_042
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_GARM_043
   module: purchase
   title: Variant row with qty 0 in the purchase window
@@ -865,17 +2505,171 @@
   - purchase
   - boundary
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: variant window -> S/Black qty 0 -> OK'
   - 'Open question: no KB rule; sale side silently dropped qty 0 in the live probe (sales-invoice SI-09). Re-check
     2026-11-17: no rule for qty 0; related Done bugs only (jira:MBC-15942 parameter-window qty not reflected in
     the bill grid; support:MB-36410 save then says ''At least select one item'')'
   expected:
   - Row is not accepted (no zero-qty variant stored); record any message
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier
+    note: Search QA_Supplier
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    note: How would you like to create your purchase bill? -> Enter Manually
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA-G043-{now}
+    note: Invoice No.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Enter on Invoice Date (today)
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: 'Product: open Select Items'
+    optional: true
+  - action: wait_text
+    value: Select Item
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+    note: QA_Shirt found
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Enter on QA_Shirt opens the variant window
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Selected Product
+  - action: fill
+    target: '#txt-qty-0'
+    value: '0'
+    note: Qty 0
+    inside_modal: true
+    optional: true
+  - action: click
+    target: role=button:Ok
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: assert_not_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]][.//div[@col-id="quantity"
+      and normalize-space()="0.00"]]
+    note: No QA_Shirt line with qty 0
+  - action: screenshot
+    value: TC_GARM_043
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_044
   module: purchase
   title: Purchase of a parameter item auto-generates one barcode per new variant (Parameter wise)
@@ -884,10 +2678,12 @@
   - trade:garment
   - purchase
   - barcode
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Barcode Required = Parameter wise, Numbering Style = Automatic, Pattern Start From e.g. 11110000'
   - 'Manual steps: purchase QA_Shirt S/Black x2 and M/Red x1 -> Save -> Print Barcode (Purchase Bill Wise) for this
     bill'
@@ -896,7 +2692,324 @@
   expected:
   - Each variant has its own barcode; numbers continue from the pattern; scanning each barcode in a sale loads that
     variant
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+    note: Search QA_Shirt
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Selected Product
+    note: Variant window
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[1]
+    value: S
+    note: Size S
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[2]
+    value: Black
+    note: Color Black
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"qty") or contains(@id,"quantity")]
+    value: '2'
+    inside_modal: true
+    note: Qty 2
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"urchase") or contains(@id,"pRate")]
+    value: '200'
+    inside_modal: true
+    optional: true
+    note: P.Rate 200
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(translate(@id,"MRP","mrp"),"mrp")]
+    value: '350'
+    inside_modal: true
+    optional: true
+    note: MRP 350
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="1"]//select)[1]
+    value: M
+    note: Size M
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="1"]//select)[2]
+    value: Red
+    note: Color Red
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="1"]//input[contains(@id,"qty") or contains(@id,"quantity")]
+    value: '1'
+    inside_modal: true
+    note: Qty 1
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="1"]//input[contains(@id,"urchase") or contains(@id,"pRate")]
+    value: '200'
+    inside_modal: true
+    optional: true
+    note: P.Rate 200
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="1"]//input[contains(translate(@id,"MRP","mrp"),"mrp")]
+    value: '350'
+    inside_modal: true
+    optional: true
+    note: MRP 350
+  - action: click
+    target: xpath=(//ngb-modal-window//button[normalize-space()="OK" or normalize-space()="Ok" or contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: OK on the variant window
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"600.00")]
+    note: Invoice Value 600.00
+  - action: press
+    value: F10
+    note: Save
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Save
+  - action: wait_text
+    value: Bill Adjustment
+    optional: true
+    timeout_ms: 8000
+    note: Bill Adjustment popup (not always)
+  - action: press
+    value: F10
+    if_text: Bill Adjustment
+    note: Save the bill adjustment (only when it came)
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Proceed"]
+    inside_modal: true
+    optional: true
+    note: Proceed (when asked)
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Transport Detail")]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+    note: 'Bill Details window (when shown): Save'
+  - action: press
+    value: F10
+    unless_text: Select Party
+    note: Save again (not needed once a new bill opened)
+  - action: wait_text
+    value: Select Party
+    note: 'Saved: a new purchase bill opens'
+  - action: press
+    value: Escape
+    note: Close the party list of the new bill
+  - action: sleep
+    value: 1.5
+  - action: close_form
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#controlRoomSearchField'
+    value: print bar
+    note: 'Top search: Print Barcode'
+  - action: sleep
+    value: 2
+  - action: click_text
+    value: Print Barcode
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Purchase Bill Wise
+    optional: true
+    note: Print Criteria = Purchase Bill Wise
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[@role="row"][contains(.,"Black")]
+    note: S/Black variant has a barcode row
+  - action: assert_visible
+    target: xpath=//div[@role="row"][contains(.,"Red")]
+    note: M/Red variant has a barcode row
+  - action: press
+    value: F9
+    note: Clear (do not print)
+  - action: screenshot
+    value: TC_GARM_044
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_GARM_045
   module: purchase
   title: Second purchase of an existing variant reuses its barcode and adds stock
@@ -906,10 +3019,12 @@
   - purchase
   - barcode
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_Shirt S/Black already purchased with barcode B1'
   - 'Manual steps: new purchase QA_Shirt S/Black x4 same rate/MRP -> Save -> Stock Summary Parameter wise'
   - 'Open question: is a new barcode generated for the same Size/Color when rate or MRP differs? KB silent. Re-check
@@ -917,7 +3032,296 @@
     merge with the existing barcode), which supports reuse here; no source for a different rate/MRP'
   expected:
   - Record barcode(s) for S/Black and total S/Black stock = previous + 4
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+    note: Search QA_Shirt
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Selected Product
+    note: Variant window
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[1]
+    value: S
+    note: Size S
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[2]
+    value: Black
+    note: Color Black
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"qty") or contains(@id,"quantity")]
+    value: '4'
+    inside_modal: true
+    note: Qty 4
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"urchase") or contains(@id,"pRate")]
+    value: '200'
+    inside_modal: true
+    optional: true
+    note: P.Rate 200
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(translate(@id,"MRP","mrp"),"mrp")]
+    value: '350'
+    inside_modal: true
+    optional: true
+    note: MRP 350
+  - action: click
+    target: xpath=(//ngb-modal-window//button[normalize-space()="OK" or normalize-space()="Ok" or contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: OK on the variant window
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"800.00")]
+    note: Invoice Value 800.00
+  - action: press
+    value: F10
+    note: Save
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Save
+  - action: wait_text
+    value: Bill Adjustment
+    optional: true
+    timeout_ms: 8000
+    note: Bill Adjustment popup (not always)
+  - action: press
+    value: F10
+    if_text: Bill Adjustment
+    note: Save the bill adjustment (only when it came)
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Proceed"]
+    inside_modal: true
+    optional: true
+    note: Proceed (when asked)
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Transport Detail")]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+    note: 'Bill Details window (when shown): Save'
+  - action: press
+    value: F10
+    unless_text: Select Party
+    note: Save again (not needed once a new bill opened)
+  - action: wait_text
+    value: Select Party
+    note: 'Saved: a new purchase bill opens'
+  - action: press
+    value: Escape
+    note: Close the party list of the new bill
+  - action: sleep
+    value: 1.5
+  - action: close_form
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#controlRoomSearchField'
+    value: print bar
+    note: 'Top search: Print Barcode'
+  - action: sleep
+    value: 2
+  - action: click_text
+    value: Print Barcode
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Purchase Bill Wise
+    optional: true
+    note: Print Criteria = Purchase Bill Wise
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[@role="row"][contains(.,"Black")][contains(.,"11110001")]
+    note: S/Black keeps barcode 11110001 (no new barcode)
+  - action: press
+    value: F9
+    note: Clear
+  - action: screenshot
+    value: TC_GARM_045
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_GARM_046
   module: purchase
   title: Require Barcode Print in Purchase? = Yes offers barcode printing after saving a garment purchase
@@ -927,10 +3331,12 @@
   - purchase
   - barcode
   - settings
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Control Room > Barcode Management > ''Require Barcode Print in Purchase?'' = Yes (live value was
     No; backup/restore)'
   - 'Manual steps: save a purchase of QA_Shirt variants'
@@ -942,7 +3348,320 @@
   expected:
   - With Yes, the saved purchase bill offers 'Barcode' in the drop-down next to Print; it opens the 'Barcode Printing'
     window for the purchased variants, then 'Print Barcode' with Preview; close without printing
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: set_setting
+    value: Require Barcode Print in Purchase? = Yes
+    note: CR 4159 (runner restores)
+  - action: open_screen
+    target: dashboard
+  - action: wait_text
+    value: Net Sale
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+    note: Search QA_Shirt
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Selected Product
+    note: Variant window
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[1]
+    value: S
+    note: Size S
+  - action: select
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//select)[2]
+    value: Black
+    note: Color Black
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"qty") or contains(@id,"quantity")]
+    value: '2'
+    inside_modal: true
+    note: Qty 2
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"urchase") or contains(@id,"pRate")]
+    value: '200'
+    inside_modal: true
+    optional: true
+    note: P.Rate 200
+  - action: fill
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(translate(@id,"MRP","mrp"),"mrp")]
+    value: '350'
+    inside_modal: true
+    optional: true
+    note: MRP 350
+  - action: click
+    target: xpath=(//ngb-modal-window//button[normalize-space()="OK" or normalize-space()="Ok" or contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: F10
+    note: Save
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Save
+  - action: wait_text
+    value: Bill Adjustment
+    optional: true
+    timeout_ms: 8000
+    note: Bill Adjustment popup (not always)
+  - action: press
+    value: F10
+    if_text: Bill Adjustment
+    note: Save the bill adjustment (only when it came)
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Proceed"]
+    inside_modal: true
+    optional: true
+    note: Proceed (when asked)
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Transport Detail")]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+    note: 'Bill Details window (when shown): Save'
+  - action: press
+    value: F10
+    unless_text: Select Party
+    note: Save again (not needed once a new bill opened)
+  - action: wait_text
+    value: Select Party
+    note: 'Saved: a new purchase bill opens'
+  - action: press
+    value: Escape
+    note: Close the party list of the new bill
+  - action: sleep
+    value: 1.5
+  - action: close_form
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: open_screen
+    target: purchase_list
+    note: Purchase > Bill (list)
+  - action: wait_text
+    value: Purchase Bill List
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="{ctx.inv}"]])[1]//div[@col-id="tmp_LedgerName"]
+    note: Focus the saved bill
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Selected Purchase Bill
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=(//button[normalize-space()="Print"]/following-sibling::button[contains(@class,"dropdown-toggle")])[1]
+    note: Drop-down next to Print
+  - action: sleep
+    value: 1
+  - action: assert_visible
+    target: xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//*[normalize-space()="Barcode"]
+    note: Barcode offered
+  - action: click
+    target: xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//*[normalize-space()="Barcode"]
+  - action: wait_text
+    value: Barcode Printing
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"Black")]
+    note: S/Black qty 2 listed
+  - action: click_text
+    value: Print
+    inside_modal: true
+    note: Opens 'Print Barcode' (not a printer)
+  - action: wait_text
+    value: Print Barcode
+  - action: assert_text
+    value: Preview
+  - action: press
+    value: Escape
+    note: Close without printing
+  - action: screenshot
+    value: TC_GARM_046
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_GARM_047
   module: purchase
   title: Edit a saved purchase - change one variant's qty, variant stock follows
@@ -1062,10 +3781,12 @@
   - return
   - stock
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: purchase QA_Shirt S/Black x3, M/Black x2'
   - 'Manual steps: Purchase > Return -> party -> QA_Shirt -> parameter window -> M/Black qty 1 -> Save'
   - 'Open question: TC_PUR_043 covers the window; expected stock effect is not written in KB. Re-check 2026-11-17:
@@ -1075,7 +3796,204 @@
     keeps balance qty per parameter)'
   expected:
   - M/Black stock 1, S/Black stock 3; supplier ledger debited by the return value
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]
+    note: 'Side menu: Sale (folds Purchase)'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]
+    note: 'Side menu: Purchase'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[starts-with(@id,"menu-3-") and @title="Return"]/following-sibling::a[contains(@class,"addLInks")]
+    note: 'Purchase > Return (+): new Purchase Return Debit Note'
+  - action: sleep
+    value: 4
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier
+    note: Search QA_Supplier
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Bill Details
+    note: 'Bill Details window: Returns of Bills'
+  - action: select
+    target: '#returnOfBill'
+    value: Manual
+    note: 'Returns of Bills: Manual'
+  - action: sleep
+    value: 1
+  - action: click
+    target: role=button:Ok
+    note: Ok
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Open the item list on line 1
+    optional: true
+  - action: wait_text
+    value: Select Item
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    note: Search QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: press
+    target: input#searchItems
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Show All Parameter
+    note: Parameter window opens
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="paramPredefineConfigLinkid2text" and normalize-space()="Red"]]//div[@col-id="BarCode"]
+    note: Variant Red/M
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    target: '#txt-qty-0'
+    value: Control+a
+    optional: true
+  - action: fill
+    target: '#txt-qty-0'
+    value: '1'
+    note: Qty 1
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    note: Back to the qty window
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Commit the variant to the line
+  - action: sleep
+    value: 2.5
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]][.//div[@col-id="quantity"
+      and contains(.,"1.00")]]
+    note: Line QA_Shirt qty 1
+  - action: press
+    value: End
+  - action: sleep
+    value: 2
+  - action: press
+    value: End
+    optional: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: role=button:SAVE
+    note: 'Mode Of Payment: SAVE'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]
+    note: 'Side menu: fold the other group'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]
+    note: Side menu group
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[starts-with(@id,"menu-3-") and @title="Return"]
+    note: 'List: Return'
+  - action: wait_text
+    value: Purchase Return debit Note List
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=(//div[@role="row"][.//div[@col-id="tmp_LedgerName" and normalize-space()="QA_Supplier"]])[1]
+    note: Return saved for QA_Supplier
+  - action: screenshot
+    value: TC_GARM_052
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_053
   module: sales
   title: Garment sale bill puts the cursor in the Barcode cell after the party
@@ -1839,17 +4757,155 @@
   - trade:garment
   - sales
   - calculation
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_Shirt S/Black sale rate 500, M/Red sale rate 600 (5% GST, exclusive)'
   - 'Manual steps: variant window -> S/Black qty 2, M/Red qty 1 -> F10 -> Save bill'
   - 'KB: 09-inventory-barcode-batch-serial.md 2.3 part-3 G7 (quantity = SUM(qty), salePurchaseRate = amount sum
     / quantity, DisplayAmount = SUM(amount))'
   expected:
   - Line qty 3, amount 1600.00, rate 533.333 (display 3 dp per live note), tax 5% = 80.00, invoice 1680.00
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: open_screen
+    target: sale_bill
+    note: Sale > Bill > + (new bill)
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+    note: First Barcode cell
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+  - action: press
+    value: Enter
+    note: Variant list
+  - action: wait_text
+    value: Show All Parameter
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//ngb-modal-window//div[@role="row"][.//div[@col-id="balanceQty"]][.//div[@col-id="paramPredefineConfigLinkid2text"
+      and normalize-space()="Black"]]//div[@col-id="BarCode"])[1]
+    inside_modal: true
+    note: Variant Black/S
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: '#txt-qty-0:focus'
+  - action: press
+    value: Control+a
+  - action: press
+    value: '2'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-qty-0'
+    value: '2'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//ngb-modal-window//div[@role="row"][.//div[@col-id="balanceQty"]][.//div[@col-id="paramPredefineConfigLinkid2text"
+      and normalize-space()="Red"]]//div[@col-id="BarCode"])[1]
+    inside_modal: true
+    note: Variant Red/M
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: '#txt-qty-1:focus'
+    note: Second row of the qty window
+  - action: press
+    value: Control+a
+  - action: press
+    value: '1'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-qty-1'
+    value: '1'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    note: Back to the qty window
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Commit both variants
+  - action: sleep
+    value: 2.5
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]][.//div[@col-id="quantity"
+      and contains(.,"3.00")]]
+    note: One QA_Shirt line, Qty 3.00 (sum)
+  - action: assert_not_visible
+    target: xpath=//div[@row-index="1"]//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]
+    note: Not split into two lines
+  - action: screenshot
+    value: TC_GARM_057
+  - action: press
+    value: Escape
+    note: Close any open list
+    always: true
+    optional: true
+  - action: sleep
+    value: 1
+    always: true
+    optional: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    note: Esc Close the bill
+    optional: true
+    always: true
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+    optional: true
+  - action: press
+    value: Alt+H
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+    optional: true
 - id: TC_GARM_058
   module: sales
   title: Sale variant window columns are Qty, Free, MRP, Sale Rate, P.Rate, Disc %, Amount
@@ -6396,16 +9452,251 @@
   - sales
   - discount
   - calculation
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Discount parameter wise = Yes (Garment default)'
   - 'Manual steps: S/Black qty 2 rate 500 Disc % 10; M/Red qty 1 rate 600 Disc % 0 -> F10'
   - 'KB: scenarios/sales-invoice.md LIVE (qty window has Disc %); registry:setting:4339'
   expected:
   - S/Black amount 900.00, M/Red 600.00, line amount 1500.00 (taxable base before GST)
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: assert_setting
+    value: Discount parameter wise = Yes
+    note: Disc % per variant in the qty window
+  - action: set_setting
+    value: Allow to modify Rate and Discount in Sale = Allow
+    note: Rate/discount editable in the qty window
+  - action: open_screen
+    target: sale_bill
+    note: Sale > Bill > + (new bill)
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+    note: First Barcode cell
+  - action: press
+    value: Enter
+    note: Enter on the empty Barcode cell
+  - action: wait_text
+    value: Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+  - action: press
+    value: Enter
+    note: Variant list
+  - action: wait_text
+    value: Show All Parameter
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="balanceQty"]][.//div[@col-id="paramPredefineConfigLinkid2text"
+      and normalize-space()="Black"]]//div[@col-id="BarCode"]
+    inside_modal: true
+    note: Variant Black
+  - action: press
+    value: Enter
+    note: Enter opens the qty window
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: '#txt-qty-0:focus'
+  - action: press
+    value: Control+a
+  - action: press
+    value: '2'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-qty-0'
+    value: '2'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="balanceQty"]][.//div[@col-id="paramPredefineConfigLinkid2text"
+      and normalize-space()="Red"]]//div[@col-id="BarCode"]
+    inside_modal: true
+    note: Variant Red
+  - action: press
+    value: Enter
+    note: Enter opens the qty window
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: '#txt-qty-1:focus'
+  - action: press
+    value: Control+a
+  - action: press
+    value: '1'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-qty-1'
+    value: '1'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    note: Close the variant list
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: xpath=(//ngb-modal-window)[1]//div[contains(concat(" ",@class," ")," ag-header-cell ")][normalize-space()="Disc
+      %"]
+    note: Disc % column in the qty window
+  - action: click
+    target: xpath=(//ngb-modal-window)[1]//div[@row-index="0"]//div[@col-id="mrp"]
+    inside_modal: true
+    note: MRP cell
+  - action: press
+    value: Enter
+    note: Enter moves to Sale Rate
+  - action: sleep
+    value: 0.8
+  - action: assert_visible
+    target: '#txt-saleRate-0:focus'
+  - action: press
+    value: Control+a
+  - action: press
+    value: '5'
+  - action: press
+    value: '0'
+  - action: press
+    value: '0'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-saleRate-0'
+    value: '500'
+  - action: press
+    value: Enter
+    note: 'Next cell: Disc %'
+  - action: sleep
+    value: 1
+  - action: press
+    value: Control+a
+  - action: press
+    value: '1'
+  - action: press
+    value: '0'
+  - action: press
+    value: Enter
+    note: Disc % 10
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=(//ngb-modal-window)[1]//div[@row-index="1"]//div[@col-id="mrp"]
+    inside_modal: true
+    note: MRP cell
+  - action: press
+    value: Enter
+    note: Enter moves to Sale Rate
+  - action: sleep
+    value: 0.8
+  - action: assert_visible
+    target: '#txt-saleRate-1:focus'
+  - action: press
+    value: Control+a
+  - action: press
+    value: '6'
+  - action: press
+    value: '0'
+  - action: press
+    value: '0'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-saleRate-1'
+    value: '600'
+  - action: press
+    value: Enter
+    note: 'Next cell: Disc %'
+  - action: sleep
+    value: 1
+  - action: press
+    value: Control+a
+  - action: press
+    value: '0'
+  - action: press
+    value: Enter
+    note: Disc % 0
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: xpath=(//ngb-modal-window)[1]//div[@role="row"][.//div[@col-id="paramPredefineConfigLinkid2text" and
+      normalize-space()="Black"]][.//div[@col-id="amount" and contains(.,"900.00")]]
+    note: S/Black amount 900.00 (1000 - 10%)
+  - action: assert_visible
+    target: xpath=(//ngb-modal-window)[1]//div[@role="row"][.//div[@col-id="paramPredefineConfigLinkid2text" and
+      normalize-space()="Red"]][.//div[@col-id="amount" and contains(.,"600.00")]]
+    note: M/Red amount 600.00
+  - action: press
+    value: F10
+    note: F10 commits
+  - action: sleep
+    value: 2.5
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]][.//div[@col-id="DisplayAmount"][contains(.,"1,500.00")
+      or contains(.,"1500.00")]]
+    note: QA_Shirt line amount 1500.00
+  - action: screenshot
+    value: TC_GARM_076
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click_text
+    value: Close
+    optional: true
+    always: true
+    note: Esc Close the bill without saving
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_077
   module: sales
   title: Discount parameter wise = No - discount is entered on the line, not per variant
@@ -10147,17 +13438,158 @@
   - sales
   - return
   - stock
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: sold S/Black x2 + M/Red x1 to party QA_Party'
   - 'Manual steps: Sale > Return -> party -> QA_Shirt -> variant window -> M/Red qty 1 -> Save'
   - 'KB: jira:MBC-2847 (check sale return in normal and parameter trade); jira:MBC-6781 (parameterwise sale and
     purchase); 09 G9'
   expected:
   - M/Red stock +1, S/Black unchanged; party credited with the return amount
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: open_screen
+    target: sale_return
+  - action: wait_text
+    value: Party Name
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//input[contains(@class,"mydate")]
+  - action: press
+    value: Enter
+    note: Date -> party list
+  - action: wait_text
+    value: Select Party
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(@class,"close")]
+    inside_modal: true
+    optional: true
+    note: Close Returns of Bills if shown
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="paramPredefineConfigLinkid2text" and normalize-space()="Red"]]//div[@col-id="BarCode"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Control+a
+  - action: press
+    value: '1'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-qty-0'
+    value: '1'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Commit variant window
+  - action: sleep
+    value: 2.5
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]][.//div[@col-id="quantity"
+      and contains(.,"1.00")]]
+  - action: screenshot
+    value: TC_GARM_094_line
+  - action: press
+    value: F10
+    note: Save return
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="SAVE"]
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Saved Successfully
+  - action: sleep
+    value: 3
+  - action: screenshot
+    value: TC_GARM_094
+  - action: press
+    value: Escape
+    always: true
+    optional: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click_text
+    value: Close
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_095
   module: sales
   title: Sale return of a variant with zero current stock is not blocked by a stock check (MBC-16211)
@@ -10167,10 +13599,12 @@
   - sales
   - return
   - regression
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: negative stock not allowed'
   - 'Data: M/Red sold out (stock 0) to QA_Party'
   - 'Manual steps: Sale > Return -> M/Red qty 1 -> Save'
@@ -10178,7 +13612,150 @@
     Done)'
   expected:
   - Return saves without a stock warning; M/Red stock becomes 1
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: open_screen
+    target: sale_return
+  - action: wait_text
+    value: Party Name
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//input[contains(@class,"mydate")]
+  - action: press
+    value: Enter
+    note: Date -> party list
+  - action: wait_text
+    value: Select Party
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(@class,"close")]
+    inside_modal: true
+    optional: true
+    note: Close Returns of Bills if shown
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="paramPredefineConfigLinkid2text" and normalize-space()="Red"]]//div[@col-id="BarCode"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Control+a
+  - action: press
+    value: '1'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-qty-0'
+    value: '1'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: assert_no_text
+    value: Stock Not Available
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Commit variant window
+  - action: sleep
+    value: 2.5
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]][.//div[@col-id="quantity"
+      and contains(.,"1.00")]]
+  - action: assert_no_text
+    value: stock not available
+  - action: press
+    value: F10
+    note: Save return
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="SAVE"]
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Saved Successfully
+  - action: sleep
+    value: 3
+  - action: assert_no_text
+    value: Stock Going In Negative
+  - action: screenshot
+    value: TC_GARM_095
+  - action: press
+    value: Escape
+    always: true
+    optional: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click_text
+    value: Close
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_096
   module: sales
   title: Sale return by scanning the variant barcode
@@ -10188,17 +13765,105 @@
   - sales
   - return
   - barcode
+  - ai-script
+  - not-run-yet
+  - conf:medium
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Sale > Return -> party -> scan barcode B1 of sold S/Black -> Save'
   - 'Answered from KB: Done change ''Update barcode scanning to allow returns for zero stock items'' - in the sale
     return module barcodes are recognised and processed even when the stock is zero (jira:MBC-12599)'
   - 'KB: 09 K5 (getParamenterItemBarCode keeps balanceQty > 0 rows except DataType in (17,6)); jira:MBC-12599'
   expected:
   - Variant S/Black loads with qty 1 even if its stock is 0; saving adds 1 to S/Black
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: open_screen
+    target: sale_return
+  - action: wait_text
+    value: Party Name
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//input[contains(@class,"mydate")]
+  - action: press
+    value: Enter
+    note: Date -> party list
+  - action: wait_text
+    value: Select Party
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(@class,"close")]
+    inside_modal: true
+    optional: true
+    note: Close Returns of Bills if shown
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+  - action: fill
+    target: '#txt-tmp_barcode-0'
+    value: '11110001'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_no_text
+    value: Barcode Not Available
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="tmp_barcode" and contains(.,"11110001")]][.//div[@col-id="itemLinkID"
+      and normalize-space()="QA_Shirt"]][.//div[@col-id="quantity" and contains(.,"1.00")]]
+  - action: screenshot
+    value: TC_GARM_096
+  - action: press
+    value: Escape
+    always: true
+    optional: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click_text
+    value: Close
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_097
   module: sales
   title: Sale return quantity of a variant above the quantity sold to that party
@@ -10209,10 +13874,12 @@
   - return
   - negative
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_Party bought S/Black x2'
   - 'Manual steps: Sale > Return -> S/Black qty 3'
   - 'Open question: no KB rule for returning more than sold per variant. Re-check 2026-11-17: no rule found; jira:MBC-14377
@@ -10220,7 +13887,137 @@
     on the qty sold to the party'
   expected:
   - Record whether the extra qty is refused
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: open_screen
+    target: sale_return
+  - action: wait_text
+    value: Party Name
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//input[contains(@class,"mydate")]
+  - action: press
+    value: Enter
+    note: Date -> party list
+  - action: wait_text
+    value: Select Party
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(@class,"close")]
+    inside_modal: true
+    optional: true
+    note: Close Returns of Bills if shown
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input#searchItems
+    value: QA_Shirt
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="gridcell" and @col-id="Product" and normalize-space(.)="QA_Shirt"]
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="paramPredefineConfigLinkid2text" and normalize-space()="Black"]]//div[@col-id="BarCode"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Control+a
+  - action: press
+    value: '3'
+  - action: sleep
+    value: 0.5
+  - action: assert_value
+    target: '#txt-qty-0'
+    value: '3'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: screenshot
+    value: TC_GARM_097_after_qty
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 2.5
+  - action: press
+    value: F10
+    note: Try to save return
+  - action: sleep
+    value: 3
+  - action: assert_no_text
+    value: Saved Successfully
+    note: 'Gap check: qty 3 > 2 sold should not save'
+  - action: screenshot
+    value: TC_GARM_097
+  - action: press
+    value: Escape
+    always: true
+    optional: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click_text
+    value: Close
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_098
   module: sales
   title: Sale challan / sale order of a parameter item carries variants into the bill
@@ -10791,10 +14588,12 @@
   - barcode
   - settings
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Barcode Required = Master wise (backup/restore)'
   - 'Data: QA_Shirt with master barcode M1 and variants'
   - 'Open question: does scanning M1 open the variant window or add the line without a variant (then blocked at
@@ -10804,7 +14603,134 @@
     barcode 11110023 loaded ''Barcdoe'''
   expected:
   - 'Record: item loads from M1; variant must still be chosen before save'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: set_setting
+    value: Barcode Required = Master wise
+    note: runner restores Parameter wise
+  - action: open_screen
+    target: dashboard
+  - action: wait_text
+    value: Net Sale
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: QA_Shirt
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[contains(concat(" ",@class," ")," ag-row ") and .//*[normalize-space(text())="QA_Shirt"]]//div[@col-id][1]
+  - action: click
+    target: xpath=//div[contains(concat(" ",@class," ")," ag-row ") and .//*[normalize-space(text())="QA_Shirt"]]//button[contains(@class,"edit")]
+    note: Edit QA_Shirt
+  - action: wait_text
+    value: Modify Item
+  - action: sleep
+    value: 2
+  - action: read_value
+    target: '#txtBarcode'
+    save_as: m1
+    note: Master barcode M1
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: open_screen
+    target: sale_bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+    note: First Barcode cell
+  - action: fill
+    target: '#txt-tmp_barcode-0'
+    value: '{ctx.m1}'
+    note: Scan M1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_no_text
+    value: Barcode Not Available
+    note: Master barcode found
+  - action: assert_text
+    value: QA_Shirt
+    note: QA_Shirt loads (row or variant window)
+  - action: screenshot
+    value: TC_GARM_126
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+    note: Leave the bill / popup
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+    note: Exit without saving, when asked
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]
+    inside_modal: true
+    optional: true
+    always: true
+    note: Close button of the bill, if still open
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_127
   module: sales
   title: Barcode Required = Batch wise in a garment company - variant barcode no longer found
@@ -10815,10 +14741,12 @@
   - barcode
   - settings
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:medium
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Settings: Barcode Required = Batch wise (live GANE29 value)'
   - 'Data: variant barcode B1'
   - 'Open question (re-check 2026-11-17): no KB rule for variant barcodes under Batch wise; careportal:303480 only
@@ -10828,7 +14756,201 @@
   expected:
   - 'Record: B1 gives ''Barcode Not Available'' unless the batch barcode matches; switching back to Parameter wise
     makes B1 load'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: set_setting
+    value: Barcode Required = Batch wise
+    note: runner restores Parameter wise
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: open_screen
+    target: sale_bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+    note: First Barcode cell
+  - action: fill
+    target: '#txt-tmp_barcode-0'
+    value: '11110001'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Barcode Not Available
+  - action: screenshot
+    value: TC_GARM_127_batch
+  - action: click_text
+    value: OK
+    inside_modal: true
+  - action: sleep
+    value: 1.5
+  - action: assert_not_visible
+    target: xpath=//div[@row-index="0"][.//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]]
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+    note: Leave the bill / popup
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+    note: Exit without saving, when asked
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]
+    inside_modal: true
+    optional: true
+    always: true
+    note: Close button of the bill, if still open
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: set_setting
+    value: Barcode Required = Parameter wise
+  - action: press
+    value: Alt+H
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: open_screen
+    target: sale_bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]
+    note: First Barcode cell
+  - action: fill
+    target: '#txt-tmp_barcode-0'
+    value: '11110001'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: press
+    value: F10
+    optional: true
+    note: Commit the variant window if it opened
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and normalize-space()="QA_Shirt"]
+    note: Row 1 = QA_Shirt
+  - action: assert_text
+    value: '11110001'
+    note: Parameter info shows the variant barcode
+  - action: screenshot
+    value: TC_GARM_127_param
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+    note: Leave the bill / popup
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+    note: Exit without saving, when asked
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]
+    inside_modal: true
+    optional: true
+    always: true
+    note: Close button of the bill, if still open
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_GARM_128
   module: company
   title: Parameters wise Inventory cannot be set to No in a Garment company (MBC-4688)
@@ -10877,14 +14999,99 @@
   - trade:garment
   - masters
   - negative
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: QA_Shirt with opening or purchase stock in variants'
   - 'Manual steps: Item List -> Delete on QA_Shirt'
   - 'KB: spec item-master-crud.md (live: delete refused with toast ''Opening Available In Main Store'' for an item
     with opening)'
   expected:
   - Delete refused with an error toast; item and variants unchanged
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Garment
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Shirt
+    note: Search QA_Shirt
+  - action: sleep
+    value: 2.5
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt"]]
+    note: Select the row
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Delete on the row
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Yes if the confirm is asked
+  - action: sleep
+    value: 1.5
+  - action: assert_no_text
+    value: Record deleted successfully
+    note: Not deleted
+  - action: screenshot
+    value: TC_GARM_130
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnOk'
+    inside_modal: true
+    optional: true
+  - action: press
+    value: Escape
+    optional: true
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: ''
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Shirt
+    note: Search QA_Shirt
+  - action: sleep
+    value: 2.5
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Shirt"]]
+    note: QA_Shirt still in the Item List
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true

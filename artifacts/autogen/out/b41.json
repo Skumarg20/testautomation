@@ -1,0 +1,1562 @@
+{
+ "batch": "b41",
+ "cases": [
+  {
+   "id": "TC_CSAL_090",
+   "company": "QA Pharma Distribution",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Pharma Distribution"
+    },
+    {
+     "action": "set_setting",
+     "value": "Load Pending Orders = Automatic",
+     "note": "CR 286 Automatic"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Party_MH",
+     "note": "Party list loaded"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_MH\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_MH"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Pending Orders of QA_Party_MH",
+     "note": "Automatic: no order picker"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_\")]",
+     "note": "Pending order items loaded into the grid"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_090_auto"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "Load Pending Orders = Selection",
+     "note": "CR 286 Selection"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Party_MH",
+     "note": "Party list loaded"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_MH\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_MH"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "wait_text",
+     "value": "Pending Orders of QA_Party_MH",
+     "note": "Selection: order picker opens"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//span[normalize-space()=\"OS000001\"]",
+     "note": "Pending order OS000001 listed"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//span[normalize-space()=\"OS000001\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Tick the order"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Save\")]",
+     "inside_modal": true,
+     "note": "Take it"
+    },
+    {
+     "action": "wait_text",
+     "value": "Pending Order Item",
+     "note": "Item window of the order"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window//button[contains(normalize-space(),\"Save\")])[last()]",
+     "inside_modal": true,
+     "note": "Load the items"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_\")]",
+     "note": "Only the chosen order's items are in the grid"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_090_sel"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_076",
+    "TC_PUR_027"
+   ],
+   "notes": "Run in QA Pharma Distribution: QA_Party_MH there has pending sale order OS000001 (TC_SALE_076); no known pending order in QA GST Billing General. 'Pending Order Item' heading from knowledge."
+  },
+  {
+   "id": "TC_CHEM_170",
+   "company": "QA Pharma Distribution",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Pharma Distribution"
+    },
+    {
+     "action": "set_setting",
+     "value": "Load Pending Orders = Automatic",
+     "note": "CR 286 Automatic"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Party_MH",
+     "note": "Party list loaded"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_MH\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_MH"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Pending Orders of QA_Party_MH",
+     "note": "Automatic: no order picker"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_\")]",
+     "note": "Pending order items loaded into the grid"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_170_auto"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_076"
+   ],
+   "notes": "Uses existing pending order OS000001 of QA_Party_MH instead of QA_SO_1/QA_Party_Debtor; qty 10 not asserted (order qty unknown)."
+  },
+  {
+   "id": "TC_CHEM_171",
+   "company": "QA Pharma Distribution",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Pharma Distribution"
+    },
+    {
+     "action": "set_setting",
+     "value": "Load Pending Orders = Selection",
+     "note": "CR 286 Selection"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Party_MH",
+     "note": "Party list loaded"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_MH\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_MH"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "wait_text",
+     "value": "Pending Orders of QA_Party_MH",
+     "note": "Selection: order picker opens"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//span[normalize-space()=\"OS000001\"]",
+     "note": "Pending order OS000001 listed"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//span[normalize-space()=\"OS000001\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Tick the order"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Save\")]",
+     "inside_modal": true,
+     "note": "Take it"
+    },
+    {
+     "action": "wait_text",
+     "value": "Pending Order Item",
+     "note": "Item window of the order"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window//button[contains(normalize-space(),\"Save\")])[last()]",
+     "inside_modal": true,
+     "note": "Load the items"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_\")]",
+     "note": "Only the chosen order's items are in the grid"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_171_sel"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_076",
+    "TC_PUR_027"
+   ],
+   "notes": "Only one known pending order (OS000001 of QA_Party_MH); second order QA_SO_2 not available, so only the list + load of one order is checked."
+  },
+  {
+   "id": "TC_CHEM_172",
+   "company": "QA Pharma Distribution",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Pharma Distribution"
+    },
+    {
+     "action": "set_setting",
+     "value": "Load Pending Orders = Not Required",
+     "note": "CR 286 Not Required"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Party_MH",
+     "note": "Party list loaded"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_MH\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_MH"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Pending Orders of QA_Party_MH",
+     "note": "No Pending Orders window"
+    },
+    {
+     "action": "click_text",
+     "value": "Cancel",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a pending quotation/challan window if one opens (CR 140)"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\" and contains(.,\"QA_\")]",
+     "note": "Grid starts empty"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_172"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_076"
+   ],
+   "notes": "Option label 'Not Required' from knowledge/sale.yaml; party QA_Party_MH has pending order OS000001."
+  },
+  {
+   "id": "TC_CHEM_088",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = Yes",
+     "note": "M.R. master on"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Sale? = Yes"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "Yes: M.R. field on the bill"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_088_on"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Sale? = No"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "No: M.R. field hidden"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_088_off"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Close\")][not(ancestor::ngb-modal-window)]",
+     "note": "Close the empty bill"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    }
+   ],
+   "confidence": "high",
+   "copied_from": [
+    "TC_SALE_212"
+   ],
+   "notes": "Copy of passing TC_SALE_212 in QA Chemist; runner restores settings."
+  },
+  {
+   "id": "TC_CHEM_095",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = Yes",
+     "note": "M.R. master on"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Sale Return = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Sale Challan = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Receipt = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Stock Issue = Yes"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_return"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills",
+     "note": "Bill Details window"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close Bill Details"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "sale_return: M.R. field shown"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_sale_return_on"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_challan"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "sale_challan: M.R. field shown"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_sale_challan_on"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "receipt"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "receipt: M.R. field shown"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_receipt_on"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_stock_issue"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "sale_stock_issue: M.R. field shown"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_sale_stock_issue_on"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Sale Return = No"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Sale Challan = No"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Receipt = No"
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R Required In Stock Issue = No"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_return"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills",
+     "note": "Bill Details window"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close Bill Details"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "sale_return: M.R. field hidden"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_sale_return_off"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_challan"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "sale_challan: M.R. field hidden"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_sale_challan_off"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "receipt"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "receipt: M.R. field hidden"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_receipt_off"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_stock_issue"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "sale_stock_issue: M.R. field hidden"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_095_sale_stock_issue_off"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_212",
+    "TC_CSAL_106"
+   ],
+   "notes": "mrName id taken from Sale Bill; assumed same on Return/Challan/Receipt/Stock Issue; Sale Challan and Stock Issue menus must be enabled in QA Chemist."
+  },
+  {
+   "id": "TC_GRBI_396",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "assert_setting",
+     "value": "Narco/Sch-H Item Billing Required? = No",
+     "note": "Trade default No"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Party_Debtor",
+     "note": "Party list loaded"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "First Product cell"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-itemLinkID-0",
+     "value": "QA",
+     "note": "Typing opens Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "input#searchItems",
+     "note": "Take the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Schedule H",
+     "note": "No Schedule H confirmation"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Narcotic",
+     "note": "No narcotic confirmation"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Doctor",
+     "note": "No doctor/patient details demanded"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-quantity-0",
+     "note": "Line accepted, cursor on Qty"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_396"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    },
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "assert_setting",
+     "value": "Narco/Sch-H Item Billing Required? = No",
+     "note": "Trade default No"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Party_Debtor",
+     "note": "Party list loaded"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "First Product cell"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-itemLinkID-0",
+     "value": "QA",
+     "note": "Typing opens Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "input#searchItems",
+     "note": "Take the item"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Schedule H",
+     "note": "No Schedule H confirmation"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Narcotic",
+     "note": "No narcotic confirmation"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Doctor",
+     "note": "No doctor/patient details demanded"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-quantity-0",
+     "note": "Line accepted, cursor on Qty"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_396"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Dashboard, nothing saved",
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_022",
+    "TC_SALE_076",
+    "TC_CPUR_078"
+   ],
+   "notes": "Uses QA_Item_GST12 as the item (no Sch-H item in grocery/billing); bill not saved (case allows discard)."
+  },
+  {
+   "id": "TC_GRBI_231",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "assert_setting",
+     "value": "POS? = Yes",
+     "note": "Precondition; POS? is not toggled (treated as one-way)"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_pos"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "fill",
+     "target": "#searchItem",
+     "value": "QA_Item_GST12",
+     "optional": true,
+     "note": "Add an item to the cart"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to close?"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_231_confirm"
+    },
+    {
+     "action": "click_text",
+     "value": "No",
+     "inside_modal": true,
+     "exact": true,
+     "note": "No: stay on POS"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Are you sure you want to close?"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "text=Net Sale",
+     "note": "Still on POS"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to close?"
+    },
+    {
+     "action": "click_text",
+     "value": "Yes",
+     "inside_modal": true,
+     "exact": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "note": "Yes: dashboard opens, nothing saved"
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [],
+   "notes": "POS screen/field ids from knowledge/sale.yaml only (no passing POS case); item QA_Item_Stock10 stock check not done; fails at assert_setting if POS? is off in QA Grocery."
+  }
+ ],
+ "skipped": [
+  {
+   "id": "TC_GRBI_116",
+   "reason": "Needs agency/category/item with specific default sale qtys and a plain barcode plus the Default Qty popup; no passing case creates these masters or covers the popup"
+  },
+  {
+   "id": "TC_GRBI_115",
+   "reason": "Same data/popup as TC_GRBI_116 (agency 6 / category 5 / item 3 default qty with barcode) not available"
+  },
+  {
+   "id": "TC_MCAU_082",
+   "reason": "Needs serial item 'Samsung A15 8/128' with serials SN1/SN2 in stock and the parameter window; data/flow not in passing cases"
+  },
+  {
+   "id": "TC_GRBI_265",
+   "reason": "Needs Loyalty Management setup (item-wise points) and loyalty item/customer data; no passing loyalty case"
+  },
+  {
+   "id": "TC_CHEM_160",
+   "reason": "Brk/Exp Receive with CR 4147/4148 percentage and reading the credit amount; screen targets not covered by passing cases"
+  },
+  {
+   "id": "TC_CHEM_084",
+   "reason": "Needs prescription data from TC_CHEM_083 and batches with set stock; prescription list flow not in passing cases"
+  },
+  {
+   "id": "TC_GRBI_283",
+   "reason": "Needs a loyalty bill B1 with earned points and two returns against it; loyalty setup/report not in passing cases"
+  },
+  {
+   "id": "TC_CHEM_093",
+   "reason": "Needs MR ledger with Commission % = 2 and the bill's MR commission field; field id unknown"
+  },
+  {
+   "id": "TC_SALE_030",
+   "reason": "Needs multi-store stock (QA_Item_GST12 only in QA_Store_2) via stock transfer; data not available"
+  },
+  {
+   "id": "TC_SALE_004",
+   "reason": "Needs two items sharing barcode 12345 and changes Barcode Required to Multiple; data not available"
+  },
+  {
+   "id": "TC_CHEM_026",
+   "reason": "Needs batch QA_B_3M with expiry ~today+100 days and future-dated billing; date-dependent data"
+  },
+  {
+   "id": "TC_CSAL_080",
+   "reason": "Needs items QA_ItemNeg/QA_ItemPos with item-level negative-stock flag and stock 1; flag field not in passing cases"
+  },
+  {
+   "id": "TC_GRBI_280",
+   "reason": "Loyalty redeem with OTP (needs OTP delivery to a mobile number) and loyalty setup"
+  },
+  {
+   "id": "TC_SALE_338",
+   "reason": "Open rounding decision D5: case says record only, no Pass/Fail; also needs QA_Shirt variant barcode stock"
+  },
+  {
+   "id": "TC_CSAL_125",
+   "reason": "Needs POS? = Yes (must not be toggled on shared QA companies) and the close-POS confirmation text is unknown"
+  },
+  {
+   "id": "TC_CSAL_087",
+   "reason": "Needs a fresh sale order and two saved bills converting it plus order-status list reads; chain not in passing cases"
+  },
+  {
+   "id": "TC_CHEM_173",
+   "reason": "Needs batches QA_B_A/QA_B_B with exact stock and order QA_SO_1; saves a bill; data not available"
+  },
+  {
+   "id": "TC_GRBI_199",
+   "reason": "Needs POS? = Yes, CR 4323 and a customer with earlier POS bills; POS panel targets unknown"
+  },
+  {
+   "id": "TC_CSAL_127",
+   "reason": "Needs POS series flagged to skip payment window and POS UPI payment window; targets unknown"
+  },
+  {
+   "id": "TC_GRBI_181",
+   "reason": "Needs POS? = Yes, saving a POS bill, print preview and changing the POS default message; targets unknown"
+  }
+ ]
+}

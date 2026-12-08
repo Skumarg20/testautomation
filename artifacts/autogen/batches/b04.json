@@ -1,0 +1,1090 @@
+[
+ {
+  "id": "TC_ACC_095",
+  "area": "Accounting",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Sale Return Delete After Receipt",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-029): Bill Amount = ₹1,000 / Receipt = ₹600 / Sale Return = ₹300"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 600 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 600 (type 600 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 600 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Sale > Return list, search Sale Return SR1, open the row's ⋮ menu and choose Delete; answer Yes: a success toast shows",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 400",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 400",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "After the delete, the deleted voucher is no longer counted in the bill's Adjustment column",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_150",
+  "area": "Accounting",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Sale Return Un-Adjust Then Invoice Delete",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the ai-projects pack ran it live on a garments company). Log in as a user with Create, Modify and Delete rights on Sale > Bill, Sale > Return and Accounting Trans. > Receipt, and View on the Outstanding Report.",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a bill or return opens the Mode Of Payment window).",
+   "Item \"QA Outstanding Exempt Item\" exists: Unit PCS, HSN 12345678, Tax Category \"GST Sale-Exempt\" (IGST/CGST/SGST 0%), so the bill amount equals the rate typed.",
+   "Create a NEW customer for this case: Master > Ledger, Name \"QA OA-084 Cust\", Group Sundry Debtors, Balancing Method \"Bill By Bill\", F10 to save. A fresh party makes the report show only this case's documents.",
+   "Destructive case: run only in a QA company; documents are deleted or changed."
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill and press F2 (Create); in Party select QA OA-084 Cust",
+   "In row 1 pick item QA Outstanding Exempt Item, Qty 1, Rate 1000 (bill amount ₹1,000)",
+   "Press Tab on the first empty grid row, then click Save / F10 (press F10 again if the cursor only moves into Additional Details)",
+   "In Mode Of Payment leave the Cash Account amount 0 (credit bill) and click SAVE",
+   "If Bill Adjustment opens, click Save as shown; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Sale > Return and press F2; Party = QA OA-084 Cust; in the bill-details window set Return of Bill = Manual and click OK",
+   "In row 1 pick QA Outstanding Exempt Item, Qty 1, Rate 400; press Tab on the first empty row and click Save / F10",
+   "In Mode Of Payment leave the refund amount 0 and click SAVE; the Bill Adjustment window opens",
+   "In Bill Adjustment keep Reference Type = Agst Ref; untick any bill the window pre-selected (click the row, Space)",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 400",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "In the Print window click Close; note the Cr. Note number as SR1",
+   "Open Sale > Return list, search SR1, click the row's edit button; click OK on the \"Alert!\" that names the adjusting voucher; press F3 (Modify) if the footer shows \"F3 Modify\"",
+   "Press Tab on the first empty grid row, click Save / F10 and SAVE in Mode Of Payment; in Bill Adjustment press F3 (Modify) if it is read-only",
+   "Untick every selected bill (click the row, Space) until Adjusted Amount = 0 and Pending Amount = the full SR1 amount",
+   "Click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"; Reference Type turns to Advance; click Save again",
+   "Close the Print window",
+   "Open Sale > Bill list (GST Invoice List), search Bill-A, open the row's ⋮ menu > Delete and answer Yes",
+   "Open Report > Outstanding Report > Receivable > Ledger Wise, press Enter on the filter, press F7 (Show All Ledger) and double-click QA OA-084 Cust",
+   "In the bill-wise view (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) read each row and the Grand Total"
+  ],
+  "expected": [
+   "After the un-adjust, the Bill-A delete is accepted (success toast)",
+   "SR1 stays saved; its 400 is advance (credit row -400)",
+   "Party outstanding = ₹0 (sum of the positive Outstanding rows)",
+   "Party advance = ₹400 (shown as negative / credit row(s); the report has no separate Advance column)",
+   "Workbook expected: Outstanding: 0, Advance: 400"
+  ]
+ },
+ {
+  "id": "TC_CACC_258",
+  "area": "Accounting",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Voucher with a cleared cheque cannot be deleted from the voucher screen",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; accounting screens are the same in every trade).",
+   "Log in as a Super Admin / Admin user with Add, Modify and Delete rights on Accounting Trans.",
+   "A payment by cheque via Accounting Trans. > Payment: QA_Supplier_Reg 1,000 paid from QA_Bank_A with a cheque no.",
+   "That cheque has a clearing date set and saved in Banking > Bank Reconciliation."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment (list)",
+   "Open the QA_ cheque payment (Enter) in detail view",
+   "Press Del",
+   "Read the warning message",
+   "Close the message and the voucher (Esc)",
+   "Open Banking > Bank Reconciliation for QA_Bank_A and find the cheque"
+  ],
+  "expected": [
+   "Delete is refused with a warning: the 'already reconciled' message followed by the clearing date (AlertMsg.AlrReconcil + Clearingdatestring)",
+   "No delete confirmation is shown; the voucher stays in the list",
+   "In Bank Reconciliation the cheque still shows its clearing date"
+  ]
+ },
+ {
+  "id": "TC_ACC_010",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "A non cash/bank ledger is not offered / refused in contra",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the contra screen is the same for every trade).",
+   "User: admin, or an operator with Add/Modify/Delete rights on Accounting Trans. > Contra.",
+   "Master data: one ledger in group Cash-in-Hand (e.g. \"QA_Cash_Contra\") and one ledger in group Bank Accounts (e.g. \"QA_Bank_Contra\", station Others, any account no.). Create them in Master > Ledger if they do not exist; fresh ledgers make the balances start at 0.",
+   "Note the current balance of both ledgers (Report > Ledger, or the \"Current Balance\" shown under the contra grid when the ledger is picked).",
+   "Master data: a ledger of another group, e.g. the debtor QA_Party_Debtor (Sundry Debtors) or an expense ledger."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Contra and press F2 (Create/F2)",
+   "Row 1: keep Cr, click Account and type \"QA_Party\" in the ledger popup",
+   "Look at the ledgers offered in the popup",
+   "If QA_Party_Debtor is offered: pick it, Credit = 100; Row 2: Dr QA_Bank_Contra, Debit = 100, Inst. No 123456; press F10 / End"
+  ],
+  "expected": [
+   "The account popup offers only Cash-in-Hand and Bank Accounts ledgers; QA_Party_Debtor is not in the list",
+   "If it is offered anyway, Save must be refused and nothing is posted to QA_Party_Debtor (log as a defect)"
+  ]
+ },
+ {
+  "id": "TC_ACC_016",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Admin approves the day closure with remarks",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: a dedicated QA company (e.g. QA Billing General) where Daily Cashbook may be switched on.",
+   "WARNING: Daily Cashbook is company-wide: every sale bill then needs Start Billing first, and an approved day has no reopen. Use a separate QA company and do not run it on a company used by other suites.",
+   "Control Room \"Daily Cashbook\" = Yes.",
+   "An operator has submitted a cash transfer to this admin today (TC_ACC_015)."
+  ],
+  "manual_steps": [
+   "Log in as the Admin selected in \"Transfer amount to\"",
+   "Open the Day Closure Approval screen (Daily Cashbook menu, route /dayclosureapproval; also via Close Billing/Day > \"Go to manage Approvals\")",
+   "Find the operator's row for today and view its denominations",
+   "Click Approve on the row",
+   "In the popup type Remarks, e.g. \"QA approved\", and confirm"
+  ],
+  "expected": [
+   "The pending row shows the operator, date and transfer amount; the denomination view shows the note counts entered",
+   "After approval the row status changes to Approved and leaves the pending list",
+   "The transferred cash is posted to the admin (a voucher is generated with an auto voucher number)",
+   "The operator cannot start billing again for that day (\"Day close already done, can't start today.\")"
+  ]
+ },
+ {
+  "id": "TC_ACC_021",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Admin cannot transfer received cash to bank at the last step (support ticket)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: a dedicated QA company (e.g. QA Billing General) where Daily Cashbook may be switched on.",
+   "WARNING: Daily Cashbook is company-wide: every sale bill then needs Start Billing first, and an approved day has no reopen. Use a separate QA company and do not run it on a company used by other suites.",
+   "Control Room \"Daily Cashbook\" = Yes.",
+   "Master data: a Bank Accounts ledger (e.g. QA_Bank_Contra).",
+   "Operators have transferred their cash to the Admin and the Admin approved all of them today (TC_ACC_016)."
+  ],
+  "manual_steps": [
+   "Log in as Admin and open the QA company",
+   "Open Daily Cashbook > Open/Close Daily Cashday and click \"Stop Billing\" for the Admin's own day",
+   "Click \"Next\", enter Note Count(s) for the cash received, click \"Next\"",
+   "Transfer the cash to the bank ledger QA_Bank_Contra (Cash Transfer / Cash Deposit: select bank, attach the deposit slip)",
+   "Click \"Submit\" and type \"Sure\"",
+   "Open Report > Ledger for QA_Bank_Contra and for the Admin's cash ledger"
+  ],
+  "expected": [
+   "The Admin can transfer the received cash to the bank at the last step on the same day",
+   "The bank ledger goes up and the Admin's cash ledger goes down by the transferred amount",
+   "No error and no block (past support ticket: admin unable to transfer received cash to bank at the last step)"
+  ]
+ },
+ {
+  "id": "TC_ACC_161",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance + Receipt + Sale Return Mixed",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the ai-projects pack ran it live on a garments company). Log in as a user with Create, Modify and Delete rights on Sale > Bill, Sale > Return and Accounting Trans. > Receipt, and View on the Outstanding Report.",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a bill or return opens the Mode Of Payment window).",
+   "Item \"QA Outstanding Exempt Item\" exists: Unit PCS, HSN 12345678, Tax Category \"GST Sale-Exempt\" (IGST/CGST/SGST 0%), so the bill amount equals the rate typed.",
+   "Create a NEW customer for this case: Master > Ledger, Name \"QA OA-095 Cust\", Group Sundry Debtors, Balancing Method \"Bill By Bill\", F10 to save. A fresh party makes the report show only this case's documents."
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt and press F2; Mode = Cash Account; Account = QA OA-095 Cust; Amount = 300; press Enter on Short Amount to open Bill Adjustment",
+   "In Bill Adjustment set Reference Type = Advance (or click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"), then Save, so the whole amount stays as advance",
+   "Press End to save the receipt (toast \"Receipt Voucher Saved Successfully !\"); note its number as ADV",
+   "Open Sale > Bill and press F2 (Create); in Party select QA OA-095 Cust",
+   "In row 1 pick item QA Outstanding Exempt Item, Qty 1, Rate 1000 (bill amount ₹1,000)",
+   "Press Tab on the first empty grid row, then click Save / F10 (press F10 again if the cursor only moves into Additional Details)",
+   "In Mode Of Payment leave the Cash Account amount 0 (credit bill) and click SAVE",
+   "If Bill Adjustment opens, click Save as shown; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt list, filter This Week, search ADV and open it; press F3 (Modify)",
+   "Click the party's Credit amount cell and press Enter to open Bill Adjustment",
+   "If the window shows the Advance view (Ref No AD.., no bills), set Reference Type = Agst Ref so the bills are listed",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 300",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt and press F2; Mode = Cash Account; Account = QA OA-095 Cust; Amount = 200; press Enter on Short Amount to open Bill Adjustment",
+   "In Bill Adjustment keep Reference Type = Agst Ref; untick any bill the window pre-selected (click the row, Space)",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 200",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "Press End to save the receipt (toast \"Receipt Voucher Saved Successfully !\"); note its number as R1",
+   "Open Sale > Return and press F2; Party = QA OA-095 Cust; in the bill-details window set Return of Bill = Manual and click OK",
+   "In row 1 pick QA Outstanding Exempt Item, Qty 1, Rate 400; press Tab on the first empty row and click Save / F10",
+   "In Mode Of Payment leave the refund amount 0 and click SAVE; the Bill Adjustment window opens",
+   "In Bill Adjustment keep Reference Type = Agst Ref; untick any bill the window pre-selected (click the row, Space)",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 400",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "In the Print window click Close; note the Cr. Note number as SR1",
+   "Open Report > Outstanding Report > Receivable > Ledger Wise, press Enter on the filter, press F7 (Show All Ledger) and double-click QA OA-095 Cust",
+   "In the bill-wise view (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) read each row and the Grand Total"
+  ],
+  "expected": [
+   "Bill-A row: BillAmt 1,000.00, Adjustment 900 (300 advance + 200 receipt + 400 return), Outstanding 100",
+   "Party outstanding = ₹100 (sum of the positive Outstanding rows)",
+   "Party advance = ₹0 (no negative credit row is listed)",
+   "Workbook expected: Outstanding: 100, Advance: 0"
+  ]
+ },
+ {
+  "id": "TC_ACC_141",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance + Receipt Combined",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹400 / Receipt = ₹300 / Bill Amount = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 400, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 400",
+   "Check the footer Pending Amount = 0 and press F10",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 300, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment keep Reference Type = Agst Ref and unselect any pre-selected bill (Space)",
+   "Press Space on Bill-A and set Adjusted Amt. = 300",
+   "Check the footer Pending Amount = 0 and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as R1",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A row: Adjustment 700 (ADV 400 + R1 300), Outstanding 300",
+   "No negative row",
+   "Outstanding (sum of the positive Outstanding rows) = ₹300",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_ACC_142",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance + Sale Return Combined",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹400 / Sale Return = ₹300 / Bill Amount = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 400, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 400",
+   "Check the footer Pending Amount = 0 and press F10",
+   "Press End to save the receipt",
+   "Open Sale > Return > Create (F2); select the case's customer and choose the Manual return",
+   "Add QA Outstanding Exempt Item, Qty 1, Rate 300 (return amount ₹300)",
+   "Press Tab on the first empty grid row, then F10 / Save; in Mode Of Payment leave refund 0 and click SAVE; Bill Adjustment opens",
+   "In Bill Adjustment keep Reference Type = Agst Ref and unselect any pre-selected bill (Space)",
+   "Press Space on Bill-A and set Adjusted Amt. = 300",
+   "Check the footer Pending Amount = 0 and press F10",
+   "Close the Print window; note the return number as SR1",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A row: Outstanding 300; no negative row",
+   "Outstanding (sum of the positive Outstanding rows) = ₹300",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_ACC_135",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance Adjusted Then Un-Adjusted",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000 / Bill Amount = ₹700"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 700 (line amount ₹700, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 700",
+   "Press F10; at \"300 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10 again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens with the adjusted bill(s) selected",
+   "Press Space on each selected bill to unselect it (Adjusted Amount 0, Pending Amount = full amount)",
+   "Press F10; at \"1000 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10",
+   "Press End to save the receipt",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A row: Outstanding 700",
+   "ADV negative row 1,000",
+   "Outstanding (sum of the positive Outstanding rows) = ₹700",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹1,000"
+  ]
+ },
+ {
+  "id": "TC_ACC_129",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance Adjusted to Multiple Bills",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000 / Bill-1 = ₹400 / Bill-2 = ₹600"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 400 (line amount ₹400, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 600 (line amount ₹600, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-B",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 400",
+   "Press Space on Bill-B and set Adjusted Amt. = 600",
+   "Check the footer Pending Amount = 0 and press F10",
+   "Press End to save the receipt",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Pending Amount 0 in Bill Adjustment; both bills settled; no rows left (Grand Total 0)",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_ACC_128",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance Adjusted to Single Bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000 / Bill Amount = ₹600"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 600 (line amount ₹600, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 600",
+   "Press F10; at \"400 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10 again",
+   "Press End to save the receipt",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A settled; ADV leaves a negative row of 400",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹400"
+  ]
+ },
+ {
+  "id": "TC_ACC_136",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance Adjusted to Wrong Bill Then Corrected",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000 / Bill-A = ₹400 / Bill-B = ₹600"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 400 (line amount ₹400, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 600 (line amount ₹600, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-B",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 400",
+   "Press F10; at \"600 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10 again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens with the adjusted bill(s) selected",
+   "Press Space on each selected bill to unselect it (Adjusted Amount 0, Pending Amount = full amount)",
+   "Press F10; at \"1000 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-B and set Adjusted Amt. = 600",
+   "Press F10; at \"400 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10 again",
+   "Press End to save the receipt",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-B is settled (balance 0, no row); Bill-A shows 400 again - the workbook's Outstanding 0 is Bill-B's balance",
+   "ADV negative row 400",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹400"
+  ]
+ },
+ {
+  "id": "TC_ACC_143",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance Over-Adjustment Attempt",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹500 / Bill Amount = ₹400"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 500, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 400 (line amount ₹400, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter; change Reference Type to Agst Ref",
+   "Press Space on Bill-A, then type 600 in Adjusted Amt. and press Enter; read the message",
+   "Correct Adjusted Amt. to 400; press F10, click Proceed for the 100 to Advance, F10 again",
+   "Press End to save the receipt",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Typing 600 is refused with \"The entered amount cannot exceed the bill value 400\" (the amount is not accepted)",
+   "After saving with 400: Bill-A settled; ADV negative row 100",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹100"
+  ]
+ },
+ {
+  "id": "TC_ACC_130",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance Partial Adjustment",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000 / Bill Amount = ₹800 / Only ₹300 adjusted"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 800 (line amount ₹800, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 300",
+   "Press F10; at \"700 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10 again",
+   "Press End to save the receipt",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A row: Outstanding 500",
+   "ADV negative row 700",
+   "Outstanding (sum of the positive Outstanding rows) = ₹500",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹700"
+  ]
+ },
+ {
+  "id": "TC_ACC_146",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance Un-Adjust After Multiple Uses",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance = ₹1,000 / Bill-1 = ₹400 / Bill-2 = ₹300"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 400 (line amount ₹400, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 300 (line amount ₹300, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window leave the Cash Account amount at 0 (credit bill)",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-B",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens in the Advance view (Ref No AD..)",
+   "Change Reference Type to Agst Ref so the customer's bills are listed",
+   "Press Space on Bill-A and set Adjusted Amt. = 400",
+   "Press Space on Bill-B and set Adjusted Amt. = 300",
+   "Press F10; at \"300 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10 again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt (list), filter This Week, search ADV, open it and press F3 (Modify Receipt Voucher)",
+   "Click the customer's Credit amount and press Enter: Bill Adjustment opens with the adjusted bill(s) selected",
+   "Press Space on each selected bill to unselect it (Adjusted Amount 0, Pending Amount = full amount)",
+   "Press F10; at \"1000 Amount will be transfered into Advance. Want to proceed ?\" click Proceed, then F10",
+   "Press End to save the receipt",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A row 400 and Bill-B row 300 (Outstanding total 700)",
+   "ADV negative row 1,000",
+   "Outstanding (sum of the positive Outstanding rows) = ₹700",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹1,000"
+  ]
+ },
+ {
+  "id": "TC_CACC_219",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance part of a receipt is shown as 'Adv:' in the narration",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise.",
+   "QA_Party_Debtor (Bill By Bill) has exactly one open bill of 500."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt > Create (single entry), Receipt Mode Cash.",
+   "Party QA_Party_Debtor, Amount 800, Enter.",
+   "In Bill Adjustment adjust 500 against the bill.",
+   "Accept the prompt to transfer the remaining 300 into Advance.",
+   "Look at the line narration.",
+   "Press F10 / End to Save and look at the ledger report narration."
+  ],
+  "expected": [
+   "Narration contains 'Agst: <bill no>' and 'Adv: <advance ref>,' (e.g. 'Adv: AD0001,').",
+   "Outstanding report shows the bill at 0 and an advance (negative) row of 300."
+  ]
+ },
+ {
+  "id": "TC_CACC_123",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance payment in double entry with Reference Type Advance",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Control Room > 'Is double entry required' (field 4071, select#ddl3455) = Yes so Payment / Receipt offer Double Entry (QA value No: set it back after the test).",
+   "Supplier ledger QA_Supplier_Reg (Sundry Creditors, GST registered, Balancing Method 'Bill By Bill').",
+   "Cash ledger 'Cash'."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Payment > Create and choose Double Entry",
+   "Date: today; note the Voucher No.",
+   "Account: press Enter, pick QA_Supplier_Reg, Debit = 3000, Enter",
+   "In the Bill Adjustment window set Reference Type = Advance (adjusted amount 3000)",
+   "Click Save (F10) in the Bill Adjustment window",
+   "Payment side: Cash (press Space on the mode to change it), Enter",
+   "Narration: 'QA advance 3000'",
+   "Press F10 / End to save",
+   "Open Report > Outstanding Report > Payable > Ledger Wise and open QA_Supplier_Reg"
+  ],
+  "expected": [
+   "Payment saves with a success message",
+   "QA_Supplier_Reg shows an unadjusted advance of 3000 Dr not linked to any bill",
+   "Cash is reduced by 3000; the advance is offered in Bill Adjustment of the next purchase / payment for this supplier"
+  ]
+ },
+ {
+  "id": "TC_CACC_227",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance payment to a TDS-applicable supplier deducts advance TDS",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise.",
+   "Control Room: 'Enable TDS' = Yes.",
+   "Control Room: Settings icon > Dashboard Settings > Control Room > Configure > search 'Double Entry' > 'Double Entry Required' (field 4071, slot 6) = Yes > Save (needed to see the Single / Double radio on Payment / Receipt).",
+   "A QA_ supplier with 'TDS Applicable' = Yes and a TDS category."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment > Create; switch the radio to Double.",
+   "Line 1: Dr the TDS supplier, Amount 50000 (advance, no bill), Enter.",
+   "Look for the advance TDS popup / rows.",
+   "Line 2: Cr QA_Bank_1 for the net amount.",
+   "Press F10 / End to Save.",
+   "Later, on the supplier's purchase / TDS adjustment, check that the advance TDS is offered."
+  ],
+  "expected": [
+   "TDS popup / rows appear for the advance on line 1.",
+   "Supplier advance and TDS Payable are posted; totals balance.",
+   "The advance TDS is shown later in the TDS adjustment popup."
+  ]
+ },
+ {
+  "id": "TC_CACC_124",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Advance receipt adjusted in the next sale bill via Agst Ref",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Party ledger QA_Party_Debtor (Sundry Debtors, Balancing Method 'Bill By Bill').",
+   "Item QA_Item_GST12 with stock.",
+   "An advance receipt of 4000 from QA_Party_Debtor: Accounting Trans. > Receipt > Create > Double Entry, Cr QA_Party_Debtor 4000, Bill Adjustment Reference Type 'Advance', Save, Cash, F10 / End."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Sale > Bill, Party QA_Party_Debtor",
+   "Load QA_Item_GST12, qty and rate so the bill is above 4000 (note the Bill Amount)",
+   "While saving press Tab so the 'Bill Adjustment' window opens",
+   "Reference Type: Agst Ref",
+   "Tick (Space) the advance receipt of 4000",
+   "Click Save in the window, then finish the bill (Cash Account 0 in Mode Of Payment if it opens; Close the Print window)",
+   "Open Report > Outstanding Report > Receivable > Ledger Wise and open QA_Party_Debtor"
+  ],
+  "expected": [
+   "The advance is adjusted against the new bill and no longer shows as a separate advance",
+   "The new bill row shows Adjustment 4000 and Outstanding = Bill Amount - 4000"
+  ]
+ },
+ {
+  "id": "TC_CACC_161",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Attachment mandatory blocks a voucher without an image",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (banking is common to all trades; any QA trade company works). Books 01-04-2026 to 31-03-2027.",
+   "Control Room > Configure: search \"Attachment\", \"Manage All Attachments\" = Yes; in its Configure mark Payment voucher attachment as Mandatory (if that option exists for vouchers).",
+   "Bank ledgers QA_Bank_1 and QA_Bank_2 exist (Master > Ledger > F2, Group \"Bank Accounts\", Station \"Others\", Account No filled; Station and Account No are mandatory for this group).",
+   "Expense ledger QA_Exp_BankCharges (group \"Indirect Expenses\") exists.",
+   "User: super admin / owner login with Accounting Trans. and Banking rights.",
+   "An image file (e.g. .jpg under 1 MB) on the PC."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment; the Payment voucher list opens",
+   "Press F2 (Create) to open a new Payment voucher; keep Date = today and press Enter",
+   "Payment Mode (\"Search here..\" box): press Space, pick QA_Bank_1, press Enter",
+   "Account: pick QA_Exp_BankCharges, press Enter; Inst. Type shows \"Cheque\"",
+   "Amount: type 100, press Enter",
+   "Do NOT attach any file",
+   "Press F10 / End to save and read the message",
+   "Click the Attachment (paper-clip) button of the voucher, choose the image and confirm",
+   "Press F10 / End again"
+  ],
+  "expected": [
+   "Without an image the voucher is not saved; a warning asks for an attachment (record the exact text)",
+   "The Payment list shows no new voucher after the refused save",
+   "With the image attached the save succeeds with \"Payment Voucher Saved Successfully !\" and the attachment opens from the voucher"
+  ]
+ },
+ {
+  "id": "TC_CACC_136",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Back-dated voucher gives a back-date warning when back-date entry is not allowed",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "An operator user (not admin) whose user right 'BackDateBillingAllowed' (back-date entry) is OFF.",
+   "Expense ledger QA_Exp_Txn (group Indirect Expenses). Create it in Master > Ledger if it does not exist."
+  ],
+  "manual_steps": [
+   "Log in as that operator and open QA Billing General",
+   "Open Accounting Trans. > Payment > Create",
+   "Set Date = yesterday",
+   "Payment Mode Cash, Account QA_Exp_Txn, Amount 10",
+   "Press F10 / End and read the message",
+   "Change Date to today and press F10 / End"
+  ],
+  "expected": [
+   "With yesterday's date a back-date warning is shown and the voucher is not saved",
+   "With today's date the same voucher saves"
+  ]
+ },
+ {
+  "id": "TC_CACC_148",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Bank charges journal / payment does not open sale invoice adjustment for the bank ledger",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Ledger QA_Exp_BankCharges (group Indirect Expenses) and bank QA_Bank_1; some open sale bills exist."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Payment > Create, Payment Mode QA_Bank_1",
+   "Account QA_Exp_BankCharges, Amount 50, Enter; Inst. Type N/A",
+   "Watch whether a Bill Adjustment window opens",
+   "Press F10 / End",
+   "Repeat with Journal: Dr QA_Exp_BankCharges 50, Cr QA_Bank_1 50, F10 / End"
+  ],
+  "expected": [
+   "No Bill Adjustment window (no sale invoices) opens for the expense ledger",
+   "Both vouchers save"
+  ]
+ },
+ {
+  "id": "TC_ACC_007",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Bank leg with instrument type Cheque and no cheque number is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the contra screen is the same for every trade).",
+   "User: admin, or an operator with Add/Modify/Delete rights on Accounting Trans. > Contra.",
+   "Master data: one ledger in group Cash-in-Hand (e.g. \"QA_Cash_Contra\") and one ledger in group Bank Accounts (e.g. \"QA_Bank_Contra\", station Others, any account no.). Create them in Master > Ledger if they do not exist; fresh ledgers make the balances start at 0.",
+   "Note the current balance of both ledgers (Report > Ledger, or the \"Current Balance\" shown under the contra grid when the ledger is picked)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Contra (the \"Contra Voucher List\" opens)",
+   "Press F2 / click \"Create/F2\" to start a new contra voucher",
+   "Leave Date as today (dd-mm-yyyy) and note the Voucher No. shown",
+   "Row 1: keep Cr./Dr. = \"Cr\", in Account pick QA_Cash_Contra, type Credit = 500 and press Enter",
+   "Row 2: set Cr./Dr. = \"Dr\", in Account pick QA_Bank_Contra (Inst. Type becomes \"Cheque\"), type Debit = 500 and press Enter",
+   "Type a narration, e.g. \"QA cash deposit into QA_Bank_Contra\"",
+   "Leave Inst. No (row 2) empty",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "Save is refused with the warning toast \"Please Fill Cheque No.\"",
+   "Focus moves to the Inst. No cell of the bank row",
+   "No voucher is saved: the list has no new row and neither ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_CACC_106",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Bill Adjustment search box filters bills by bill number",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Party_Debtor with five pending bills.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens",
+   "Click Create (or press F2) to open a new receipt",
+   "In Receipt Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Party_Debtor, Enter; Date, Enter; Amount 100, Enter",
+   "In Bill Adjustment type one bill number in the search box",
+   "Clear the search box",
+   "Press Esc to close"
+  ],
+  "expected": [
+   "Only the bill with that number is shown while the text is typed",
+   "After clearing, all five bills are shown again"
+  ]
+ },
+ {
+  "id": "TC_ACC_109",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Bill-Time Excess Payment (Not Allowed)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Bill Amount = ₹1,000 / User enters Paid at save = ₹1,200"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window type 1200 in the Cash Account ₹ Amount cell and press Enter",
+   "Click SAVE and read the warning",
+   "Close the window with Esc and leave the bill without saving",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "The app refuses the payment with \"Please Enter less then Bill amount\"; the Mode Of Payment window stays open",
+   "No sale bill and no cash payment is saved for the customer (Sale > Bill list shows none)",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_ACC_108",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Bill-Time Full Payment",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Bill Amount = ₹1,000 / Paid at save = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window (Bill Amount ₹1,000), type 1000 in the Cash Account ₹ Amount cell and press Enter",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "The bill is saved as fully paid; Bill-A does not appear in the bill-wise report (zero rows are dropped)",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_ACC_107",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Bill-Time Partial Payment",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Bill Amount = ₹1,000 / Paid at save = ₹300"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window (Bill Amount ₹1,000), type 300 in the Cash Account ₹ Amount cell and press Enter",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "The bill is saved; Mode Of Payment accepted 300 (Balance Amount 700)",
+   "Bill-A row: BillAmt 1,000.00, Outstanding 700",
+   "Outstanding (sum of the positive Outstanding rows) = ₹700",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ }
+]

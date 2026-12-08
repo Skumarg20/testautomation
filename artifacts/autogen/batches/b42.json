@@ -1,0 +1,830 @@
+[
+ {
+  "id": "TC_GRBI_180",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS bill ledger is the Default Ledger (Cash) and the Default Store is preselected",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "POS? > Configure: Default Ledger = Cash (CR 4098), Default Store = Main Store (CR 4099)"
+  ],
+  "manual_steps": [
+   "Open Sale > POS",
+   "Read the ledger / party shown on the bill",
+   "Read the store shown",
+   "Close with Esc > Yes"
+  ],
+  "expected": [
+   "The POS bill opens on the Cash ledger without asking for a party",
+   "Store = Main Store (the Default Store)",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_204",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS cash tender Rs 600 on a Rs 500 bill: excess 100 is auto-refunded as 'Refund against excess payment'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: POS? = Yes (Settings > Control Room > Configure > search 'POS').",
+   "Control Room: Mode of Payment Required = Yes (careportal:296701; search 'Mode').",
+   "Item master: a grocery item with stock, e.g. QA_Item_GST12 (any QA Grocery item with stock works)."
+  ],
+  "manual_steps": [
+   "Open Sale > POS (the Point of Sale screen opens with Mobile, Name and Date fields and the category-wise item list on the right)",
+   "Add items so the bill total is 500.00 (e.g. QA_Item_GST12; adjust Qty / Rate)",
+   "Click Save (or press F10) - the Mode of Payment window opens",
+   "In the bank row type 600",
+   "Look at the default Cash row",
+   "Click SAVE",
+   "Open Sale > Bill list (Alt+M), open the bill and its Mode of Payment details"
+  ],
+  "expected": [
+   "The default Cash row gets -100.00 automatically and the bill saves",
+   "Stored payment shows a refund row of 100.00 with remark 'Refund against excess payment'; net received = 500.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_193",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS customer mobile required when customer-name setting and mobile-necessary setting are Yes",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: POS? = Yes (Settings > Control Room > Configure > search 'POS').",
+   "Control Room: Customer Name (in billing) = Yes (careportal:308621) and Customer / Patient Mobile No. Necessary (CR 4517) = Yes.",
+   "Item master: a grocery item with stock, e.g. QA_Item_GST12 (any QA Grocery item with stock works)."
+  ],
+  "manual_steps": [
+   "Open Sale > POS (the Point of Sale screen opens with Mobile, Name and Date fields and the category-wise item list on the right)",
+   "In Name type 'QA Walkin' and leave Mobile empty",
+   "Pick the item from the item list on the right (or type / scan its name or barcode)",
+   "In the cart row keep Qty = 1 and the Rate shown",
+   "Click Save (or press F10)"
+  ],
+  "expected": [
+   "Alert 'Please enter mobile number' is shown",
+   "The bill is not saved; the payment window does not open"
+  ]
+ },
+ {
+  "id": "TC_GRBI_194",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS with Ask Bill Remark = Yes opens the remark window before the payment window",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: POS? = Yes (Settings > Control Room > Configure > search 'POS').",
+   "Control Room: Ask Bill Remark = Yes.",
+   "Item master: a grocery item with stock, e.g. QA_Item_GST12 (any QA Grocery item with stock works)."
+  ],
+  "manual_steps": [
+   "Open Sale > POS (the Point of Sale screen opens with Mobile, Name and Date fields and the category-wise item list on the right)",
+   "Pick the item from the item list on the right (or type / scan its name or barcode)",
+   "In the cart row keep Qty = 1 and the Rate shown",
+   "Click Save (or press F10)",
+   "In the remark window type 'QA remark 194' and continue (Enter / OK)",
+   "In the Mode of Payment window put the full amount in Cash and click SAVE",
+   "Open Sale > Bill list (Alt+M), open the new bill and read its Remark / Narration"
+  ],
+  "expected": [
+   "The remark window opens first, before the Mode of Payment window",
+   "The saved bill shows the remark 'QA remark 194'"
+  ]
+ },
+ {
+  "id": "TC_GRBI_099",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS: F8 weighing is refused when Parameters wise Inventory is on",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Control Room > Weighing Scale Required = Yes",
+   "Control Room > Parameters wise Inventory = Yes",
+   "Sale > POS available"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Sale > POS",
+   "Add QA_Item_GST5 so a row is added",
+   "Put the cursor in the Qty cell and press F8",
+   "Read the alert text"
+  ],
+  "expected": [
+   "A warning (AlertMsg.parameterEnabled) is shown and no weight is read from the scale",
+   "Qty is not changed"
+  ]
+ },
+ {
+  "id": "TC_GRBI_098",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS: F8 with the agent not running / scale not connected shows 'Device not found'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Control Room > Weighing Scale Required = Yes with port configured",
+   "Control Room > Parameters wise Inventory = No",
+   "Sale > POS available (POS? = Yes)",
+   "Marg Books Agent stopped, or the scale unplugged"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Sale > POS",
+   "Add QA_Item_GST5 (type / scan it) so a row is added",
+   "Note the Qty value of the row",
+   "Put the cursor in the Qty cell and press F8"
+  ],
+  "expected": [
+   "Alert 'Device not found' is shown",
+   "Qty keeps its previous value",
+   "No crash; the row stays"
+  ]
+ },
+ {
+  "id": "TC_GRBI_124",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS: Pick batch from barcode = No opens batch selection after a batch barcode scan",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3); user with Control Room, Master and Sale/Purchase create rights.",
+   "Control Room: Barcode Management = Yes > Configure > Barcode Required = Batch wise (QA Billing General) / mrp wise (QA Grocery).",
+   "Control Room: POS? > Configure: Pick batch from barcode (4095) = No.",
+   "Item with two batches: B1 MRP 50 rate 48 barcode 7001; B2 MRP 55 rate 52 barcode 7002 (stock in both)."
+  ],
+  "manual_steps": [
+   "Open Dashboard > Settings icon > Control Room > Configure, search 'POS?' > Configure, set Pick batch from barcode = No, Save",
+   "Open Sale > POS (POS screen opens with the barcode / item search box focused)",
+   "Scan 7002 and press Enter",
+   "Note whether the batch selection window opens",
+   "Close without saving; set the setting back to Yes"
+  ],
+  "expected": [
+   "Batch is not fixed from the barcode; the batch selection window opens so the user picks B1 or B2"
+  ]
+ },
+ {
+  "id": "TC_GRBI_111",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS: weighing barcode is found and quantity picked (regression MBC-16750 'Barcode Not Found')",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3); user with Control Room, Master and Sale/Purchase create rights.",
+   "Control Room: Control Room (Dashboard > Settings icon > Control Room > Configure) > search 'Weighing' > Weighing Scale Required = Yes > Configure > Separator = '@' > Save. (Weighing Scale Required = setting 4332)",
+   "Loose item with barcode 000003, Unit in Decimal = Y, sale rate 400, stock available."
+  ],
+  "manual_steps": [
+   "Open Sale > POS (POS screen opens with the barcode / item search box focused)",
+   "Scan or type 000003@0.35 in the barcode box and press Enter",
+   "Look at the item row: item name, Qty, Rate, Amount",
+   "Close POS with Esc without saving"
+  ],
+  "expected": [
+   "No 'Barcode Not Found' message",
+   "Item 000003 is added with Qty 0.350 and Rate 400",
+   "Amount = 0.35 x 400 = 140.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_177",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS? = No (default for Supermarket and Billing) does not offer the POS billing screen",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room 'POS?' (CR 4093) = No (default)"
+  ],
+  "manual_steps": [
+   "Open the Sale menu",
+   "Look for the POS / Point of Sale entry",
+   "If present, click it and note what opens"
+  ],
+  "expected": [
+   "The Point of Sale entry is not offered (or does not open the POS billing screen) while POS? = No"
+  ]
+ },
+ {
+  "id": "TC_GRBI_176",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "POS? = Yes in Control Room opens the POS billing screen with the POS configuration rows",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Companies: QA Grocery and QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room 'POS?' (CR 4093) = No at the start (stored default)",
+   "DESTRUCTIVE: changes Control Room settings - note the old values and put them back afterwards"
+  ],
+  "manual_steps": [
+   "Open Settings > Control Room > Configure",
+   "Search 'POS' and set 'POS?' = Yes",
+   "Click Configure on the POS? row and read the list of rows in the configuration window",
+   "Press Esc to close the window",
+   "Click Save and refresh the browser",
+   "Open Sale > POS",
+   "Repeat steps 1-6 in QA Billing General",
+   "Put POS? back to No if it was No"
+  ],
+  "expected": [
+   "The POS? configuration lists: Pick item from barcode, Pick batch from barcode, Pick rate from barcode, Default Qty, Default Ledger, Default Store, Billing type, Default message, Default Screen, Billing Unit",
+   "After saving, Sale > POS opens the POS billing screen (pos-Bill) in both companies"
+  ]
+ },
+ {
+  "id": "TC_CHEM_174",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Partial order billing leaves the balance quantity pending",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Order QA_SO_2 qty 10 for QA_Party_Debtor",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create, pick QA_Party_Debtor",
+   "Load QA_SO_2",
+   "Change qty to 4",
+   "Save (F10 / End)",
+   "Open Report > Pending Order (/report/pendingSaleorder)",
+   "Find QA_SO_2"
+  ],
+  "expected": [
+   "Pending Order report shows QA_SO_2 balance 6"
+  ]
+ },
+ {
+  "id": "TC_CSAL_074",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Party with Cr balance gets limit + balance as available credit",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Party QA_Credit: Credit Limit 500, Credit Limit Action = Follow Strictly (Master > Ledger > F3 > Others > Credit Limit > + Add Details)",
+   "QA_Credit has an advance (Cr balance) of 200, e.g. a receipt of 200 with no bill",
+   "A 0% item with stock so totals 700.00 and 700.01 can be made exactly"
+  ],
+  "manual_steps": [
+   "Open Report > Ledger for QA_Credit and confirm closing balance 200.00 Cr",
+   "Open Sale > Bill > + (Create), select QA_Credit",
+   "Add items so the invoice total is exactly 700.00 and press F10",
+   "Note the result",
+   "Make a new bill for QA_Credit with total 700.01 and press F10"
+  ],
+  "expected": [
+   "700.00 saves without a credit-limit block (available = 500 + 200 = 700)",
+   "700.01 is blocked by the credit-limit alert (excess 0.01) and is not saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_210",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient & Doctor Name Must = Yes asks doctor and patient before the first item",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5, retail pharmacy). Log in as the admin user (full rights).",
+   "Patient QA_PAT_A, doctor QA_DOC_A, item QA_OK_ITEM."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill, F2",
+   "Click the Settings icon on the Sale Bill",
+   "'Patient & Doctor Name Must' = Yes",
+   "Press Esc",
+   "Leave Cash Account, press Enter, try to move to the Product cell without patient / doctor",
+   "Watch what is asked",
+   "Enter QA_PAT_A and QA_DOC_A, then add QA_OK_ITEM",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved",
+   "Set the setting back to No and check the item cell is reachable without patient / doctor"
+  ],
+  "expected": [
+   "With Yes: patient and doctor are asked before an item can be selected",
+   "After entering them the item can be added",
+   "With No: billing is allowed without patient and doctor"
+  ]
+ },
+ {
+  "id": "TC_CHEM_067",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient Mobile Number Mandatory = Yes: patient without mobile is refused",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Patient Mobile Number Mandatory' (CR 4590, key PaitentMobileMandatory) = Yes (default No; restore after)"
+  ],
+  "manual_steps": [
+   "Change the setting: Control Room: Dashboard > Settings icon > Control Room > Configure, type the setting name in the search box, set the value, press Esc and answer 'Yes' to Save Changes",
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger",
+   "In the patient part type a new patient name QA_PAT_NOMOB and leave Mobile empty",
+   "Enter item QA_BATCH_ITEM Qty 1",
+   "Click Save (F10 / End)",
+   "Then type mobile 9000000004 and save again"
+  ],
+  "expected": [
+   "Without mobile: patient mobile is marked required and the bill / patient is not saved",
+   "With mobile 9000000004: the bill saves"
+  ]
+ },
+ {
+  "id": "TC_SALE_307",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient doctor at start",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Settings: Sale Bill Setting > 'Patient & Doctor Name Y-must N-not necessary' (CR 4028) and 'Ask patient start and save ?' (CR 2371, values Start / Save)",
+   "Party Cash Account (the patient check applies to the cash ledger)",
+   "Item QA_Item_GST12 or QA_BATCH_ITEM, NOT a narcotic item (narcotic items clear the patient / doctor check)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Set 'Patient & Doctor Name Y-must N-not necessary' = Yes and 'Ask patient start and save ?' = Start"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create",
+   "Pick party Cash Account and press Enter",
+   "Note where the cursor goes",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "After the party the cursor goes to the patient field (Patient Mob./ID / Patient Name) before the item grid",
+   "The doctor field follows the patient field"
+  ]
+ },
+ {
+  "id": "TC_SALE_305",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient doctor mandatory",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Settings: Sale Bill Setting > 'Patient & Doctor Name Y-must N-not necessary' (CR 4028) and 'Ask patient start and save ?' (CR 2371, values Start / Save)",
+   "Party Cash Account (the patient check applies to the cash ledger)",
+   "Item QA_Item_GST12 or QA_BATCH_ITEM, NOT a narcotic item (narcotic items clear the patient / doctor check)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Set 'Patient & Doctor Name Y-must N-not necessary' = Yes",
+   "Destructive: saves a bill when it passes"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create (Alt+N)",
+   "Party Cash Account",
+   "Leave Patient Mob./ID, Patient Name, Doctor Mob./ID and Doctor Name empty",
+   "Add QA_Item_GST12, Qty 1, Enter",
+   "Press F10 (or End) to save",
+   "Read the message and the highlighted field"
+  ],
+  "expected": [
+   "Bill is NOT saved",
+   "Patient Name is flagged as required (red / invalid) and the cursor goes to it",
+   "No bill no. is used"
+  ]
+ },
+ {
+  "id": "TC_SALE_306",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient doctor optional",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Settings: Sale Bill Setting > 'Patient & Doctor Name Y-must N-not necessary' (CR 4028) and 'Ask patient start and save ?' (CR 2371, values Start / Save)",
+   "Party Cash Account (the patient check applies to the cash ledger)",
+   "Item QA_Item_GST12 or QA_BATCH_ITEM, NOT a narcotic item (narcotic items clear the patient / doctor check)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Set 'Patient & Doctor Name Y-must N-not necessary' = No",
+   "Destructive: saves a bill"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create",
+   "Party Cash Account",
+   "Leave Patient and Doctor fields empty",
+   "Add QA_Item_GST12, Qty 1, Enter",
+   "Press F10 to save",
+   "Read the message and the bill no."
+  ],
+  "expected": [
+   "Bill is saved without patient / doctor (success message, new bill no.)",
+   "No required-field warning on Patient or Doctor"
+  ]
+ },
+ {
+  "id": "TC_CHEM_073",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient id show = Yes shows the patient ID on the sale bill",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Patient id show' (CR 4587) = Yes (default No; restore after)",
+   "Patient QA_PAT_A with an ID in the Patient master"
+  ],
+  "manual_steps": [
+   "Change the setting: Control Room: Dashboard > Settings icon > Control Room > Configure, type the setting name in the search box, set the value, press Esc and answer 'Yes' to Save Changes",
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger and patient QA_PAT_A",
+   "Look next to the patient name for the patient ID",
+   "Discard; set 4587 = No and repeat steps 2-5"
+  ],
+  "expected": [
+   "Yes: QA_PAT_A's Patient ID is shown with the patient on the bill",
+   "No: the Patient ID is hidden"
+  ]
+ },
+ {
+  "id": "TC_CHEM_202",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient mobile typed in the sale header suggests matching central patients",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5, retail pharmacy). Log in as the admin user (full rights).",
+   "Patients QA_PAT_A (mobile 9000000011) and QA_PAT_B (mobile 9000000012) exist with addresses."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press F2 (or click Create): a new Sale Bill tab opens with Party Name = Cash Account",
+   "Click in 'Patient Mob./ID'",
+   "Type 90000000 (do not press Spacebar)",
+   "Look at the suggestion drop-down",
+   "Pick QA_PAT_A",
+   "Read Patient Name and Address",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved"
+  ],
+  "expected": [
+   "Both QA_PAT_A and QA_PAT_B are suggested",
+   "After picking QA_PAT_A: Patient Name = QA_PAT_A and Address = its address"
+  ]
+ },
+ {
+  "id": "TC_CHEM_069",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient picked on a bill fills the doctor last used for that patient",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Patient QA_PAT_A billed earlier with doctor QA_DOC_A; note the doctor on QA_PAT_A's Patient master record"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger",
+   "In the patient field pick QA_PAT_A (by Patient ID / list)",
+   "Look at the Doctor Name field",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "Doctor QA_DOC_A is suggested in Doctor Name (record whether it comes from the last bill or from the Patient master)"
+  ]
+ },
+ {
+  "id": "TC_CHEM_070",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient-wise last deal shown on the bill when CR 66 = Patient",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Chemist/Others billing Show Patient/Ledger wise last deal' (CR 66) = P (default)",
+   "Patient QA_PAT_A billed earlier for QA_BATCH_ITEM at a known rate; the Cash ledger has a different last rate for the item"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger and patient QA_PAT_A",
+   "Enter QA_BATCH_ITEM in the item grid",
+   "Look at the last-deal panel / rate shown",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "Last deal shown is QA_PAT_A's (its last rate / date), not the cash ledger's"
+  ]
+ },
+ {
+  "id": "TC_CHEM_071",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Patient-wise outstanding: credit bill to a patient shows the patient balance",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Manage Patient/Customer Wise Outstanding' = Yes and 'Showing Customer/Patient Wise Balance in Transaction' = Yes (crawl: Chemist Yes)",
+   "Patient QA_PAT_B with Manage Outstanding on and 0 balance (see TC_CHEM_080)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick patient QA_PAT_B (its linked ledger fills the party)",
+   "Enter items worth 500 and keep the bill on credit (no cash received)",
+   "Click Save (F10 / End)",
+   "Click Create for a new bill and pick QA_PAT_B again",
+   "Look at the balance shown in the header"
+  ],
+  "expected": [
+   "The second bill shows QA_PAT_B balance 500 (Dr)",
+   "The balance is the patient's own, not the whole ledger's"
+  ]
+ },
+ {
+  "id": "TC_CHEM_064",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Pharma company cash bill: patient name forced only when Customer Name = Yes",
+  "trade": [
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (Pharma distributor, business type 13)",
+   "Control Room (Pharma crawl values) 'Customer Name' = No and 'Customer Y-must N-not necessary ?' = Yes; note values to restore",
+   "Party = Cash; an item in stock"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Pharma Distribution",
+   "Open Sale > Bill > Create and pick the Cash ledger",
+   "Leave the customer / patient name empty, enter an item with Qty 1",
+   "Click Save (F10 / End) and note the result",
+   "Change 'Customer Name' to Yes: Control Room: Dashboard > Settings icon > Control Room > Configure, type the setting name in the search box, set the value, press Esc and answer 'Yes' to Save Changes",
+   "Repeat steps 2-4"
+  ],
+  "expected": [
+   "Customer Name = No: the bill saves without a customer name (isChemist is false for business type 13)",
+   "Customer Name = Yes: save is blocked and the customer / patient name field is marked required"
+  ]
+ },
+ {
+  "id": "TC_CHEM_090",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Pick M.R. From = Direct: MR text box disabled and filled from the party",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "M.R.Master = Yes, M.R Required In Sale? = Yes, 'Pick M.R. From' = Direct (2)",
+   "Party QA_PARTY with MR QA_MR_A on its ledger"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick QA_PARTY and press Enter",
+   "Look at the M.R. text box",
+   "Try to click into it and type",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "M.R. text box is disabled (cannot type); the cursor skips it",
+   "It shows the party's MR if one is set"
+  ]
+ },
+ {
+  "id": "TC_CHEM_091",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Pick M.R. From = Loop: last MR used is remembered for the next bill",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Setting 'Pick M.R. From' = Loop (value 3)",
+   "M.R. on the ledger: Master > Accounts Master > Ledger > Create > Settings > 'MR Required ?' > Configure > M.R. Required = Yes; then pick the M.R. on the party ledger (careportal:296623)",
+   "MR ledgers QA_MR_A and QA_MR_B; party QA_Party_Debtor (ledger MR QA_MR_A) and a second debtor party with ledger MR QA_MR_A",
+   "Item QA_BATCH_ITEM with stock",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Destructive: saves a sale bill"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create",
+   "Party QA_Party_Debtor, Enter",
+   "In the M.R. field pick QA_MR_B (overwrite the party's MR)",
+   "Add QA_BATCH_ITEM, batch QA_B_A, Qty 1, Enter",
+   "Press F10 to save; note the bill no.",
+   "Sale > Bill > Create again",
+   "Pick the second debtor party, Enter",
+   "Read the M.R. field before typing anything",
+   "Press Esc to close without saving"
+  ],
+  "expected": [
+   "Bill 1 saves with M.R. = QA_MR_B",
+   "Bill 2 opens with M.R. = QA_MR_B already filled (the last MR used), not QA_MR_A from the second party's ledger",
+   "With 'Pick M.R. From' other than Loop, bill 2 shows the party ledger's MR (QA_MR_A) instead"
+  ]
+ },
+ {
+  "id": "TC_CHEM_089",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Pick M.R. From = Master: MR is taken from the selected party ledger",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "M.R.Master = Yes, M.R Required In Sale? = Yes, 'Pick M.R. From' (CR 177) = Master (1)",
+   "Ledger QA_MR_A (MR) exists; party QA_PARTY's ledger has MR = QA_MR_A (Master > Ledger > QA_PARTY)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "In Party pick QA_PARTY and press Enter",
+   "Look at the M.R. field",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "M.R. field shows QA_MR_A automatically (taken from the party ledger)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_113",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Plain barcode scan uses Control Room Default Qty (4097) = 2",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3); user with Control Room, Master and Sale/Purchase create rights.",
+   "Control Room: POS? = Yes > Configure > Default Qty = 2 (setting 4097); Default Qty popup: Item, Category, Agency (sale) unticked.",
+   "Item with barcode 890100000001, sale rate 45, GST 0%, stock >= 2."
+  ],
+  "manual_steps": [
+   "Open Dashboard > Settings icon > Control Room > Configure, search 'POS?', click Configure, set Default Qty = 2, Save",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "In Party select Cash (or any debtor) and press Enter until the cursor is in the item / barcode cell",
+   "Scan 890100000001 once and press Enter",
+   "Read Qty, Rate and Amount of the new row",
+   "Discard the bill with Esc"
+  ],
+  "expected": [
+   "One row added with Qty = 2",
+   "Rate 45, Amount = 90.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_081",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Predefined print design in Grocery/Billing hides Batch and Expiry and widens Item name",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Companies: QA GST Grocery (business type 17) and QA Billing General (Billing [General], business type 3)",
+   "A saved sale bill with QA_Item_GST12",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Log in and open QA GST Grocery",
+   "Open Template Management > Invoice Template (route /print-template)",
+   "Choose document type Sale Bill (the design-card listing opens)",
+   "Open a predefined sale invoice design in the designer (Design One)",
+   "Look at the item-table columns",
+   "Preview a saved sale bill with that design",
+   "Repeat in QA Billing General"
+  ],
+  "expected": [
+   "No Batch column and no Expiry column",
+   "Item name column is wider by the width of the hidden Batch and Expiry columns"
+  ]
+ }
+]

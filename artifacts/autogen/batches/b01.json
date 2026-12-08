@@ -1,0 +1,902 @@
+[
+ {
+  "id": "TC_COTH_051",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Add bonus / incentive increases additions and net payable of that staff",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "Staff Register has at least two active QA staff, e.g. QA_Staff_A (monthly, Salary 30000) and QA_Staff_B (monthly, Salary 12000), each with a mobile number; create them via Staff Register > Attendance & Payroll > + Add staff if missing.",
+   "QA_Staff_A is Unpaid for the chosen month."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Run Payroll and choose the month",
+   "Note GROSS, ADDITIONS, DEDUCTIONS, NET PAYABLE of QA_Staff_A and the run totals",
+   "Tick the checkbox of QA_Staff_A only",
+   "Click '+ Add bonus / incentive'",
+   "Type Amount = 500",
+   "Click Save",
+   "Read the row of QA_Staff_A and the totals"
+  ],
+  "expected": [
+   "ADDITIONS of QA_Staff_A increase by 500",
+   "NET PAYABLE = GROSS + ADDITIONS - DEDUCTIONS (up by 500)",
+   "Run totals increase by 500; other rows unchanged",
+   "No message '... payroll adjustment(s) could not be saved. Review the reloaded amounts before retrying.'"
+  ]
+ },
+ {
+  "id": "TC_CACC_103",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Adjusting more than a bill's balance shows 'The entered amount cannot exceed the bill value'",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Party_Debtor (Bill By Bill) with a pending bill of 500.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens",
+   "Click Create (or press F2) to open a new receipt",
+   "In Receipt Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Party_Debtor, Enter; Date, Enter; Amount 800, Enter",
+   "In Bill Adjustment click the 500 bill and press Space",
+   "In Adjusted Amt. type 600 and press Enter",
+   "Press Esc to close without saving"
+  ],
+  "expected": [
+   "Message 'The entered amount cannot exceed the bill value 500'",
+   "600 is not accepted; Adjusted Amt. stays at most 500"
+  ]
+ },
+ {
+  "id": "TC_ACC_127",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Advance Receipt Creation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Advance Receipt = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
+   "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
+   "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "The receipt saves with Reference Type Advance (Ref No AD..)",
+   "One negative row of 1,000; no bill row",
+   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹1,000"
+  ]
+ },
+ {
+  "id": "TC_CACC_134",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Bill-time payment above the bill amount shows 'Please Enter less then Bill amount'",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Control Room > Mode of Payment required in Sale (select#ddl3083) = Yes (QA value Yes).",
+   "Party ledger QA_Party_Debtor (Sundry Debtors, Balancing Method 'Bill By Bill').",
+   "Item QA_Item_GST12 with stock."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Sale > Bill, Party QA_Party_Debtor",
+   "Load QA_Item_GST12 with qty / rate so the Bill Amount is 500",
+   "Press F10 / End: the 'Mode Of Payment' window opens",
+   "In the Cash Account amount cell type 600 and press Enter / SAVE"
+  ],
+  "expected": [
+   "Message 'Please Enter less then Bill amount'",
+   "The bill is not saved; the Mode Of Payment window stays open"
+  ]
+ },
+ {
+  "id": "TC_CMAS_058",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Cost Centre Management = Yes: new Payment voucher needs every eligible line allocated",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Cost Centre is trade-independent)",
+   "Control Room > Accounting Features > Cost Centre Management = Yes (select#ddl411; note the original value and restore it after)",
+   "User rights: Admin",
+   "Master data: QA_CCG_1 with cost centre QA_CC_1; expense ledger QA_Exp_Rent under Indirect Expenses (eligible for allocation)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Accounting Trans. > Payment and press F2 / Create",
+   "Cr line: Cash; Dr line: QA_Exp_Rent, amount 500, press Enter",
+   "When the cost centre allocation window opens, close it without allocating (Esc)",
+   "Press F10 (Save) and read the message",
+   "Reopen the allocation on the Dr line, pick QA_CC_1 with amount 500 (100 %), confirm",
+   "Press F10 again",
+   "Open the Payment list and find the voucher"
+  ],
+  "expected": [
+   "First save is refused with a message that the line must be allocated to a cost centre",
+   "After allocating 500 to QA_CC_1 the voucher saves and is listed",
+   "The allocation total must equal the line amount (500)"
+  ]
+ },
+ {
+  "id": "TC_ACC_023",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create contra and store for future use",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Contra (the Contra voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 1000 and press Enter",
+   "In the second grid row click the Account cell, type 'Contra 001' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 1000 and press Enter",
+   "In 'Narration' type 'Stored credit note'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Contra 001': its balance moved 1000 towards Debit; refresh 'Cash Account': its balance moved 1000 towards Credit",
+   "Accounting Trans. > Contra, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "The voucher is kept (not deleted) so later cases can reuse it"
+  ]
+ },
+ {
+  "id": "TC_ACC_022",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create contra with balanced Cr and Dr entries",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Contra (the Contra voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the second grid row click the Account cell, type 'Contra 001' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 500 and press Enter",
+   "In 'Narration' type 'Test credit note balanced'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save",
+   "Open Accounting Trans. > Contra, set the date filter to 'This Week', search the noted Voucher No. and double-click the row",
+   "Check both ledgers are on the voucher, press Delete and answer Yes"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Contra 001': its balance moved 500 towards Debit; refresh 'Cash Account': its balance moved 500 towards Credit",
+   "Accounting Trans. > Contra, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "Delete: a green success toast appears; both ledger balances are back to the values noted before the test"
+  ]
+ },
+ {
+  "id": "TC_ACC_026",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create contra with mismatched credit and debit amounts",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Contra (the Contra voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the second grid row click the Account cell, type 'Contra 001' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 300 and press Enter",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Debit total (300) and the Credit total (500) differ",
+   "No voucher is saved; the list shows no voucher with the noted number"
+  ]
+ },
+ {
+  "id": "TC_ACC_024",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create contra with zero credit amount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Contra (the Contra voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 0 and press Enter"
+  ],
+  "expected": [
+   "As soon as 0 is entered in the credit amount, a yellow warning toast (notifier warning) appears at the top of the screen (amount must be at least 1)",
+   "If End (Save) is pressed anyway, the voucher is not saved; no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_027",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create contra without account name",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Contra (the Contra voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",
+   "Type 501 in the Credit (Cr.) amount column if the cell opens, then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the account (ledger) is missing",
+   "No voucher is saved; the list shows no new voucher for today"
+  ]
+ },
+ {
+  "id": "TC_ACC_025",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create contra without debit account",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Contra (the Contra voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 100 and press Enter",
+   "Leave the second row empty (no debit account), then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen (the voucher has only one side; there is no debit account)",
+   "No voucher is saved and no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_029",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create credit note and store for future use",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 1000 and press Enter",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 1000 and press Enter",
+   "In 'Narration' type 'Stored credit note'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 1000 towards Debit; refresh 'Cash Account': its balance moved 1000 towards Credit",
+   "Accounting Trans. > Credit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "The voucher is kept (not deleted) so later cases can reuse it"
+  ]
+ },
+ {
+  "id": "TC_ACC_028",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create credit note with balanced Cr and Dr entries",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 500 and press Enter",
+   "In 'Narration' type 'Test credit note balanced'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save",
+   "Open Accounting Trans. > Credit Note, set the date filter to 'This Week', search the noted Voucher No. and double-click the row",
+   "Check both ledgers are on the voucher, press Delete and answer Yes"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 500 towards Debit; refresh 'Cash Account': its balance moved 500 towards Credit",
+   "Accounting Trans. > Credit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "Delete: a green success toast appears; both ledger balances are back to the values noted before the test"
+  ]
+ },
+ {
+  "id": "TC_ACC_032",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create credit note with mismatched credit and debit amounts",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 300 and press Enter",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Debit total (300) and the Credit total (500) differ",
+   "No voucher is saved; the list shows no voucher with the noted number"
+  ]
+ },
+ {
+  "id": "TC_ACC_030",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create credit note with zero credit amount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 0 and press Enter"
+  ],
+  "expected": [
+   "As soon as 0 is entered in the credit amount, a yellow warning toast (notifier warning) appears at the top of the screen (amount must be at least 1)",
+   "If End (Save) is pressed anyway, the voucher is not saved; no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_033",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create credit note without account name",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",
+   "Type 501 in the Credit (Cr.) amount column if the cell opens, then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the account (ledger) is missing",
+   "No voucher is saved; the list shows no new voucher for today"
+  ]
+ },
+ {
+  "id": "TC_ACC_031",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create credit note without debit account",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 100 and press Enter",
+   "Leave the second row empty (no debit account), then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen (the voucher has only one side; there is no debit account)",
+   "No voucher is saved and no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_035",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create debit note and store for future use",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 1000 and press Enter",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 1000 and press Enter",
+   "In 'Narration' type 'Stored debit note'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Cash Account': its balance moved 1000 towards Debit; refresh 'Additional Charges On Free Items': its balance moved 1000 towards Credit",
+   "Accounting Trans. > Debit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "The voucher is kept (not deleted) so later cases can reuse it"
+  ]
+ },
+ {
+  "id": "TC_ACC_034",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create debit note with balanced Dr and Cr entries",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 500 and press Enter",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In 'Narration' type 'Test debit note balanced'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save",
+   "Open Accounting Trans. > Debit Note, set the date filter to 'This Week', search the noted Voucher No. and double-click the row",
+   "Check both ledgers are on the voucher, press Delete and answer Yes"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Cash Account': its balance moved 500 towards Debit; refresh 'Additional Charges On Free Items': its balance moved 500 towards Credit",
+   "Accounting Trans. > Debit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "Delete: a green success toast appears; both ledger balances are back to the values noted before the test"
+  ]
+ },
+ {
+  "id": "TC_ACC_038",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create debit note with mismatched debit and credit amounts",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 500 and press Enter",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 300 and press Enter",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Debit total (500) and the Credit total (300) differ",
+   "No voucher is saved; the list shows no voucher with the noted number"
+  ]
+ },
+ {
+  "id": "TC_ACC_036",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create debit note with zero debit amount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 0 and press Enter"
+  ],
+  "expected": [
+   "As soon as 0 is entered in the debit amount, a yellow warning toast (notifier warning) appears at the top of the screen (amount must be at least 1)",
+   "If End (Save) is pressed anyway, the voucher is not saved; no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_039",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create debit note without account name",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",
+   "Type 501 in the Debit (Dr.) amount column if the cell opens, then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the account (ledger) is missing",
+   "No voucher is saved; the list shows no new voucher for today"
+  ]
+ },
+ {
+  "id": "TC_ACC_037",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create debit note without credit account",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 100 and press Enter",
+   "Leave the second row empty (no credit account), then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen (the voucher has only one side; there is no credit account)",
+   "No voucher is saved and no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_041",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create journal and store for future use",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal (the Journal voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 1000 and press Enter",
+   "In the second grid row set the Cr./Dr. column to 'Dr' (each row starts as Dr)",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 1000 and press Enter",
+   "In 'Narration' type 'Stored credit note'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 1000 towards Debit; refresh 'Cash Account': its balance moved 1000 towards Credit",
+   "Accounting Trans. > Journal, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "The voucher is kept (not deleted) so later cases can reuse it"
+  ]
+ },
+ {
+  "id": "TC_ACC_040",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create journal with balanced Cr and Dr entries",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal (the Journal voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the second grid row set the Cr./Dr. column to 'Dr' (each row starts as Dr)",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 500 and press Enter",
+   "In 'Narration' type 'Test credit note balanced'",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save",
+   "Open Accounting Trans. > Journal, set the date filter to 'This Week', search the noted Voucher No. and double-click the row",
+   "Check both ledgers are on the voucher, press Delete and answer Yes"
+  ],
+  "expected": [
+   "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 500 towards Debit; refresh 'Cash Account': its balance moved 500 towards Credit",
+   "Accounting Trans. > Journal, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
+   "Delete: a green success toast appears; both ledger balances are back to the values noted before the test"
+  ]
+ },
+ {
+  "id": "TC_ACC_044",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create journal with mismatched credit and debit amounts",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal (the Journal voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the second grid row set the Cr./Dr. column to 'Dr' (each row starts as Dr)",
+   "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 300 and press Enter",
+   "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Debit total (300) and the Credit total (500) differ",
+   "No voucher is saved; the list shows no voucher with the noted number"
+  ]
+ },
+ {
+  "id": "TC_ACC_042",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create journal with zero credit amount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal (the Journal voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
+   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 0 and press Enter"
+  ],
+  "expected": [
+   "As soon as 0 is entered in the credit amount, a yellow warning toast (notifier warning) appears at the top of the screen (amount must be at least 1)",
+   "If End (Save) is pressed anyway, the voucher is not saved; no ledger balance changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_045",
+  "area": "Accounting",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create journal without account name",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
+   "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
+   "The current financial year is open and today's date lies inside it.",
+   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Nothing is saved by this case when it passes."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Journal (the Journal voucher list opens)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
+   "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",
+   "Type 501 in the Credit (Cr.) amount column if the cell opens, then press End (Save)"
+  ],
+  "expected": [
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the account (ledger) is missing",
+   "No voucher is saved; the list shows no new voucher for today"
+  ]
+ }
+]

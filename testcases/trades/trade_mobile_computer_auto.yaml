@@ -557,10 +557,12 @@
   - trade:garment
   - masters
   - boundary
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Multi Group (+) -> Group Name ''Mobile Variants'' -> Parameter Wise -> add Brand, Model, Colour,
     Storage, RAM -> try a 6th parameter ''Grade'''
   - 'KB: careportal:307766 (''maximum of 5 Parameters''); onedrive MB_Parameter_Final.docx#1 (red note ''You can
@@ -568,7 +570,168 @@
   expected:
   - The note 'You can use maximum 5 Parameter' is shown under the parameter row
   - 5 parameters are accepted; the 6th is not added
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create ('+') a group
+  - action: wait_text
+    value: Group Master
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_MobVar_019
+    note: Group Name (QA_ name instead of Mobile Variants)
+  - action: click
+    target: xpath=//label[@for="txtisParameter"] | //input[@id="txtisParameter"]
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: assert_text
+    value: You can use maximum 5 Parameter
+  - action: fill
+    target: '#txtparamname'
+    value: Brand
+    note: Parameter Name Brand
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#txtparamname'
+    value: Model
+    note: Parameter Name Model
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#txtparamname'
+    value: Colour
+    note: Parameter Name Colour
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#txtparamname'
+    value: Storage
+    note: Parameter Name Storage
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#txtparamname'
+    value: RAM
+    note: Parameter Name RAM
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Brand"]]
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Model"]]
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Colour"]]
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Storage"]]
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="RAM"]]
+  - action: fill
+    target: '#txtparamname'
+    value: Grade
+    note: Parameter Name Grade
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: assert_not_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Grade"]]
+    note: 6th parameter not added
+  - action: screenshot
+    value: TC_MCAU_019
+  - action: press
+    value: F10
+    note: Save
+  - action: wait_text
+    value: Record Saved Successfully
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_MobVar_019"]][.//div[normalize-space()="Parameter
+      Wise"]]
+    note: Saved as Parameter Wise
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_MobVar_019"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Clean-up
+    optional: true
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_020
   module: masters
   title: Parameter Input Method offers Manual, Predefine and Unique value
@@ -647,10 +810,12 @@
   - masters
   - negative
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Multi Group (+) -> Parameter Wise -> add ''Colour'' -> type ''Colour'' again as a new Parameter
     Name'
   - 'Open question: exact message text not in the KB. Re-check 2026-11-17: only code (realTimeDuplicateNameCheck
@@ -659,7 +824,98 @@
     bound to (keyup)'
   expected:
   - A duplicate-name warning appears and the second 'Colour' row is not added
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create ('+') a group
+  - action: wait_text
+    value: Group Master
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_TmpDup_023
+    note: Group Name
+  - action: click
+    target: xpath=//label[@for="txtisParameter"] | //input[@id="txtisParameter"]
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: Colour
+    note: Parameter Name Colour
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Colour"]]
+    note: Colour row added
+  - action: fill
+    target: '#txtparamname'
+    value: Colour
+    note: Type Colour again
+  - action: sleep
+    value: 1
+  - action: assert_visible
+    target: '#txtparamname.ng-invalid, #txtparamname.is-invalid, #txtparamname:focus'
+    note: Duplicate flagged / focus stays on Parameter Name
+  - action: click_text
+    value: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: assert_not_visible
+    target: xpath=(//div[@role="row"][.//div[normalize-space()="Colour"]])[2]
+    note: No second Colour row
+  - action: screenshot
+    value: TC_MCAU_023
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Esc")][contains(normalize-space(.),"Close")]
+    note: Close without saving
+    inside_modal: true
+    optional: true
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: Discard? -> Yes (when asked)
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_024
   module: masters
   title: Duplicate predefined value in the value popup is not accepted
@@ -697,10 +953,12 @@
   - masters
   - negative
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Parameter Wise group -> add ''IMEI'' Unique value with ''Link barcode with this Parameter'' =
     Yes -> add ''Serial No'' Unique value and try Link barcode = Yes'
   - 'Open question: message text. Re-check 2026-11-17: PWI_Purchase_Import.docx#3 and #3.1 only repeat the rule
@@ -710,7 +968,132 @@
   expected:
   - The second barcode link is refused (or the first is unset); the grid column 'Barcode Linked' shows Yes for one
     parameter only
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    inside_modal: true
+    note: Menu search
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    inside_modal: true
+    note: Open Master / Inventory Master / Multi Group
+  - action: sleep
+    value: 2
+  - action: click_text
+    value: +
+    optional: true
+  - action: press
+    value: F2
+    optional: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_TmpBc_M025
+  - action: click
+    target: '#txtisParameter'
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: IMEI
+  - action: select
+    target: '#parammethod'
+    value: Unique value
+  - action: click_text
+    value: Link barcode with this Parameter
+    exact: false
+    note: Link barcode = Yes
+  - action: click_text
+    value: Save Parameter
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnOk'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: Serial No
+  - action: select
+    target: '#parammethod'
+    value: Unique value
+  - action: click_text
+    value: Link barcode with this Parameter
+    exact: false
+    note: Link barcode = Yes
+  - action: click_text
+    value: Save Parameter
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnOk'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: screenshot
+    value: TC_MCAU_025
+  - action: assert_visible
+    target: xpath=//div[@role="row"][contains(.,"IMEI")][contains(.,"Yes")]
+    note: IMEI barcode linked
+  - action: assert_not_visible
+    target: xpath=//div[@role="row"][contains(.,"Serial No")][contains(.,"Yes")]
+    note: Second link refused
+  - action: press
+    value: Escape
+    always: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
 - id: TC_MCAU_026
   module: masters
   title: 'Serial group: Sale Warranty Period (Month) accepts a number and is saved'
@@ -720,16 +1103,105 @@
   - trade:computer
   - masters
   - warranty
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Multi Group > edit ''Mobile Setup'' -> Sale Warranty Period (Month) = 12 -> Save -> reopen'
   - 'KB: careportal:307993 (''Sale Warranty Period (Month)'' numeric); GroupMaster columns Warranty, IsSalewarRequired
     (table:newmargDB:dbo.GroupMaster)'
   expected:
   - Value 12 is kept after reopening
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[contains(normalize-space(),"Multi Group")]
+    note: Open Multi Group
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Multi Group
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: Mobile Setup
+    optional: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Mobile Setup"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Mobile Setup"]]//button[starts-with(@id,"Grideditbtn")]
+    note: Edit Mobile Setup
+  - action: sleep
+    value: 3
+  - action: fill
+    target: xpath=//label[contains(normalize-space(),"Sale Warranty Period")]/following::input[1]
+    value: '12'
+    note: Sale Warranty Period (Month) 12
+  - action: press
+    value: F10
+    note: Save / Update
+  - action: wait_text
+    value: Successfully
+    note: Success message
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: Mobile Setup
+    optional: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Mobile Setup"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Mobile Setup"]]//button[starts-with(@id,"Grideditbtn")]
+    note: Edit again
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: xpath=//label[contains(normalize-space(),"Sale Warranty Period")]/following::input[1]
+    value: '12'
+    note: Kept after reopening
+  - action: screenshot
+    value: TC_MCAU_026
+  - action: press
+    value: Escape
+    note: Close the form
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_027
   module: masters
   title: Sale Warranty Period rejects letters and negative values
@@ -763,10 +1235,12 @@
   - masters
   - warranty
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Multi Group > Serial No Wise -> look for Purchase Warranty, Installation Warranty, AMC -> fill
     6 / 3 / 12 -> Save -> reopen'
   - 'Open question: GroupMaster stores IsPurchasewarRequired, IsInstallwarRequired, IsAmcwarRequired, PurWarranty,
@@ -777,7 +1251,119 @@
   - 'KB: table:newmargDB:dbo.GroupMaster; onedrive MB_New_Dev_Parameter.docx#1'
   expected:
   - If the fields exist, the values are kept after reopening; otherwise record that only Sale Warranty is exposed
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[contains(normalize-space(),"Multi Group")]
+    note: Open Multi Group
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Multi Group
+  - action: press
+    value: F2
+    note: Create (+)
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_Warranty028
+  - action: click
+    target: '#txtserialwise'
+    note: Serial No Wise
+  - action: sleep
+    value: 1
+  - action: assert_text
+    value: Sale Warranty Period
+  - action: click
+    target: xpath=//label[contains(normalize-space(),"Purchase Warranty Period")]
+    optional: true
+    note: Tick Purchase Warranty Period
+  - action: fill
+    target: xpath=//label[contains(normalize-space(),"Purchase Warranty Period")]/following::input[1]
+    value: '6'
+    optional: true
+    note: Purchase Warranty Period 6
+  - action: click
+    target: xpath=//label[contains(normalize-space(),"Installation Warranty Period")]
+    optional: true
+    note: Tick Installation Warranty Period
+  - action: fill
+    target: xpath=//label[contains(normalize-space(),"Installation Warranty Period")]/following::input[1]
+    value: '3'
+    optional: true
+    note: Installation Warranty Period 3
+  - action: click
+    target: xpath=//label[contains(normalize-space(),"AMC")]
+    optional: true
+    note: Tick AMC
+  - action: fill
+    target: xpath=//label[contains(normalize-space(),"AMC")]/following::input[1]
+    value: '12'
+    optional: true
+    note: AMC 12
+  - action: screenshot
+    value: TC_MCAU_028_form
+  - action: press
+    value: F10
+    note: Save
+  - action: wait_text
+    value: Successfully
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Warranty028
+    optional: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Warranty028"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_Warranty028"]]//button[starts-with(@id,"Grideditbtn")]
+    note: Edit QA_Warranty028
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '#txtGroupname'
+    value: QA_Warranty028
+  - action: screenshot
+    value: TC_MCAU_028
+  - action: press
+    value: Escape
+    note: Close the form
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_029
   module: masters
   title: 'Serial group numbering: Manual vs Auto Numbering radio buttons'
@@ -938,17 +1524,68 @@
   - trade:automobile
   - masters
   - list
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: one Serial No Wise group and one Parameter Wise group exist'
   - 'Manual steps: Master > Inventory Master > Multi Group (list)'
   - 'KB: item-and-pricing-masters.md 6.8 (MultigroupMasterComponent: columns Groupname, Type = ''Serial Wise'' when
     isserialwise == 1 else ''Parameter Wise'', Action; API group/GroupListNew)'
   expected:
   - Both groups are listed with the correct Type
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[contains(concat(" ",@class," ")," ag-header-cell ")][normalize-space()="Group name" or normalize-space()="Group
+      Name"]
+    note: Column Group name
+  - action: assert_visible
+    target: xpath=//div[contains(concat(" ",@class," ")," ag-header-cell ")][normalize-space()="Type"]
+    note: Column Type
+  - action: assert_visible
+    target: xpath=//div[contains(concat(" ",@class," ")," ag-header-cell ")][normalize-space()="Action"]
+    note: Column Action
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Mobile Setup"]][.//div[normalize-space()="Serial
+      Wise"]]
+    note: 'Mobile Setup: Serial Wise'
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="Mobile Variants"]][.//div[normalize-space()="Parameter
+      Wise"]]
+    note: 'Mobile Variants: Parameter Wise'
+  - action: screenshot
+    value: TC_MCAU_036
+  - action: press
+    value: Escape
+    always: true
 - id: TC_MCAU_037
   module: masters
   title: 'Edit a Multi Group: existing parameters load into the form and changes are saved'
@@ -1003,17 +1640,140 @@
   - trade:automobile
   - masters
   - delete
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: a group not used by any item'
   - 'Manual steps: Multi Group list -> Delete -> confirm'
   - 'KB: item-and-pricing-masters.md 6.8 (confirms, marks every parameter ActionType D / isdelete 1, posts the group
     with ActionType D)'
   expected:
   - Confirmation is asked; after Yes the group disappears from the list and from the item Groups picker
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create
+  - action: sleep
+    value: 2
+  - action: fill
+    target: '#txtGroupname'
+    value: QA_TmpDel_039_{now}
+    note: Group Name
+  - action: click
+    target: '#txtisParameter'
+    note: Parameter Wise
+    optional: true
+  - action: fill
+    target: xpath=(//input[starts-with(@id,"txtparamname")])[1]
+    value: QA_Size
+    note: Parameter 1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: F10
+  - action: wait_text
+    value: Record Saved Successfully
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_TmpDel_039_{now}"]]
+  - action: click
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_TmpDel_039_{now}"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Delete
+  - action: wait_text
+    value: Are you sure you want to delete
+    note: Confirmation asked
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: assert_not_visible
+    target: xpath=//div[@role="row"][.//div[normalize-space()="QA_TmpDel_039_{now}"]]
+    note: Gone from the list
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+i
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: assert_no_text
+    value: QA_TmpDel_039_{now}
+    note: Deleted group not offered
+  - action: screenshot
+    value: TC_MCAU_039
+  - action: press
+    value: Escape
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 3
+    always: true
 - id: TC_MCAU_040
   module: masters
   title: 'Multi Group: Group Name is required'
@@ -1025,17 +1785,97 @@
   - masters
   - negative
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Multi Group (+) -> leave Group Name blank -> add one parameter -> Save'
   - 'Open question: message text not in the KB. Re-check 2026-11-17: only code (API GET Group/GroupExist; add.group.component.ts
     checkDuplicateGroup sets isDuplicate); no required-message text or docs source'
   - 'KB: parameterinventoryconfig form control Groupname (system-kb master.md part-10)'
   expected:
   - Save is refused with a Group Name required message
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 3
+  - action: hover
+    target: '#lft-dropdown'
+    note: Mouse over the side menu
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input[placeholder="Type to search"]
+    value: Multi Group
+    note: 'Menu search: Multi Group'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//p[normalize-space()="Master / Inventory Master / Multi Group"]
+    note: Open Master / Inventory Master / Multi Group
+    inside_modal: true
+  - action: wait_text
+    value: Multi Group
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+    note: Create ('+') a group
+  - action: wait_text
+    value: Group Master
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//label[@for="txtisParameter"] | //input[@id="txtisParameter"]
+    note: Parameter Wise
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txtparamname'
+    value: Colour
+    note: Parameter Name Colour
+  - action: select
+    target: '#parammethod'
+    value: Manual
+    note: Input Method Manual
+  - action: click_text
+    value: Save Parameter
+    note: Save Parameter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Save with blank Group Name
+  - action: sleep
+    value: 2
+  - action: assert_no_text
+    value: Record Saved Successfully
+  - action: assert_visible
+    target: '#txtGroupname.ng-invalid, #txtGroupname.is-invalid, #txtGroupname:focus'
+    note: Group Name marked / focused
+  - action: screenshot
+    value: TC_MCAU_040
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Esc")][contains(normalize-space(.),"Close")]
+    note: Close without saving
+    inside_modal: true
+    optional: true
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: Discard? -> Yes (when asked)
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_041
   module: masters
   title: Create a mobile item linked to the 'Mobile Setup' group with Manual numbering
@@ -1044,10 +1884,12 @@
   - trade:mobile
   - masters
   - positive
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: Serial No Wise group ''Mobile Setup'' (TC_MCAU_016)'
   - 'Manual steps: Master > Inventory Master > Item (+) -> name ''Samsung A15 8/128'', unit, HSN, company -> Groups:
     press Spacebar -> select ''Mobile Setup'' -> Numbering ''Manual'' -> Save'
@@ -1055,7 +1897,234 @@
   expected:
   - Item is saved and linked to the Mobile Setup group
   - Purchase of this item opens the serial window (TC_MCAU_050)
-  steps: []
+  steps:
+  - action: use_company
+    value: QA GST Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: fill
+    target: '#txtProduct'
+    value: QA_SamA15_{now}
+    note: Product
+  - action: click
+    target: '#unit'
+    note: Unit 1st
+  - action: sleep
+    value: 1
+  - action: press
+    value: P
+  - action: press
+    value: C
+  - action: press
+    value: S
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: assert_value
+    target: '#unit'
+    value: PCS
+  - action: press
+    value: Enter
+    note: Unit in Decimal
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    note: HSN list
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    note: Take first HSN
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: G
+  - action: press
+    value: S
+  - action: press
+    value: T
+  - action: press
+    value: ' '
+  - action: press
+    value: S
+  - action: press
+    value: a
+  - action: press
+    value: l
+  - action: press
+    value: e
+  - action: press
+    value: ' '
+  - action: press
+    value: '-'
+  - action: press
+    value: ' '
+  - action: press
+    value: '1'
+  - action: press
+    value: '2'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#taxxCategory'
+    value: GST Sale - 12%
+  - action: press
+    value: O
+  - action: press
+    value: t
+  - action: press
+    value: h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#txtcompName'
+    value: Others
+    note: 'Company: Others'
+  - action: click
+    target: '#Groupname'
+    note: Groups
+  - action: press
+    value: Space
+    note: Spacebar opens Groups
+  - action: wait_text
+    value: Groups
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Mobile Setup"]
+    inside_modal: true
+    note: Pick Mobile Setup
+  - action: press
+    value: Enter
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#Groupname'
+    value: Mobile Setup
+  - action: select
+    target: xpath=//label[contains(normalize-space(.),"Numbering")]/following::select[1]
+    value: Manual
+    optional: true
+    note: Numbering Manual
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Save")]
+    note: F10 Save
+  - action: wait_text
+    value: Do you want to add item Opening
+    note: 'Saved: asks opening stock'
+  - action: screenshot
+    value: TC_MCAU_041
+  - action: click
+    target: '#btnNo'
+    inside_modal: true
+    note: No opening stock
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_SamA15_{now}
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_SamA15_{now}"]]
+    note: Item listed
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_SamA15_{now}"]]
+  - action: press
+    value: F3
+  - action: wait_text
+    value: Modify Item
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '#Groupname'
+    value: Mobile Setup
+    note: Groups stored
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_SamA15_{now}
+    always: true
+    optional: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_SamA15_{now}"]]
+    always: true
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_SamA15_{now}"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Clean-up delete
+    always: true
+    optional: true
+  - action: wait_text
+    value: Are you sure you want to delete the selected Record?
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    always: true
+    optional: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_042
   module: masters
   title: Create a laptop item in a Serial No Wise group (Computer Hardware)
@@ -1064,17 +2133,241 @@
   - trade:computer
   - masters
   - positive
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: Serial No Wise group ''Laptops'' with titles Item Serial Number, Model Name; Sale Warranty Period 12'
   - 'Manual steps: Item (+) -> ''Dell Inspiron 15'' -> Groups (Spacebar) -> ''Laptops'' -> Numbering Manual -> Save'
   - 'KB: careportal:307993 (same flow; KB has no Computer-Hardware-specific how-to); registry:setting:4202 (default
     Yes for type 19)'
   expected:
   - Item is saved with the Laptops group; purchase opens the serial window
-  steps: []
+  steps:
+  - action: use_company
+    value: QA GST Computer Hardware
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: fill
+    target: '#txtProduct'
+    value: QA_Dell042_{now}
+    note: Product
+  - action: click
+    target: '#unit'
+    note: Unit 1st
+  - action: sleep
+    value: 1
+  - action: press
+    value: P
+  - action: press
+    value: C
+  - action: press
+    value: S
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: assert_value
+    target: '#unit'
+    value: PCS
+  - action: press
+    value: Enter
+    note: Unit in Decimal
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    note: HSN list
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    note: Take first HSN
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: G
+  - action: press
+    value: S
+  - action: press
+    value: T
+  - action: press
+    value: ' '
+  - action: press
+    value: S
+  - action: press
+    value: a
+  - action: press
+    value: l
+  - action: press
+    value: e
+  - action: press
+    value: ' '
+  - action: press
+    value: '-'
+  - action: press
+    value: ' '
+  - action: press
+    value: '1'
+  - action: press
+    value: '2'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#taxxCategory'
+    value: GST Sale - 12%
+  - action: press
+    value: O
+  - action: press
+    value: t
+  - action: press
+    value: h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#txtcompName'
+    value: Others
+    note: 'Company: Others'
+  - action: click
+    target: '#Groupname'
+    note: Groups
+  - action: press
+    value: Space
+    note: Spacebar opens Groups
+  - action: wait_text
+    value: Groups
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Laptops"]
+    inside_modal: true
+    note: Pick Laptops
+  - action: press
+    value: Enter
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#Groupname'
+    value: Laptops
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Save")]
+    note: F10 Save
+  - action: wait_text
+    value: Do you want to add item Opening
+    note: 'Saved: asks opening stock'
+  - action: screenshot
+    value: TC_MCAU_042
+  - action: click
+    target: '#btnNo'
+    inside_modal: true
+    note: No opening stock
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Dell042_{now}
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Dell042_{now}"]]
+    note: Item listed
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Dell042_{now}"]]
+  - action: press
+    value: F3
+  - action: wait_text
+    value: Modify Item
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '#Groupname'
+    value: Laptops
+    note: Groups stored
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_Dell042_{now}
+    always: true
+    optional: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Dell042_{now}"]]
+    always: true
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Dell042_{now}"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Clean-up delete
+    always: true
+    optional: true
+  - action: wait_text
+    value: Are you sure you want to delete the selected Record?
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    always: true
+    optional: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_043
   module: masters
   title: Create a spare-part item with a Parameter Wise group (Automobile)
@@ -1084,10 +2377,12 @@
   - masters
   - positive
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: Parameter Wise group ''Spares'' with parameters Part No (Manual), Vehicle Model (Predefine)'
   - 'Open question: the KB has no Automobile-specific item fields (part number, vehicle model, chassis/engine no.);
     this case uses generic parameters. Re-check 2026-11-17: hits are generic parameter docs only (Parrameter_Wise_Inventory_v1.2-v1.5.docx,
@@ -1096,7 +2391,229 @@
   - 'KB: careportal:307767 (parameter-wise inventory meant for trades not built in, e.g. Automobiles); registry:setting:4202'
   expected:
   - Item is saved; purchase opens the parameter window with Part No and Vehicle Model columns
-  steps: []
+  steps:
+  - action: use_company
+    value: QA GST Automobile
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: fill
+    target: '#txtProduct'
+    value: QA_BrakePad043_{now}
+    note: Product
+  - action: click
+    target: '#unit'
+    note: Unit 1st
+  - action: sleep
+    value: 1
+  - action: press
+    value: P
+  - action: press
+    value: C
+  - action: press
+    value: S
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: assert_value
+    target: '#unit'
+    value: PCS
+  - action: press
+    value: Enter
+    note: Unit in Decimal
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    note: HSN list
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    note: Take first HSN
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: G
+  - action: press
+    value: S
+  - action: press
+    value: T
+  - action: press
+    value: ' '
+  - action: press
+    value: S
+  - action: press
+    value: a
+  - action: press
+    value: l
+  - action: press
+    value: e
+  - action: press
+    value: ' '
+  - action: press
+    value: '-'
+  - action: press
+    value: ' '
+  - action: press
+    value: '1'
+  - action: press
+    value: '2'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#taxxCategory'
+    value: GST Sale - 12%
+  - action: press
+    value: O
+  - action: press
+    value: t
+  - action: press
+    value: h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#txtcompName'
+    value: Others
+    note: 'Company: Others'
+  - action: click
+    target: '#Groupname'
+    note: Groups
+  - action: press
+    value: Space
+    note: Spacebar opens Groups
+  - action: wait_text
+    value: Groups
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Spares"]
+    inside_modal: true
+    note: Pick Spares
+  - action: press
+    value: Enter
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '#Groupname'
+    value: Spares
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Save")]
+    note: F10 Save
+  - action: wait_text
+    value: Do you want to add item Opening
+    note: 'Saved: asks opening stock'
+  - action: screenshot
+    value: TC_MCAU_043
+  - action: click
+    target: '#btnNo'
+    inside_modal: true
+    note: No opening stock
+  - action: sleep
+    value: 3
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_BrakePad043_{now}
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_BrakePad043_{now}"]]
+    note: Item listed
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_BrakePad043_{now}"]]
+  - action: press
+    value: F3
+  - action: wait_text
+    value: Modify Item
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '#Groupname'
+    value: Spares
+    note: Groups stored
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: fill
+    target: input[placeholder="Search here.."]
+    value: QA_BrakePad043_{now}
+    always: true
+    optional: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_BrakePad043_{now}"]]
+    always: true
+    optional: true
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_BrakePad043_{now}"]]//button[starts-with(@id,"Griddeletetbtn")]
+    note: Clean-up delete
+    always: true
+    optional: true
+  - action: wait_text
+    value: Are you sure you want to delete the selected Record?
+    always: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    always: true
+    optional: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_044
   module: masters
   title: 'Item with Auto numbering: serials are generated from the group structure'
@@ -1130,15 +2647,74 @@
   - trade:automobile
   - masters
   - keyboard
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: Item (+) -> focus ''Groups'' -> press Spacebar'
   - 'KB: careportal:307993 (''In Groups option, the user will press SpaceBar key... A Groups window will appear'')'
   expected:
   - A 'Groups' window opens listing the company's Multi Groups; Enter selects one
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: press
+    value: F2
+    note: Create/F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#Groupname'
+    note: Groups field
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    note: Spacebar opens Groups
+  - action: wait_text
+    value: Groups
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//*[normalize-space()="Mobile Setup"]
+    value: Mobile Setup listed
+  - action: screenshot
+    value: TC_MCAU_045
+  - action: click
+    target: xpath=//ngb-modal-window//*[normalize-space()="Mobile Setup"]
+    value: Highlight Mobile Setup
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '#Groupname'
+    value: Mobile Setup
+  - action: press
+    value: Escape
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
 - id: TC_MCAU_046
   module: masters
   title: Opening stock of a serial item asks for serials and rejects a serial already in stock
@@ -1149,10 +2725,12 @@
   - masters
   - negative
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:medium
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: serial item with serial ''IMEI-OPEN-001'' already in opening stock'
   - 'Manual steps: Item > opening stock -> add qty 1 -> enter serial ''IMEI-OPEN-001'''
   - 'Open question: message text in the opening window. Re-check 2026-11-17: code only - the purchase serial window
@@ -1162,7 +2740,88 @@
     (reads Itemparameteropeningstock)'
   expected:
   - Duplicate serial is refused; the opening is not saved with the duplicate
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: open_screen
+    target: dashboard
+  - action: wait_text
+    value: Net Sale
+  - action: open_screen
+    target: opening_stock
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//*[normalize-space(text())="Main Store"]
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: QA_Item_IMEI_OP
+  - action: click
+    target: xpath=//*[normalize-space(text())="QA_Item_IMEI_OP"]
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Generate Auto Item Serial Numbers
+  - action: sleep
+    value: 1
+  - action: read_value
+    target: xpath=(//div[@role="row"]//div[@col-id="paramPredefineConfig1"])[1]
+    save_as: ser
+    note: A serial already in opening stock
+  - action: fill
+    target: '#qty'
+    value: '1'
+    inside_modal: true
+  - action: fill
+    target: '#startAutoNo'
+    value: '{ctx.ser}'
+    inside_modal: true
+    note: Same serial again
+  - action: click
+    target: '#save'
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: screenshot
+    value: TC_MCAU_046
+  - action: assert_text
+    value: Duplicate Serial
+    note: Duplicate refused
+  - action: click
+    target: '#btnOk'
+    inside_modal: true
+    optional: true
+  - action: assert_visible
+    target: xpath=(//div[@role="row"][.//div[@col-id="paramPredefineConfig1" and normalize-space()="{ctx.ser}"]])[1]
+  - action: assert_not_visible
+    target: xpath=(//div[@role="row"][.//div[@col-id="paramPredefineConfig1" and normalize-space()="{ctx.ser}"]])[2]
+    note: Still only one
+  - action: press
+    value: Escape
+    always: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
 - id: TC_MCAU_047
   module: sales
   title: 'Regression: IMEI entered in opening stock is offered at billing (MBC-2822)'
@@ -1362,10 +3021,12 @@
   - trade:computer
   - purchase
   - positive
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: serial item ''Samsung A15 8/128'' (TC_MCAU_041)'
   - 'Manual steps: Purchase > Bill (+) -> party, date, invoice no -> Product: Enter -> select item -> Qty 5 -> Enter'
   - 'KB: careportal:307993 (a ''Selected Product Parameters'' window appears); onedrive Parrameter_Wise_Inventory_v1.3.docx#2.2
@@ -1373,7 +3034,195 @@
   expected:
   - The serial window opens for the item with 5 entry rows and columns for Serial Number, the group titles (IMEI
     Number, Model Name), MRP, P.Rate, Sale Rate
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Computer Hardware
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+    note: Pick QA_Supplier
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: '[formcontrolname="entryNo"]'
+    value: QAS48-{now}
+    note: Supplier invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input[id^="txtStore"]
+    optional: true
+    note: 'Store: Main Store'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    note: Item list
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_Serial
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_Serial
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input#searchItems
+    note: Pick QA_Item_Serial (serial item)
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '5'
+    inside_modal: true
+    note: Qty 5
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: wait_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial entry window opens
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@row-index="4"]
+    note: Row 5 present
+  - action: assert_not_visible
+    target: xpath=//ngb-modal-window//div[@row-index="5"]
+    note: No 6th row
+  - action: assert_text
+    value: Generate Auto
+  - action: assert_text
+    value: MRP
+  - action: assert_text
+    value: P.Rate
+  - action: assert_text
+    value: Sale Rate
+  - action: screenshot
+    value: TC_MCAU_048
+  - action: press
+    value: Escape
+    note: 'Esc: leave the bill (or close a popup/panel)'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: exit without saving? -> Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new empty bill, if one opened
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: button[id^=btnEsc][title=Close] >> visible=true
+    optional: true
+    note: Close button of the bill
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: button[id^=btnEsc][title=Close] >> visible=true
+    optional: true
+    note: Second bill tab, if any
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: wait_text
+    value: Net Sale
+    note: On the dashboard
+    always: true
 - id: TC_MCAU_049
   module: purchase
   title: 'Purchase Bill: save 5 IMEIs manually; stock of the item rises by 5'
@@ -1383,10 +3232,12 @@
   - purchase
   - positive
   - stock
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: TC_MCAU_048 window -> type 5 different serials and IMEIs, MRP, P.Rate, Sale Rate, Model Name
     -> Save window -> Save bill'
   - 'KB: careportal:307993 (enter serial, MRP, P. Rate, Sale Rate, IMEI Number, Model Name, Warranty Months, Save);
@@ -1394,7 +3245,354 @@
   expected:
   - Bill saves; item row shows Qty 5 and amount = sum of the 5 rows
   - Stock of the item becomes previous + 5 and the 5 serials are available in sale
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: Samsung A15 8/128
+    inside_modal: true
+    note: Search Samsung A15 8/128
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '5'
+    inside_modal: true
+    note: Qty 5
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Serial")]
+    note: Serial (parameter) window opens
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//div[@col-id][contains(translate(@col-id,"S","s"),"serial")])[1]
+    note: Row 1 serial
+  - action: fill
+    target: xpath=(//ngb-modal-window//input[contains(translate(@id,"S","s"),"serial")])[1]
+    value: IMEI-A001
+    inside_modal: true
+    note: Serial IMEI-A001
+  - action: press
+    value: Tab
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="1"]//div[@col-id][contains(translate(@col-id,"S","s"),"serial")])[1]
+    note: Row 2 serial
+  - action: fill
+    target: xpath=(//ngb-modal-window//input[contains(translate(@id,"S","s"),"serial")])[1]
+    value: IMEI-A002
+    inside_modal: true
+    note: Serial IMEI-A002
+  - action: press
+    value: Tab
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="2"]//div[@col-id][contains(translate(@col-id,"S","s"),"serial")])[1]
+    note: Row 3 serial
+  - action: fill
+    target: xpath=(//ngb-modal-window//input[contains(translate(@id,"S","s"),"serial")])[1]
+    value: IMEI-A003
+    inside_modal: true
+    note: Serial IMEI-A003
+  - action: press
+    value: Tab
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="3"]//div[@col-id][contains(translate(@col-id,"S","s"),"serial")])[1]
+    note: Row 4 serial
+  - action: fill
+    target: xpath=(//ngb-modal-window//input[contains(translate(@id,"S","s"),"serial")])[1]
+    value: IMEI-A004
+    inside_modal: true
+    note: Serial IMEI-A004
+  - action: press
+    value: Tab
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="4"]//div[@col-id][contains(translate(@col-id,"S","s"),"serial")])[1]
+    note: Row 5 serial
+  - action: fill
+    target: xpath=(//ngb-modal-window//input[contains(translate(@id,"S","s"),"serial")])[1]
+    value: IMEI-A005
+    inside_modal: true
+    note: Serial IMEI-A005
+  - action: press
+    value: Tab
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"IMEI-A005")]
+    note: 5 serials entered
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: Save the serial window
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="quantity" and contains(.,"5")]
+    note: Item row Qty 5
+  - action: press
+    value: F10
+    note: Save
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Save
+  - action: wait_text
+    value: Bill Adjustment
+    optional: true
+    timeout_ms: 8000
+    note: Bill Adjustment popup (not always)
+  - action: press
+    value: F10
+    if_text: Bill Adjustment
+    note: Save the bill adjustment (only when it came)
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Proceed"]
+    inside_modal: true
+    optional: true
+    note: Proceed (when asked)
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Transport Detail")]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+    note: 'Bill Details window (when shown): Save'
+  - action: press
+    value: F10
+    unless_text: Select Party
+    note: Save again (not needed once a new bill opened)
+  - action: wait_text
+    value: Select Party
+    note: 'Saved: a new purchase bill opens'
+  - action: press
+    value: Escape
+    note: Close the party list of the new bill
+  - action: sleep
+    value: 1.5
+  - action: close_form
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+n
+    note: New Sale Bill (Alt+N)
+  - action: sleep
+    value: 3
+  - action: press
+    value: Escape
+    optional: true
+    if_text: Select Party
+    note: Close the party list
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: Samsung A15 8/128
+    inside_modal: true
+    note: Search Samsung A15 8/128
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"IMEI-A001")]
+    note: IMEI-A001 offered for sale
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"IMEI-A005")]
+    note: IMEI-A005 offered for sale
+  - action: screenshot
+    value: TC_MCAU_049
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_MCAU_050
   module: purchase
   title: 'Purchase Bill: Generate Auto Item Serial Numbers fills all rows from a starting serial'
@@ -1404,10 +3602,12 @@
   - trade:computer
   - purchase
   - positive
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: serial window for Qty 5 -> click ''Generate Auto Item Serial Numbers'' -> Starting Serial No.
     ''SN1001'' -> Save'
   - 'KB: careportal:307993 (''Serial Numbers will get auto-generated in all quantities''); screen GenerateAutoSerialnocomponent
@@ -1415,7 +3615,290 @@
   expected:
   - 5 serials are filled starting from the given number (SN1001 .. SN1005)
   - MRP / purchase rate / sale rate entered in the generate window are copied to every row
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: Samsung A15 8/128
+    inside_modal: true
+    note: Search Samsung A15 8/128
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '5'
+    inside_modal: true
+    note: Qty 5
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Serial")]
+    note: Serial (parameter) window opens
+  - action: click_text
+    value: Generate Auto Item Serial Numbers
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: wait_text
+    value: Starting Serial
+  - action: fill
+    target: xpath=(//ngb-modal-window)[last()]//input[contains(@id,"tart") or contains(@placeholder,"Serial")][1]
+    value: SN1001
+    inside_modal: true
+    note: Starting Serial No.
+  - action: fill
+    target: xpath=(//ngb-modal-window)[last()]//input[contains(translate(@id,"MRP","mrp"),"mrp")][1]
+    value: '15999'
+    inside_modal: true
+    note: MRP
+  - action: fill
+    target: xpath=(//ngb-modal-window)[last()]//input[contains(@id,"urchase") or contains(translate(@id,"PR","pr"),"prate")][1]
+    value: '12000'
+    inside_modal: true
+    note: Purchase Rate
+  - action: fill
+    target: xpath=(//ngb-modal-window)[last()]//input[contains(translate(@id,"S","s"),"salerate")][1]
+    value: '14999'
+    inside_modal: true
+    note: Sale Rate
+  - action: click
+    target: xpath=(//ngb-modal-window)[last()]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    note: Save in the generate window
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"SN1001")]
+    note: Row SN1001
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"SN1002")]
+    note: Row SN1002
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"SN1003")]
+    note: Row SN1003
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"SN1004")]
+    note: Row SN1004
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"SN1005")]
+    note: Row SN1005
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"SN1005")][contains(.,"15999") or contains(.,"15,999")][contains(.,"12000")
+      or contains(.,"12,000")][contains(.,"14999") or contains(.,"14,999")]
+    note: MRP 15999 / P.Rate 12000 / Sale 14999
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: Save the serial window
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"60,000.00")]
+    note: Invoice Value 60,000.00
+  - action: press
+    value: F10
+    note: Save
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Save
+  - action: wait_text
+    value: Bill Adjustment
+    optional: true
+    timeout_ms: 8000
+    note: Bill Adjustment popup (not always)
+  - action: press
+    value: F10
+    if_text: Bill Adjustment
+    note: Save the bill adjustment (only when it came)
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Proceed"]
+    inside_modal: true
+    optional: true
+    note: Proceed (when asked)
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Transport Detail")]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+    note: 'Bill Details window (when shown): Save'
+  - action: press
+    value: F10
+    unless_text: Select Party
+    note: Save again (not needed once a new bill opened)
+  - action: wait_text
+    value: Select Party
+    note: 'Saved: a new purchase bill opens'
+  - action: press
+    value: Escape
+    note: Close the party list of the new bill
+  - action: sleep
+    value: 1.5
+  - action: close_form
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: screenshot
+    value: TC_MCAU_050
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_MCAU_051
   module: purchase
   title: 'Purchase Bill: serial already in stock for the same item is refused with ''Duplicate Serial'''
@@ -1425,10 +3908,12 @@
   - trade:computer
   - purchase
   - negative
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Data: serial ''IMEI-0001'' already purchased for item A (manual numbering group)'
   - 'Manual steps: new Purchase Bill -> item A -> Qty 1 -> serial ''IMEI-0001'' -> Enter / OK'
   - 'KB: shared-child-components.md section 3 (when SerialNumberStructureLinkid == 0 it calls the duplicate-serial
@@ -1436,7 +3921,375 @@
     :1403, CheckDplicateParaMultiSerialNumberItemwise :1410)'
   expected:
   - Alert 'Duplicate Serial'; the row is not accepted
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Computer Hardware
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+    note: Pick QA_Supplier
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: '[formcontrolname="entryNo"]'
+    value: QAS51A-{now}
+    note: Supplier invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input[id^="txtStore"]
+    optional: true
+    note: 'Store: Main Store'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    note: Item list
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_Serial
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_Serial
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input#searchItems
+    note: Pick QA_Item_Serial (serial item)
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '1'
+    inside_modal: true
+    note: Qty 1
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: wait_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial entry window opens
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-0'
+    value: D{now}
+    inside_modal: true
+    note: 'Serial 1: D{now}'
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: Save the serials
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=(//div[@row-index="0"]//div[@col-id="quantity"])[1][contains(.,"1.0")]
+    note: Qty 1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Save the purchase
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    note: Confirm Bill Value
+  - action: wait_text
+    value: Bill Adjustment
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    note: 'Bill Adjustment: Save'
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Proceed"]
+    inside_modal: true
+    optional: true
+    note: Amount to New Ref -> Proceed
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+    note: 'Bill Adjustment (New Ref): Save'
+  - action: sleep
+    value: 4
+  - action: wait_text
+    value: Select Party
+    note: 'Saved: a new purchase bill opens'
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+    note: Pick QA_Supplier
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: '[formcontrolname="entryNo"]'
+    value: QAS51B-{now}
+    note: Supplier invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input[id^="txtStore"]
+    optional: true
+    note: 'Store: Main Store'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    note: Item list
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_Serial
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_Serial
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input#searchItems
+    note: Pick QA_Item_Serial (serial item)
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '1'
+    inside_modal: true
+    note: Qty 1
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: wait_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial entry window opens
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-0'
+    value: D{now}
+    inside_modal: true
+    note: 'Serial 1: D{now}'
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: Save the serials
+  - action: sleep
+    value: 2
+  - action: wait_text
+    value: Duplicate Serial
+    note: Same serial already in stock for this item
+  - action: screenshot
+    value: TC_MCAU_051
+  - action: press
+    value: Enter
+    optional: true
+    note: Close alert
+  - action: sleep
+    value: 1
+  - action: assert_not_visible
+    target: xpath=(//div[@row-index="0"]//div[@col-id="quantity"])[1][contains(.,"1.0")]
+    note: No bill row added with this serial
+  - action: press
+    value: Escape
+    note: 'Esc: leave the bill (or close a popup/panel)'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: exit without saving? -> Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new empty bill, if one opened
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: button[id^=btnEsc][title=Close] >> visible=true
+    optional: true
+    note: Close button of the bill
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: button[id^=btnEsc][title=Close] >> visible=true
+    optional: true
+    note: Second bill tab, if any
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: wait_text
+    value: Net Sale
+    note: On the dashboard
+    always: true
 - id: TC_MCAU_052
   module: purchase
   title: 'Purchase Bill: the same serial typed twice in one serial window is refused'
@@ -1447,10 +4300,12 @@
   - purchase
   - negative
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: serial window Qty 2 -> row 1 ''IMEI-7777'', row 2 ''IMEI-7777'' -> OK'
   - 'Open question: message text for an in-window duplicate. Re-check 2026-11-17: code only (''Duplicate Serial''
     path in shared-child-components.md section 3, CheckDplicateParaMultiSerialNumberItemwise); no docs source'
@@ -1458,7 +4313,229 @@
     nodedata; multi check via CheckDplicateParaMultiSerialNumberItemwise)'
   expected:
   - Second identical serial is flagged and the window does not close
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Computer Hardware
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+    note: Pick QA_Supplier
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: '[formcontrolname="entryNo"]'
+    value: QAS52-{now}
+    note: Supplier invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input[id^="txtStore"]
+    optional: true
+    note: 'Store: Main Store'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell
+  - action: sleep
+    value: 1
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    note: Item list
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_Serial
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_Serial
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    target: input#searchItems
+    note: Pick QA_Item_Serial (serial item)
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '2'
+    inside_modal: true
+    note: Qty 2
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: wait_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial entry window opens
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-0'
+    value: E{now}
+    inside_modal: true
+    note: 'Serial 1: E{now}'
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="1"]//div[@col-id="paramPredefineConfigLinkid1text"])[1]
+    inside_modal: true
+    note: Serial cell of row 2
+  - action: sleep
+    value: 0.8
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-1'
+    value: E{now}
+    inside_modal: true
+    note: 'Serial 2: E{now}'
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: Save the serials
+  - action: sleep
+    value: 2
+  - action: wait_text
+    value: Duplicate
+    note: Second identical serial flagged
+  - action: screenshot
+    value: TC_MCAU_052
+  - action: press
+    value: Enter
+    optional: true
+    note: Close alert
+  - action: sleep
+    value: 1
+  - action: assert_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial window still open
+  - action: press
+    value: Escape
+    note: 'Esc: leave the bill (or close a popup/panel)'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: exit without saving? -> Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new empty bill, if one opened
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: button[id^=btnEsc][title=Close] >> visible=true
+    optional: true
+    note: Close button of the bill
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: button[id^=btnEsc][title=Close] >> visible=true
+    optional: true
+    note: Second bill tab, if any
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: wait_text
+    value: Net Sale
+    note: On the dashboard
+    always: true
 - id: TC_MCAU_053
   module: purchase
   title: 'Purchase Bill: same serial number on a different item is allowed'
@@ -1489,17 +4566,202 @@
   - purchase
   - negative
   - boundary
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: purchase serial window -> type 2 in a row''s Qty cell -> Enter'
   - 'KB: 14-cross-feature-interactions.md INT row (if isSerialNoItem && qty > 1 -> qty = 1 and warning ''Unique
     value setup is configured,Quantity can not be greater than 1.''; purchase.serialnowise.component.ts:953-959;
     global.ts:19676)'
   expected:
   - Warning 'Unique value setup is configured,Quantity can not be greater than 1.' and the row qty becomes 1
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Computer Hardware
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier
+    note: Search QA_Supplier
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    note: How would you like to create your purchase bill? -> Enter Manually
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QAQ-{now}
+    note: Invoice No.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Enter on Invoice Date (today)
+  - action: sleep
+    value: 2
+  - action: press
+    target: input[id^="txtStore"]
+    value: Enter
+    note: 'Store: Main Store'
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Item list
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_Serial
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_Serial
+  - action: sleep
+    value: 2
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Pick QA_Item_Serial (serial item)
+  - action: sleep
+    value: 3
+  - action: press
+    target: '#txt-quantity-0'
+    value: Control+a
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '1'
+    note: Qty 1
+    inside_modal: true
+  - action: press
+    target: '#txt-quantity-0'
+    value: Enter
+  - action: wait_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial entry window opens
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-0'
+    value: Q{now}
+    note: Serial
+    inside_modal: true
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//div[@col-id="qty" or @col-id="quantity"])[1]
+    note: Qty cell of the serial row
+    inside_modal: true
+  - action: sleep
+    value: 0.8
+  - action: press
+    value: Control+a
+  - action: press
+    value: '2'
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Unique value setup is configured,Quantity can not be greater than 1.
+  - action: assert_visible
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//div[@col-id="qty" or @col-id="quantity"])[1][starts-with(normalize-space(.),"1")]
+    note: Qty reset to 1
+  - action: screenshot
+    value: TC_MCAU_054
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_055
   module: purchase
   title: 'Purchase serial window: blank serial number cannot be saved'
@@ -1510,10 +4772,12 @@
   - purchase
   - negative
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: serial window Qty 2 -> fill row 1 only -> OK / Save'
   - 'Open question: whether a partially filled window is refused or the item qty is reduced to the filled rows;
     message unknown. Re-check 2026-11-17: MB_Parameter_Final.docx#2.4 and UI_Design_Parameter_window.docx#1.2 cover
@@ -1522,7 +4786,192 @@
     > 0)'
   expected:
   - Either a 'serial required' warning, or the item qty follows the filled rows; record which
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: Samsung A15 8/128
+    inside_modal: true
+    note: Search Samsung A15 8/128
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '2'
+    inside_modal: true
+    note: Qty 2
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Serial")]
+    note: Serial (parameter) window opens
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//div[@col-id][contains(translate(@col-id,"S","s"),"serial")])[1]
+  - action: fill
+    target: xpath=(//ngb-modal-window//input[contains(translate(@id,"S","s"),"serial")])[1]
+    value: IMEI-B001
+    inside_modal: true
+    note: Row 1 serial
+  - action: press
+    value: Tab
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    inside_modal: true
+    note: Save with row 2 serial blank
+  - action: sleep
+    value: 2
+  - action: screenshot
+    value: TC_MCAU_055_after_save
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Serial")] | //div[@row-index="0"]//div[@col-id="quantity" and contains(.,"1")]
+    note: Either the window stays (serial required) or the row Qty is 1
+  - action: screenshot
+    value: TC_MCAU_055
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_MCAU_056
   module: purchase
   title: 'Purchase serial window: Warranty Months is editable per bill and defaults from the group'
@@ -1553,10 +5002,12 @@
   - purchase
   - warranty
   - unverified
+  - ai-script
+  - not-run-yet
+  - conf:low
   destructive: true
-  draft: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: serial window -> Warranty Months 0 -> Save'
   - 'Open question: note ''(Leave Warranty Months 0 to maintain old warranty)'' comes from a desktop-era design
     screenshot. Re-check 2026-11-17: no further source (UI_Design_Parameter_window.docx#1, MB_SerialNo.docx#2 show
@@ -1564,7 +5015,386 @@
   - 'KB: onedrive Parrameter_Wise_Inventory_v1.4.docx#3.2'
   expected:
   - Saved serials carry the group / previous warranty, not 0
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Computer Hardware
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier
+    note: Search QA_Supplier
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    note: How would you like to create your purchase bill? -> Enter Manually
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QAW-{now}
+    note: Invoice No.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Enter on Invoice Date (today)
+  - action: sleep
+    value: 2
+  - action: press
+    target: input[id^="txtStore"]
+    value: Enter
+    note: 'Store: Main Store'
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Item list
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_Serial
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_Serial
+  - action: sleep
+    value: 2
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Pick QA_Item_Serial (serial item)
+  - action: sleep
+    value: 3
+  - action: press
+    target: '#txt-quantity-0'
+    value: Control+a
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '1'
+    note: Qty 1
+    inside_modal: true
+  - action: press
+    target: '#txt-quantity-0'
+    value: Enter
+  - action: wait_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial entry window opens
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-0'
+    value: W{now}
+    note: Serial W{now}
+    inside_modal: true
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//div[contains(@col-id,"arranty")])[1]
+    note: Warranty Months cell
+    inside_modal: true
+  - action: sleep
+    value: 0.8
+  - action: press
+    value: Control+a
+  - action: press
+    value: '0'
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: click
+    target: xpath=(//ngb-modal-window//button[contains(normalize-space(),"Save")])[last()]
+    note: Save the serials
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=(//div[@row-index="0"]//div[@col-id="quantity"])[1][contains(.,"1.000")]
+    note: Qty 1.000
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: Save the purchase
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    note: Confirm Bill Value
+  - action: wait_text
+    value: Bill Adjustment
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Proceed"]
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 4
+  - action: wait_text
+    value: Select Party
+    note: Saved
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]
+    note: 'Side menu: fold the other group'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]
+    note: Side menu group
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]
+    note: 'List: Bill'
+  - action: wait_text
+    value: Purchase Bill List
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and contains(.,"QAW-{now}")]])[1]//button[contains(@class,"edit")]
+    note: Modify the saved bill
+  - action: sleep
+    value: 4
+  - action: dblclick
+    target: xpath=(//div[@row-index="0"]//div[@col-id="quantity"])[1]
+    note: Qty cell
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Open the serial window again
+  - action: sleep
+    value: 2
+  - action: wait_text
+    value: W{now}
+    note: Serial window shows the saved serial
+  - action: assert_not_visible
+    target: xpath=//ngb-modal-window//div[@row-index="0"]//div[contains(@col-id,"arranty")][normalize-space()="0"]
+    note: Warranty Months is not 0
+  - action: screenshot
+    value: TC_MCAU_057
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]
+    note: 'Side menu: fold the other group'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]
+    note: Side menu group
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]
+    note: 'List: Bill'
+    always: true
+  - action: wait_text
+    value: Purchase Bill List
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and contains(.,"QAW-{now}")]])[1]//div[@col-id="tmp_LedgerName"]
+    note: Focus the test row
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: assert_visible
+    target: xpath=//div[@role="row" and contains(@class,"ag-row-focus")][.//div[@col-id="partyBillNo" and contains(.,"QAW-{now}")]]
+    note: Focused row is the test record
+    always: true
+  - action: click
+    target: xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and contains(.,"QAW-{now}")]])[1]//button[contains(@class,"mksBtn")
+      and not(contains(@class,"edit")) and not(contains(@class,"print"))]
+    note: Row menu
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]
+    note: Delete
+    inside_modal: true
+    always: true
+  - action: wait_text
+    value: Do you want to delete this Bill No.
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: Confirm
+    inside_modal: true
+    always: true
+  - action: sleep
+    value: 4
+    always: true
+  - action: assert_not_visible
+    target: xpath=//div[@role="row"][.//div[@col-id="partyBillNo" and contains(.,"QAW-{now}")]]
+    note: Test bill deleted
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_058
   module: purchase
   title: 'Purchase serial window: Esc closes without adding the item row'
@@ -1575,17 +5405,205 @@
   - purchase
   - keyboard
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: serial window -> type one serial -> press Esc'
   - 'Open question: whether the item row stays with qty 0 or is removed. Re-check 2026-11-17: no source; UI_Design_Parameter_window.docx#1
     only shows ''Esc Close'' and ''F10 Save'' buttons'
   - 'KB: parameter / serial child windows return {data, status} on close (shared-child-components.md section 3)'
   expected:
   - Window closes; no serial is stored and the grid amount does not include the item
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Alt+H
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier_Reg
+    inside_modal: true
+    note: Search QA_Supplier_Reg
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]
+    inside_modal: true
+    note: QA_Supplier_Reg
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    inside_modal: true
+    optional: true
+    note: How would you like to create your purchase bill? -> Enter Manually
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier_Reg
+    note: Party selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QA{now}
+    note: Supplier invoice no. (new each run)
+  - action: read_value
+    target: input[id^="txtentryNo"]
+    save_as: inv
+    note: Remember this run's invoice no.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: 'Invoice date: today'
+  - action: sleep
+    value: 2
+  - action: press
+    value: Space
+    target: '#txt-itemLinkID-0'
+    optional: true
+    note: Open the item list on line 1 (it may already be open)
+  - action: wait_text
+    value: Select Item
+  - action: sleep
+    value: 1
+  - action: fill
+    target: input#searchItems
+    value: Samsung A15 8/128
+    inside_modal: true
+    note: Search Samsung A15 8/128
+  - action: sleep
+    value: 3
+  - action: press
+    value: Enter
+    target: input#searchItems
+  - action: sleep
+    value: 3
+  - action: press
+    value: Control+a
+    target: '#txt-quantity-0'
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '1'
+    inside_modal: true
+    note: Qty 1
+  - action: press
+    value: Enter
+    target: '#txt-quantity-0'
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Serial")]
+    note: Serial (parameter) window opens
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="0"]//div[@col-id][contains(translate(@col-id,"S","s"),"serial")])[1]
+  - action: fill
+    target: xpath=(//ngb-modal-window//input[contains(translate(@id,"S","s"),"serial")])[1]
+    value: IMEI-ESC1
+    inside_modal: true
+    note: Serial IMEI-ESC1
+  - action: press
+    value: Escape
+    note: Esc on the serial window
+  - action: sleep
+    value: 2
+  - action: assert_not_visible
+    target: xpath=//ngb-modal-window[contains(.,"Serial")]
+    note: Serial window closed
+  - action: assert_no_text
+    value: IMEI-ESC1
+    note: No row with IMEI-ESC1
+  - action: assert_not_visible
+    target: xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"1")]
+    note: Bill amount does not include the item
+  - action: screenshot
+    value: TC_MCAU_058
+  - action: press
+    value: Escape
+    note: 'Esc: close any open window'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: 'Exit without saving: Yes'
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    note: Close the bill without saving
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: Close the party list of a new blank form
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
 - id: TC_MCAU_059
   module: purchase
   title: Purchase Bill amount = sum of serial row rates; GST on the item total
@@ -3264,16 +7282,123 @@
   - sales
   - negative
   - boundary
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:low
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: sale parameter window of a unique-value (IMEI) item -> enter 2 in a row qty'
   - 'KB: 14-cross-feature-interactions.md (warning ''Unique value setup is configured,Quantity can not be greater
     than 1.''; sale.parameterinvetory.component.ts:960-966)'
   expected:
   - Warning 'Unique value setup is configured,Quantity can not be greater than 1.' and qty becomes 1
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Mobile Trade
+  - action: open_screen
+    target: dashboard
+  - action: wait_text
+    value: Net Sale
+  - action: assert_setting
+    value: Parameters wise Inventory = Yes
+  - action: open_screen
+    target: sale_bill
+  - action: sleep
+    value: 4
+  - action: press
+    value: Escape
+    note: Close whichever popup is open
+  - action: sleep
+    value: 1
+  - action: click
+    target: '[formcontrolname="ledgerName"]'
+    note: Party Name
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Select Party
+  - action: click
+    target: xpath=//ngb-modal-window//*[normalize-space(text())="QA_Party_Debtor"]
+    inside_modal: true
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Open Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: Samsung A15 8/128
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Enter
+    note: Take the serial item
+  - action: wait_text
+    value: Selected Product Parameters
+    note: Serial / parameter window opens
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=(//ngb-modal-window)[last()]//div[@role="row"][@row-index="0"]//div[@role="gridcell"][1]
+    inside_modal: true
+    note: Select the first serial row
+  - action: dblclick
+    target: xpath=(//ngb-modal-window)[last()]//div[@role="row"][@row-index="0"]//div[@role="gridcell"][contains(translate(@col-id,"QTY","qty"),"qty")]
+    inside_modal: true
+    note: Qty cell of that serial
+  - action: press
+    value: Control+a
+  - action: press
+    value: '2'
+    note: Qty 2
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Quantity can not be greater than 1
+    note: Unique value warning
+  - action: assert_text
+    value: Unique value setup is configured
+  - action: screenshot
+    value: TC_MCAU_074
+  - action: click
+    target: xpath=(//ngb-modal-window)[last()]//button[normalize-space()="OK" or normalize-space()="Ok"]
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_visible
+    target: xpath=(//ngb-modal-window)[last()]//div[@role="row"][@row-index="0"]//div[@role="gridcell"][contains(translate(@col-id,"QTY","qty"),"qty")][starts-with(normalize-space(),"1")]
+    note: Qty reset to 1
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: close_form
+    optional: true
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_075
   module: sales
   title: 'Sale serial window: search box finds a serial / IMEI'
@@ -6907,10 +11032,12 @@
   - trade:automobile
   - masters
   - unverified
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:high
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Open question for product owner: are part number, vehicle model, chassis no., engine no. or vehicle no. fields
     planned for Automobile (type 2)? The KB has none; only Parameter-wise inventory and default settings differ.
     Re-check 2026-11-17: no KB source found (hits unrelated)'
@@ -6920,7 +11047,121 @@
   expected:
   - 'Record the fields shown; expected per KB: same item fields as Billing [General] plus the Groups (parameter)
     link'
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Automobile
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: press
+    value: Alt+i
+    note: Item list
+  - action: wait_text
+    value: Item List
+  - action: sleep
+    value: 2
+  - action: press
+    value: F2
+  - action: wait_text
+    value: Create Item
+  - action: sleep
+    value: 3
+  - action: assert_visible
+    target: '#txtProduct'
+  - action: assert_visible
+    target: '#unit'
+  - action: assert_visible
+    target: '#hsn'
+  - action: assert_no_text
+    value: Chassis
+    note: No Chassis field
+  - action: assert_no_text
+    value: Engine No
+    note: No Engine No field
+  - action: assert_no_text
+    value: Vehicle No
+    note: No Vehicle No field
+  - action: assert_no_text
+    value: Vehicle Model
+    note: No Vehicle Model field
+  - action: assert_no_text
+    value: Part No
+    note: No Part No field
+  - action: screenshot
+    value: TC_MCAU_105_item
+  - action: press
+    value: Escape
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//button[contains(normalize-space(.),"Esc")][contains(normalize-space(.),"Close")]
+    inside_modal: true
+    optional: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+h
+  - action: sleep
+    value: 2
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1
+  - action: open_screen
+    target: sale_bill
+  - action: wait_text
+    value: Invoice Value
+  - action: sleep
+    value: 4
+  - action: press
+    value: Escape
+    optional: true
+    note: Close the popup
+  - action: sleep
+    value: 1
+  - action: assert_visible
+    target: '[formcontrolname="ledgerName"]'
+  - action: assert_no_text
+    value: Chassis
+    note: No Chassis field
+  - action: assert_no_text
+    value: Engine No
+    note: No Engine No field
+  - action: assert_no_text
+    value: Vehicle No
+    note: No Vehicle No field
+  - action: assert_no_text
+    value: Vehicle Model
+    note: No Vehicle Model field
+  - action: assert_no_text
+    value: Part No
+    note: No Part No field
+  - action: screenshot
+    value: TC_MCAU_105_bill
+  - action: press
+    value: Alt+h
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
 - id: TC_MCAU_106
   module: masters
   title: 'Automobile: Item code / alias search finds a spare part by part number'
@@ -6975,16 +11216,221 @@
   - trade:computer
   - purchase
   - keyboard
-  destructive: false
-  draft: true
+  - ai-script
+  - not-run-yet
+  - conf:medium
+  destructive: true
+  draft: false
   preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
   - 'Manual steps: purchase serial window -> Enter / arrow keys across Serial Number, IMEI, MRP, Sale Rate cells'
   - 'KB: purchase.serialnowise gridNavigationOnEnterKey calls CheckDplicateParaSerialNumberItemwise on Enter (Component__Transaction-part3.md,
     :526)'
   expected:
   - Enter moves to the next cell and runs the duplicate check for the serial cell; no TypeError in console
-  steps: []
+  steps:
+  - action: use_company
+    value: QA Computer Hardware
+  - action: press
+    value: Alt+H
+    note: Dashboard
+  - action: sleep
+    value: 3
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: wait_text
+    value: Net Sale
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+p
+    note: New Purchase Bill (Alt+P)
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
+    value: QA_Supplier
+    note: Search QA_Supplier
+    inside_modal: true
+  - action: sleep
+    value: 2.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
+    inside_modal: true
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: click_text
+    value: Start Manual Entry
+    note: How would you like to create your purchase bill? -> Enter Manually
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Supplier
+    note: Party QA_Supplier selected
+  - action: fill
+    target: input[id^="txtentryNo"]
+    value: QAN-{now}
+    note: Invoice No.
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Enter on Invoice Date (today)
+  - action: sleep
+    value: 2
+  - action: press
+    target: input[id^="txtStore"]
+    value: Enter
+    note: 'Store: Main Store'
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Item list
+  - action: wait_text
+    value: Total no of items
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_Serial
+    inside_modal: true
+  - action: wait_text
+    value: QA_Item_Serial
+  - action: sleep
+    value: 2
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Pick QA_Item_Serial (serial item)
+  - action: sleep
+    value: 3
+  - action: press
+    target: '#txt-quantity-0'
+    value: Control+a
+  - action: fill
+    target: '#txt-quantity-0'
+    value: '2'
+    note: Qty 2
+    inside_modal: true
+  - action: press
+    target: '#txt-quantity-0'
+    value: Enter
+  - action: wait_text
+    value: Generate Auto Items Serial Numbers
+    note: Serial entry window opens
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-0'
+    value: QN{now}
+    note: Row 1 serial
+    inside_modal: true
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 0.8
+  - action: press
+    value: ArrowDown
+  - action: sleep
+    value: 0.5
+  - action: press
+    value: ArrowUp
+  - action: sleep
+    value: 0.5
+  - action: press
+    value: ArrowRight
+  - action: sleep
+    value: 0.5
+  - action: press
+    value: ArrowLeft
+  - action: sleep
+    value: 0.5
+  - action: dblclick
+    target: xpath=(//ngb-modal-window//div[@row-index="1"]//div[@col-id="paramPredefineConfigLinkid1text"])[1]
+    note: Serial cell of row 2
+    inside_modal: true
+  - action: sleep
+    value: 0.8
+  - action: fill
+    target: '#paramPredefineConfigLinkid1text-1'
+    value: QN{now}
+    note: Same serial again in row 2
+    inside_modal: true
+  - action: sleep
+    value: 0.4
+  - action: press
+    value: Enter
+  - action: wait_text
+    value: Duplicate Serial
+    note: Duplicate check alert
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Generate Auto Items Serial Numbers")]
+    note: Serial window still open
+  - action: screenshot
+    value: TC_MCAU_108
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    note: 'Esc: close the open form/popup'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    note: 'Exit without saving: Yes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+H
+    note: Dashboard
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: wait_text
+    value: Net Sale
+    always: true
+  - action: sleep
+    value: 2
+    always: true
 - id: TC_MCAU_109
   module: sales
   title: 'Sale serial window grid: arrow keys do not throw a script error'

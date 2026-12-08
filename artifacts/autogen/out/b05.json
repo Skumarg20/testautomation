@@ -1,0 +1,9070 @@
+{
+ "batch": "b05",
+ "cases": [
+  {
+   "id": "TC_ACC_116",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "5"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 500"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Adjust against Bill-A"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//*[normalize-space(text())=\"Adjusted Amount\"]/following::*[contains(normalize-space(),\"500.00\")][1]",
+     "note": "Adjusted Amount 500.00 (only the bill balance can be adjusted)"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Remaining amount goes to Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Adjustment\" and starts-with(normalize-space(.),\"800\")]",
+     "note": "Adjusted 300 + 500"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and starts-with(normalize-space(.),\"200\")]",
+     "note": "Bill-A Outstanding 200"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_116"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065"
+   ],
+   "notes": "Existing bill-by-bill party QA_Pg_12 instead of a new ledger; asserts keyed on the Bill-A number. Bill 1000 = 10 x QA_Item_GST12 (300 for 3 in TC_CSAL_143)."
+  },
+  {
+   "id": "TC_ACC_118",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 200"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Adjust against Bill-A"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//*[normalize-space(text())=\"Adjusted Amount\"]/following::*[contains(normalize-space(),\"200.00\")][1]",
+     "note": "Adjusted Amount 200.00 (only the bill balance can be adjusted)"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Remaining amount goes to Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "3"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 300"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Adjust against Bill-A"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//*[normalize-space(text())=\"Adjusted Amount\"]/following::*[contains(normalize-space(),\"300.00\")][1]",
+     "note": "Adjusted Amount 300.00 (only the bill balance can be adjusted)"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Remaining amount goes to Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Adjustment\" and starts-with(normalize-space(.),\"800\")]",
+     "note": "Adjusted 300+200+300"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and starts-with(normalize-space(.),\"200\")]",
+     "note": "Bill-A Outstanding 200"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_118"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065"
+   ],
+   "notes": "Two receipts adjusted to Bill-A; existing party QA_Pg_12."
+  },
+  {
+   "id": "TC_ACC_117",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "8"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 800"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Adjust against Bill-A"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//*[normalize-space(text())=\"Adjusted Amount\"]/following::*[contains(normalize-space(),\"700.00\")][1]",
+     "note": "Adjusted Amount 700.00 (only the bill balance can be adjusted)"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Remaining amount goes to Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and not(starts-with(normalize-space(.),\"0\"))]",
+     "note": "Bill-A settled: no open outstanding"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Outstanding\" and contains(normalize-space(.),\"-100\")]]",
+     "note": "Advance row of -100 (R1)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_117"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065"
+   ],
+   "notes": "Excess handling (Proceed button, advance row format) guessed."
+  },
+  {
+   "id": "TC_ACC_121",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "4"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 400"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Remaining amount goes to Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and starts-with(normalize-space(.),\"700\")]",
+     "note": "Bill-A Outstanding 700"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Outstanding\" and contains(normalize-space(.),\"-400\")]]",
+     "note": "R1 advance row -400"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_121"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065"
+   ],
+   "notes": "Receipt saved without ticking a bill (un-adjusted); advance confirmation guessed."
+  },
+  {
+   "id": "TC_ACC_114",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Purchase\")]",
+     "note": "Side menu Purchase (resets the open group)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Sale\")]",
+     "note": "Side menu Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[@title=\"Return\" and starts-with(@id,\"menu-\")]/following-sibling::a[contains(@class,\"addLInks\")][1]",
+     "note": "Sale > Return + (new return)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Return Credit Note"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(@class,\"close\")]",
+     "inside_modal": true,
+     "note": "Close it to pick the party first"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "note": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 0.8
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": "#txtbillNo",
+     "value": "{ctx.b}",
+     "inside_modal": true,
+     "note": "Bill-A number"
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txttotaliteminvoice",
+     "value": "1000.00",
+     "note": "Bill-A found: 1000.00"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Ok"
+    },
+    {
+     "action": "wait_text",
+     "value": "Loading Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Ok\"]",
+     "inside_modal": true,
+     "note": "Load the bill's items"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"quantity\"]",
+     "note": "Qty cell of the loaded line"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Disc"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Return value 1000"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "sr1",
+     "note": "Cr. Note number SR1"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment / second F10 (if it opens)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Excess to Advance: Proceed"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved: print window"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next return"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and not(starts-with(normalize-space(.),\"0\"))]",
+     "note": "Bill-A settled"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Outstanding\" and contains(normalize-space(.),\"-300\")]]",
+     "note": "Advance row -300 (SR1)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_114"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065",
+    "TC_COTH_188"
+   ],
+   "notes": "Sale return flow from TC_COTH_188 (pharma) adapted without batch; SR adjustment window handling guessed."
+  },
+  {
+   "id": "TC_ACC_115",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Purchase\")]",
+     "note": "Side menu Purchase (resets the open group)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Sale\")]",
+     "note": "Side menu Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[@title=\"Return\" and starts-with(@id,\"menu-\")]/following-sibling::a[contains(@class,\"addLInks\")][1]",
+     "note": "Sale > Return + (new return)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Return Credit Note"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(@class,\"close\")]",
+     "inside_modal": true,
+     "note": "Close it to pick the party first"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "note": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 0.8
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": "#txtbillNo",
+     "value": "{ctx.b}",
+     "inside_modal": true,
+     "note": "Bill-A number"
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txttotaliteminvoice",
+     "value": "1000.00",
+     "note": "Bill-A found: 1000.00"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Ok"
+    },
+    {
+     "action": "wait_text",
+     "value": "Loading Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Ok\"]",
+     "inside_modal": true,
+     "note": "Load the bill's items"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"quantity\"]",
+     "note": "Qty cell of the loaded line"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "4"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "4"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Disc"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"400.00\")]",
+     "note": "Return value 400"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "sr1",
+     "note": "Cr. Note number SR1"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment / second F10 (if it opens)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Excess to Advance: Proceed"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved: print window"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next return"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and starts-with(normalize-space(.),\"300\")]",
+     "note": "Bill-A Outstanding 300"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_115"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065",
+    "TC_COTH_188"
+   ],
+   "notes": "Partial sale return 4 of 10; SR adjustment window handling guessed."
+  },
+  {
+   "id": "TC_ACC_122",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Purchase\")]",
+     "note": "Side menu Purchase (resets the open group)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Sale\")]",
+     "note": "Side menu Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[@title=\"Return\" and starts-with(@id,\"menu-\")]/following-sibling::a[contains(@class,\"addLInks\")][1]",
+     "note": "Sale > Return + (new return)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Return Credit Note"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(@class,\"close\")]",
+     "inside_modal": true,
+     "note": "Close it to pick the party first"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "note": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 0.8
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": "#txtbillNo",
+     "value": "{ctx.b}",
+     "inside_modal": true,
+     "note": "Bill-A number"
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txttotaliteminvoice",
+     "value": "1000.00",
+     "note": "Bill-A found: 1000.00"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Ok"
+    },
+    {
+     "action": "wait_text",
+     "value": "Loading Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Ok\"]",
+     "inside_modal": true,
+     "note": "Load the bill's items"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"quantity\"]",
+     "note": "Qty cell of the loaded line"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "4"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "4"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Disc"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"400.00\")]",
+     "note": "Return value 400"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "sr1",
+     "note": "Cr. Note number SR1"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment / second F10 (if it opens)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Excess to Advance: Proceed"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved: print window"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next return"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 200"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Adjust against Bill-A"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//*[normalize-space(text())=\"Adjusted Amount\"]/following::*[contains(normalize-space(),\"200.00\")][1]",
+     "note": "Adjusted Amount 200.00 (only the bill balance can be adjusted)"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Remaining amount goes to Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and starts-with(normalize-space(.),\"100\")]",
+     "note": "Bill-A Outstanding 100"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_122"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065",
+    "TC_COTH_188"
+   ],
+   "notes": "Sale return 400 then receipt 200."
+  },
+  {
+   "id": "TC_ACC_123",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Mode of Payment required in Sale = Yes",
+     "note": "Saving a sale bill opens Mode Of Payment (runner puts it back)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Second F10 if focus only moved to Additional Details"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#BalanceAdjusted",
+     "note": "Mode Of Payment opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "300",
+     "inside_modal": true,
+     "note": "Cash received 300"
+    },
+    {
+     "action": "press",
+     "target": ".modal.show #txt-amount-0 >> nth=0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "SAVE in Mode Of Payment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Purchase\")]",
+     "note": "Side menu Purchase (resets the open group)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@id,\"menu\") and contains(.,\"Sale\")]",
+     "note": "Side menu Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[@title=\"Return\" and starts-with(@id,\"menu-\")]/following-sibling::a[contains(@class,\"addLInks\")][1]",
+     "note": "Sale > Return + (new return)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Return Credit Note"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(@class,\"close\")]",
+     "inside_modal": true,
+     "note": "Close it to pick the party first"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "note": "Party Name"
+    },
+    {
+     "action": "sleep",
+     "value": 0.8
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Returns of Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": "#txtbillNo",
+     "value": "{ctx.b}",
+     "inside_modal": true,
+     "note": "Bill-A number"
+    },
+    {
+     "action": "press",
+     "target": "#txtbillNo",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txttotaliteminvoice",
+     "value": "1000.00",
+     "note": "Bill-A found: 1000.00"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Ok"
+    },
+    {
+     "action": "wait_text",
+     "value": "Loading Bills"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Ok\"]",
+     "inside_modal": true,
+     "note": "Load the bill's items"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"quantity\"]",
+     "note": "Qty cell of the loaded line"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "8"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "8"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Disc"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"800.00\")]",
+     "note": "Return value 800"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "sr1",
+     "note": "Cr. Note number SR1"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment / second F10 (if it opens)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Excess to Advance: Proceed"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved: print window"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next return"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 100"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Remaining amount goes to Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and not(starts-with(normalize-space(.),\"0\"))]",
+     "note": "Bill-A settled"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"Outstanding\" and contains(normalize-space(.),\"-100\")]]",
+     "note": "Advance rows (SR1 100 + R1 100)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_123"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143",
+    "TC_CSAL_065",
+    "TC_COTH_188"
+   ],
+   "notes": "Sale return 800 (700 adj + 100 advance), receipt 100 advance."
+  },
+  {
+   "id": "TC_COTH_148",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "click_text",
+     "value": "Net Sale",
+     "note": "Empty dashboard area, no field focus"
+    },
+    {
+     "action": "press",
+     "value": "Control+F2",
+     "note": "Ctrl+F2"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher",
+     "note": "Payment voucher opens"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_COTH_148_pay"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+b",
+     "note": "Alt+B"
+    },
+    {
+     "action": "wait_text",
+     "value": "Cash Bank Book",
+     "note": "Cash and Bank Book opens"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_COTH_148_cb"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_CSAL_068"
+   ],
+   "notes": "Titles from knowledge/accounts.yaml (Payment Voucher, 'Cash Bank Book : Report')."
+  },
+  {
+   "id": "TC_ACC_017",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/closingDayReport"
+    },
+    {
+     "action": "wait_text",
+     "value": "Close Billing/Day"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_text",
+     "value": "Total Users"
+    },
+    {
+     "action": "assert_text",
+     "value": "Closing Date"
+    },
+    {
+     "action": "assert_text",
+     "value": "Net Cash"
+    },
+    {
+     "action": "assert_text",
+     "value": "Opening Cash"
+    },
+    {
+     "action": "assert_text",
+     "value": "Total Cash Sale"
+    },
+    {
+     "action": "assert_text",
+     "value": "Total Cash Expenses"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//button[contains(normalize-space(),\"Go to manage Approvals\")]",
+     "note": "Go to manage Approvals button"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_017"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_PUR_017",
+    "TC_CSAL_015"
+   ],
+   "notes": "Read-only; goto route from case; labels from case text."
+  },
+  {
+   "id": "TC_CACC_126",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "No bill ticked: amount on account"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "#remark",
+     "value": "QA rcpt 1 126",
+     "optional": true,
+     "note": "Narration"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"voucherNo\"]",
+     "save_as": "v1",
+     "note": "Voucher No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 11"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "No bill ticked: amount on account"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "#remark",
+     "value": "QA rcpt 2 126",
+     "optional": true,
+     "note": "Narration"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"voucherNo\"]",
+     "save_as": "v2",
+     "note": "Voucher No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "No bill ticked: amount on account"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Proceed\" or normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Advance: Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "#remark",
+     "value": "QA rcpt 3 126",
+     "optional": true,
+     "note": "Narration"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"voucherNo\"]",
+     "save_as": "v3",
+     "note": "Voucher No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_same",
+     "target": "{ctx.v2}",
+     "value": "{ctx.v1+1}",
+     "note": "Second receipt number = first + 1"
+    },
+    {
+     "action": "assert_same",
+     "target": "{ctx.v3}",
+     "value": "{ctx.v1+2}",
+     "note": "Third receipt number = first + 2"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_126"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143"
+   ],
+   "notes": "Voucher No read from formcontrolname voucherNo (knowledge); assert_same arg format not verified; receipts go on account (advance) to QA_Pg_12."
+  },
+  {
+   "id": "TC_CMAS_057",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Cost Centre Management = No"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Control+F2",
+     "note": "Payment single entry"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Payment Mode Cash"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Exp_Rent",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Exp_Rent\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Exp_Rent"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "5"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter",
+     "note": "Amount 500"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Cost Centre",
+     "note": "No cost centre allocation window"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//ngb-modal-window[contains(.,\"Allocation\")]"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CMAS_057"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143"
+   ],
+   "notes": "Payment grid assumed same ids as receipt (#txt-ledgerLinkID-0/#txt-drAmount-0); QA_Exp_Rent must exist; voucher discarded."
+  },
+  {
+   "id": "TC_CACC_224",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Control+F2",
+     "note": "Payment single entry"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Payment Mode Cash"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Supplier_Reg",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "read_value",
+     "target": "xpath=//ngb-modal-window//div[contains(@class,\"ag-row\")][.//div[@col-id][normalize-space()=\"QA_Supplier_Reg\"]]//div[@col-id=\"0\"]",
+     "save_as": "bal1",
+     "note": "Balance shown in the ledger list"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Supplier_Reg\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "wait_text",
+     "value": "Current Balance"
+    },
+    {
+     "action": "assert_text",
+     "value": "{ctx.bal1}",
+     "note": "Current Balance = ledger closing balance"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_224"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_COTH_188"
+   ],
+   "notes": "Compares with the balance column of the ledger picker (col-id 0, as TC_COTH_188) instead of the ledger report; second ledger not checked."
+  },
+  {
+   "id": "TC_CACC_129",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/voucher/creditnote/57"
+    },
+    {
+     "action": "wait_text",
+     "value": "Credit Note"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#txtToday",
+     "optional": true,
+     "note": "Today filter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "read_value",
+     "target": "xpath=(//div[@role=\"row\"]//div[@col-id=\"voucherNo\"])[1]",
+     "save_as": "vno",
+     "note": "First voucher number"
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": "{ctx.vno}"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@role=\"row\"]//div[@col-id=\"voucherNo\"])[1][normalize-space()=\"{ctx.vno}\"]",
+     "note": "Matching voucher on top"
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder=\"Search here..\"]",
+     "value": ""
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@role=\"row\"])[2]",
+     "note": "All vouchers again"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_129"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_COTH_188"
+   ],
+   "notes": "Needs credit notes in the period; voucherNo col-id and list route from knowledge only."
+  },
+  {
+   "id": "TC_COTH_189",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "Cash Account",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"Cash Account\"]",
+     "inside_modal": true,
+     "note": "Pick Cash Account"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "input#searchItems",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b"
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"SAVE\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "SAVE in Mode Of Payment (if it opens)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Bill saved"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/report/daybook/0"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "wait_text",
+     "value": "Day Book"
+    },
+    {
+     "action": "assert_text",
+     "value": "{ctx.b}",
+     "note": "Day Book lists the bill"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"Cash Account\"]",
+     "note": "Cash Account has no receivable row"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_COTH_189"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_068",
+    "TC_CSAL_143"
+   ],
+   "notes": "Day book route /report/daybook/:type with type 0 guessed; cash book closing not compared."
+  },
+  {
+   "id": "TC_CACC_149",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/voucher/contra/55"
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Row 1 account (Cr)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Bank_1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Bank_1\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Bank_1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "select",
+     "target": "#txt-instype-0",
+     "value": "Cheque",
+     "optional": true,
+     "note": "Inst. Type Cheque"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-insno-0",
+     "value": "123456",
+     "optional": true,
+     "note": "Inst. No."
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"No\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Create cheque book? No"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "4"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-1",
+     "value": "Space",
+     "note": "Row 2 account (Dr)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "Cash",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"Cash\"]",
+     "inside_modal": true,
+     "note": "Pick Cash"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "4"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "#remark",
+     "value": "QA withdrawal 149",
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_149"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143"
+   ],
+   "notes": "Contra grid ids (row 2, instype/insno) guessed from knowledge; Contra Book check omitted."
+  },
+  {
+   "id": "TC_CACC_119",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Receipt Mode list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Bank_1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Bank_1\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Bank_1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Party_Debtor",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true,
+     "note": "Bill Adjustment: on account"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "select",
+     "target": "#txt-instype-0",
+     "value": "Cheque",
+     "note": "Inst. Type Cheque"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-insno-0",
+     "value": "12345",
+     "note": "5 characters"
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Receipt Voucher Saved Successfully",
+     "note": "Refused with 12345"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-insno-0",
+     "value": "123456"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"No\"]",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"No\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Create cheque book? No"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_119"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143"
+   ],
+   "notes": "Bank receipt mode and instype/insno ids guessed."
+  },
+  {
+   "id": "TC_CACC_150",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"1,000.00\")]",
+     "note": "Invoice value 1,000.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/voucher/creditnote/57"
+    },
+    {
+     "action": "wait_text",
+     "value": "Credit Note"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "4"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Agst bill b (400)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//*[normalize-space(text())=\"Adjusted Amount\"]/following::*[contains(normalize-space(),\"400.00\")][1]",
+     "note": "Adjusted Amount 400.00"
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-1",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Exp_Txn",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Exp_Txn\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Exp_Txn"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "4"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "press",
+     "value": "Alt+o",
+     "note": "Party Wise Outstanding (Alt+O)"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@role=\"row\"]//div[@col-id=\"LedgerName\" and normalize-space(.)=\"QA_Pg_12\"]",
+     "note": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Bill-wise outstanding of the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Due Date"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"BillNo\" and normalize-space(.)=\"{ctx.b}\"]]//div[@col-id=\"Outstanding\" and starts-with(normalize-space(.),\"600\")]",
+     "note": "Bill outstanding 600 after credit note 400"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_150"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_CSAL_068"
+   ],
+   "notes": "Uses QA_Pg_12 (bill by bill) and QA_Exp_Txn; credit note grid ids guessed (row 2 = -1)."
+  },
+  {
+   "id": "TC_CACC_158",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b1",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "3"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "3"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"300.00\")]",
+     "note": "Invoice value 300.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "b2",
+     "note": "Bill number (Bill-A)"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-quantity-0",
+     "value": "2"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-discount1-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\")][contains(.,\"200.00\")]",
+     "note": "Invoice value 200.00"
+    },
+    {
+     "action": "click_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved; print popup"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/voucher/creditnote/57"
+    },
+    {
+     "action": "wait_text",
+     "value": "Credit Note"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_12\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Pg_12"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "5"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b1}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Agst bill b1 (300)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"cus_invoiceNo\" and normalize-space()=\"{ctx.b2}\"]]//span[contains(@class,\"checkbox\")]",
+     "inside_modal": true,
+     "note": "Agst bill b2 (200)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//*[normalize-space(text())=\"Adjusted Amount\"]/following::*[contains(normalize-space(),\"500.00\")][1]",
+     "note": "Adjusted Amount 500.00"
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-1",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Exp_Txn",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Exp_Txn\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Exp_Txn"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "5"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "F10"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+l",
+     "note": "Ledger report"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_text",
+     "value": "{ctx.b1}",
+     "note": "Narration lists bill 1"
+    },
+    {
+     "action": "assert_text",
+     "value": "{ctx.b2}",
+     "note": "Narration lists bill 2"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_158"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143"
+   ],
+   "notes": "Ledger report navigation (Alt+L) and party pick guessed."
+  },
+  {
+   "id": "TC_CACC_144",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "goto",
+     "target": "/voucher/journal/58"
+    },
+    {
+     "action": "wait_text",
+     "value": "Journal"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#gstExpenses",
+     "note": "GST Exp"
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA Computer Asset",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA Computer Asset\"]",
+     "inside_modal": true,
+     "note": "Pick QA Computer Asset"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_144_gst"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the GST popup"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "INVALID GST AMOUNT"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_144"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Transaction data will be loss? Yes (only when a new empty form is open)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [],
+   "notes": "GST popup fields unknown; checks only that no 'INVALID GST AMOUNT' shows after the asset row; does not complete all 4 rows."
+  }
+ ],
+ "skipped": [
+  {
+   "id": "TC_ACC_018",
+   "reason": "Needs a separate operator login with User Cash Map plus company-wide Daily Cashbook day closure (no reopen); second user not available."
+  },
+  {
+   "id": "TC_ACC_012",
+   "reason": "Needs a second (non-admin operator) login and switches Daily Cashbook company-wide; second user not available."
+  },
+  {
+   "id": "TC_CACC_190",
+   "reason": "Requires logging in as an operator user (second user) and toggling company-wide Daily Cashbook."
+  },
+  {
+   "id": "TC_ACC_014",
+   "reason": "Needs operator login with a started cashbook day (TC_ACC_013) and User Cash Map; second user not available."
+  },
+  {
+   "id": "TC_ACC_019",
+   "reason": "Needs operator login and a future-dated cashbook day closure (irreversible approval)."
+  },
+  {
+   "id": "TC_CACC_193",
+   "reason": "Needs two operator logins (A and B) plus admin on one cashbook day."
+  },
+  {
+   "id": "TC_CACC_159",
+   "reason": "Needs a cost centre group with two centres and the double-entry setting; cost centre master data and allocation popup selectors exist in no passing case."
+  },
+  {
+   "id": "TC_COTH_061",
+   "reason": "Staff Register payroll screens have no passing pattern or knowledge selectors and need two pre-created staff."
+  }
+ ]
+}
