@@ -183,7 +183,7 @@ def test_replay_failure_shows_the_reason_not_could_not_start(monkeypatch):
         j = executor.JOBS[jid]
         assert j["state"] == "failed" and j["err"]["plain"].startswith("MargBooks login failed")
         assert "Traceback" not in j["err"]["err"] and "executor.py" not in j["err"]["err"]
-        assert "Traceback" in j["log"]                                   # still in the log for developers
+        assert "Traceback" in j["dev_log"] and "Traceback" not in j["log"]   # for developers only, not the QA log box
     finally:
         executor.JOBS.pop(jid, None)
 

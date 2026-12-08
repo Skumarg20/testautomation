@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from pathlib import Path
 
 MARK = "@@STUDIO@@ "
 
@@ -56,7 +57,14 @@ def main() -> int:
                              on_case=lambda ci, r: _emit({"ev": "case", "ci": ci, "res": r}))
     except Exception as e:  # noqa: BLE001  (the server shows the reason in plain words, the traceback goes to the log)
         import traceback
-        traceback.print_exc()
+        tb = traceback.format_exc()
+        sys.stderr.write(tb)                # the developer's log (docker logs), not the QA's Run log box
+        try:                                # and beside the run's files
+            d = Path((job.get("opts") or {}).get("dir") or "")
+            if str(d) and d.exists():
+                (d / "_error_traceback.txt").write_text(tb, encoding="utf-8")
+        except Exception:  # noqa: BLE001
+            pass
         sys.stdout.flush()
         _emit({"ev": "error", "kind": type(e).__name__, "m": str(e)[:600]})
         return 1

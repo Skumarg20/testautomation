@@ -49,6 +49,9 @@ class WorkerFailed(RuntimeError):
 def _plain_login_error(e: Exception | None) -> str:
     msg = str(e or "")
     first = msg.strip().splitlines()[0] if msg.strip() else "no reason given"
+    if "not answering" in first or "MargBooks opened this login on" in msg:
+        # a network block or another server than the App URL: the login itself is fine, trying again changes nothing
+        return "MargBooks login stopped: " + (msg.strip() if "MargBooks opened this login on" in msg else first)
     company = str(getattr(settings, "COMPANY", "") or "").strip()
     if "Organisation List" in msg or "Organisation" in first:
         return (f"MargBooks login failed: the company {company or '(none set)'} did not open from the Organisation "
@@ -265,7 +268,7 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
     stop_file = RUNS_DIR / f".stop-{uuid.uuid4().hex}"
     env["STUDIO_STOP_FILE"] = str(stop_file)
     proc = subprocess.Popen([sys.executable, "-m", "ui_studio.worker"], cwd=str(ROOT), env=env,
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None,   # tracebacks: the server's log, not the QA's
                             text=True, encoding="utf-8", errors="replace")
     proc.stdin.write(json.dumps({"cases": cases, "opts": opts}, default=str))
     proc.stdin.close()
@@ -366,6 +369,14 @@ def setting_from_line(text: str) -> dict | None:
     if len(p) < 6:
         return None
     return dict(zip(("company", "label", "from", "to", "how", "at"), p[:6]))
+
+
+def _dev_log(job: dict, text: str):
+    """A traceback: for developers only - the server's own log (docker logs) and job["dev_log"]; never the Run log
+    box a QA reads (it showed File "/app/..." lines and ^^^ under a plain network error)."""
+    import sys as _sys
+    _sys.stderr.write(f"[{job.get('id', '')}] {text}" + chr(10))
+    job["dev_log"] = (job.get("dev_log", "") + text + chr(10))[-6000:]
 
 
 def _log(job: dict, text: str):
@@ -1488,9 +1499,38 @@ def _replay_thread(jid: str, play=None):
         job.update(state="stopped", giveUp=True)
     except Exception as e:  # noqa: BLE001
         tb = traceback.format_exc()[-900:]
-        _log(job, tb)                    # for developers: the job log, not the QA's panel
+        _dev_log(job, tb)                # for developers: the server's log, not the QA's panel
         job.update(state="failed", giveUp=True, err={"plain": start_error(e, tb), "err": log_tail(job),
                                                       "lineText": "", "fixText": ""})
+
+
+_EXC_LINE = re.compile(r"^[A-Za-z_][\w.]*(Error|Exception|Failed|Blocked|Stopped|Host|Timeout)\b[:]?")
+_NOISE = ("[safety]", "[netguard]", "[window]")
+
+
+def clean_log(text: str) -> str:
+    """The run log as the QA sees it in the Run log box: without Python tracebacks (they stay in the job log for
+    developers), without the exception lines that repeat the plain message, and without the framework's start-up
+    notes ([safety], [netguard], [window])."""
+    out, in_tb = [], False
+    for ln in (text or "").splitlines():
+        st = ln.strip()
+        if ln.startswith("Traceback (most recent call last)") or st.startswith(("The above exception was",
+                                                                               "During handling of the above")):
+            in_tb = True
+            continue
+        if in_tb:
+            if ln.startswith((" ", chr(9))) or not st or set(st) <= set("^~ "):
+                continue
+            in_tb = False
+            if _EXC_LINE.match(st):
+                continue
+        if st.startswith(_NOISE) or (st and set(st) <= set("^~ ")) or st.startswith('File "'):
+            continue
+        if _EXC_LINE.match(st) and ":" in st[:80] and "." in st.split(":", 1)[0]:
+            continue                     # "framework.auth.LoginBlocked: ..." left from a cut traceback
+        out.append(ln)
+    return chr(10).join(out) + (chr(10) if out else "")
 
 
 def log_tail(job: dict, n: int = 12) -> str:
@@ -1704,7 +1744,7 @@ def _run_thread(rid: str, play=None):
     except Exception as e:  # noqa: BLE001
         tb = traceback.format_exc()[-900:]
         job.update(state="error", title="Run stopped: " + start_error(e, tb), seconds=run_seconds(job))
-        _log(job, tb)
+        _dev_log(job, tb)
     finally:
         job.pop("waiting", None)
 
@@ -1895,6 +1935,7 @@ def run_status(rid: str) -> dict:
     if not j:
         raise KeyError("run not found")
     out = {k: j[k] for k in ("state", "title", "total", "done", "steps", "current", "results", "seconds", "log")}
+    out["log"] = clean_log(out["log"])                   # the QA's Run log box: no tracebacks (they stay in the job)
     out["shot_n"] = j.get("shot_n", 0)
     out["waiting"] = j.get("waiting", "")          # why it waits (the Run screen shows it; DEPLOY.md section 5)
     out["waited"] = j.get("waited", 0)

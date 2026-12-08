@@ -185,7 +185,7 @@ def record_prepare_status(jid: str) -> dict:
     owner = _owner() if mode.SERVER else None
     if owner and job.get("who") != str(owner.get("mb_user") or "local"):
         raise Bad("Not your recording.")
-    return {"state": job["state"], "log": job["log"], "error": job["error"], "company": job["company"],
+    return {"state": job["state"], "log": executor.clean_log(job["log"]), "error": job["error"], "company": job["company"],
             "seconds": round(_t.time() - job["t0"], 1), "limit": PREPARE_LIMIT}
 
 
