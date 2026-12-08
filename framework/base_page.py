@@ -452,6 +452,7 @@ class BasePage:
         safety.safe_clear(el, self.page)     # fill("") Delete key dabata hai -- mat karo
         if value:
             el.type(str(value), delay=15)    # Marg ke fields keystroke pe lookup firte hain
+            self._retype_number(el, str(value))
         self.settle()                        # server ka jawab aane do
         if value:
             try:                              # only a field on the page itself (not one in a popup form) opens a lookup
@@ -460,6 +461,29 @@ class BasePage:
                 in_modal = False
             if not in_modal:
                 self._finish_in_lookup(str(value))
+
+    @staticmethod
+    def _same_number(want: str, got: str) -> bool:
+        try:
+            return float(want.replace(",", "")) == float(str(got or "").replace(",", "").replace("₹", "").strip() or "nan")
+        except ValueError:
+            return False
+
+    def _retype_number(self, el, value: str) -> None:
+        """A MargBooks amount box (M.R.P, Purchase Rate on Create Item) re-formats itself to "x.00" at every key, so
+        typing "100" key by key gave "10.00", "1.00" or "110.00" and "60" gave "0.00" (TC-043: Save then refused
+        "PRate should be less than or equal to M.R.P"). Playwright's own fill() puts the whole number in at once and
+        the box keeps it ("100.00", checked on the real Create Item screen). A non-empty fill() sends no Delete key
+        (that is only fill(""), see safety.safe_clear). Only for a number, and only when the box does not show it."""
+        if not re.fullmatch(r"-?\d+(\.\d+)?", value):
+            return
+        try:
+            if el.evaluate("e => e.tagName") != "INPUT" or self._same_number(value, el.input_value(timeout=1000)):
+                return
+            el.fill(value)
+            log.info(f"  [fill] put {value!r} in at once (key by key the box showed another number) -> {el.input_value(timeout=1000)!r}")
+        except Exception:  # noqa: BLE001  (the box closed or moved on: the step's own checks decide)
+            pass
 
     # Typing in a grid's Product / Party cell: the first key opens the Select Item / Select Party window and the
     # rest of the text lands in its search box -- sometimes with the first letters lost while the window opened
