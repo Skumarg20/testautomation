@@ -8,8 +8,11 @@ real companies stay read-only even when "Allow writes" is on.
 from __future__ import annotations
 
 from framework import timing as _timing
+import json
+import os
 import re
 import time
+from pathlib import Path
 
 from config.settings import settings
 
@@ -31,6 +34,66 @@ GST_BY_TRADE = {t: c.replace("QA ", "QA GST ", 1) for t, c in BY_TRADE.items()}
 TEST_COMPANIES = set(BY_TRADE.values()) | set(GST_BY_TRADE.values())
 
 
+# Companies a QA added by typing their name on the Record screen (decided by the owner on 2026-12-08: anyone may add
+# one, and tests may then save and delete data in it). Kept next to the Studio database, so the server keeps them
+# across deploys and the run worker (its own process) reads the same list.
+def extra_file() -> Path:
+    if os.environ.get("STUDIO_EXTRA_COMPANIES"):
+        return Path(os.environ["STUDIO_EXTRA_COMPANIES"])
+    if os.environ.get("STUDIO_DB"):
+        return Path(os.environ["STUDIO_DB"]).parent / "extra_companies.json"
+    return Path(__file__).resolve().parent.parent / "config" / "extra_companies.json"
+
+
+_extra_cache: dict = {"sig": None, "items": []}
+_extra_lock = __import__("threading").Lock()     # two QAs adding at once must not lose one of them
+
+
+def extra_companies() -> list[dict]:
+    """[{name, by, at}] added on the Record screen; [] when none (or the file cannot be read)."""
+    f = extra_file()
+    try:
+        st = f.stat()
+    except OSError:
+        return []
+    sig = (str(f), st.st_mtime_ns, st.st_size)
+    if _extra_cache["sig"] != sig:
+        try:
+            items = json.loads(f.read_text(encoding="utf-8"))
+            items = [i for i in items if isinstance(i, dict) and str(i.get("name") or "").strip()]
+        except (OSError, ValueError):
+            items = []
+        _extra_cache.update(sig=sig, items=items)
+    return list(_extra_cache["items"])
+
+
+def all_test_companies() -> set[str]:
+    return set(TEST_COMPANIES) | {str(i["name"]).strip() for i in extra_companies()}
+
+
+def add_extra_company(name: str, by: str = "") -> tuple[str, bool]:
+    """Add a company typed by a QA. Returns (the name as kept, True when it is new). A name that differs only in
+    upper / lower case or spaces from one in the list is that one (MargBooks matches the exact name)."""
+    name = " ".join(str(name or "").split())
+    if not 2 <= len(name) <= 80 or re.search(r"[\x00-\x1f<>]", name):
+        raise ValueError("Type the company name as MargBooks shows it in the company list (2 to 80 characters).")
+    with _extra_lock:
+        return _add_locked(name, by)
+
+
+def _add_locked(name: str, by: str) -> tuple[str, bool]:
+    for have in sorted(all_test_companies()):
+        if have.lower() == name.lower():
+            return have, False
+    f = extra_file()
+    items = extra_companies() + [{"name": name, "by": by or "", "at": time.strftime("%d-%b-%Y %H:%M")}]
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, f)
+    return name, True
+
+
 class NotATestCompany(RuntimeError):
     """A write was about to happen in a company that is not one of the QA test companies."""
 
@@ -47,7 +110,7 @@ def current(page) -> str:
 
 
 def is_test_company(name: str) -> bool:
-    return name.strip() in TEST_COMPANIES
+    return name.strip() in all_test_companies()
 
 
 def require_test_company(page, what: str = "write") -> str:
@@ -60,7 +123,7 @@ def require_test_company(page, what: str = "write") -> str:
     if not is_test_company(name):
         raise NotATestCompany(
             f"Refused to {what}: the open company is {name or '(none)'!r}, not a QA test company "
-            f"({', '.join(sorted(TEST_COMPANIES))}). Real companies are read-only.")
+            f"({', '.join(sorted(all_test_companies()))}). Real companies are read-only.")
     return name
 
 

@@ -586,7 +586,7 @@ def studio_env(owner: dict | None = None) -> dict:
     ids = known if e.get("allow_writes") else {}
     login_url = qa_ids.login_page(app_url) or login_url
     company = str(e.get("company") or "").split(" (")[0].strip()
-    default = company if company in TEST_COMPANIES else "QA Chemist"
+    default = company if company in TEST_COMPANIES or __import__("framework.qa_company", fromlist=["x"]).is_test_company(company or "") else "QA Chemist"
     hosts = {(urlparse(u).hostname or "").lower() for u in (app_url, login_url)} - {""}
     env = {"STUDIO_QA_GUARD": "1", "STUDIO_TARGET_HOSTS": ",".join(sorted(hosts)),
            "STUDIO_QA_COMPLINKIDS": ",".join(sorted(ids.values())),

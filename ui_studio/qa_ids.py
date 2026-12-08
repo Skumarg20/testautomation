@@ -41,7 +41,7 @@ def login_page(app_url: str) -> str:
 
 def ids_from_company_list(payload) -> dict[str, str]:
     """{QA company name: linkid} from a /Company/List reply ({"Data": [{"compname", "linkid", ...}]})."""
-    from framework.qa_company import TEST_COMPANIES
+    from framework.qa_company import TEST_COMPANIES, is_test_company as _is_test
     rows = (payload or {}).get("Data") if isinstance(payload, dict) else None
     if isinstance(rows, dict):                       # {"Data": {"<list name>": [...]}} on some app versions
         rows = next((v for v in rows.values() if isinstance(v, list)), [])
@@ -49,7 +49,7 @@ def ids_from_company_list(payload) -> dict[str, str]:
     for r in rows if isinstance(rows, list) else []:
         name = str((r or {}).get("compname") or "").strip()
         lid = str((r or {}).get("linkid") or "").strip()
-        if name in TEST_COMPANIES and lid.isdigit() and lid != "0":
+        if (name in TEST_COMPANIES or _is_test(name)) and lid.isdigit() and lid != "0":
             out[name] = lid
     return out
 

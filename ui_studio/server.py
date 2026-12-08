@@ -555,6 +555,19 @@ def users() -> list[str]:
     return sorted(names)
 
 
+def add_company(name: str) -> dict:
+    """A QA typed a company on the Record screen: it joins the test companies of everyone (tests may save in it)."""
+    from framework import qa_company
+    who = (_owner() or {}).get("username", "") if mode.SERVER else "local"
+    try:
+        kept, new = qa_company.add_extra_company(name, who)
+    except ValueError as e:
+        raise Bad(str(e))
+    if new:
+        team.log(who, "company_added", kept, "added on the Record screen; tests may save data in it")
+    return {"name": kept, "added": new, "qa_companies": sorted(qa_company.all_test_companies())}
+
+
 def get_state() -> dict:
     from framework import ai as ai_mod
     env, s = _env(), state.load_settings()
@@ -572,7 +585,7 @@ def get_state() -> dict:
                      "runs": rn["kpis"]["runs"],
                      "pass_rate": round(passed / rn["kpis"]["runs"] * 100) if rn["kpis"]["runs"] else None},
             "allow_writes": bool(env.get("allow_writes")),
-            "qa_companies": sorted(__import__("framework.qa_company", fromlist=["x"]).TEST_COMPANIES),
+            "qa_companies": sorted(__import__("framework.qa_company", fromlist=["x"]).all_test_companies()),
             "server": mode.SERVER, "me": me() if mode.SERVER else None,
             "feedback_open": feedback.open_count() if _is_admin() else 0}
 
@@ -761,6 +774,7 @@ POST = {
     "/api/replay": lambda b: {"job": executor.start_replay(b.get("code", ""), b.get("name", ""), b.get("module", ""),
                                                            _author(b), owner=_owner(), live=_replay_live())},
     "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")))},
+    "/api/companies/add": lambda b: add_company(b.get("name", "")),
     "/api/replay/hint": lambda b: executor.fix_with_hint(_mine(b.get("job", "")), b.get("code", ""), b.get("hint", "")),
     "/api/replay/stop": lambda b: executor.stop_replay(_mine(b.get("job", ""))),
     "/api/save": save_test,

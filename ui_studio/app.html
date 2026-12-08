@@ -1342,7 +1342,27 @@ function prepareRecEarly() {
 function recCompanyPicker() {
   const cur = recCompany(), list = ST.qa_companies || [];
   if (!list.length) return '';
-  return `<label class="f" for="rCompany" style="margin-top:10px">Record in this QA company</label><select id="rCompany" class="inp" data-reccompany><option value="">Choose the QA company…</option>${list.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><span class="hint" style="display:block;margin-top:4px">In the browser, open this company first and use its parties and items (QA_Party_…, QA_Item_…). Replay and Run then use the same company, so the screens and the data are the same.</span>`;
+  return `<label class="f" for="rCompany" style="margin-top:10px">Record in this company</label>
+    <div class="row" style="gap:6px"><input id="rCompany" class="inp grow" list="rCompanyList" data-reccompany autocomplete="off" placeholder="Choose from the list or type your company name…" value="${esc(list.includes(cur) ? cur : '')}">
+    <datalist id="rCompanyList">${list.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+    <button class="btn" id="btnAddCo" type="button" title="Add the company typed here to the list (for everyone)">+ Add</button></div>
+    <span class="hint" style="display:block;margin-top:4px">In the browser, open this company first and use its parties and items (QA_Party_…, QA_Item_…). Replay and Run then use the same company, so the screens and the data are the same. Not in the list? Type its name exactly as MargBooks shows it and press + Add.</span>`;
+}
+/* the company typed on the Record screen: one in the list is chosen; a new one is added for everyone after a check */
+async function useRecCompany(typed) {
+  const name = String(typed || '').replace(/\s+/g, ' ').trim(), list = ST.qa_companies || [];
+  const keep = n => { try { localStorage.setItem('ts.recCompany', n); } catch (er) { /* storage blocked */ } };
+  if (!name) { keep(''); return; }
+  const have = list.find(c => c.toLowerCase() === name.toLowerCase());
+  if (have) { $('#rCompany').value = have; keep(have); prepareRecEarly(); return; }
+  modal('Add this company?', `<p>Add <b>${esc(name)}</b> to the companies tests can use?</p>
+    <p class="hint">Tests recorded in it <b>save and delete data in it</b>, and everyone in the Studio will see it in this list. Add only a company made for testing, never a customer's real company. Type the name exactly as MargBooks shows it in its company list.</p>`,
+    [{ label: 'Cancel', fn: () => { $('#rCompany').value = list.includes(recCompany()) ? recCompany() : ''; } },
+     { label: 'Add company', cls: 'p', fn: async () => {
+        let r; try { r = await api('api/companies/add', { name }); } catch (e) { toast(e.message); return; }
+        ST.qa_companies = r.qa_companies; keep(r.name);
+        toast(r.added ? `${r.name} added: it is in everyone's list now.` : `${r.name} is already in the list.`);
+        renderRecord(); prepareRecEarly(); } }]);
 }
 function withRecCompany(code) { const c = recCompany(); return c && !companyOf(code) ? setCompanyLine(code, c) : code; }
 /* a replay needs its QA company: without one MargBooks opens whatever company it opened last, and a test recorded
@@ -2537,6 +2557,7 @@ function boot() {
         [{ label: 'Go back' }, { label: 'Replay anyway', cls: data.length ? '' : 'g', fn: () => setTimeout(go, 0) }]); else go(); }
     else if (id === 'btnRetry') startReplay(true);
     else if (id === 'btnAiHint') fixWithHint();
+    else if (id === 'btnAddCo') useRecCompany(($('#rCompany') || {}).value || '');
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
     else if (id === 'btnSaveRec') saveRecorded();
     else if (id === 'btnSaveFailed') { rec.saveFailed = true; renderRecord(); setTimeout(() => { const n = $('#svName'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 50); }
@@ -2557,9 +2578,11 @@ function boot() {
     }
     drawGutter();
   });
-  $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim(); });
+  $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim();
+    // a name picked from the list is used at once (a typed new name waits for Enter, leaving the box, or + Add)
+    if (e.target.id === 'rCompany' && (ST.qa_companies || []).includes(e.target.value) && e.target.value !== recCompany()) useRecCompany(e.target.value); });
   $('#recPanel').addEventListener('change', e => {
-    if (e.target.matches('[data-reccompany]')) { try { localStorage.setItem('ts.recCompany', e.target.value); } catch (er) { /* storage blocked */ } prepareRecEarly(); return; }
+    if (e.target.matches('[data-reccompany]')) { useRecCompany(e.target.value); return; }
     if (!e.target.matches('[data-company]')) return;
     setCode(setCompanyLine(rec.code, e.target.value));
     if (['failed', 'passed'].includes(rec.stage)) { rec.stage = 'reviewed'; rec.err = null; }   // replay it again in that company
