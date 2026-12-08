@@ -1299,7 +1299,7 @@ function prepareRec(co) {
       if (PREP.job !== r.job) throw new Error('Cancelled.');
       let d; try { d = await api('api/record/prepare/status?job=' + enc(r.job)); }
       catch (e) { if (k > 300) throw e; continue; }
-      PREP.log = d.log || ''; PREP.secs = d.seconds || 0; PREP.limit = d.limit || 240; PREP.state = d.state; prepDraw();
+      PREP.log = d.log || ''; PREP.secs = d.seconds || 0; PREP.limit = d.limit || 120; PREP.state = d.state; prepDraw();
       if (d.state === 'done') return d;
       if (d.state === 'failed') { PREP.err = d.error || 'The company did not open.'; prepDraw(); throw new Error(PREP.err); }
     }
@@ -1315,7 +1315,7 @@ function prepDraw() {
   const lines = String(PREP.log || '').split(String.fromCharCode(10)).filter(l => l.trim());
   const show = PREP.shown && (PREP.state === 'running' || PREP.err);
   box.hidden = !show; if (!show) return;
-  $('#recPrepTitle').textContent = PREP.err ? 'The company did not open' : `Opening ${PREP.co} in MargBooks… ${Math.round(PREP.secs)} s (stops by itself after ${Math.round((PREP.limit || 240) / 60)} min)`;
+  $('#recPrepTitle').textContent = PREP.err ? 'The company did not open' : `Opening ${PREP.co} in MargBooks… ${Math.round(PREP.secs)} s (stops by itself after ${Math.round((PREP.limit || 120) / 60)} min)`;
   $('#recPrepStop').hidden = !!PREP.err || PREP.state !== 'running';
   const cls = l => /fail|error|not answering|cannot|could not|did not|stopped|blocked|timeout/i.test(l) ? 'ln-bad' : /again|try \d+ of|hangs|not answered|still on|waiting for a free/i.test(l) ? 'ln-warn' : '';
   $('#recPrepLog').innerHTML = lines.map(l => `<div class="${cls(l)}">${esc(l)}</div>`).join('') + (PREP.err ? `<div class="ln-bad"><b>${esc(PREP.err)}</b></div>` : '');

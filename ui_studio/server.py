@@ -101,7 +101,7 @@ def on_server_pc() -> bool:
     return bool(getattr(_req, "local", False))
 
 
-PREPARE_LIMIT = 240          # seconds: opening the company for a recording stops after this, with the reason
+PREPARE_LIMIT = 120          # seconds: opening the company for a recording stops after this, with the reason
 PREP_JOBS: dict[str, dict] = {}
 
 

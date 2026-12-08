@@ -62,7 +62,7 @@ def test_ajeeb_url_par_kuch_nahi_badalta(url):
 def test_login_har_raste_se_host_sync_karta_hai():
     """Naya login aur saved-session dono -- koi bhi raasta chhoot na jaye."""
     import inspect
-    src = inspect.getsource(auth.login)
+    src = inspect.getsource(auth._login_steps)          # the steps of login() (login() wraps them)
     assert src.count("sync_app_host(") >= 2, "login ke kisi raaste me host sync nahi hota"
 
 

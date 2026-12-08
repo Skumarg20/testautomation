@@ -123,6 +123,7 @@ class _HostWatch:
         self.open: dict[int, tuple[str, float]] = {}
         self.failed: set[str] = set()
         self.answered: set[str] = set()      # hosts that answered at least once: reachable (long polls stay open)
+        self.nav: list[str] = []             # hosts the main page was sent to, in order
         try:
             page.on("request", self._start)
             page.on("requestfinished", self._end)
@@ -140,6 +141,11 @@ class _HostWatch:
         h = self._host(req)
         if h:
             self.open[id(req)] = (h, _time.time())
+            try:
+                if req.is_navigation_request() and req.frame == req.frame.page.main_frame:
+                    self.nav.append(h)          # where MargBooks sends the page, known before that page answers
+            except Exception:  # noqa: BLE001
+                pass
 
     def _end(self, req):
         self.open.pop(id(req), None)
@@ -157,6 +163,14 @@ class _HostWatch:
         now = _time.time()
         slow = {h for h, t in self.open.values() if now - t >= slow_s and h not in self.answered}
         return sorted((self.failed - self.answered) | slow)
+
+    def waiting(self, after_s: float = 5) -> str:
+        """What the sign-in waits for now: MargBooks servers with a request open for more than after_s."""
+        now, by = _time.time(), {}
+        for h, t in self.open.values():
+            if now - t >= after_s:
+                by[h] = max(by.get(h, 0), now - t)
+        return ", ".join(f"{h} (no answer for {int(s)} s)" for h, s in sorted(by.items(), key=lambda x: -x[1])[:3])
 
     def words(self) -> str:
         hs = self.stuck()
@@ -198,15 +212,19 @@ def _next_login_screen(bp: BasePage, timeout_ms: int) -> None:
         _pause(bp.page, 300)
 
 
-def _left_password(page: Page, before: str, timeout_ms: int) -> None:
+def _left_password(page: Page, before: str, timeout_ms: int, check=None) -> None:
     """After CONTINUE: wait until the page leaves the password screen (new address, the app, or the Organisation
     List), then a short settle. A wrong password stays: then this ends after timeout_ms, as the fixed wait did."""
     end = _time.time() + _budget_ms(timeout_ms) / 1000
     _pause(page, 500)
     while _time.time() < end:
+        if check:
+            check()                       # raises at once when MargBooks sends the page to another server
         if (page.url or "") != before or app_ready(page, 300) or on_org_page(page):
             break
         _pause(page, 300)
+    if check:
+        check()
     _settle(page, 3000)
 
 
@@ -458,10 +476,16 @@ def strict_app_host() -> bool:
 def check_app_host(page: Page) -> None:
     """Raise WrongAppHost when the page is on a MargBooks app server other than the App URL. The sign-in pages
     (accounts..., the login host) and non-MargBooks pages are not app servers and pass."""
+    from urllib.parse import urlparse
+    check_host(urlparse(page.url or "").netloc)
+
+
+def check_host(here: str) -> None:
+    """check_app_host for a host name (also used for the server MargBooks is sending the page to)."""
     if not strict_app_host():
         return
     from urllib.parse import urlparse
-    here = urlparse(page.url or "").netloc.lower()
+    here = str(here or "").lower()
     want = urlparse(settings.BASE_URL or "").netloc.lower()
     login_host = urlparse(settings.LOGIN_URL or "").netloc.lower()
     if not here or not want or here == want or not here.endswith("margbooks.com"):
@@ -562,6 +586,27 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False, log=None) 
             except Exception:  # noqa: BLE001
                 pass
 
+    # a line every 10 s while the sign-in waits, so the QA never looks at a silent box
+    beat_stop = threading.Event()
+
+    def beat():
+        t0 = _time.time()
+        while not beat_stop.wait(10):
+            w = watch.waiting()
+            note(f"Still signing in ({int(_time.time() - t0)} s)" + (f": waiting for {w}" if w else ""))
+
+    threading.Thread(target=beat, daemon=True, name="login-beat").start()
+    try:
+        return _login_steps(page, bp, verbose, try_saved, watch, note, beat_stop)
+    finally:
+        beat_stop.set()
+
+
+def _login_steps(page, bp, verbose, try_saved, watch, note, beat_stop):
+    def say(m):
+        if verbose:
+            print(f"  [login] {m}")
+
     def blocked(msg: str) -> LoginBlocked:
         w = watch.words()
         if w:
@@ -581,10 +626,6 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False, log=None) 
         cr_api.watch(page)                 # the headers a quick Control Room save copies (framework/cr_api)
     except Exception:  # noqa: BLE001
         pass
-
-    def say(m):
-        if verbose:
-            print(f"  [login] {m}")
 
     # optional saved session (the Studio's per-login one: framework/session_store.py)
     if settings.USE_SAVED_SESSION or try_saved:
@@ -637,10 +678,16 @@ def login(page: Page, verbose: bool = False, try_saved: bool = False, log=None) 
         note("Entering the password and pressing CONTINUE")
         bp.fill("login.password", secret)
         before = page.url
-        bp.click("login.continue")
-        _left_password(page, before, 15000)   # was network-idle + a fixed 4 s: go on once the page moved on
-        try:
+        # no waiting for the next page inside the click: MargBooks sends the page to the account's server, and when
+        # that server cannot be reached the click itself hung for 30+ s with nothing to show
+        safety.guarded_click(bp.find("login.continue", want="click"), "login.continue", no_wait_after=True)
+
+        def to_other_server():
+            for h in list(watch.nav):
+                check_host(h)
             check_app_host(page)
+        try:
+            _left_password(page, before, 15000, to_other_server)   # goes on once the page moved on
         except WrongAppHost as e:
             note(str(e))
             raise
