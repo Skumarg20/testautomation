@@ -9,6 +9,7 @@ CODE = ("test('t', async ({ page }) => {\n  await page.locator('#txt-itemLinkID-
         "  await page.locator('#txt-unitToEnteredValue-0').fill('1');\n});")
 
 
+@pytest.mark.skipif(not any(kb_fields.ROOT.glob("*.yaml")), reason="knowledge/ (kept out of git) is not on this machine")
 def test_the_knowledge_base_knows_the_fields_of_a_recorded_line():
     t = kb_fields.context_for("  await page.locator('#txtmrp').fill('100');", "", "/item-master/item-create",
                               ["  await page.locator('#txtProduct').fill('anuj');"])
@@ -46,6 +47,7 @@ def test_fix_with_hint_sends_the_note_and_the_code_knowledge_then_replays(monkey
         return {"kind": "insert_before", "why": "the Batch window needs Enter",
                 "lines": ["await page.keyboard.press('Enter');", "await page.waitForTimeout(1000);"]}, 5, False
     monkeypatch.setattr(state, "ai_json", fake_ai)
+    monkeypatch.setattr(kb_fields, "context_for", lambda *a, **k: "Field 'Item' (Sale Bill): Enter opens the Batch window")
     monkeypatch.setattr(executor, "retry", lambda jid: replayed.append(jid) or jid)
     monkeypatch.setitem(executor.JOBS, "r-hint", {"id": "r-hint", "state": "failed", "code": CODE, "fixedLines": [], "dir": str(tmp_path),
                                "tokens": {"local": 0, "ai": 0}, "case_id": "",
@@ -73,3 +75,34 @@ def test_only_the_owner_can_fix_a_replay_with_a_note():
     import inspect
     from ui_studio import server
     assert '"/api/replay/hint": lambda b: executor.fix_with_hint(_mine(' in inspect.getsource(server)
+
+
+def _fake_kb(tmp_path, monkeypatch, screens):
+    import yaml
+    (tmp_path / "s.yaml").write_text(yaml.safe_dump({"screens": screens}), encoding="utf-8")
+    monkeypatch.setattr(kb_fields, "ROOT", tmp_path)
+    monkeypatch.setattr(kb_fields, "_cache", {"stamp": None, "fields": {}, "screens": []})
+
+
+def test_a_path_shared_by_sale_and_purchase_is_told_apart_by_the_page_text(tmp_path, monkeypatch):
+    # Sale Bill and Purchase Bill both open at /transaction: the AI once got Purchase Bill notes for a sale bill
+    _fake_kb(tmp_path, monkeypatch, [
+        {"name": "Purchase Bill (entry editor)", "route": "/transaction",
+         "fields": [{"id": "formcontrolname=ledgerName", "label": "Party Name", "rules": ["purchase rule"]}]},
+        {"name": "Sale Bill (editor)", "route": "/transaction",
+         "fields": [{"id": "formcontrolname=ledgerName", "label": "Party Name", "rules": ["sale rule"]}]},
+        {"name": "Counter Sale [Multi Customers]", "route": "/transaction"}])
+    assert kb_fields.screen_for("/transaction", "Home  Sale Bill 1  Party Name")["name"] == "Sale Bill (editor)"
+    assert kb_fields.screen_for("/transaction", "Purchase Bill 1")["name"] == "Purchase Bill (entry editor)"
+    assert kb_fields.screen_for("/transaction") is None                           # nothing says which: none
+    assert kb_fields.screen_for("/transaction", "Sale Bill  Purchase Bill") is None     # both named: none
+    line = "  await page.locator('[formcontrolname=\"ledgerName\"]').fill('QA_Party');"
+    told = kb_fields.context_for(line, "", "/transaction", seen="Sale Bill 1")
+    assert "sale rule" in told and "purchase rule" not in told
+
+
+def test_screens_of_one_thing_on_one_path_need_no_page_text(tmp_path, monkeypatch):
+    _fake_kb(tmp_path, monkeypatch, [{"name": "Create Item / Modify Item", "route": "/item-master/item-create"},
+                                     {"name": "Item Create (trade fields)", "route": "/item-master/item-create"}])
+    assert kb_fields.screen_for("/item-master/item-create")["name"] == "Create Item / Modify Item"
+    assert kb_fields.screen_for("/item-master/item-create", "Modify Item")["name"] == "Create Item / Modify Item"

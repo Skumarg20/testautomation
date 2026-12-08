@@ -119,19 +119,38 @@ def _route_score(path: str, routes: list[str]) -> int:
     return best
 
 
-def screen_for(path: str) -> dict | None:
-    """The screen whose route matches the page path best (the longest route); None for a path no screen has."""
+def _title(screen: dict) -> str:
+    """The screen's name without its note in brackets: 'Sale Bill (editor, ...)' -> 'sale bill'."""
+    return re.sub(r"\s*\(.*", "", screen["name"]).strip().lower()
+
+
+def screen_for(path: str, seen: str = "") -> dict | None:
+    """The screen whose route matches the page path best (the longest route); None for a path no screen has.
+    Several screens can share one path (Sale Bill and Purchase Bill both open at /transaction): then the one whose
+    name is written on the page (seen: the texts of the screen, e.g. the tab 'Sale Bill 1') is taken. When the page
+    names none of them, the first is taken only if they are all about one thing (a word in every name); otherwise, and
+    when it names two different ones, None (a wrong screen misleads the AI more than none)."""
     kb = _load()
     scored = [(_route_score(path, s["routes"]), s) for s in kb["screens"]]
     top = max((sc for sc, _ in scored), default=0)
-    return next((s for sc, s in scored if sc == top), None) if top else None
+    tied = [s for sc, s in scored if sc == top] if top else []
+    if len({_title(s) for s in tied}) <= 1:
+        return tied[0] if tied else None
+    seen = str(seen or "").lower()
+    named = [(sum(seen.count(alt.strip()) for alt in _title(s).split("/") if alt.strip()), s) for s in tied]
+    best = max(n for n, _ in named)
+    if best:
+        winners = {_title(s) for n, s in named if n == best}
+        return next(s for n, s in named if n == best) if len(winners) == 1 else None
+    shared = set.intersection(*(set(re.findall(r"[a-z]{3,}", _title(s))) for s in tied))
+    return tied[0] if shared else None          # all about one thing (item create / modify): any of them will do
 
 
-def context_for(line: str, err: str = "", path: str = "", near: list[str] | None = None) -> str:
+def context_for(line: str, err: str = "", path: str = "", near: list[str] | None = None, seen: str = "") -> str:
     """Short notes for the AI: the fields named in the failing line (and the lines just before it) and the screen the
     replay failed on (by its URL path). '' when the knowledge base has nothing for them."""
     kb = _load()
-    scr = screen_for(path) if path else None
+    scr = screen_for(path, seen) if path else None
     parts: list[str] = []
     seen = set()
     for ln in [line] + list(near or []):

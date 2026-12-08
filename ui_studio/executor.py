@@ -1265,7 +1265,10 @@ def ai_fix(job: dict, fail_line: int, err: str, hint: str = "") -> tuple[bool, s
     screen = _screen(job)
     from ui_studio import kb_fields
     try:                                   # what the MargBooks code says about these fields and this screen
-        kb = kb_fields.context_for(lines[fail_line], err, str(screen.get("path") or ""), lines[max(0, fail_line - 3): fail_line])
+        seen = " ".join(str(e.get("text") or "") + " " + str(e.get("title") or "")
+                        for e in (screen.get("elements") or []) if isinstance(e, dict)) + " " + str(screen.get("popup") or "")
+        kb = kb_fields.context_for(lines[fail_line], err, str(screen.get("path") or ""),
+                                   lines[max(0, fail_line - 3): fail_line], seen=seen)
     except Exception:  # noqa: BLE001  (the knowledge base is a help, never a reason for the fix to fail)
         kb = ""
     hint = (hint or job.get("hint") or "").strip()[:800]
