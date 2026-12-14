@@ -30,6 +30,7 @@ bura hai -- kyunki wo chalta rahega aur galat cheez check karta rahega.
 """
 from __future__ import annotations
 
+import json
 import re
 
 from framework.screens import SCREENS
@@ -87,12 +88,30 @@ _NTH = re.compile(r"\)\.(?:nth\((-?\d+)\)|(first)\(\)|(last)\(\))\.(?:click|dblc
                   r"selectOption|hover|type|setInputFiles|focus)\(")
 
 
+# locator('div').filter({ hasText: /^Patient Mob\.\/IDPatient Name$/ }) / .filter({ hasText: 'Sale' })
+_FILTER_TEXT = re.compile(r"""\.locator\(\s*(?:'[^']*'|"[^"]*")\s*\)\s*\.filter\(\s*\{\s*hasText\s*:\s*"""
+                          r"""(?:(/(?:\\.|[^/\\\n])+/[a-z]*)|'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")\s*\}\s*\)""")
+
+
+def _text_filter(line: str) -> str:
+    """The text filter of a locator(...).filter({ hasText }) line as a selector part. Without it the line's
+    'div' became the first div of the page (hidden): the replay and 'Fix it for me' waited 20 s for it."""
+    m = _FILTER_TEXT.search(line)
+    if not m:
+        return ""
+    if m.group(1):
+        return f" >> internal:has-text={m.group(1)}"
+    text = (m.group(2) if m.group(2) is not None else m.group(3)).replace("\\'", "'").replace('\\"', '"')
+    return " >> internal:has-text=" + json.dumps(text) + "i"
+
+
 def _locator_from(line: str) -> str | None:
     """The locator of a recorded line. `.nth(1)` / `.first()` / `.last()` are kept (as ' >> nth=N'): without it
     the runner took the first match, e.g. the '+' of Ledger instead of the second '+' (Sale) the QA clicked."""
     sel = _locator_base(line)
     if not sel:
         return sel
+    sel += _text_filter(line)
     m = _NTH.search(line)
     if m:
         n = m.group(1) if m.group(1) is not None else ("0" if m.group(2) else "-1")

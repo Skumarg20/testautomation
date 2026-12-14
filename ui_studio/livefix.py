@@ -49,7 +49,14 @@ def look_for(target: str) -> str:
     """Where the field is in the live page. '#txtptmobile58': the number changes on every page load (58, 73, 98),
     so the recorded id is not there any more; the box on screen whose id starts with 'txtptmobile' is."""
     m = _RUNNING_ID.match(str(target).strip())
-    return f'[id^="{m.group(1) or m.group(2)}"] >> visible=true' if m else target
+    if m:
+        return f'[id^="{m.group(1) or m.group(2)}"] >> visible=true'
+    # a grid cell recorded with the mouse over its column: '.ag-column-hover' is there only while the mouse is,
+    # so the cell is the one that has the focus now ('.ag-cell-focus')
+    t = str(target)
+    if t.startswith(".ag-cell") and ".ag-cell-focus" in t and re.search(r"\.ag-(?:column|row)-hover\b", t):
+        return re.sub(r"\.ag-(?:column|row)-hover\b", "", t)
+    return target
 
 
 def start_all(code: str, lines: list[str], owner: dict | None = None) -> str:
