@@ -1,0 +1,714 @@
+area: inventory_more
+summary: |
+  Extra inventory screens that no other knowledge file covered (filled from code-kb only; no browser was opened,
+  nothing was run). Four groups:
+  1. Item Master in report / store mode: ItemMasterComponent (itemmaster.component.ts) also serves
+     /item-master/report/itemledger (menu Inventory Report > Item Ledger), /item-master/report/ndps (menu NDPS Report,
+     linkid 263902762) and /item-master/report/tb (menu T.B. Report, linkid 217800662) and /item-master/store-item-list.
+     The item list (Item/List via HelperService.loadItem) is the same as /item-master/list (see inventory.yaml); the
+     route only changes the list param itemtype: "/item-master/report/itemledger" -> "itemledger-report",
+     the NDPS route -> "ndps-report". CommonService.pageUrl maps all four routes to id 121, name 'Item List', template 'itemList'.
+  2. Discount masters (Master > Discount Master): Agency General Discount (AgencyGeneralDiscount/List + /Save,
+     tables ItemCompanyDiscount / ItemCompanyDiscountDetail) and Item wise Discount (Item/ItemWiseDiscount +
+     Item/BranchItemDiscountSave, proc dbo.BranchItemwiseDiscountUpdate). Control Room 4449 "Item Wise Discount"
+     (client key ItemWiseDiscountBranchWise, default "1"; "2" = branch-wise) decides which discount a sale line picks.
+  3. Inventory reports: Pending Challan / Order result (ReportPendingChallanComponent) and its detail
+     (ChallanOrderDetailReportComponent, Reports SalePurchaseChallanOrder), Consolidation Branch Reorder,
+     Stock & Sales Analysis / Rate Comparision filter (PreStockComponent), Stock Analysis (Beta) filter
+     (customreportanalysiscomponent) + result page (StockSummaryDataComponent) + its column template designer
+     (ReportSummarystockTemplate), sales analysis template designer, Combine Report hub, Ledger and Batch Wise
+     Item Stock (data mismatch) report, E-Way Bill branch address.
+  4. Fast Scanning list (purchase side) and the Bill of Material list (Material Master).
+  Screens are mostly read-only reports: their only writes are template saves (Reports/Save -> Customreports,
+  ReportTemplate), favourites (FavorteMenu/Save), discount saves, BOM status change and the e-way bill address.
+
+screens:
+  # ---------------------------------------------------------------- Item Master (report / store modes)
+  - name: Item Ledger (Item Master list in item-ledger mode)
+    route: /item-master/report/itemledger
+    menu: "In_ventory Report > Item Ledger"
+    purpose: Item list opened from the Inventory Report menu to pick an item and open its ledger; same ItemMasterComponent as Item Master list.
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules:
+          - "List loads through HelperService.loadItem with param itemtype = 'itemledger-report' (route.url == '/item-master/report/itemledger')"
+      - label: Sort by
+        id: sortByText
+        type: select
+        required: false
+        rules: []
+      - label: Store
+        id: Storelinkid
+        type: select
+        required: false
+        rules: ["Default store from HelperService.Setdefaultstore when none selected"]
+        settings: ["4099 Default Store"]  # unverified (read by loadItem through Setdefaultstore)
+      - label: Stock as on / Days / Stock Postions / Rate (Filter, F10)
+        id: filter
+        type: button
+        required: false
+        rules: ["Fields of the Filter popup on the Item list (labels from system-kb master.md)"]
+    grid_columns:
+      - label: Description
+        type: text
+      - label: Stock
+        type: number
+      - label: Unit
+        type: text
+      - label: Opening Stock
+        type: number
+      - label: Action
+        type: action
+    buttons:
+      - "Back"
+      - "F10 Filter"
+      - "F8"
+      - "F9"
+      - "Bulk Upload"
+      - "Single item Refresh (RecalculateItemBalance -> DatabaseUpdation/SingleItemDataCorrection)"
+    messages: []
+    flows:
+      - "Menu Inventory Report > Item Ledger -> item list -> select item (Enter / double click) -> item ledger report"  # unverified (target of the row action not traced)
+    rules:
+      - "CommonService.pageUrl: '/item-master/report/itemledger' -> id 121, name 'Item List', template 'itemList'"
+      - "Shown columns follow Control Room item settings (profilerItemModel.hsn == 'T', profilerItemModel.Tax == 'T', ...)"
+
+  - name: NDPS Report (Item Master list in NDPS mode)
+    route: /item-master/report/ndps
+    menu: "In_ventory Report > Trade Specific Report > NDPS Report (menu linkid 263902762, id 272)"
+    purpose: Item list filtered for NDPS (narcotic) items, from which the NDPS register report is opened.
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules: ["List param itemtype = 'ndps-report'"]
+    grid_columns:
+      - label: Description
+        type: text
+      - label: Stock
+        type: number
+      - label: Unit
+        type: text
+    buttons: ["Back", "F10 Filter"]
+    messages: []
+    flows:
+      - "Inventory Report > Trade Specific Report > NDPS Report -> NDPS item list -> pick item -> NDPS report (FastReport proc dbo.sp_NDPSReport)"  # unverified
+    rules:
+      - "Only items marked narcotic (ItemMaster.narcotic) are expected in this list"  # unverified
+    trades: ["5 Chemist", "13 Pharma Distribution"]  # unverified (Trade Specific Report menu)
+
+  - name: T.B. Report (Item Master list in TB mode)
+    route: /item-master/report/tb
+    menu: "T.B. Report (menu linkid 217800662, id 262, parent 112198026)"
+    purpose: Item list opened from the T.B. Report menu; same ItemMasterComponent and Item/List call as the item master.
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules: ["itemtype value sent for this route not seen in code-kb"]  # unverified
+    grid_columns:
+      - label: Description
+        type: text
+      - label: Stock
+        type: number
+      - label: Unit
+        type: text
+    buttons: ["Back", "F10 Filter"]
+    messages: []
+    flows:
+      - "T.B. Report menu -> item list -> pick item -> T.B. report"  # unverified
+    rules:
+      - "CommonService.pageUrl maps '/item-master/report/tb' to id 121 'Item List'"
+    trades: ["5 Chemist", "13 Pharma Distribution"]  # unverified (T.B. = schedule TB drugs register)
+
+  - name: Store Item List (Item Master list per store)
+    route: /item-master/store-item-list
+    menu: "Item Master list > store switch (changeToStoreList)"  # unverified
+    purpose: Item Master list showing stock of a chosen store (fromStore / Storelinkid).
+    fields:
+      - label: Store
+        id: fromStore
+        type: select
+        required: true
+        rules: ["(change) changeToStoreList switches the list to the store view"]
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules: []
+    grid_columns:
+      - label: Description
+        type: text
+      - label: Stock
+        type: number
+      - label: Unit
+        type: text
+    buttons: ["Back", "F10 Filter", "GetUpdated Items"]
+    messages: []
+    flows:
+      - "Item Master list -> change store -> /item-master/store-item-list"  # unverified
+    rules:
+      - "Item/List is sent with storelinkid = sharedData.storelinkid, selectedStoreLinkId, Storelinkid or the default store (HelperService.loadItem)"
+
+  # ---------------------------------------------------------------- Discount masters
+  - name: Agency General Discount (General Discount)
+    route: /mstr/agency-general-discount
+    menu: "Master > Discount Master > Agency General Discount (menu linkid 939554531)"
+    purpose: Per agency (item company) discount for each party type (Retailers / Stockists / Distributors / Others) with a date range; edited in an AG grid and saved row by row; Excel import / export.
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules: ["(input) applySearchFilter filters the agency rows"]
+    grid_columns:
+      - label: "<agencyText or 'Agency'> Name"
+        id: ItemCompName
+        type: text
+        rules: ["Pinned left, not editable; sub-agencies indented 20px per level (_agencyLevel)"]
+        settings: ["Control Room agency caption (profilerItemModel.agencyText)"]
+      - label: Retailers
+        type: number
+      - label: Disc
+        type: number
+      - label: Disc 2
+        type: number
+      - label: Stockists
+        type: number
+      - label: Distributors
+        type: number
+      - label: Others
+        type: number
+      - label: From
+        type: date
+      - label: To
+        type: date
+      - label: Less By
+        type: select
+    buttons:
+      - "Import from Excel (onAgencyExcelSelected)"
+      - "Export to Excel (Export -> MargExcelDataExport/AgencyGeneralDiscount)"
+      - "Download template (MargExcelDataImport/DownloadExcelTemplate)"
+      - "home"
+    messages:
+      - text: "Please save the pending changes before importing the Excel file!"
+        when: "Import from Excel while a grid row has unsaved edits (warning)"
+    flows:
+      - "Open -> ItemCompany/List + AgencyGeneralDiscount/List + Item/UserWisesharedAgency -> edit a cell -> saveAgencyDiscount -> rows posted to AgencyGeneralDiscount/Save"
+      - "Parent agency change is copied to sub-agencies that still follow the parent (applyAgencyDiscountInheritance); edited row + changed children are saved together"
+      - "Delete agency from the grid -> ItemCompany/Save (deleteAgencyMaster)"
+    rules:
+      - "Server: empty list -> StringResource.ErrBusinessRuleNodata (CompanyGeneralDiscount.InsertUpdateLedgerCompanyDiscount); saves ItemCompanyDiscount + ItemCompanyDiscountDetail and an AuditTrail row"
+      - "AgencyGeneralDiscount/Save is rate-limited to 15 requests per second"
+
+  - name: Item Wise Discount
+    route: /mstr/Item-wise-discount
+    menu: "Master > Discount Master > Item wise Discount (menu linkid 939554532)"
+    purpose: Grid of all items (or the branch's items) with editable item discount columns; changes are collected and bulk saved.
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        rules: ["(InputEvent) externalFilterChanged"]
+    grid_columns:
+      - label: Item Code
+        id: itemcode
+        type: text
+        settings: ["Control Room 1 (index 6) hides it"]
+      - label: Item Name
+        id: Product
+        type: text
+      - label: Packing
+        type: text
+        settings: ["Control Room 4 (index 0 'F' hides)"]
+      - label: Item Disc 1 %
+        id: ITEMDISC1
+        type: number
+      - label: Item Disc 2
+        id: ITEMDISC2
+        type: number
+      - label: Volume Disc. 1
+        type: number
+      - label: Volume Disc 2
+        type: number
+    buttons:
+      - "Import (upload Excel)"
+      - "Export (MargExcelDataExport/BranchItemDiscount, file 'Branch Item Wise Discount.xlsx')"
+      - "Save (buttonEvent -> UpdateItemDiscount)"
+    messages:
+      - text: "Updated successfully"
+        when: "Item/BranchItemDiscountSave returns status 1; then the page goes to /dashboard"
+    flows:
+      - "Open -> Item/ItemWiseDiscount -> edit discounts -> Save -> Item/BranchItemDiscountSave (only changed rows, countItemDiscount)"
+    rules:
+      - "complinkidbranchwise = selected company linkid when SelectedCompany.ParentCompLinkid > 0 (branch), else 0"
+      - "Reads Control Room ids 27, 4152, 4, 1 (controlRoomsetting('27,4152,4,1'))"
+      - "Control Room 4449 'Item Wise Discount' (default 1; 2 = branch-wise) changes which discount a sale line picks (SaleChallanBill.cs getspecialRateForItem)"
+
+  # ---------------------------------------------------------------- Fast scanning (purchase)
+  - name: Fast Scanning List (purchase)
+    route: /mstr/purchase/barcodescanninglist/:transactionMapper
+    menu: "Purchase > Fast Scanning"  # unverified (no menu row matched in code-kb; sale side is Sale > Fast Scanning)
+    purpose: List of barcode scanning sessions (BillBarCodeScan) for a purchase document type; convert a scan to a bill, branch transfer or stock receive.
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+      - label: Date (Today / thisweek / thisMonth / Yesterday / lastweek / lastmonth / Custom + Apply)
+        id: Today
+        type: radio
+        required: false
+        rules: ["Item/BarcodeScanningList filters scandate between fromDate and toDate, datatype, isconverted (-1 = all), partyIds"]
+    grid_columns:
+      - {label: SrNo, type: number}
+      - {label: "No.", type: text}
+      - {label: Date, type: date}
+      - {label: Party Name, type: text}
+      - {label: User Name, type: text}
+      - {label: Item, type: number}
+      - {label: Qty, type: number}
+      - {label: Transaction, type: text}
+      - {label: Bill No, type: text}
+      - {label: Status, type: text}
+    buttons:
+      - "Create/F2 (createRecord)"
+      - "Item-Import"
+      - "Export"
+      - "Toggle Dropdown (selectAction)"
+      - "Branch Transfer (openBranchTransfer)"
+      - "Stock Receive (openStockReceive)"
+      - "Apply"
+    messages: []
+    flows:
+      - "Convert: convertToBill -> BarcodeScanning details -> ConvertToBill -> Ledger/GetLedgerTranMultiList, Item/getParameterConfig, StockOpeningBalance/GetBarcodeScanItemData (proc dbo.getBarcodeScanItemData), Company/GetCompany -> opens the purchase editor with the scanned items"
+    rules:
+      - ":transactionMapper is the document type id (read in ngOnInit, used by openPage)"
+
+  # ---------------------------------------------------------------- Pending challan / order reports
+  - name: Challan Order Detail Report
+    route: /report/:type/challanorder-detail-report
+    menu: "(opened from the Pending Challan / Pending Order result)"  # unverified
+    purpose: Detail of pending / adjusted sale or purchase challans and orders (Reports SalePurchaseChallanOrder, ReportTypeEnum.SalePurchaseChallanOrder).
+    fields: []
+    grid_columns:
+      - label: "(dynamic from FormatedDsData.ReportColumn; digits 1 and 2 removed from column names)"
+        type: grid
+    buttons: ["Export PDF", "Export Excel", "Print", "WhatsApp share", "Back", "Modify Design (onChangeDesignTemplate)"]
+    messages: []
+    flows:
+      - "getReportData -> Global.apiReport.SalePurchaseChallanOrder (ReportBLL.SalePurchaseChallanOrder, dynamic columns, grand total, first row selected)"
+    rules:
+      - "Procedure behind the report: dbo.rpt_PendingSalePurchaseOrderChallan (status 1 pending remainder, 2 converted, 3 both)"  # unverified (from the proc regression checklist; link not traced)
+      - "Order then partial challan: status 1 shows the remainder, status 2 the converted part, status 3 both; a closed order (isdelete = 4) appears only for status 3"  # unverified
+
+  - name: Pending Challan / Pending Order (result)
+    route: /report/challanorder/:type
+    menu: "Sale/Purchase report > Pending Challan (/report/pendingSalechallan, /report/pendingPurchasechallan) or Pending Order (/report/pendingSaleorder) -> OK"
+    purpose: Result grid of the Pending Challan / Pending Order filter (PendingChallanReportComponent).
+    fields: []
+    grid_columns:
+      - label: "(dynamic; ReportPendingChallanComponent.gridConfig)"
+        type: grid
+    buttons: ["Drive", "Modify Design", "Back", "Export PDF", "Export Excel", "Print", "WhatsApp share"]
+    messages: []
+    flows:
+      - "Filter /report/pendingSalechallan: types Sale Challan (1), Sale Return Challan (8), Brk/Exp Recieve Challan (7)"
+      - "Filter /report/pendingPurchasechallan: Purchase Challan (16), Purchase Return Challan (21), Brk/Exp Isuue Challan (23)"
+      - "Filter /report/pendingSaleorder: Sale Order (3); status Pending (1) / Adjusted (2) / ..."
+      - "Excel: pendingChallanExcel, title 'Pending Challan' or 'Pending Order' from sharedData.reportName"
+    rules: []
+
+  # ---------------------------------------------------------------- Ledger and batch wise stock check
+  - name: Ledger and Batch Wise Item Stock Report
+    route: /report/batchWiseItemStock
+    menu: "(no menu row matched)"
+    purpose: Data check report listing mismatches between stock tables (BatchMaster, item register, ItemMaster, hold stock) and ledger balances.
+    fields:
+      - label: Report Type
+        id: selectedReportType
+        type: select
+        required: true
+        rules:
+          - "'1' -> Item stock Mismatch.csv; '0' -> Ledger Balance Mismatch.csv; '3' -> Outstanding Mismatch.csv; other -> Report.csv"
+          - "(ngModelChange) onReportTypeChange"
+    grid_columns:
+      - {label: Company Name, type: text}
+      - {label: Product Name, type: text}
+      - {label: Store Name, type: text}
+      - {label: BatchMasterQty, type: number}
+      - {label: ItemRegisterQty, type: number}
+      - {label: ItemMasterQty, type: number}
+      - {label: HoldQty, type: number}
+      - {label: Status, type: text}
+      - {label: Ledger Name, type: text}
+      - {label: Ledger Master, type: number}
+    buttons: ["Submit", "Export Excel (getItemAndLedgerStockReport)"]
+    messages: []
+    flows:
+      - "Submit -> ledger/LedgerStockBalance / ledger/LedgerStockInAllTables (proc dbo.ItemStockInAllTables) -> grid"
+      - "Export -> Ledger/LedgerStockInAllTables export with {complinkid, type} -> CSV download"
+    rules: []
+
+  # ---------------------------------------------------------------- Branch reorder
+  - name: Consolidation Branch Reorder
+    route: /report/branchreorder
+    menu: "In_ventory Report > Reorder > Branch Reorder"  # unverified
+    purpose: Head office view of branch reorder quantities; edit branch order quantities and create the reorder.
+    fields:
+      - label: Branches (AddCriteriaTemplate branch picker on open)
+        type: multiselect
+        required: true
+        rules: ["Current company excluded; POST BillPurchase/Branchcenterlizedreport {branchLinkids: '<csv>'} (proc dbo.branchcenterlizedreport)"]
+    grid_columns:
+      - {label: Product, type: text, rules: ["pinned left"]}
+      - {label: Company, type: text, rules: ["pinned left"]}
+      - {label: Packing, type: text, rules: ["read-only"]}
+      - {label: Stock In HO, type: number, rules: ["read-only"]}
+      - {label: Stock In Branches, type: number, rules: ["read-only"]}
+      - {label: Excess Qty, type: number, rules: ["read-only"]}
+      - {label: OrderQty, type: number, rules: ["read-only; sum of the branch columns (CalculateTotalOrderQty)"]}
+      - {label: "<one column per branch>", type: number, rules: ["editable branch order quantity; headers from the first row, underscores -> spaces"]}
+    buttons: ["Reorder", "Export PDF", "Export Excel", "Share by e-mail", "Back"]
+    messages: []
+    flows:
+      - "Reorder: when SelectedCompany.ParentCompLinkid == 12345 opens AddCriteriaTemplate (btnName 'Share'); otherwise opens the reorder / purchase order flow (reorderItemComponent.setbranch)"  # unverified (hard-coded id)
+      - "Branch reorder bills are stored by BillPurchase/InsertUpdateBranchReorderBill (dbo.BranchReorderBill) from the purchase editor"
+    rules: []
+
+  # ---------------------------------------------------------------- Combine report hub
+  - name: Combine Report (menu hub)
+    route: /report/combine-menu
+    menu: "Masters / report hub"  # unverified
+    purpose: One page listing report menus in tabs with search and favourites.
+    fields:
+      - label: Search here..
+        id: SearchBox
+        type: text
+        required: false
+        rules: ["ngbTypeahead over the flattened menu text; typeHeadChange -> router.navigateByUrl(item.pageurl) after the plan check"]
+    grid_columns: []
+    buttons: ["Tabs (clickTab)", "Star (setFavourite)", "Report links (navigate)"]
+    messages: []
+    flows:
+      - "Star -> FavorteMenu/Save with ActionType 'a' or 'd' -> FavorteMenu/List (params Userlinkid, complinkid); adding the first or deleting the last favourite reloads the page"
+    rules:
+      - "Menus hidden by plan / product feature (isplandisblecheck)"
+      - "Custom series of the role: UserConfiguration/GetuserRoleCustomSeries"
+
+  - name: Combine Report (one report group)
+    route: /report/combine-report/:type
+    menu: "Combine Report hub > group"  # unverified
+    purpose: Same CombineReportComponent opened for one report group (:type).
+    fields:
+      - label: Search here..
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+    grid_columns: []
+    buttons: ["Tabs (clickTab)", "Star (setFavourite)", "Report links (navigate)"]
+    messages: []
+    flows:
+      - "Custom report entries navigate with { ReportId: menu.Moduletype, ReportName: menu.menutext, Isparameter: menu.Isparameter }"
+    rules: []
+
+  # ---------------------------------------------------------------- Stock & sales analysis filters
+  - name: Custom Reports Analysis (filter)
+    route: /report/Custom-reports-analysis
+    menu: "In_ventory Report (menu ids 138155487872, 515395001068, 515395009968, 944475617952483)"
+    purpose: Filter screen shared by Stock & Sales Analysis, Batch Report and Fast & Slow Moving Report; OK opens the result.
+    fields:
+      - {label: From, id: fromDate, type: date, required: true, rules: ["report-date-range (GetDateRange)"]}
+      - {label: To, id: toDate, type: date, required: true, rules: []}
+      - label: Report Type
+        type: select
+        required: false
+        rules: ["0 Item Wise, 1 Batch Wise; only for 'Stock-sale-analysis'; change reloads templates with Isbatch"]
+      - label: Template
+        id: template
+        type: select
+        required: false
+        rules: ["Reports/GetInvoiceCustomReportTemplateList, Reporttype 18 (CurrentStock) for batch wise or 1 (StockAndSalesAnalysis); hidden for Fast & Slow Moving"]
+      - label: Agency
+        type: multiselect
+        required: false
+        rules: ["Caption from Control Room agencyText"]
+      - label: Store
+        type: multiselect
+        required: false
+        settings: ["4099 Default Store"]
+      - label: Salt
+        type: multiselect
+        required: false
+        settings: ["profilerItemModel.isSaltVisible == 'T' (not for Fast & Slow Moving)"]
+      - label: Rack
+        type: multiselect
+        required: false
+        settings: ["profilerItemModel.rackNo == 'T' (not for Fast & Slow Moving)"]
+      - label: Fast Moving From / To
+        id: fastFrom
+        type: number
+        required: true
+        rules: ["Fast & Slow Moving only: Fast needs only From (To blank = From and above)"]
+      - label: Medium Moving From / To
+        id: mediumFrom
+        type: number
+        required: false
+        rules: ["To > From; Medium may be skipped (both empty)"]
+      - label: Slow Moving From / To
+        id: slowFrom
+        type: number
+        required: false
+        rules: ["To > From; each higher range From must be greater than the To of the next lower range entered (Fast > Medium > Slow)"]
+      - label: Branch
+        type: select
+        required: false
+        rules: ["Only head office with multi-branch on and more than one branch; change clears the store"]
+    grid_columns: []
+    buttons: ["OK (onClickOk)", "Cancel (onClickCancel)"]
+    messages:
+      - text: "Store not selected"
+        when: "OK after a branch change without picking a store of the new branch"
+    flows:
+      - "OK -> validateMovementRanges(true) (Fast & Slow) -> navigate to the result with encrypted filter"
+    rules:
+      - "Title is chosen by :type: sm-stock-analysis 'Stock-sale-analysis', sm-batchwise 'Batch Report', sm-fast-slow-report 'Fast & Slow Moving Report'"
+
+  - name: Custom Reports Analysis (by type, incl. Stock Analysis (Beta))
+    route: /report/Custom-reports-analysis/:type
+    menu: "Stock Analysis (Beta) (MenuMaster 1762000000101 -> /report/Custom-reports-analysis/sm-itemstock)"
+    purpose: Same filter with the report fixed by :type (sm-itemstock, sm-stock-analysis, sm-batchwise, sm-fast-slow-report).
+    fields:
+      - {label: From, id: fromDate, type: date, required: true, rules: ["opens with the cursor here (Stock Analysis Beta)"]}
+      - {label: To, id: toDate, type: date, required: true, rules: []}
+      - label: Report Type
+        type: radio
+        required: false
+        rules: ["Item Wise (one row per item) / Batch Wise (one row per item + batch)"]
+      - label: Agency
+        type: multiselect
+        required: false
+        rules: ["Stock Analysis (Beta): optional; none or all picked sends 0 = all active item companies + items with no item company. Stock & Sales Analysis still requires an agency."]
+      - label: Items
+        type: radio
+        required: false
+        rules: ["Working Items (items with stock rows up to To date) / All Items"]
+    grid_columns: []
+    buttons: ["OK", "Cancel"]
+    messages:
+      - text: "Store not selected"
+        when: "OK after a branch change without a store of the new branch"
+    flows:
+      - "sm-itemstock: OK builds encrypted 'ag' filter (itemCompany, itemFilter, store, salt, rack, valuation, valuationOn, valuationOnName, qtyOn, branchName) -> /report/stocksummarydata/sm-itemstock with { ag, source, fDate, TDate, template }"
+    rules: []
+
+  - name: Stock & Sales Analysis / Rate Comparision Stock Report (filter)
+    route: /report/prestock
+    menu: "In_ventory Report > Stock & Sales Analysis"
+    purpose: Filter for the Stock & Sales Analysis report (TypeEnum 1).
+    fields:
+      - {label: From, id: fromDate, type: date, required: true, rules: ["(blur) fromDateChange"]}
+      - {label: To, id: toDate, type: date, required: true, rules: ["(blur) toDateChange"]}
+      - label: "<agencyText or 'Agency'>"
+        id: Agency
+        type: multiselect
+        required: false
+        rules: ["ItemCompanyMasterComponent picker"]
+      - label: Store
+        id: Store
+        type: multiselect
+        required: false
+        rules: ["Default store: Control Room 4099 action '1' -> store named 'Main Store', else the store with that linkid"]
+        settings: ["4099 Default Store"]
+      - label: Salt
+        id: Salt
+        type: multiselect
+        required: false
+        settings: ["profilerItemModel.isSaltVisible == 'T' && TypeEnum == 1"]
+      - label: Rack
+        id: Rack
+        type: multiselect
+        required: false
+        settings: ["profilerItemModel.rackNo == 'T' && TypeEnum == 1"]
+      - label: Report Type
+        id: reporttype
+        type: select
+        required: false
+        rules: []
+      - {label: Company, id: compLinkId, type: select, required: false, rules: []}
+    grid_columns: []
+    buttons: ["OK", "Cancel", "Back"]
+    messages: []
+    flows:
+      - "OK (onClickOk) -> StockComponent / StockTemplateComponent (Reports/ReportTemplates, Reports/Report)"
+    rules:
+      - "Title key prestock.Stock&SalesAnalysis (en 'Stock & Sales Analysis')"
+      - "Loads Rack/List, salt/list, Menuyoutube/List"
+
+  - name: Rate Comparision Stock Report (filter)
+    route: /report/ratecomparision
+    menu: "In_ventory Report > Others > Rate Comparision Stock Report"
+    purpose: Same PreStockComponent in TypeEnum 2 - stock report with rate comparison.
+    fields:
+      - {label: From, id: fromDate, type: date, required: true, rules: []}
+      - {label: To, id: toDate, type: date, required: true, rules: []}
+      - label: Rate with Comparision
+        id: rate
+        type: select
+        required: false
+        rules: ["allRateValue / reporttypeValue form controls"]
+      - {label: "<agencyText or 'Agency'>", id: Agency, type: multiselect, required: false, rules: []}
+      - {label: Store, id: Store, type: multiselect, required: false, rules: [], settings: ["4099 Default Store"]}
+    grid_columns: []
+    buttons: ["OK", "Cancel", "Back"]
+    messages: []
+    flows:
+      - "OK -> stock report with the selected rates"  # unverified (result route not traced)
+    rules:
+      - "Title key prestock.ratecomparision (en 'Rate Comparision Stock Report'); Salt and Rack hidden (TypeEnum 2)"
+
+  # ---------------------------------------------------------------- Stock Analysis (Beta) result + template
+  - name: Stock Analysis (Beta) - result
+    route: /report/stocksummarydata/:type
+    menu: "Stock Analysis (Beta) -> OK (type sm-itemstock)"
+    purpose: Lazy-loaded stock grid (AG Grid infinite row model) with the template's columns, server totals and search.
+    fields:
+      - label: Search column
+        id: searchColumn
+        type: select
+        required: false
+        rules: ["(ngModelChange) onSearchColumnChange"]
+      - label: Search
+        type: text
+        required: false
+        rules: ["(input) onSearch"]
+    grid_columns:
+      - {label: S.N, type: number}
+      - {label: Product, type: text, rules: ["always first"]}
+      - {label: "<template columns in template order>", type: grid, rules: ["numbers right-aligned, text left-aligned"]}
+    buttons: ["Export Excel", "Export PDF", "Print", "Custom Design (openCustomDesign -> /report/ReportSummarystockTemplate)", "Filter (openFilter popup)", "Back"]
+    messages: []
+    flows:
+      - "Rows from Reports/getitemstockreport (proc dbo.stockmanagmentlist); Export / print request PageSize 0 and export the visible columns in grid order"
+    rules:
+      - "Totals row = totals of all matching rows (server computed); footer shows Agency and Salt of the focused row"
+      - "'Valuation On: <basis>' caption when Valuation = Yes; valuation reads Control Room 4406 / 4319"
+
+  - name: Stock Summary Template designer
+    route: /report/ReportSummarystockTemplate
+    menu: "Stock Analysis (Beta) result > Custom Design"
+    purpose: Pick, order (drag and drop) and group the columns of a stock report template; save or delete the template.
+    fields:
+      - label: Template
+        id: selectedTemplateid
+        type: select
+        required: false
+        rules: ["(change) templateChange; -1 = Create New (asks for a name)"]
+      - label: "<column> show/hide"
+        id: "!element.hide"
+        type: checkbox
+        required: false
+        rules: ["(change) onCheckBoxClick"]
+    grid_columns: []
+    buttons: ["Save (saveTemplate)", "Delete (deleteTemplate)", "Back"]
+    messages: []
+    flows:
+      - "Save -> Reports/Save (writes Customreports, ReportTemplate, AuditTrail) -> back to the report"
+      - "Item Stock: a saved template is updated without asking a name; only Create New asks a name; 'Default' updates the saved template named Default or creates it once"
+    rules: []
+
+  - name: Sales Analysis Template designer
+    route: /report/templatesalesAnalysis
+    menu: "Sale Analysis report > template"  # unverified
+    purpose: Column / group-by designer for sales analysis report templates.
+    fields:
+      - label: Template Name
+        id: templateName
+        type: text
+        required: true
+        rules: ["validateBeforeSave() must pass"]
+      - label: "<column> show/hide"
+        id: "!element.hide"
+        type: checkbox
+        required: false
+        rules: []
+    grid_columns: []
+    buttons: ["Save (saveTemplate)", "Back"]
+    messages: []
+    flows:
+      - "Save -> TemplateSaveModel(DesignType.DynamicColumn...) -> Reports/Save (Customreports, ReportTemplate)"
+    rules:
+      - "Duplicate template name check is commented out in saveTemplate"
+
+  # ---------------------------------------------------------------- E-way bill address
+  - name: E-Way Bill Branch Address
+    route: /report/statutory/ewaybillbranchAddress
+    menu: "Statutory report > E-Way Bill > dispatch address"  # unverified
+    purpose: Set the dispatch-from address used on e-way bills (company address, saved e-way address or a new one).
+    fields:
+      - {label: Address type, type: select, required: true, rules: ["(change) Addresschange: 2 -> EWayBill/GetEwayBillAddress, 3 -> AddAddress, else company address split by commas"]}
+      - {label: Address 1, id: Address1, type: text, required: false, rules: []}
+      - {label: Address 2, id: Address2, type: text, required: false, rules: []}
+      - {label: Address 3, id: Address3, type: text, required: false, rules: []}
+      - {label: From place, id: Fromplace, type: text, required: false, rules: []}
+      - {label: Pincode, id: Pincode, type: text, required: false, rules: []}
+      - {label: From state, id: Fromstate, type: select, required: false, rules: ["State/List"]}
+      - {label: Dispatch state, id: Dispatchstate, type: select, required: false, rules: ["State/List"]}
+    grid_columns: []
+    buttons: ["Save (buttonEvent -> saveAddress)", "Close"]
+    messages:
+      - text: "AlertMsg.EwaySave"
+        when: "EWayBill/SaveEwayBillAddress succeeded (success alert; exact text not found in code-kb)"  # unverified
+    flows:
+      - "Save -> EWayBill/SaveEwayBillAddress (writes dbo.CompanyAddress) with linkid/guid of the loaded address"
+    rules: []
+
+  # ---------------------------------------------------------------- BOM list
+  - name: Material Master (BOM List)
+    route: /transaction/billofmaterial
+    menu: "Purchase > Stock Management > Bill of Materials > Material Master"
+    purpose: List of Bill of Material recipes; open, create, deactivate, roll back or delete a BOM (editor is in inventory.yaml).
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules: ["setQuickFilter"]
+    grid_columns:
+      - {label: S.No, id: SlNo, type: number}
+      - {label: Date, id: billDate, type: date}
+      - {label: BOM Name, id: bomName, type: text}
+      - {label: Product, id: product, type: text}
+      - {label: Qty, id: quantity, type: number}
+      - {label: By Product Qty., id: byproductQuantity, type: number}
+      - {label: Action, type: action}
+    buttons: ["Create (createNewBom, F2)", "Esc -> /dashboard"]
+    messages:
+      - text: "AlertMsg.deleteConfirmation"
+        when: "Delete action (status 2) - confirmation"  # unverified (constant name only)
+      - text: "AlertMsg.rollbackConfirmation"
+        when: "Rollback action (status 1) - confirmation"  # unverified (constant name only)
+      - text: "AlertMsg.DeactivateConfirmation"
+        when: "Deactivate action - confirmation"  # unverified (constant name only)
+    flows:
+      - "Open -> BOMMaster/List; action -> confirm -> BOMMaster/UpdateBomStatus {linkid, isactive} -> row removed from the grid"
+    rules:
+      - "Rights: GetRoleRight('MaterialMaster','Stock Management'); code fact: the IsEdit/IsDelete check uses the string '0' (truthy) so it never blocks"
+
+sources:
+  - "codekb:screen ItemMasterComponent, AgencyGenralDiscountComponent, ItemWiseDiscountComponent, BarcodeScanningListComponent, ChallanOrderDetailReportComponent, ReportPendingChallanComponent, batchWiseItemStockcomponent, BranchReorderReport, CombineReportComponent, customreportanalysiscomponent, PreStockComponent, ReportSummarystockTemplate, ewaybillbranchAddress, StockSummaryDataComponent, ReportSummarySalesAnalysisTemplate, BillofMaterialListComponent"
+  - "codekb:md newmarg-webangular20 .claude/docs/system-kb/modules/{master,report,transaction,barcodescanning}.md"
+  - "codekb:md newmarg-webangular20 .claude/docs/report-module/inventory-a-stock-reorder-barcode.md (4.4, 4.7); stock-analysis-beta.md; templates-combine-costcentre-companywise.md (6.1)"
+  - "codekb:md newmarg-webangular20 .claude/docs/master-module/item-and-pricing-masters.md (6.4); inventory-transaction/bom-ai-and-misc.md (2.7)"
+  - "codekb:md margbookscoreapi .claude/docs/stock-management/01-requirements-and-functional-spec.md, 02-technical-design-and-implementation.md; calculation-parity.md 26b; analysis/rpt_PendingSalePurchaseOrderChallan/04-regression-checklist.md"
+  - "codekb:code Helper.services.ts loadItem / checkRowDeleteCondition (itemtype by route), Common.service.ts pageUrl, agencygenraldiscount.component.ts, itemwisediscount.component.ts UpdateItemDiscount, ewaybillbranchAddress.component.ts, billofmaterialmasterlist.ts updateStatus, custom.report.Analysis.component.ts validateMovementRanges, pending-challan-report.component.ts ngOnInit"
+  - "codekb:api AgencyGeneralDiscount/Save, MargExcelDataExport/AgencyGeneralDiscount, MargExcelDataExport/BranchItemDiscount, Item/BarcodeScanningList, EWayBill/GetEwayBillAddress, EWayBill/SaveEwayBillAddress, BillPurchase/InsertUpdateBranchReorderBill"
+  - "codekb:registry:menu 939554531, 939554532, 217800662, 263902762; registry:setting 4449; hardcoded HV-006"

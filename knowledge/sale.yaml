@@ -1,0 +1,978 @@
+area: sale
+summary: |
+  The Sale menu (left menu "Sale", menu linkid 112725066) holds every outward stock document of MargBooks:
+  Bill (GST invoice), Challan, Order, Quotation, Return (credit note), Return Challan, Brk/Exp Receive Challan,
+  Stock Issue, Counter Sale, Draft, Fast Scanning, Price Diff. Sale C/N and D/N, Online Order.
+  Each menu entry opens a LIST screen (TransactionOutListComponent, route /sale/...); "Create/F2" or the "+" next to
+  the menu opens the shared sale EDITOR (TransactionOutComponent, processout.transaction.component.ts) at route
+  /transaction. The editor has no route of its own: the menu puts the document type (TransactionMapper id, menu extra1)
+  in memory. Element ids carry the tab number as a suffix (txtLedgerName46).
+  All sale documents are stored in dbo.SaleChallanBill / SaleChallanBillDetail, told apart by dataType:
+  1 Sale Challan, 2 Sale Bill, 3 Sale Order, 4 Brk/Exp Receive, 5 Stock Issue, 6 Sale Return Credit Note,
+  7 Brk/Exp Receive Challan, 8 Sale Return Challan, 9 Counter Sale (sub type; primary type 2), 14 Sale Quotation,
+  211/212 rate-difference sale credit/debit note. Counter Sale lines live in dbo.CounterSale until converted.
+  All amounts (discounts, scheme, tax, round off) are computed in the browser; Save posts the whole bill to
+  BillSales/Save (REST v4.2). The server writes the bill as received and derives AccountingDetails + Outstanding rows.
+  Behaviour is driven by Control Room settings (registry id differs from the UI select id "ddl<bindCode>") and by
+  User Powers (role rights); defaults differ by business type (2 Automobile, 3 Billing [General], 5 Chemist [Pharmacy],
+  8 Garment, 12 Mobile Trade, 13 Pharma Distribution [Batch], 17 Supermarket/Grocery, 19 Computer Hardware).
+
+screens:
+  # ---------------------------------------------------------------- Sale Bill list
+  - name: GST Invoice List (Sale Bill list)
+    route: /sale/salebook/bill
+    menu: Sale > Bill
+    purpose: List, search, filter, open, modify, delete/cancel, print, e-way bill and payment of sale bills (dataType 2).
+    fields:
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+        rules:
+          - "Search by invoice number brings that bill to the top of the list"  # unverified (TC_CSAL_138 verified on screen)
+      - label: Filter (series, bill number range, party, date Today / This Month / custom + Apply)
+        id: listFilter
+        type: button
+        required: false
+        rules:
+          - "Party filter lists only parties that have bills of this type within the financial year (procedure dbo.GetTransactionFilterData)"  # unverified
+    grid_columns:
+      - label: Bill No.
+        id: entryNo
+        type: text
+        required: false
+        rules: ["Caption comes from billheader(): 'Bill No.' for Sale Bill, ChallanCaption + ' No.' for challans, 'Order No.', 'Quotation No.', otherwise 'Cr. Note No.'"]
+      - label: Date / Party / payment status (Partial/Paid) / Amount
+        type: grid
+        required: false
+        rules: ["Shown per bill"]  # unverified (TC_CSAL_141 verified on screen; exact headers not in code-kb)
+    buttons:
+      - "Create Invoice"
+      - "Bulk Action"
+      - "Set As Default (defaultTemplateBtn)"
+      - "Prev. / Next"
+      - "Create/F2"
+      - "Alt+S re-save window (limit alert AlertMsg.ReSaveLimit)"
+      - "~ toggles search"
+      - "F3 opens the selected bill"  # unverified (TC_CSAL_146)
+    messages:
+      - text: "Permission Denied."
+        when: "An app-wide document shortcut (Alt+N etc.) is used by a role with RoleRight[0].IsAdd == 0"
+    flows:
+      - "Open: Alt+M from anywhere opens /sale/salebook/bill (ledger report suppresses Alt+M)"
+      - "Modify: open a bill (double click / F3) -> view mode -> Modify -> change -> Save -> 'Sale Bill updated successfully!'"
+      - "Delete: list action deleteData posts BillSales/Save with ActionType d; a bill already adjusted against a receipt cannot be deleted"
+      - "Print: PrintTemplate/PrintTemplatePath, then Util/UpdatePrintCount increments the print count"
+      - "E-way bill from list: EWayBill/GetEwayBill, EWayBill/Save"
+      - "Status of a bill made from orders/challans: BillSales/Getsalependingdetails (openStatusPopup)"
+      - "Re-save of bills: BillSales/ReSaveList; resave mounts the real editor off-screen with isResave = true"
+    rules:
+      - "Rights come from GetRoleRight; delete needs IsDelete, cancel needs IsCancel, add needs IsAdd"  # unverified
+
+  # ---------------------------------------------------------------- Sale editor
+  - name: Sale Bill (editor, shared by every sale document)
+    route: /transaction
+    menu: "Sale > Bill > + (or Create/F2 on the list, or Alt+N)"
+    purpose: Create / view / modify / delete / cancel a sale document; the same component serves Bill, Challan, Order, Quotation, Return, Return Challan, Brk/Exp, Stock Issue.
+    fields:
+      - label: Bill Date
+        id: billDate (txtbillDate<tab>, input.mydate)
+        type: date
+        required: true
+        rules:
+          - "Validators.required + CustomValidator.dateValidate(financialYearFromDate, financialYearToDate); picker [min]/[max] = financial year"
+          - "On Enter/ArrowDown in the date, a new bill whose date differs from today shows 'Date is not matching with your Computer Date' (toast) and focus moves on"
+          - "A typed date outside the financial year shows 'Invalid Entry Date ! Date Should Be Between Financial Year.' (AlertMsg.InvalidFinancial; seen on screen TC_CSAL_002, 2026-11-19). It needs Sale Future Date Billing = Yes for a later date and Sale BackDate Billing = Yes for an earlier date, else 'Future Date Billing Not Allowed' / 'Back Date Billing Not Allowed' come first. 'Date is not matching with Financial Year!' (global.ts:19045) was not seen on this path"
+          - "Checked again at save: backDate / futureDate"
+          - "Back date on a NEW bill is blocked when CR 4200 = F; on EDIT, moving the date earlier than the original is blocked"
+          - "Non super-admin is also blocked when User Power 54 (Back Date Billing Allowed) is '1' or '3'; super admin (issuperadmin == 1) bypasses the power check"
+          - "The bill date picks the financial year (FinancialYearlinkid)"
+        settings:
+          - "4200 Sale BackDate Billing (T/F)"
+          - "4513 Sale Future Date Billing (T/F)"
+          - "132 Back Date Billing on - Sale (1 Last Bill Date, 2 Server Date)"
+          - "User Power 54 Back Date Billing Allowed"
+      - label: Party Name
+        id: "ledgerName / ledgerLinkId (txtLedgerName<tab>)"
+        type: lookup
+        required: true
+        rules:
+          - "ledgerLinkId has Validators.required; opens the 'Select Party' window"
+          - "Tax is local (CGST+SGST) or inter-state (IGST) from the party (isLocalLedger); a party in the cash-ledger account group is local"
+          - "Changing the party after items are entered recalculates tax"
+          - "Credit limit is checked on Sale Bill and Sale Challan only, not for the cash ledger and not when creditLimitAction == 3"
+          - "A new party can be created from the Select Party window"  # unverified (TC_CSAL_007)
+          - "F8 on a party in Select Party shows its outstanding"  # unverified (TC_CSAL_008)
+          - "Changing the party of a saved bill asks to type SURE"  # unverified (TC_CSAL_006, app_defect)
+          - "A bill with adjustments cannot change party"  # unverified (doc 17 states it for purchase)
+        settings:
+          - "2370 Ask Party in Retail Billing (0 Don't Ask, 1 Ask, 2 Ask on Spacebar)"
+          - "136 Cash/Credit - Sale"
+          - "4158 Cash on party/ECommerce"
+      - label: Bill No.
+        id: "entryNo (txtentryNo<tab>)"
+        type: text
+        required: true
+        rules:
+          - "Validators.required + customTypeValidator.requiredWithMinLength('Bill No.') + isValidbillno()"
+          - "Generated by generateBillNo / Common/GenerateBillNo; with several series a 'Select Series' window opens, with one series the number is generated directly"
+          - "F11 on an empty bill number opens the import window"  # unverified (doc 17 lists it for purchase)
+        settings:
+          - "Ask Bill No. (UI ddl3023: OnLeftArrowKey / Yes / No)  # unverified"
+          - "Multi Series (UI ddl470)  # unverified"
+      - label: Invoice Date
+        id: invoiceDate
+        type: date
+        required: false
+      - label: M.R.
+        id: "MRlinkid / mrName"
+        type: lookup
+        required: conditional
+        rules:
+          - "Required at save when askMRstartandsave == '1' and mrmandatoryinsale == 'T' and the type needs MR (isMrRequired)"
+        settings:
+          - "4027 M.R Required In Sale? (MrfromSale)"
+          - "Ask M.R at the time of Bill: Start / Save (UI ddl4429)  # unverified"
+      - label: Party Bill No.
+        id: partyBillNo
+        type: text
+        required: false
+      - label: Patient Mobile
+        id: "patientMobileNo (txtptmobile<tab>)"
+        type: text
+        required: conditional
+        rules:
+          - "Required when (CustomerName == 'T' or chemist) and PaitentMobileMandatory == 'T'"
+        trades: ["Chemist [Pharmacy]"]
+      - label: Patient Name
+        id: "PatientName (txtptname<tab>)"
+        type: text
+        required: conditional
+        rules:
+          - "Required at save when (CustomerName == 'T' or chemist) and MandatoryPatientandDoctor == 'T' and the party is a cash ledger"
+          - "Validators are cleared when the bill has narcotic items"
+        settings: ["4028 Patient & Doctor Name Y-must N-not necessary (MandatoryPatientandDoctor)"]
+        trades: ["Chemist [Pharmacy]"]
+      - label: Doctor Name
+        id: "txtdrname<tab> / txtdrmobile<tab>"
+        type: text
+        required: conditional
+        trades: ["Chemist [Pharmacy]"]
+      - label: Address (patient)
+        id: "txtpatientaddress<tab>"
+        type: text
+        required: false
+        trades: ["Chemist [Pharmacy]"]
+      - label: Sale Type
+        id: "billTypelinkid / billTypeName"
+        type: lookup
+        required: false
+        rules:
+          - "Tax % of additional (expense) rows comes from the selected sale type when the company is not item-wise tax (setAdditionalGridDataForSaleType)"
+        settings: ["Ask Sale Type at the time of Billing? (UI ddl3002)  # unverified"]
+      - label: Store
+        id: "tmp_StoreName / storelinkid"
+        type: lookup
+        required: conditional
+        rules: ["Alt+F1 in the header opens store selection"]
+      - label: Bill Disc %
+        id: "billDiscountPercentage (txtbillDiscountPercentage<tab>)"
+        type: number
+        required: false
+        rules:
+          - "Up to four bill discount slabs (billDiscountInPercent, 2, 3, 4); effective % = (1 - prod(1 - di/100)) * 100, rounded to 2 decimals"
+          - "Bill discount is allocated to every line: base per line = qty*rate - (item disc + vol disc + scheme)"
+          - "Amount mode converts the rupee amount to a percent per item; an amount larger than the bill value is refused and reset"
+        settings:
+          - "291 saleBillDiscountInAmount (T/F, default F)"
+          - "Control Room 'Sale Bill Discount' popup: saleBillDiscount, billdiscount2, saleBillDiscountInAmount, saleItemDiscount, discount1, discount2, ItemDiscountDropdown"
+      - label: Bill Disc 2 %
+        id: "billDiscountPercentage2 (txtbillDiscountPercentage2<tab>)"
+        type: number
+        required: false
+        rules: ["Shown only when 'Bill Discount2' is ticked in Sale Bill Setting"]  # unverified (TC_CSAL_037/038)
+      - label: Remarks / Bill Remark
+        type: text
+        required: conditional
+        rules: ["With Ask Bill Remarks = Yes a remark window opens at save; '~' opens it during entry"]
+        settings: ["4123 Ask Bill Remarks"]
+    grid_columns:
+      - label: Item (product)
+        id: "itemLinkID (txt-itemLinkID<tab>)"
+        type: lookup
+        required: true
+        rules:
+          - "Item list window keys: F4 item ledger, F6 old rate, F7 substitute, F8 group, F9 company, Alt+F11 category, * shortage"  # unverified (careportal:304692 via TC_CSAL_032)
+          - "Barcode/item-code scan: profile 1 with one non-expired batch auto-fills; several batches open the batch cell; CR 4308 skipbatchwindow == 'T' with exactly one stocked batch auto-selects; Sale Order / Quotation / workstyle 1 skip the batch step"
+          - "Each completed row is hold-saved (saveTransaction(true) -> TempBillSave), skipped while modifying; selecting stock inserts SaleHoldStock rows released on save/close"
+          - "Indicate if Item Repeated in Bill: Indicate / Ask Forcefully / No (UI ddl3014)  # unverified"
+      - label: Batch
+        id: batchLinkID
+        type: lookup
+        required: conditional
+        rules:
+          - "Required on save for batch companies (validateBeforesave rejects rows without batchLinkID except Sale Order / Quotation)"
+          - "Esc on quantity, free, rate or discount opens the batch window"
+          - "F3 on the batch column opens batch master when negativeAllowed == '1'"
+      - label: Qty
+        id: "quantity (txt-qty<tab>)"
+        type: number
+        required: true
+        rules:
+          - "A row with quantity 0 and free 0 is rejected (unless zero rate allowed / negative qty); quantity 0 with free > 0 is accepted"
+          - "Stock check: server returns '<item> Balance Stock:[n]' when negative stock is not allowed; skipped for orders, quotations and counter sale"
+          - "Stock negative prompt (StockNegativeAllowedComponent) 'Stock going in Negative. Allow?'"  # unverified (text seen on screen TC_CSAL_081)
+        settings: ["151 negativeAllowed (1 Yes, 2 No, 3 Item wise)", "User Power 10 Negative stock allowed - Sale Bill", "User Power 20 Negative stock allowed -Sale Challan"]
+      - label: Free
+        id: free
+        type: number
+        required: false
+        rules:
+          - "Column hidden when Free Quantity Required in Sale = No"
+          - "Scheme free = (quantity / (scheme1/gcd)) * (scheme2/gcd); half scheme (type 2) only lowers the threshold to quantity >= scheme1/2, it does not halve the free"
+          - "Integer part of free is free stock; the fractional part is valued as scheme discount by netschemeFormula (1,4: free*salerate; 2,3: free*salerate*scheme/(scheme+scheme2))"
+          - "A chemist company gets no automatic scheme free"
+        settings: ["188 Free Quantity Required in Sale", "Free Deal from: Master / Batch / Manual (UI ddl475)  # unverified", "Free Quantity Required in Decimal (UI ddl3020)  # unverified"]
+        trades: ["Pharma Distribution [Batch] default Yes; others No"]
+      - label: M.R.P
+        id: "mrp (txt-mrp<tab>)"
+        type: number
+        required: false
+        rules: ["Caption comes from profilerItemModel.mrpText (default 'M.R.P')"]
+        settings: ["4124 Billing rate greater then M.R.P on sale"]
+      - label: Rate
+        id: "salePurchaseRate / saleRate (txtsalerate<tab>)"
+        type: number
+        required: true
+        rules:
+          - "Default rate from Default Billing Rate (Cost, Extra+Cost, M.R.P., Purchase Rate, A-Rate ... H-Rate)"
+          - "Rates pick from item master or batch (UI ddl3045 ItemWise / Batchwise)"
+          - "A party special rate overrides the batch rate only when CR 4141 is 'T'"
+          - "Zero rate: with Indicate if Billing Rate is Zero = 0 a confirmation appears at item and again at save"
+          - "Rate/discount cells editable only with User Power 17 (GetConfigRoleRight(17, 6))"
+          - "Ask Net Rate (UI ddl3003: Ask always / Ask on * Key / No)  # unverified"
+          - "Bill Wise (Rate will be asked per bill) = 4453 NewBillingRate; Item wise asks after each item"
+        settings: ["4113 Default Billing Rate", "233 Indicate if Billing Rate is Zero", "4453 Bill Wise rate", "4373 Allow to modify Rate and Discount in Sale"]
+      - label: Disc 1 %
+        id: discount1
+        type: number
+        required: false
+        rules:
+          - "disc1 = (amount - scheme - volTotal) * dis / 100, dis = d1 - d1*LessBy/100 (LessbyItemCompanyMaster)"
+          - "Negative discount (e.g. -10) is applied as entered and raises the line amount (changed 2026-11-18)"
+          - "Capped by item MaximumDiscount (discount1 only); over-discount checked at save, skipped for drafts"
+        settings: ["Ask Item Discount on Start Sale (UI ddl4328)  # unverified", "Item Discount Applicable? (UI ddl1013 Both/Purchase/Sale/No)  # unverified"]
+      - label: Disc 2 %
+        id: discount2
+        type: number
+        required: false
+        rules: ["disc2 = (amount - scheme - volTotal - disc1) * d2 / 100; gated by CR ItemDiscountDropdown"]
+        settings: ["4132 ItemDiscountDropdown"]
+      - label: Vol. Disc1 / Vol. Disc2
+        id: "volDiscount1 / volDiscount2"
+        type: number
+        required: false
+        rules:
+          - "Modes A per unit (discount x VolumeDisPerunit), B none, C lumpsum, D weight (0), E percentage ((amount - scheme) x discount/100)"
+          - "vol1 and vol2 are each computed on (amount - scheme), in parallel (vol2 does not use vol1): 50% + 50% of 1000 = 1000"
+        settings: ["Volume Discount 1st? (UI ddl1014)  # unverified", "Volume Discount 2nd? (UI ddl4152)  # unverified", "2325 per-unit quantity base with multi unit"]
+      - label: Amount
+        id: amount
+        type: number
+        required: false
+        rules: ["Amount Calculation on Billing (UI ddl3005): Rate * Quantity / Rate * Quantity - Discount / Net Amount"]  # unverified
+      - label: Tax (CGST / SGST / IGST / Cess)
+        id: "igst, cgst, sgst, cess, igstPer"
+        type: number
+        required: false
+        rules:
+          - "Local: cgst = sgst = round(tax/2); inter-state: igst = round(tax); Stock Issue forces tax % to 0"
+          - "Inclusive: taxable = amount x 100 / (100 + GST% [+ cess%])"
+    buttons:
+      - "Save (btnSave, F10 / End on the last row; needs RoleRight IsAdd)"
+      - "Save As Draft (btnDraft; hidden when 4438 Sale Bill Draft Required = F)"
+      - "Close (btnEsc, Esc)"
+      - "Last Deal (#lastDeal, Alt+D unless lastDealInSale == '2')"
+      - "F9 save-and-print / save"
+      - "F2 item-wise remark (isItemWiseRemark == '3')"
+      - "~ bill remark (AskBillRemark == 'T')"
+      - "Ctrl+B fast barcode scanning (sets stocknotless from User Power 11)"
+      - "Ctrl+L, Ctrl+R (toggle tax inclusive / exclusive for this bill)"
+      - "Home / End (End on last row saves)"
+      - "Del (remove selected row, confirmation)"
+      - "F5 (preventDefault: no page reload)"
+      - "F7 / F8 chemist prescription save / load (sale bill/challan)"
+      - "Alt+F1 store, Alt+F10 net profit of product, Alt+Q, Alt+Z"
+      - "View mode: C / V / E / P / Del (cancel, view, edit, print, delete)"
+    messages:
+      - text: "Sale Bill saved successfully!"
+        when: "Save succeeds (factory saveSuccessMsg; global.ts:19007). Toast shows title case 'Sale Bill Saved Successfully'"
+      - text: "Sale Bill updated successfully!"
+        when: "Modify + Save succeeds (updateSuccessMsg; global.ts:19008)"
+      - text: "Back Date Billing Not Allowed"
+        when: "Save/date check with a back date that the setting / power forbids"
+      - text: "Future Date Billing Not Allowed"
+        when: "Bill date after today and CR 4513 = F (global.ts:19801)"
+      - text: "Date is not matching with your Computer Date"
+        when: "Enter on the date of a NEW bill whose date differs from today (global.ts:19041)"
+      - text: "Invalid Entry Date ! Date Should Be Between Financial Year."
+        when: "Typed bill date outside the financial year, after the back/future date checks pass (AlertMsg.InvalidFinancial; seen on screen TC_CSAL_002 2026-11-19)"
+      - text: "Date is not matching with Financial Year!"
+        when: "global.ts:19045 constant; not the message seen when typing an out-of-FY date in Sale Bill (see above)"  # unverified where it shows
+      - text: "Are you sure you want to cancel the selected Record?"
+        when: "Cancel of a saved bill (AlertMsg.canceSaleBilldonfirm)"
+      - text: "Do you want to delete  this"
+        when: "Delete of a saved bill (confirmation; text continues with the document name)"  # unverified (full text truncated in code-kb; screen shows 'Do you want to delete this')
+      - text: "Please enter EInvoice User Name and Password"
+        when: "Delete/cancel of an e-invoice bill without e-invoice credentials"
+      - text: "Please enter company GSTIN No."
+        when: "Delete/cancel of an e-invoice bill, company GSTIN missing"
+      - text: "Please enter party GSTIN No."
+        when: "Delete/cancel of an e-invoice bill, party GSTIN missing"
+      - text: "Please activate EInvoice from control room"
+        when: "Delete/cancel of an e-invoice bill while E-Invoice is off"
+      - text: "Payment data is not correct"
+        when: "Server: mode-of-payment voucher (dataType 59/69) Dr total != Cr total"
+      - text: "Primary limit days has been crossed. Primary Limit Days is <n>."
+        when: "Server credit/primary limit check (checkCreditLimitForLedger)"  # unverified (server check may be unused; client check is the live one)
+      - text: "Primary limit bill count has been exceeded. PrimaryLimitbills is <n>."
+        when: "Server credit/primary limit check"  # unverified
+      - text: "Stock going in Negative. Allow?"
+        when: "Quantity above stock with negative stock asking"  # unverified (seen on screen TC_CSAL_081, not in code-kb)
+      - text: "Are you sure you want to go with 0 rate?"
+        when: "Item with rate 0 (Indicate on Item)"  # unverified (seen on screen TC_CSAL_159)
+      - text: "1 items has rate value 0. Accept?"
+        when: "Save with zero-rate items (Indicate on Item and Bill)"  # unverified (seen on screen TC_CSAL_159)
+      - text: "All Sale Rates Should Not Be More Than From M.R.P."
+        when: "Sale rate above MRP when not allowed"  # unverified (seen on screen TC_CSAL_036)
+      - text: "Please Remove <item> Item And Add Again"
+        when: "Line with quantity 0 and free 0 at save"  # unverified (seen on screen TC_CSAL_022)
+      - text: "<item> Balance Stock:[n]"
+        when: "Server stock check fails (negative not allowed), e.g. Sale Challan"  # unverified (per KB sales-purchase/14 INT-13 quoted in TC_CSAL_078)
+      - text: "In cash bill, Tender Amount Should not be less than Billing Amount"
+        when: "Mode of Payment on a cash bill with tender < bill amount (AlertMsg.TotalPayment)"  # unverified (from TC_CSAL_066 title)
+      - text: "Transaction data will be loss"
+        when: "Closing a bill with unsaved rows"  # unverified (seen on screen TC_CSAL_003/061/081)
+      - text: "Adjustment Found Bill Can't be deleted"
+        when: "Delete of a bill adjusted against a receipt (ValidateDeleteSalePurchase)"  # unverified
+      - text: "Changes in control room setting, page need to refresh."
+        when: "After saving a Control Room change from the bill's Sale Bill Setting"  # unverified (seen on screen TC_CSAL_016)
+    flows:
+      - "Create: Sale > Bill > + (or Alt+N) -> [Select Series if several] -> Select Party (or Esc) -> date -> items: item, batch, qty, free, rate, discounts (Enter moves cell by cell) -> [Tab / additional charges] -> Save (F10/End) -> [remark window] -> [credit limit panel] -> [Mode of Payment window if 2368 = T] -> 'Sale Bill saved successfully!' -> [Bill Adjustment window for bill-by-bill party, Esc skips] -> [print format window 'Select Format' unless direct print]"
+      - "Save guard ladder (onProcessOutSave): disabled save -> zero-rate alert -> narcotic check -> MR required -> patient required -> isInvalidControl / StopBilling -> validateBeforesave (qty/free/batch per row) -> default expense row -> StockLessorAddfn -> back date / future date / zero rate -> save"
+      - "Modify: open from list -> Modify (F3 / E) -> change -> Save -> 'Sale Bill updated successfully!'"
+      - "Delete: view mode -> Del -> confirmation -> BillSales/Save ActionType d; bill made from a loaded challan opens LoadChallanDeleteProcess (re-convert challan)"
+      - "Cancel: view mode -> C (needs IsCancel) -> reason -> BillSales/Save ActionType c with cancelRemarks"
+      - "Draft: Save As Draft -> stored in TempBillHold, listed in Sale > Draft; Edit -> Save makes it a real bill"
+      - "Print: after save the print window offers format; Ask Original/Duplicate For Print asks copies; Bill Direct print After Save skips the window"
+      - "Bill Details (transport / e-way): BillDetailsComponent -> BillSales/SaveBillDetails"
+    rules:
+      - "Discount order: amount rounded -> Scheme -> vol1 and vol2 each on (amount - Scheme) -> disc1 on (amount - Scheme - volTotal) -> disc2 on the remainder -> bill discount slabs on the rest; each rounded to decimalLen"
+      - "Invoice total: Inclusive = goods value + tax - discounts; Exclusive = total amount + tax - bill discount; TaxType '1' = sum taxable + tax - bill discount; then loyalty points"
+      - "Round off: diff = Math.round | Math.ceil | Math.floor(total) - roundoffvalue(total, N), stored on expense row fixed id 28 'Round Off'; runs at save only when SaleRoundoff != '0'; recalculated after an expense row is edited"
+      - "Tax on MRP item (Calc. on Sale = 3, only when CR 4584 TaxType == '1'): GST backed out of MRP base round(mrpPerQtyUnit * quantity); bill discount added back so the MRP base is untouched"
+      - "Cess formula 1 subtracts no discount, formula 2 subtracts all discounts (tenant setting @Cesscalculationformula)"
+      - "Stock: Sale Bill and Sale Challan reduce stock; challan -> bill does not move stock again; Order and Quotation do not move stock"
+      - "Accounting: save writes AccountingDetails rows and one Outstanding row (party Dr for Sale/Challan; Cr for returns/Brk-Exp receive); balanceAmount = total - receiveAmount; dueDate = bill date + credit days; Outstanding total includes Round Off"
+      - "Sales ledger line = item amount - discount; CGST = SGST = tax/2 for local, IGST full for inter-state"
+      - "SEZ party is billed with IGST even in the same state"  # unverified (TC_CSAL_018 blocked)
+      - "Credit limit: available = limit + balance if Cr balance else limit - balance; breach when limit != 0 and available < invoice total; action 1 Only Indicate (confirmation), 2 Follow Strictly (blocks), 3 Stop Billing"
+      - "Server writes the bill tables as received from the client (client is authoritative for amounts)"
+      - "Sale save response: success is decided from res.status.recguid, not status.status (sale-only behaviour)"
+      - "Save request limit BillSalesSave: 10 per 30 s"
+
+  # ---------------------------------------------------------------- Sale Challan
+  - name: Sale Challan List / Sale Challan
+    route: /sale/salechallanbook
+    menu: Sale > Challan
+    purpose: Stock-moving delivery document (dataType 1, mapper 2) later converted into a bill.
+    fields:
+      - label: "<ChallanCaption> No."
+        id: entryNo
+        type: text
+        required: true
+        rules: ["Caption is profilerItemModel.ChallanCaption + ' No.'"]
+    buttons: ["Create/F2", "+ Create Sale Challan", "Bulk Action", "Alt+C opens Sale Challan (when CR SaleChallan == 'T')"]
+    messages:
+      - text: "Order converted in Bill/Challan"
+        when: "Convert action on an order that is Converted or cancelled (AlertMsg.orderUsed)"
+    flows:
+      - "Create: party -> pending-order picker (Load Pending Orders) -> items -> Save (BillSales/Save with convertedOrderChallanLinkId); order remainingQty reduced, convertedQty increased"
+      - "Convert single challan from the list: isDirectChallanConvert pre-fills party, MR, bill type, store, bill number in a new Sale Bill"
+    rules:
+      - "Posts AccountingDetails and Outstanding like a sale (observed 2026-10-15) but publishes no ledger-balance event"
+      - "Stock reduces at challan save; credit limit is checked; MR Required In Sale Challan (UI ddl4519)  # unverified"
+    settings: ["4012 Sale Challan (menu on/off)", "286 Load Pending Orders"]
+
+  # ---------------------------------------------------------------- Sale Order
+  - name: Sale Order List / Sale Order
+    route: /sale/saleorderbook
+    menu: Sale > Order
+    purpose: Customer order (dataType 3, mapper 8); no stock movement; converted to challan or bill.
+    fields:
+      - label: Order No.
+        id: entryNo
+        type: text
+        required: true
+    buttons: ["Create/F2", "+ Create Sale Order"]  # unverified (label of create button not captured)
+    messages:
+      - text: "Order converted in Bill/Challan"
+        when: "Convert from the list on a Converted / cancelled order"
+      - text: "Sale Order saved successfully"
+        when: "Order saved"  # unverified (seen on screen TC_CSAL_092; MBC-12524 fixed the wrong 'sale bill' text)
+    flows:
+      - "Create: party (Spacebar) -> item -> qty -> Save"
+      - "Direct convert from list: GetData pendingOrderChallan -> /transaction with isDirectOrderConvert -> directLoadOrder"
+      - "Close order: BillSales/ClearOrder"
+    rules:
+      - "Status Pending / Partial / Converted from remaining vs converted quantity"
+      - "Order loaded into a bill is re-priced from current rates (only when itemLoadedFrom == SaleOrder); a quotation keeps its own rate and discount"
+      - "Order -> bill/challan goes through normal stock validation; loading order details inserts SaleHoldStock rows at selection time"
+      - "Order can be saved for more than the stock even when negative is not allowed"
+    settings: ["Sale Order menu (UI ddl501)  # unverified registry id", "Ask MR in Sales Order and pick at billing (285)"]
+
+  # ---------------------------------------------------------------- Quotation
+  - name: Quotation List / Sale Quotation
+    route: /sale/salequotationbook
+    menu: Sale > Quotation
+    purpose: Price quotation (dataType 14, client mapper 19); no stock or ledger effect; converted to order/challan/bill.
+    fields:
+      - label: Quotation No.
+        id: entryNo
+        type: text
+        required: true
+    buttons: ["Create/F2", "+ Create Quotation", "Bulk Action"]
+    flows:
+      - "Pending quotation picker opens in a Sale Bill only when Load Pending Challan = 2 (Selection)"
+    rules:
+      - "Menu shown only when CR 4173 Sale Quotation = T (default F for every business type)"
+      - "Pending quotation item window has no batch column"
+      - "Client mapper id 19 for Sale Quotation collides with dataType 19 (Stock Receive)"
+    settings: ["4173 Sale Quotation"]
+
+  # ---------------------------------------------------------------- Sale Return
+  - name: Sale Return Credit Note List / Sale Return Credit Note
+    route: /sale/creditnote
+    menu: Sale > Return
+    purpose: Goods returned by a customer against a bill (dataType 6, mapper 14).
+    fields:
+      - label: Cr. Note No.
+        id: entryNo
+        type: text
+        required: true
+      - label: Returns of Bills
+        type: select
+        required: false
+        rules:
+          - "Lookup 1172 ReturnofBillsSale: 1 Single (picks the party's last bill automatically), 2 Manual (bill no. needed; getlastbillForManualReturn)"
+        settings: ["4444 Manual Return Allow In Sale"]
+    buttons: ["Create/F2", "+ Create Sale Return Credit Note", "Bulk Action"]
+    flows:
+      - "Create: party -> last-bill popup (BillDetails -> BillItems) or pending Sale Return Challans -> select lines -> qty (capped at original quantity) -> Save -> adjustment popup (party not cash, BalancingMethod 1 or 2)"
+    rules:
+      - "Rows carry returnBillLinkId / returnItemBillLinkId; server uses ReturnBillLinkId instead of converted-challan ids"
+      - "Accounting and Outstanding rows with the reversed party side (Cr)"
+      - "Free-goods available for return = Free - ReturnFree (server SQL)"
+      - "Mode of Payment window also appears for Sale Return CN"
+    settings: ["190 Free Quantity calculate in Sale Return & BRK/EXP (default 2 Master)", "Sale Return menu (UI ddl507)  # unverified", "M.R Required In Sale Return (UI ddl4518)  # unverified"]
+
+  - name: Sale Return Challan List
+    route: /sale/salereturnchallan
+    menu: Sale > Return Challan
+    purpose: Return challan (dataType 8, mapper 15), converted later into a credit note.
+    rules: ["Menu follows CR 4014 Sale Return Challan (default F; migration sets T for Pharma Distribution)"]
+    settings: ["4014 Sale Return Challan", "241 saleReturnChallanIndex"]
+
+  - name: Brk/Exp Receive Challan List
+    route: /sale/brkexpreceivechallan
+    menu: Sale > Receive Challan
+    purpose: Breakage/expiry received from customer, challan form (dataType 7, mapper 17); Brk/Exp Receive bill is dataType 4 (mapper 16, Alt+X when CR 4016).
+    rules: ["Outstanding is a credit for Brk/Exp Receive (return from customer)"]
+
+  - name: Stock Issue List
+    route: /sale/salebook
+    menu: Sale > Stock Issue
+    purpose: Stock issued out (dataType 5, mapper 13); tax % forced to 0.
+    buttons: ["Create/F2", "+ Create Stock Issue", "WATCH VIDEO", "Alt+K (CR 4056)"]
+    settings: ["M.R Required In Stock Issue (UI ddl4520)  # unverified"]
+
+  # ---------------------------------------------------------------- Counter Sale
+  - name: Counter Sale [Multi Customers]
+    route: /transaction
+    menu: Sale > Counter Sale (Alt+A, needs CR 4103 = T)
+    purpose: Fast multi-customer counter grid; each line has a customer id and is saved at once to dbo.CounterSale, later converted into a Sale Bill (dataType 2, sub type 9).
+    fields:
+      - label: Cust. No.
+        id: "txt-Customer-0"
+        type: number
+        required: true
+        rules: ["Customer id max 4 characters (BillConvertion)"]
+      - label: Stock Negative allowed
+        id: negativeAllowed
+        type: select
+        required: false
+        rules: ["Yes / No / Item wise"]
+      - label: Rates from master/batch
+        id: rateFromMasterBatchDate
+        type: select
+        required: false
+        rules: ["Batchwise / ItemWise / No"]
+      - label: Default Billing Rate for Counter Sale
+        id: DefaultBillingRateCounter
+        type: select
+        required: false
+        settings: ["180 CSdefaultBillingRate (base 5 A-Rate; Chemist 3 M.R.P.)"]
+      - label: Ask Party/Cash on bill conversion
+        id: askpartyorcash
+        type: select
+        required: false
+        settings: ["287 Ask Party/Cash on Bill Conversion from Counter Sale (0 ask party, 1 cash; Billing and Chemist = 1)"]
+      - label: Indicate if Billing Rate is Zero
+        id: IndicateIfBillingRateIsZero
+        type: select
+        required: false
+    buttons: ["F10 Convert To Bill (btConvertToBill; needs IsAdd)", "F7 ReArrange (btnReArrange)", "F8 Merge (btnMerge)", "Del Delete (btn-Delete; needs IsDelete)", "Configure (loss)"]
+    messages:
+      - text: "New customerid and Replacing customerid is same"
+        when: "Merge with the same from and to customer id (AlertMsg.ValidCustmId)"
+      - text: "Merge is not exist"
+        when: "Merge with fewer than two rows (AlertMsg.ValidMerge)"
+      - text: "Customer Id <id> not found!"
+        when: "Convert an unknown customer id"  # unverified (seen on screen TC_CSAL_114)
+    flows:
+      - "Enter customer id, item, qty -> row saved by CounterSale/Save"
+      - "Convert: F10 -> Bill Conversion (from customer id) -> opens Sale Bill with those lines -> Save"
+      - "Re-arrange: CounterSale/rearrangeCounterBills; Merge: CounterSale/UpdateCustomerID; Delete: CounterSale/Delete ActionType D"
+    rules:
+      - "Stock check is skipped for counter sale lines"
+    settings: ["4103 Counter Sale"]
+
+  # ---------------------------------------------------------------- POS
+  - name: POS (pos-Bill)
+    route: /transaction/postransfer
+    menu: Sale > POS  # unverified (menu entry listed in docs, not in the QA crawl)
+    purpose: Touch/retail billing screen (PosProcessOutComponent) that saves a Sale Bill (dataType 2).
+    fields:
+      - {label: Bill date, id: Billdate, type: date, required: true}
+      - {label: Mobile Number, id: MobileNumber, type: text, required: conditional, rules: ["Required when CustomerName == 'T' or chemist and CustomerPatientMobileNoNeccesary == 'T'"]}
+      - {label: Patient name, id: patientname, type: text, required: false}
+      - {label: Series, id: multiSeriesLinkId, type: select, required: true, rules: ["Series flag modeofpayment can skip the payment window"]}
+      - {label: Party, id: "ledgerName / ledgerLinkId", type: lookup, required: true}
+      - {label: Search item, id: searchItem, type: text, required: false}
+      - {label: Bill discount % / amount, id: "billDiscountInPercent / billDiscountInAmount", type: number, required: false}
+      - {label: Store, id: "tmp_StoreName / storelinkid", type: lookup, required: false}
+    messages:
+      - text: "Please enter mobile number"
+        when: "Save without mobile when mobile is mandatory"
+      - text: "Please enter salePurchaserate "
+        when: "Save with a zero-rate line (AlertMsg.validRate, trailing space in code)"
+      - text: "Are you sure you want to close?"
+        when: "Esc on POS"  # unverified (TC_CSAL_121 not run)
+    flows:
+      - "Save chain: findZeroRate -> mobile check -> round off -> zero rate -> validate form (silent return when invalid / no item) -> remark modal -> Common/CheckSalePurchaseValidation -> save -> loyalty points"
+    rules:
+      - "Batch chosen FIFO by BillSales/PosBatchByFIFO; Batch Wise Selection in POS = FIFO / No / Ask (CR 4441)"
+      - "Credit limit check applies only to Sale Bill / Sale Challan and not to the cash ledger"
+    settings: ["4441 Batch Wise Selection in POS", "POS? (UI ddl4093)  # unverified", "Multi unit in POS (UI ddl4366)  # unverified"]
+
+  # ---------------------------------------------------------------- Draft
+  - name: Drafts
+    route: /sale/draft
+    menu: Sale > Draft
+    purpose: Bills saved with Save As Draft (TempBillHold); open to finish, delete.
+    flows: ["Double click -> TempBillHold/DraftSingle opens the bill", "Delete -> TempBillHold/Delete"]
+    rules:
+      - "Draft does not change stock, ledgers or bill number"  # unverified
+      - "Add (+) on Sale Bill opens an empty bill even when a draft exists (MBC-12728)"
+      - "Sale and Purchase drafts are listed separately"
+    settings: ["4438 Sale Bill Draft Required (default T)"]
+
+  - name: Fast Scanning List
+    route: /mstr/sale/barcodescanninglist/1
+    menu: Sale > Fast Scanning
+    purpose: Barcode fast-scan sale documents (route /sale/barcodescanninglist/:transactionMapper).
+    fields:
+      - {label: From, id: txtfromDate, type: date, required: false}
+      - {label: To, id: txttoDate, type: date, required: false}
+    buttons: ["Create/F2", "F10 Filter (listFilter)", "Today", "Apply (txtApply)"]
+
+  - name: Sale RateDiff Credit Note List / Debit Note List
+    route: "/sale/salediffcreditnote, /sale/salediffdebitnote"
+    menu: "Sale > Price Diff.Sale C/N, Sale > Price Diff.Sale D/N"
+    purpose: Rate-difference credit/debit notes on sale (dataType 211 / 212), separate from the accounting Credit Note voucher (57).
+    settings: ["Sale Difference In Credit Note (UI ddl4523)  # unverified", "Sale Difference In Debit Note (UI ddl4524)  # unverified"]
+
+  - name: MargMart Dashboard (Online Order)
+    route: /report/crm/E-Commerce/dashboard
+    menu: Sale > Online Order
+    purpose: Online (MargMart) orders; filters Vendor Type, Order Status (All / Pending / Converted / ...), Rate Selection (M.R.P, Rate A, ...).
+    buttons: ["Edit Store", "Copy Store Link", "Back (btn-Back)"]
+
+  - name: Pending Challan / Pending Order / Pending Quotation report
+    route: "/report/pendingSalechallan, /report/pendingSaleorder, /report/pendingSalequotation"
+    menu: Report > Pending Challan / Pending Order
+    purpose: PendingChallanReportComponent; types 1 Sale Challan, 8 Sale Return Challan, 7 Brk/Exp Recieve Challan; 3 Sale Order (+ status 4 Close); 14 Sale Quotation.
+
+  # ---------------------------------------------------------------- Popups inside the editor
+  - name: Mode Of Payment window
+    route: popup
+    menu: opened at save of Sale Bill / Sale Return CN (and from the Sale Bill list)
+    purpose: Split the received amount into cash / bank / wallet ledgers; creates a payment voucher (dataType 59/69) with the bill.
+    rules:
+      - "Shown when CR 2368 Mode of Payment required in Sale = T"
+      - "Cash ledger bill pre-fills the default cash row with the bill amount (AutoModeofpayment)"
+      - "Daily Cashbook (4421) filters cash ledgers by operator; Payment Device (4452); Marg Pay Integration (4195); Auto Pick Amount In Mode Of Payment (4541)"
+    settings: ["2368 Mode of Payment required in Sale"]
+
+  - name: Bill Details
+    route: popup
+    menu: Sale Bill editor
+    purpose: Transport, e-way, order, ship-to details (BillDetailsComponent) saved by BillSales/SaveBillDetails.
+    fields:
+      - label: "BillGSTNo, BillPinCode, BillToAddress, BillToCity, BillToState, BookedBy, CRDate, CRNo, CaseNo, Distance, DrugLicNo, DueDays, LRDate, LRNo, OrderDate, OrderNo, PhoneNo, Remarks, ShipToAddress"
+        type: text
+        required: false
+    messages:
+      - text: "Bill Details Saved Successfully"
+        when: "Bill details saved"  # unverified (TC_CSAL_155 title)
+
+  - name: Pending Challan / Order picker (in Sale Bill)
+    route: popup
+    menu: Sale Bill editor, on party selection
+    purpose: Pick pending challans / orders / quotations of the party into the bill.
+    rules:
+      - "Load Pending Challan: 1 Automatic, 2 Selection (window), 3 Not Required (no window)"
+      - "Pending order still offered when Challan is enabled and the party has no pending challan"
+      - "Converted source rows: remainingQty -= qty, convertedQty += qty; delete restores them"
+    settings: ["140 Load Pending Challan", "286 Load Pending Orders"]
+  # ------------------------------------------------------------------ ADDED 2026-12-03 (completeness pass, from code-kb; no UI check)
+  - name: Bill of Material Issue (Material Issue)
+    component: TransactionOutListComponent (list) / BillofMaterialIssue factory (entry)
+    route: /sale/matissue , /sale/matdrissue (direct issue)
+    menu: "Stock Management > Material Issue"  # unverified
+    purpose: "Sale-side BOM issue documents. Saved through POST BillSales/Save like other sale-family documents."
+    fields:
+      - {label: "Party", id: name, type: autocomplete, required: true, rules: "partyTypeFixedId = SundryCreditorManufacturer"}  # unverified required
+      - {label: "Bill No.", id: billNo, type: text, required: true, rules: "generateNoLable 'Bill No.'"}  # unverified id
+      - {label: "Store / MR / Sale type / Date", id: "isStore, isMR, isSaleType, isDate", type: various, required: false, settings: [], trades: all}
+    buttons: []
+    messages:
+      - {text: "AlertMsg.BomissueSaved (text not in code-kb)", when: "save"}
+      - {text: "AlertMsg.BomissueUpdated (text not in code-kb)", when: "update"}
+    flows:
+      - "After an update the app returns to /sale/matissue (afterUpdatereturnUrl)."
+    rules:
+      - "pageHeading 'Bill Of Material Issue'; tab text 'Bill of Material Issue' (+ ' List'); direct issue 'Bill of Material Direct Issue'."
+      - "Pending challan / order / quotation pickers are on (isPendingChallanList, isPendingOrderList, ispendingQuotationList)."
+      - "Docs code fact: transaction.component.ts has duplicate case labels for BillofMaterialIssue / DirectIssue, so tranType is 1, not 230/232; the dataType a Direct Issue saves with is unverified."
+  - name: Sale Analysis Report
+    component: SaleAnalysisReportComponent (+ SaleAnalysisCriteriaComponent popup) ; results SummarySaleReportComponent / SaleInvoiceReportComponent
+    route: /report/sale-analysis , /report/sale-analysis/sale-report , /report/sale-analysis/sale-report/sale-invoice-report ; purchase twin /report/purchase-analysis
+    menu: "Sale Report > Sale Analysis"  # unverified
+    purpose: >-
+      Up to four criteria levels (party, item, agency, area, route, MR, category, station, doctor ...) with drill down.
+      API POST SalesReport/SaleAnalysisReport -> proc dbo.saleAnalysisReportbySummaryNdetail.
+    fields:
+      - {label: "Criteria 1-4", id: "criteriaFirst, criteriaSecond, criteriaThird, criteriaFourth", type: select, required: false, rules: "title of each comes from criteriaTypes (CriteriaTypeSelection)"}  # unverified value list
+      - {label: "Report type", id: reportType, type: select, required: true}  # unverified values
+      - {label: "Monthly / Quarterly / Daily", id: monquaidail, type: select, required: false, rules: "proc parameter", settings: [], trades: all}
+    buttons:
+      - {label: OK, action: onClickOk}
+    messages: []
+    flows:
+      - "Pick criteria -> OK -> summary -> double-click -> next level -> invoice level."
+    rules:
+      - "Proc filters: party, MR, agency, account group, item, batch, station, area, route, category, store, user, series, barcode, goods/services, parameter; @SaleOrPurchase lets the same proc serve purchase analysis."
+  - name: Loyalty Setup (CRM)
+    component: LoyaltySetupComponent (list) + CreateLoyaltyComponent
+    route: /crm/loyalty/list , /crm/loyalty/create-loyalty , /crm/loyalty/create-loyalty/:action/:id
+    menu: "CRM > Loyalty"  # unverified
+    purpose: "Loyalty point schemes. Tables LoyalitySetup, LoyalitySetupDetail, LoyalitySetupItem. Points accrue per financial year (the save controller stamps financialyearlinkid)."
+    fields:
+      - {label: "Point apply on", id: pointApplyon, type: select, required: true, rules: "value 2 disables 'Items' and clears its validators (applyPoints)"}  # unverified required
+      - {label: "Items", id: isItems, type: select, required: false, settings: [], trades: all}
+      - {label: "Point calculation method", id: pointCalculateMethod, type: select, required: true}  # unverified required
+      - {label: "Point round off", id: pointRoundOff, type: select, required: false}  # unverified id
+    buttons:
+      - {label: "Create new scheme", action: createNewScheme}
+      - {label: Save, action: buttonEvent}
+    messages: []
+    flows:
+      - "Create scheme -> sale bill to a party -> points show in the Loyalty Point report (/report/loyality-point/:type)."  # unverified
+    rules:
+      - "pageTitle 'Loyalty Setup'. The apply-on / calculation / round-off value lists come from the server (CompanyCommonList)."
+      - "Jira touching LoyalitySetupData: MBC-980, MBC-14314."
+
+settings:
+  - {id: 4200, name: "Sale BackDate Billing", values: "T Yes / F No (UI ddl4200)", default: "F; Billing [General] (3) T", effect: "Allows a sale bill date before today; on edit blocks moving the date earlier"}
+  - {id: 4513, name: "Sale Future Date Billing", values: "T / F (UI ddl4513)", default: "F; Billing [General] (3) T", effect: "Allows bill date after today; else 'Future Date Billing Not Allowed'"}
+  - {id: 132, name: "Back Date Billing on - Sale", values: "1 Last Bill Date, 2 Server Date", default: "1", effect: "Reference date for back-date check"}
+  - {id: 2368, name: "Mode of Payment required in Sale", values: "T / F (UI ddl3083)", default: "profile base T, Pharma Distribution (13) F; migration bt0 F, Chemist (5) T, Grocery (17) T; QA baseline Yes only for Chemist and Grocery", effect: "Opens Mode Of Payment window at save of Sale Bill / Sale Return CN"}
+  - {id: 2370, name: "Ask Party in Retail Billing", values: "0 Don't Ask, 1 Ask, 2 Ask on Spacebar (UI ddl3017)", default: "1 Ask; Billing (3), Chemist (5), Grocery (17) = 0 Don't Ask", effect: "Whether the retail/counter billing asks for a party"}
+  - {id: 2354, name: "Calculation Type in Sale", values: "1 Inclusive, 2 Exclusive; UI also 'Tax on MRP(inc.)' (UI ddl3022 / 3053 / 3090)", default: "2 Exclusive; Chemist (5) and Grocery (17) = 1 Inclusive (QA baseline: Grocery Inclusive, Chemist Exclusive)", effect: "Whether GST is added on top of the rate or included in it"}
+  - {id: 4584, name: "Calculation type", values: "1 / 2 (TaxType)", default: "unknown", effect: "When '1' (item-wise tax) the item master shows 'Calc. on Sale' (Inclusive / Exclusive / Tax on MRP)"}  # unverified labels
+  - {id: 4113, name: "Default Billing Rate", values: "1 Cost, 2 Extra+Cost, 3 M.R.P., 4 Purchase Rate, 5 A-Rate ... 12 H-Rate (UI ddl4113)", default: "Automobile, Garment, Mobile, Computer HW = 5 A-Rate; Chemist and Grocery = 3 M.R.P.; Billing and Pharma Distribution = 5", effect: "Rate filled in the sale grid"}
+  - {id: 180, name: "CSdefaultBillingRate", values: "1 Cost ... 12 H-Rate", default: "5 A-Rate; Chemist (5) 3 M.R.P.", effect: "Default rate in Counter Sale (client key CSdefaultBillingRate). The Control Room row is 292 'Default Billing Rate for Counter Sale' (bindCode 3440, parent 517, key DefaultBillingRateCounter) with the same defaults - registry:setting:292"}
+  - {id: 4453, name: "Bill Wise (Rate will be asked per bill)", values: "T / F", default: "F", effect: "Rate list chosen once at bill start applies to every item (NewBillingRate)"}
+  - {id: 188, name: "Free Quantity Required in Sale", values: "T / F (UI ddl3019 bill, 3050, 3071 ...)", default: "F; Pharma Distribution (13) T", effect: "Shows the Free column"}
+  - {id: 190, name: "Free Quantity calculate in Sale Return & BRK/EXP:", values: "unknown", default: "2 Master", effect: "Free quantity on returns"}  # unverified values
+  - {id: 140, name: "Load Pending Challan", values: "1 Automatic, 2 Selection, 3 Not Required (UI ddl3063)", default: "2 Selection", effect: "Pending challan/quotation window on party selection in Sale Bill"}
+  - {id: 286, name: "Load Pending Orders", values: "screen Automatic=1, Selection=2, Not Required=3 (UI ddl3056 challan, ddl3092 bill, ddl3135, ddl3999); the ProfileString comment '0-automatic, 1-selection' is stale", default: "1 = Automatic (matches the QA screen value)", effect: "Pending order loading in Challan / Bill"}  # resolved by INDEX review: screen option values from the Control Room crawl
+  - {id: 287, name: "Ask Party/Cash on Bill Conversion from Counter Sale", values: "0 ask party, 1 cash (UI ddl3439)", default: "0; Billing (3) and Chemist (5) = 1", effect: "Party used when converting counter sale to bill"}
+  - {id: 136, name: "Cash/Credit - Sale", values: "1 No, 2 Half Split, 3 Multi, 4 Credit, 5 Cash, 6 Party, 7 Party Balance", default: "1", effect: "Cash/credit handling of a sale"}  # unverified effect
+  - {id: 233, name: "Indicate if Billing Rate is Zero", values: "0 Indicate on item and bill, 1 Indicate on item, 2 No (UI ddl3015 bill, 3043, 3080)", default: "1", effect: "Zero-rate confirmation at item and/or at save"}
+  - {id: 4124, name: "Billing rate greater then M.R.P on sale", values: "unknown", default: "2", effect: "Allows / blocks sale rate above MRP"}  # unverified values
+  - {id: 151, name: "negativeAllowed", values: "1 Yes, 2 No, 3 Item wise", default: "1 Yes; Garment (8) and Mobile Trade (12) = 2 No", effect: "Whether a sale may take stock below zero (server stock check)"}
+  - {id: 4012, name: "Sale Challan", values: "T / F (UI ddl502)", default: "profile base T, Chemist (5) F; migration v3.8 sets F for bt0", effect: "Shows Sale > Challan menu and Alt+C"}
+  - {id: 4014, name: "Sale Return Challan", values: "T / F (UI ddl508)", default: "F", effect: "Shows Sale > Return Challan"}
+  - {id: 4173, name: "Sale Quotation", values: "T / F", default: "F for every business type", effect: "Shows Sale > Quotation"}
+  - {id: 4103, name: "Counter Sale", values: "T / F", default: "F; Chemist (5) T", effect: "Shows Counter Sale and Alt+A"}
+  - {id: 4029, name: "Round off Required in Sale?", values: "0 None, 1 Normal/Auto, 2 Upper, 3 Lower (UI ddl5097 Auto / Upper / Lower / None)", default: "T -> 1 Auto", effect: "Round Off expense row at save"}
+  - {id: 291, name: "saleBillDiscountInAmount", values: "T / F", default: "F", effect: "Bill discount typed as rupee amount"}
+  - {id: 4132, name: "ItemDiscountDropdown", values: "unknown", default: "unknown", effect: "Gates item discount 2"}  # unverified
+  - {id: 4158, name: "Cash on party/ECommerce", values: "T / F (UI ddl4158)", default: "F", effect: "Cash-on-party handling of the bill ledger"}  # unverified effect detail
+  - {id: 4373, name: "Allow to modify Rate and Discount in Sale", values: "Allow / Not Allow (UI ddl4373)", default: "2", effect: "Rate / discount editing on sale"}
+  - {id: 4374, name: "Allow Modifications and Deletion in Sale", values: "T / F", default: "F", effect: "Modify / delete of saved sale documents"}  # unverified effect
+  - {id: 4438, name: "Sale Bill Draft Required", values: "T / F", default: "T", effect: "Shows Save As Draft"}
+  - {id: 4444, name: "Manual Return Allow In Sale", values: "T / F", default: "unknown", effect: "Manual option in Returns of Bills"}
+  - {id: 4123, name: "Ask Bill Remarks", values: "T / F", default: "F", effect: "Remark window at save, '~' during entry"}
+  - {id: 4027, name: "M.R Required In Sale?", values: "T / F (UI ddl5093)", default: "F", effect: "MR mandatory at save"}  # unverified UI id mapping
+  - {id: 4028, name: "Patient & Doctor Name Y-must N-not necessary", values: "T / F", default: "T; F for 3 Billing (control_room.yaml, ProfileString)", effect: "Patient name required on cash bills (chemist)"}
+  - {id: 4441, name: "Batch Wise Selection in POS", values: "FIFO / No / Ask", default: "No", effect: "Batch choice in POS"}  # unverified default
+  - {id: 4421, name: "Daily Cashbook", values: "T / F", default: "F", effect: "Operator-wise cash ledgers in Mode of Payment"}
+  - {id: 4308, name: "skipbatchwindow", values: "T / F", default: "unknown", effect: "Auto-select the only stocked batch"}  # unverified name
+  - {id: 4141, name: "Party Wise Special Discount", values: "T / F (UI ddl4141)", default: "F; QA baseline Pharma Distribution Yes", effect: "Party special rate overrides batch rate only when T"}
+  - {id: 4161, name: "Sales Promotions", values: "T / F (UI ddl4161)", default: "F; 8 Garment T (control_room.yaml). QA baseline: Garment and Pharma Distribution (non-GST) Yes, others No (catalogue ddl4161)", effect: "Sales promotion / schemes in billing; shows Free and Discount 1 columns in Sale Bill regardless of 188/33/208 (control_room.yaml)"}
+  - {id: 2325, name: "Volume discount per unit base (ActionData[6])", values: ">= 1", default: "unknown", effect: "Per-unit volume discount multiplies the unit-1 part with multi unit"}  # unverified name
+  - {id: 4323, name: "Last 5 details showing on right side party wise", values: "T / F (UI ddl4323)", default: "F", effect: "Last five bills panel"}  # unverified registry id
+  - {id: "UP 54", name: "Back Date Billing Allowed (User Power)", values: "index 6 value", default: "3 for all roles", effect: "Blocks back date for non super-admin when 1 or 3"}
+  - {id: "UP 10", name: "Negative stock allowed - Sale Bill (User Power)", values: "0 default", default: "0", effect: "Role-level negative stock"}
+  - {id: "UP 17", name: "Allow to modify Rate and Discount in Sale -sale bill (User Power)", values: "index 6", default: "2", effect: "Rate / discount cells editable"}
+  - {id: "UP 37", name: "Stop Billing if Primary limit crossed (User Power)", values: "unknown", default: "unknown", effect: "Primary limit blocking"}  # unverified
+
+known_issues:
+  - "Grocery sale grid as seen (TC_GRBI_042, QA GST Grocery): Product, Packing, M.R.P, Qty, M.R.P (the rate column is headed M.R.P), Amount, Action; no Free and no Disc % column with 188 = No and Item Discount settings as in the QA company"  # seen on screen
+  - "Counter Sale vs CR 4103 (seen on screen, TC_CSAL_115/116, 2026-11-18/19): in QA Garment the Control Room shows Counter Sale = No and cannot be set to Yes, yet Alt+A opens Counter Sale; in QA Mobile Trade the value snaps back to No and the screen is absent. The menu gate is therefore not only 4103 (trade menus / plan feature)."  # unverified cause
+  - "MBC-16379: bill discount in amount 20 on a bill of 50 showed 30.95 (fixed; regression TC_CSAL_047)"
+  - "MBC-12524: saving a Sale Order showed the sale bill success text (fixed)"
+  - "MBC-3176 / MBC-3940: counter sale converted bill amount differs from counter sale total"
+  - "MBC-7133: quantity removed from counter sale and invoice value increases on conversion"
+  - "MBC-14148: counter sale converted bill shows quantity in unit 1 where mobile app shows unit 2"
+  - "MBC-14205: negative billing happens in counter sale although negative is disabled"
+  - "MBC-3455: barcode scan in counter sale does not pick qty/rate (works in sale bill)"
+  - "MBC-17646: rate-wise Sales Promotion scheme works in Sale Bill but not in POS"
+  - "MBC-6197 / MBC-6040 / MBC-5692 / MBC-6475: converted challans still shown in the pending challan list"
+  - "MBC-6787: after converting order/challan/quotation and starting a new bill in the same window, print shows the previous bill"
+  - "MBC-12920: re-saving a bill converted from a sale order fails with 'Item Stock Not Available.'"
+  - "MBC-18681 (To Do): credit note adjusted through the sale bill + MOP change gives outstanding mismatch"
+  - "MBC-17560 (Reviewed): sale return can be adjusted beyond its open balance (shows -200)"
+  - "MBC-7383: credit note value changes on re-saving a sale return with the same details"
+  - "MBC-19052 (To Do): print command [HeaderData.Return_Bill_No] not working on Sale Return Credit Note"
+  - "MBC-15920: sale return print shows wrong credit date"
+  - "MBC-18697 (To Do): restoring a Price Difference Sale Credit Note from the recycle bin fails"
+  - "MBC-14409: sale bill print shows qty and free wrong for decimal quantities"
+  - "MBC-5876: entering free qty in sale bill does not ask for lot scheme"
+  - "MBC-15820 / MBC-16303: sale bill save fails (Bad Request / not saving)"
+  - "MBC-3258: loss 'Forcefully' could be bypassed by clicking the next row with the mouse (fixed)"
+  - "MBC-13600: separate power to edit rate only in Sale Return / Purchase Return"
+  - "Code doc: sale saveResponseMethod has the status == '1' test commented out and infers success from recguid (transaction-flow 7b)"
+  - "Code doc: mouse Save calls CommitGridData, keyboard Save does not (aggrid grid-inventory) - the last edited cell may not be committed"
+  - "Code doc: cess formula 1 charges cess on a different base than GST (calculation-parity 11c)"
+  - "Code doc: freecal does not round free; fractional free values are stored as typed"
+
+test_ideas:
+  - "Every sale message toast is shown in Title Case on screen ('Sale Bill Saved Successfully'), code text is sentence case - match case-insensitively"
+  - "Element ids end with the tab number (txtLedgerName46): match by prefix carefully so box 1 of tab 2x is not confused with box 2"
+  - "Check back date on NEW and on EDIT separately (edit blocks only moving earlier), and as super admin vs operator (UP 54)"
+  - "Free 0 + qty 0 must fail, qty 0 + free > 0 must save"
+  - "Discount cascade: vol1/vol2 parallel, disc1 then disc2 sequential, bill discounts combined 1-(1-d1)(1-d2), bill discount spread to every line's taxable value"
+  - "Negative item discount (-10%) now raises the amount (change of 2026-11-18)"
+  - "Half scheme lowers the threshold, it does not halve the free; chemist gets no auto scheme free"
+  - "Round off Auto/Upper/Lower/None, and that Outstanding total includes the round off"
+  - "Local vs inter-state tax: change the party after items and confirm IGST recalculation; cash ledger is local"
+  - "Inclusive vs Exclusive defaults per trade (Grocery Inclusive in QA baseline)"
+  - "Default Billing Rate per trade: Chemist / Grocery M.R.P., others A-Rate"
+  - "Stock effect: bill and challan reduce stock; challan -> bill does not reduce again; order and quotation do not change stock; delete restores stock, ledger and outstanding"
+  - "Order status Pending -> Partial -> Converted, and 'Order converted in Bill/Challan' on convert of a converted order"
+  - "Converted challan must disappear from the pending challan window (MBC-6197 family)"
+  - "Sale return qty capped at the original bill qty; Single vs Manual return of bills"
+  - "Credit limit 0 = no check; Only Indicate lets save, Follow Strictly blocks; not checked for cash ledger"
+  - "Mode of Payment: cash bill tender < bill amount refused; MOP of previous POS bill not carried over"
+  - "Adjusted bill cannot be deleted; cancel asks for reason and keeps the number"
+  - "Counter sale: merge same id warning, unknown id on convert, converted amount = counter total, unit kept"
+  - "Hold stock (SaleHoldStock) is released when the bill tab is closed - stock shown for the next user must be correct"
+  - "Draft does not change stock or bill number; draft survives page reload (MBC-18591)"
+  - "Save request limit 10 per 30 s on BillSales/Save - fast repeated saves in tests may be throttled"
+
+entry_screen_factories:
+  # Read from src/app/Model/TransactionFactory/*.ts constructors (newmarg-webangular20). Save/update texts are the
+  # AlertMsg constant names (the AlertMsg dictionary text is not in code-kb) or the literal string when the code has one.
+  - factory: sale.factory.ts (Sale Bill / GST Invoice)
+    pageHeading: "GST Invoice"
+    save_msg: AlertMsg.saleBillSaved
+    update_msg: AlertMsg.saleBillUpdated
+    afterUpdatereturnUrl: "/sale/salebook"
+    generateNoLable: "Bill No."
+    controls: "isStore true, isPendingChallanList true, isPendingOrderList true, ispendingQuotationList true, isBillList false, isInvoiceNumber false, isInvoiceDate false"
+  - factory: sale.challan.factory.ts
+    pageHeading: "Sale Challan"
+    save_msg: AlertMsg.saleChallanSaved
+    update_msg: AlertMsg.saleChallanUpdated
+    afterUpdatereturnUrl: "sale/salechallanbook"
+    generateNoLable: "Challan No."
+    controls: "isPendingOrderList true, ispendingQuotationList true, isPendingChallanList false"
+  - factory: sale.order.factory.ts
+    pageHeading: "Sale Order"
+    save_msg: AlertMsg.saleOrderSaved
+    update_msg: AlertMsg.saleOrderUpdated
+    afterUpdatereturnUrl: "sale/saleorderbook"
+    generateNoLable: "Order No."
+    controls: "isStore false (no store picker), ispendingQuotationList true"
+  - factory: sale.creditnote.factory.ts (Sale Return Credit Note)
+    pageHeading: "Sale Return Credit Note"
+    save_msg: AlertMsg.saleReturnNoteSaved
+    update_msg: AlertMsg.saleReturnUpdated
+    afterUpdatereturnUrl: "/sale/creditnote"
+    generateNoLable: "Cr. Note"
+    controls: "isPendingChallanList true (pending sale return challans), isBillList true (party's last bills), isInvoiceNumber true, isInvoiceDate true"
+  - factory: sale.returnchallan.factory.ts
+    pageHeading: "Sale Return Challan"
+    save_msg: "Sale Return Challan Saved successfully!"
+    update_msg: "Sale Return Challan updated successfully!"
+    afterUpdatereturnUrl: "sale/salereturnchallan"
+    generateNoLable: "Challan No."
+    controls: "isBillList true"
+  - factory: brkexp.receive.factory.ts (Brk/Exp Receive)
+    pageHeading: "Brk/Exp Receive"
+    save_msg: "Breakage Expiry Receive Saved successfully!"
+    update_msg: "Breakage Expiry Receive updated successfully!"
+    afterUpdatereturnUrl: "/sale/brkexpreceive"
+    generateNoLable: "Cr. Note"
+    controls: "isStore false, isPendingChallanList true (Brk/Exp receive challans), whichSaleType = SaleType"
+  - factory: sale.ratediff.creditnote.factory.ts
+    pageHeading: "Sale RateDiff Credit Note"
+    save_msg: AlertMsg.RateDiffSaleCreditNoteSave
+    update_msg: AlertMsg.RateDiffSaleCreditNoteupdated
+    afterUpdatereturnUrl: "sale/salediffcreditnote"
+    generateNoLable: "Invoice No."
+    controls: "isMR false, isStore false, isBillList true"
+  - factory: sale.ratediff.debitnote.factory.ts
+    pageHeading: "Sale RateDiff Debit Note"
+    save_msg: AlertMsg.RateDiffSaleDebitNoteSave
+    update_msg: AlertMsg.RateDiffSaleDebitNoteupdated
+    afterUpdatereturnUrl: "sale/salediffdebitnote"
+    generateNoLable: "Invoice No."
+    controls: "isMR false, isStore false, isBillList true"
+  - factory: "Quotation, Stock Issue, Brk/Exp Receive Challan"
+    note: "Constructors not read; quotation is expected to reuse the order factory pattern"  # unverified
+
+tab_captions:
+  # TransactionComponent.getTransacationType (transaction.component.ts:268-302); the list tab adds " List".
+  sale_tabs: ["Sale Order", "Sale Return Credit Note", "Sale Return <ChallanCaption>", "Brk/Exp Receive", "Brk/Exp <ChallanCaption>", "Counter Sale (no List tab)"]
+  draft_type_names: ["Sale Bill", "Sale Challan", "Sale Order", "Sale Stock Issue", "Sale Return Credit Note"]
+  bill_no_caption: "Common.getDynamicBillNoCaption: 'Bill No.' (Sale Bill, Stock Issue), 'Challan No.' (challans), 'Order No.', 'Quotation No.', 'Cr Note No.' (Sale Return CN)"
+  role_right_menu_names: "GetRoleRight menuText for sale: Bill, Challan, Return, ReturnChallan, Brk/ExpReceive, StockIssue, CounterSale, ReceiveChallan (brkExpReceiveChallan)"
+
+grid_columns:
+  # Common column template of the sale factories (columnDef(profilerItemModel, selectedCompany)); headerName (field).
+  common:
+  - {header: "<profilerItemModel.barcodeCaption>", field: tmp_barcode, rule: "hidden when the item code column is visible; in Counter Sale shown when isBarcodedRequired != '3'"}
+  - {header: "Code", field: cus_itemCode, rule: "visible only when isBarcodedRequired == '3' and isItemCodeRequired != 'N'"}
+  - {header: "Product", field: itemLinkID, rule: "width 250"}
+  - {header: "<getPackingColName()>", field: tmp_packing, rule: "shown when CR 4 Packing = 'T' (CFG-10)"}
+  - {header: "Batch", field: batchLinkID, rule: "hidden when workstyle == '1'"}
+  - {header: "Exp. Date", field: expiryDate, rule: "visible when CR 116 T, workstyle != 1 and CR 4202 F; editable when negativeAllowed == '1' (CFG-08)"}
+  - {header: "Unit", field: rateInUnit, rule: "rateInUnitSelectionTemplate; singleUnit shows when multi-unit is on, 2 units and rateInUnit != Ask"}
+  - {header: "Qty", field: quantity, rule: "multiUnitForChemistTemplate; width 60 chemist else 80; blocked above stock when negativeAllowed '2' (CFG-09)"}
+  - {header: "Unit-2", field: unitFromEnteredValue}
+  - {header: "Unit-1", field: unitToEnteredValue}
+  - {header: "Free", field: free, rule: "needs freeQtyConditionOnSale (CR 188), not for chemist, or CR 4161 (CFG-01); CR 192 decimal free (CFG-02)"}
+  - {header: "Rate", field: salePurchaseRate, rule: "editable only with allowDiscountCommonRights('rate') (user power 17)"}
+  - {header: "Disc 1 Value / Vol. Disc1 / Scheme Value", field: "discount1value / volumediscount / Scheme", rule: "rate-diff factories, hide:true by default"}
+  - {header: "<profilerItemModel.cgstHeading> / <sgstHeading> / igst", field: "cgstvalue / sgstvalue / igst", rule: "cgst/sgst removed for inter-state party; local/central rule applies only after a party is chosen; headers from CR 10 / 4160 / 4046 (CFG-12)"}
+  - {header: "cess", field: cessper, rule: "needs isCessVisible == 'T' (CR 13, CFG-11)"}
+  - {header: "discount 1", field: discount1value, rule: "needs CR 33 discount Y/S plus saleItemDiscount (CR 208), or CR 4161 (CFG-03); VDisc1 removed when discount1 == 'B' and discount2 == 'B'; Scheme removed via ShoworHideFree"}
+  counter_sale: ["Cust (Customer)", "<barcodeCaption>", "Code"]
+  pos: ["Product (cus_itemname)", "<packing> (tmp_packing)", "batch column header from applycolumnsetting(): BatchNametxt, or 'MRP' for grocery"]
+  parameter_popup: ["MRP", "Sale Rate", "P.Rate"]
+  full_sale_bill_order: "sale.factory columnDef chunk is truncated in code-kb; columns after Rate not fully listed"  # unverified
+
+list_columns:
+  sale_list: "processout.list columnDefs: blank checkbox column (hidden for sale return), this.salebillno (entryNo; billheader(): 'Bill No.', '<ChallanCaption> No.' for challan / return challan / brkExpReceiveChallan, 'Order No.', 'Quotation No.', default 'Cr. Note No.'), GSTInvoiceList.Date (billDate), then a supermarket-only column; remaining columns truncated"
+  sale_list_rest: "Party, Amount and action columns expected after Date"  # unverified
+  draft_list: ["Bill Date (billdate)", "Party (partyname)", "Type (datatypename)", "Amount (amount)", "Action (ActionComponent)"]
+
+shortcuts:
+  app_wide:
+    # F-35 shortcuts; when the user right IsAdd is 0 the app shows "Permission Denied."
+    - "Alt+N Sale Bill"
+    - "Alt+Insert Sale Challan"
+    - "Alt+M /sale/salebook/bill (GST Invoice list)"
+    - "Alt+C Sale Challan (needs CR Sale Challan)"
+    - "Alt+K Stock Issue (CR 4056)"
+    - "Alt+U Stock Receive (CR 4057)"
+    - "Alt+X Brk/Exp Receive (CR 4016)"
+    - "Alt+P Purchase Bill"
+    - "Alt+A Counter Sale (CR 4103)"
+    - "Ctrl+F2 Payment voucher; Alt+R Receipt; Alt+H Dashboard; Alt+L Party list; Alt+I Item list"
+  sale_list: ["Alt+S re-save", "~ toggles search"]
+  sale_grid:
+    - "Del removes a row (editing, not view mode)"
+    - "Home goes to the first column; End on the last row saves (needs IsAdd)"
+    - "F2 tax-history modal on unit columns, else item remark"
+    - "F3 batch master / EditBill"
+    - "F5 does not reload"
+    - "F7 / F8 chemist prescription; F8 weighing scale when CR 4332 (CFG-21)"
+    - "F9 / F10 save"
+  pos:
+    - "F10 save"
+    - "Esc asks AlertMsg.closeConfirmation 'Are you sure you want to close?' then goes to /dashboard"
+    - "Ctrl+R toggles tax"
+    - "Tab / End focus the bill discount amount"
+
+pos_route:
+  route: "/transaction/postransfer"
+  source: "transaction.module.ts:200 { path: 'postransfer', component: PosProcessOutComponent }; same child path also mounted under /report, /menu, /banking, /setup"
+  opening: "tab opens when selectedMenu == 'POS'; posCheck closes the POS tab when another menu is requested"
+  setting: "CR 4093 'POS?' (tab 4, bindCode 4093), migration v1 T then v2 F, default F for every business type"
+  counter_sale: "CounterSaleComponent has no route of its own; TransactionMapper.CounterSale = 18"
+
+save_checks:
+  - "ValidateDataForTransaction: AlertMsg.DataWarning then redirect when sale type, ledger or store lists are empty"
+  - "validateBeforesave drops rows with qty and free both 0, or a missing batch / parameters (not for Sale Order and Quotation)"
+  - "saveTransactionInternal: '<item.cus_itemname>' + AlertMsg.SelectParameter when parameters are not chosen"
+  - "saveTransactionInternal: '<item.cus_itemname>' + AlertMsg.SelectParameterQauntity when parameter qty differs and ParametersInventory = T"
+  - "CR 4124 '2' blocks, '3' warns (CFG-19); CR 4339 (CFG-20); CR 4319 (CFG-27)"
+  - "Bill edit restores settings 27, 4152, 208, 207, 33, 4132, 4104, 4109, 4449 (CFG-25); user power 17 disables bill discount boxes (CFG-26)"
+  - "Barcode editor when isBarcodedRequired '2' (CR 103, CFG-28)"
+
+sources:
+  - "codekb:code:newmarg-webangular20:src/app/Model/TransactionFactory/sale.factory.ts, sale.challan, sale.order, sale.creditnote, sale.returnchallan, brkexp.receive, sale.ratediff.creditnote/debitnote factories (constructors, columnDef, applySettingOnColumn)"
+  - "codekb:code:newmarg-webangular20:transaction.component.ts#getTransacationType, getDataTypeName; Common.getDynamicBillNoCaption; transaction.module.ts:200 postransfer"
+  - "codekb:code:newmarg-webangular20:processout.transaction.component.ts#saveTransactionInternal, ValidateDataForTransaction, browserShortCut; pos.component.ts key handler"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/02-frontend-architecture.md F-35 shortcuts; CFG-01..28 configuration rules"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/01-feature-inventory.md (section 3 transaction types)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/02-frontend-architecture.md (2.8 keys, 2.9 save/delete)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/07-discount-hierarchy.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/08-tax-expenses-and-roundoff.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/10-document-conversion-and-bill-adjustment.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/11-payment-outstanding-and-ledger.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/12-import-and-payment-modes.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/13-configuration-and-number-series.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/14-cross-feature-interactions.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/17-purchase-sale-entry-reference.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/transaction-flow.md (7a guard ladder, 7ac discount formulas, 7ad tax on MRP)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/inventory-transaction/pos-counter-sale.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/inventory-transaction/verification-frontend-2026-11-02.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/journeys.md"
+  - "codekb:md:margbookscoreapi:.claude/docs/datatype-reference.md; business-rules.md; bill-save-flow.md; calculation-parity.md"
+  - "codekb:md:margbookscoreapi:.claude/docs/aggrid/keyboard-navigation.md; grid-inventory.md"
+  - "codekb:code:newmarg-webangular20:processout.transaction.component.ts#createForm, #validateBeforesave"
+  - "codekb:code:newmarg-webangular20:processout.list.component.ts#TransactionOutListComponent.billheader"
+  - "codekb:code:newmarg-webangular20:pos.component.ts#PosProcessOutComponent.createForm"
+  - "codekb:code:margbookscoreapi:margerpdal/SaleChallanBill.cs#checkCreditLimitForLedger"
+  - "codekb:registry:menu 106825751, 140772384, 600803496853504, 601301098594304, 612565871"
+  - "codekb:registry:setting 4200, 4513, 132, 2368, 2370, 2354, 4113, 180, 4453, 188, 190, 140, 286, 287, 136, 233, 4124, 151, 4012, 4014, 4173, 4103, 4029, 291, 4373, 4374, 4438, 4444"
+  - "codekb:registry:power 54, 10, 20, 17; lookup 1062 CreditLimitAction, 1172 ReturnofBillsSale, 1001 BusinessType"
+  - "jira: MBC-16379, 12524, 3176, 7133, 14148, 14205, 6197, 6787, 12920, 18681, 17560, 7383, 19052, 17646"
+  - "repo hints: config/control_room.json, config/qa_baseline/qa_gst_*.json, testcases/trades/common_sale.yaml (TC_CSAL_001-162), locators/margbooks.yaml, artifacts/learning/ui/_earlier_20261203_175914/{sidebar,pages}.json"

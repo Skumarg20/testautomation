@@ -142,11 +142,14 @@ def arm_context(context):
 
     ALLOW_DESTRUCTIVE=true hone par guard nahi lagta (jaan-boojh kar).
     """
+    # The app's messages are always recorded (it only watches, never clicks): a check of a ~3 s toast after Save
+    # needs them, also when writes are allowed. They used to be recorded only with the guard on, so with writes
+    # on a correct "saved" check failed whenever the toast was gone by the time the check ran.
+    watch_toasts(context)
     if settings.ALLOW_DESTRUCTIVE:
         print("  [safety] ALLOW_DESTRUCTIVE=true -- guard OFF. Data badal sakta hai!")
         return False
     context.add_init_script(GUARD_JS)
-    watch_toasts(context)
     return True
 
 
@@ -459,28 +462,57 @@ TOAST_JS = r"""
   if (window.__mbToastHook) return;
   window.__mbToastHook = true;
   window.__mbToasts = [];
-  const seen = new Set();
+  // every time a message appears is kept (with its time), also when the same text comes again later:
+  // a test checks a toast that the app shows for ~3 s, which may be gone by the time the check runs.
+  const last = new WeakMap();
   const grab = () => {
     document.querySelectorAll(
       '.toast, [class*="toast"], .alert, [class*="snack"], [class*="notify"]'
     ).forEach(e => {
       const t = (e.innerText||'').replace(/\s+/g,' ').trim();
-      if (t && t.length < 200 && !seen.has(t)) {
-        seen.add(t);
+      if (t && t.length < 200 && last.get(e) !== t) {
+        last.set(e, t);
         window.__mbToasts.push({t, at: Date.now()});
+        if (window.__mbToasts.length > 300) window.__mbToasts.splice(0, 100);
       }
     });
   };
-  new MutationObserver(grab).observe(document.documentElement,
-                                     {childList: true, subtree: true});
-  grab();
+  // A message that is not a toast: a field's red tooltip ("Sales Type already exists !"), an inline note. Any short
+  // new text that reads like the app's answer is kept too, so a failed check can say what the app showed.
+  const said = /(saved|success|exist|error|invalid|required|fail|not allowed|already|please|cannot|can't|duplicate|deleted|updated|mandatory|wrong)/i;
+  const shown = new WeakMap();
+  const keep = e => {
+    if (!e || e.nodeType !== 1) return;
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) return;                         // only what is on screen now
+    const t = (e.innerText || '').replace(/\s+/g,' ').trim();
+    if (t && t.length <= 120 && said.test(t) && shown.get(e) !== t) {
+      shown.set(e, t);
+      window.__mbToasts.push({t, at: Date.now()});
+      if (window.__mbToasts.length > 300) window.__mbToasts.splice(0, 100);
+    }
+  };
+  // added elements, a hidden message made visible (class / style), or its text changed
+  const changed = muts => {
+    for (const m of muts) {
+      if (m.type === 'childList') m.addedNodes.forEach(n => keep(n.nodeType === 1 ? n : n.parentElement));
+      else if (m.type === 'attributes') keep(m.target);
+      else if (m.type === 'characterData') keep(m.target.parentElement);
+    }
+  };
+  // observe the document itself: when this runs (before the page's own scripts) <html> may not exist yet
+  new MutationObserver(muts => { grab(); changed(muts); }).observe(document,
+      {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden']});
+  if (document.body) grab();
 }
 """
 
 
 def watch_toasts(context):
-    """App ke saare toast/alert message record karo -- chupi hui galtiyan pakadne ke liye."""
-    context.add_init_script(TOAST_JS)
+    """App ke saare toast/alert message record karo -- chupi hui galtiyan pakadne ke liye.
+    TOAST_JS is a function: it must be CALLED. Given as it was, add_init_script only defined it and nothing was
+    ever recorded (a ~3 s "saved" toast could not be checked once it was gone)."""
+    context.add_init_script("(" + TOAST_JS.strip() + ")();")
 
 
 def get_toasts(page) -> list[dict]:
@@ -488,6 +520,14 @@ def get_toasts(page) -> list[dict]:
         return page.evaluate("() => window.__mbToasts || []")
     except Exception:  # noqa: BLE001
         return []
+
+
+def _in_popup(loc) -> bool:
+    """True when the element sits in an open popup (ngb-modal-window / .modal / a dialog)."""
+    try:
+        return bool(loc.evaluate("e => !!e.closest('ngb-modal-window, .modal, [role=dialog]')", timeout=3000))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def guarded_click(loc, key: str = "", inside_modal: bool = False, **kw):
@@ -515,6 +555,10 @@ def guarded_click(loc, key: str = "", inside_modal: bool = False, **kw):
     band karna galat hai. Jaanch (delete-guard, hisaab) phir bhi lagti hai.
     """
     page = getattr(loc, "page", None)
+    if page is not None and not inside_modal and read_modal(page) and _in_popup(loc):
+        # the element is in the popup itself (a party / item row of Select Party, a button of the popup): closing
+        # the popup first threw away what is to be clicked ('General Ledger' in Sale Bill > Select Party)
+        inside_modal = True
     if page is not None and not inside_modal and read_modal(page):
         if not (dismiss_modal(page) or force_close_modal(page, verbose=True)):
             m = read_modal(page) or {}
@@ -600,8 +644,16 @@ def safe_clear(el, page=None):
     """
     el.evaluate("""
       (e) => {
-        const setter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype, 'value').set;
+        // A wrapper (div/span with the same id) may hold the real input: clear that one.
+        if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)) {
+          const inner = e.querySelector('input, textarea');
+          if (!inner) return;
+          e = inner;
+        }
+        const proto = e.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype
+                    : e.tagName === 'SELECT' ? window.HTMLSelectElement.prototype
+                    : window.HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
         setter.call(e, '');                       // Angular ko dikhe
         e.dispatchEvent(new Event('input',  {bubbles: true}));
         e.dispatchEvent(new Event('change', {bubbles: true}));

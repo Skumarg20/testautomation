@@ -1,0 +1,914 @@
+[
+ {
+  "id": "TC_SALE_312",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "pat- doc at -save",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Settings: Sale Bill Setting > 'Patient & Doctor Name Y-must N-not necessary' (CR 4028) and 'Ask patient start and save ?' (CR 2371, values Start / Save)",
+   "Party Cash Account (the patient check applies to the cash ledger)",
+   "Item QA_Item_GST12 or QA_BATCH_ITEM, NOT a narcotic item (narcotic items clear the patient / doctor check)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Set 'Patient & Doctor Name Y-must N-not necessary' = Yes",
+   "Destructive: saves a bill when it passes",
+   "Set 'Ask patient start and save ?' = Save"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create",
+   "Party Cash Account, press Enter",
+   "Note the cursor (it should go to the item grid)",
+   "Add QA_Item_GST12, Qty 1, Enter",
+   "Press F10 to save",
+   "Read the message; fill patient QA_PAT_A and press F10 again"
+  ],
+  "expected": [
+   "The cursor does NOT stop on patient / doctor at the start",
+   "At save the user is asked to fill the patient (warning / required field); the bill is not saved",
+   "After filling, the bill saves"
+  ]
+ },
+ {
+  "id": "TC_ACC_163",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Sale Return Created After Invoice Deleted",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the ai-projects pack ran it live on a garments company). Log in as a user with Create, Modify and Delete rights on Sale > Bill, Sale > Return and Accounting Trans. > Receipt, and View on the Outstanding Report.",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a bill or return opens the Mode Of Payment window).",
+   "Item \"QA Outstanding Exempt Item\" exists: Unit PCS, HSN 12345678, Tax Category \"GST Sale-Exempt\" (IGST/CGST/SGST 0%), so the bill amount equals the rate typed.",
+   "Create a NEW customer for this case: Master > Ledger, Name \"QA OA-097 Cust\", Group Sundry Debtors, Balancing Method \"Bill By Bill\", F10 to save. A fresh party makes the report show only this case's documents.",
+   "Destructive case: run only in a QA company; documents are deleted or changed."
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill and press F2 (Create); in Party select QA OA-097 Cust",
+   "In row 1 pick item QA Outstanding Exempt Item, Qty 1, Rate 1000 (bill amount ₹1,000)",
+   "Press Tab on the first empty grid row, then click Save / F10 (press F10 again if the cursor only moves into Additional Details)",
+   "In Mode Of Payment leave the Cash Account amount 0 (credit bill) and click SAVE",
+   "If Bill Adjustment opens, click Save as shown; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Sale > Bill list (GST Invoice List), search Bill-A, open the row's ⋮ menu > Delete and answer Yes",
+   "Open Sale > Return and press F2; Party = QA OA-097 Cust; in the bill-details window set Return of Bill = Manual and click OK",
+   "In row 1 pick QA Outstanding Exempt Item, Qty 1, Rate 400; press Tab on the first empty row and click Save / F10",
+   "In Mode Of Payment leave the refund amount 0 and click SAVE; the Bill Adjustment window opens",
+   "In Bill Adjustment set Reference Type = Advance (or click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"), then Save, so the whole amount stays as advance",
+   "In the Print window click Close; note the Cr. Note number as SR1",
+   "Open Report > Outstanding Report > Receivable > Ledger Wise, press Enter on the filter, press F7 (Show All Ledger) and double-click QA OA-097 Cust",
+   "In the bill-wise view (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) read each row and the Grand Total"
+  ],
+  "expected": [
+   "The Bill-A delete is accepted",
+   "The return saves unadjusted (advance); one credit row of -400",
+   "Party outstanding = ₹0 (sum of the positive Outstanding rows)",
+   "Party advance = ₹400 (shown as negative / credit row(s); the report has no separate Advance column)",
+   "Workbook expected: Outstanding: 0, Advance: 400"
+  ]
+ },
+ {
+  "id": "TC_ACC_089",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "accounting",
+  "title": "Sale Return Delete",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-023): Bill Amount = ₹1,000 / Sale Return = ₹400"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Sale > Return list, search Sale Return SR1, open the row's ⋮ menu and choose Delete; answer Yes: a success toast shows",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 1,000",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 1,000",
+   "After the delete, the deleted voucher is no longer counted in the bill's Adjustment column",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_GRBI_281",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Change customer after redeeming: the redeem row is removed without deleting other expense rows (INT-31)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Loyalty Setup (CRM > Loyalty Management): Point Redeem Rate = 1; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer A = QA_Party_Debtor with 100 points; customer B = a second QA debtor with 0 points.",
+   "Additional expense ledger 'Freight' exists."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press Alt+N (new bill)",
+   "Party Name: select customer A",
+   "Add one QA item at GST 0 % so that the bill value is 1,000.00 (e.g. Qty 1, Rate 1,000.00)",
+   "Look at the loyalty strip at the bottom: note 'Total Points Earned' and 'Bill Points earned'",
+   "Click the 'Reedem' button in the bill footer (spelled 'Reedem' on screen); the Redeem Point window opens",
+   "Point Type 'No.', Redeem Point 50, tick 'Redeemed', OK",
+   "In the additional-expense grid add a row after the redeem row: Freight 40.00",
+   "Note the expense grid and Invoice Value (990.00)",
+   "Change Party Name to customer B",
+   "Read the expense grid rows and the Invoice Value",
+   "Press F10 (Save); then open a new bill for customer A and read 'Total Points Earned' (Esc, no save)"
+  ],
+  "expected": [
+   "The Loyalty Point Redeem row (-50.00) is removed and the Freight row 40.00 stays; Invoice Value = 1,040.00",
+   "Customer A still has 100 points: nothing of A is redeemed by the bill saved for B",
+   "Known risk INT-31: if the Freight row also disappears, that is the defect this case catches"
+  ]
+ },
+ {
+  "id": "TC_GRBI_213",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Counter Sale line saved immediately reduces stock; deleting the line restores it",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "Item with stock 10."
+  ],
+  "manual_steps": [
+   "Press Alt+A (or open Sale > Counter Sale) - the Counter Sale window opens",
+   "In the customer field press Enter, type customer no. 1 and press Enter",
+   "In the Items window pick the item, pick the batch if asked, type Qty 4 and press Enter",
+   "Read the stock (item list or F4 item ledger)",
+   "Back in Counter Sale select the line and click Delete",
+   "Read the stock again"
+  ],
+  "expected": [
+   "Stock = 6 right after the line is added (no bill needed)",
+   "After Delete the line is gone and stock is back to 10"
+  ]
+ },
+ {
+  "id": "TC_GRBI_157",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Delete a multi unit sale bill restores stock in base units",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test",
+   "A saved sale bill selling 24 PCS (2 BOX) of the PCS / BOX 12 item; item stock now 36 PCS",
+   "DESTRUCTIVE: saves a bill - delete it afterwards (bill list > row Action > Delete > Yes) and put the settings back"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill (bill list)",
+   "Find the bill and click Action > Delete",
+   "Confirm the delete question with Yes",
+   "Read the delete success message",
+   "Read the item's stock (Master > Item list or Report > Current Stock)"
+  ],
+  "expected": [
+   "The bill is deleted and disappears from the list",
+   "Stock returns to 36 + 24 = 60 PCS (5:0)",
+   "No error about multi unit rows on delete"
+  ]
+ },
+ {
+  "id": "TC_CHEM_045",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Delete a saved multi-batch sale bill restores stock of each batch",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Control Room 'Allow Modifications and Deletion in Sale' = Yes (backup / restore)",
+   "The bill saved in TC_CHEM_044"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill list",
+   "Select the bill from TC_CHEM_044",
+   "Press Delete (or click the Delete button) and confirm Yes",
+   "Open a new bill, type QA_BATCH_ITEM and read Closing Qty. of QA_B_OK and QA_B_3M; Esc without saving"
+  ],
+  "expected": [
+   "The bill is removed from the list",
+   "QA_B_OK and QA_B_3M are back to their stock before TC_CHEM_044"
+  ]
+ },
+ {
+  "id": "TC_CHEM_128",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Deleting a Schedule H1 bill removes it from the Schedule H1 register",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "The bill saved in TC_CHEM_127 exists",
+   "User with rights to Sale > Bill (Delete)",
+   "Destructive: deletes a bill"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill (list); find the bill from TC_CHEM_127",
+   "Select it and click Delete; confirm",
+   "Report > Inventory Report > Schedule H1 Report; Date = the bill date; OK"
+  ],
+  "expected": [
+   "The bill is gone from the Sale Bill list",
+   "The Schedule H1 register no longer shows its row"
+  ]
+ },
+ {
+  "id": "TC_GRBI_271",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Deleting a sale bill removes its earned loyalty points from the customer's balance",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Loyalty Setup (CRM > Loyalty Management): Point Apply on = Bill wise, Point calculation method = Fraction, Rs 100 = 1 Point; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). Its only bill is a saved sale bill of 500.00 that earned 5 points (balance 5)."
+  ],
+  "manual_steps": [
+   "Open Accounts Report > Misc. Report > Loyalty Report for the current year and note the customer's Earned and Closing points (5)",
+   "Open Sale > Bill (list view)",
+   "Search the bill of QA_Party_Debtor for 500.00",
+   "In the Action column click Delete (bin icon) on that row",
+   "Confirm the delete prompt with Yes",
+   "Open a new sale bill (Alt+N), select QA_Party_Debtor and read 'Total Points Earned' in the loyalty strip; press Esc and do not save",
+   "Re-open Accounts Report > Misc. Report > Loyalty Report for the same period and find the customer's row"
+  ],
+  "expected": [
+   "The bill is removed from the Sale Bill list",
+   "'Total Points Earned' for the customer shows 0",
+   "The Loyalty Report no longer counts the 5 points of the deleted bill (Earned and Closing go down by 5, to 0)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_367",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Deleting a sale bill with scheme free quantity restores stock of sold and free quantity",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes",
+   "Item 'Tata Salt 1kg' rate 28.00, stock 50 (check with Alt+I Item List)",
+   "Scheme 'Salt 5+1': Scheme Type Item - Free/Discount, Criteria Item = Tata Salt 1kg, Basis >=, From Qty 5, Offer Free (Same Item) 1, valid today, Days All",
+   "A saved bill with Tata Salt 1kg Qty 5 + Free 1 (stock after save 44)",
+   "User with rights to create/modify Sales Promotions and to create, modify and delete Sale bills"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Press Alt+I (Item List), filter 'Tata Salt 1kg' and read the Stock column (44)",
+   "Open Sale > Bill (list) and find the bill by number",
+   "Select it and click Delete",
+   "Confirm 'Are you sure you want to delete the selected Record?' with Yes",
+   "Press Alt+I (Item List), filter 'Tata Salt 1kg' and read the Stock column"
+  ],
+  "expected": [
+   "Bill is removed from the Sale Bill list",
+   "Tata Salt 1kg stock returns to 50 (sold 5 and free 1 both restored)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_205",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Mode of Payment: deleting a standard (non-custom) row shows 'Invalid Action.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: POS? = Yes (Settings > Control Room > Configure > search 'POS').",
+   "Control Room: Mode of Payment Required = Yes (careportal:296701; search 'Mode').",
+   "Item master: a grocery item with stock, e.g. QA_Item_GST12 (any QA Grocery item with stock works)."
+  ],
+  "manual_steps": [
+   "Open Sale > POS (the Point of Sale screen opens with Mobile, Name and Date fields and the category-wise item list on the right)",
+   "Pick the item from the item list on the right (or type / scan its name or barcode)",
+   "In the cart row keep Qty = 1 and the Rate shown",
+   "Click Save (or press F10) - the Mode of Payment window opens",
+   "Move to the Cash row",
+   "Press Del"
+  ],
+  "expected": [
+   "Alert 'Invalid Action.'",
+   "The Cash row stays in the grid"
+  ]
+ },
+ {
+  "id": "TC_CPUR_147",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Modify and delete a Brk/Exp Receive entry",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Brk/Exp is used by batch / expiry trades; any trade with Brk/Exp Entry on works)",
+   "Control Room: Brk/Exp Entry = Yes (Brk/Exp Receive in the Sale menu)",
+   "Data: a saved Brk/Exp Receive from customer QA_Party_Debtor for QA_Item_GST12 qty 3",
+   "Note the Brk/Exp (scrap) store stock of the item"
+  ],
+  "manual_steps": [
+   "Open Sale > Brk/Exp Receive (the 'Brk/Exp Receive List' window opens)",
+   "Click the Today filter",
+   "Click the Edit icon on the entry with qty 3",
+   "Change Qty from 3 to 2",
+   "Click Save (F10 / End)",
+   "Note the Brk/Exp store stock of the item",
+   "Back in the list click the Delete icon on the same entry and confirm with Yes",
+   "Note the Brk/Exp store stock of the item again"
+  ],
+  "expected": [
+   "After Save: message 'Breakage Expiry Receive updated successfully'",
+   "Brk/Exp store stock is 1 lower than after the first save",
+   "After delete the entry leaves the list and the Brk/Exp store stock is back to the value before the receive"
+  ]
+ },
+ {
+  "id": "TC_CHEM_051",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Modify and delete a Brk/Exp Receive entry",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'BRK/EXP Receive' (CR 4055) = Yes, so Sale > Brk/Exp Receive is in the menu",
+   "A saved Brk/Exp Receive entry from TC_CHEM_050: party QA_PARTY, item QA_BATCH_ITEM batch QA_B_EXP, Qty 2, dated today",
+   "Note the QA_PARTY balance (Report > Ledger) before TC_CHEM_050 / before you start"
+  ],
+  "manual_steps": [
+   "Open Sale > Brk/Exp Receive (the 'Brk/Exp Receive List' window opens)",
+   "Set the date filter to 'Today' and find the entry of QA_PARTY",
+   "Click the Edit icon on that row (the Brk/Exp Receive entry opens for modification)",
+   "In the item grid, change Qty of QA_BATCH_ITEM / QA_B_EXP from 2 to 1 and press Enter",
+   "Note the new line Amount and the entry total",
+   "Click Save (F10 / End)",
+   "Read the message and check the list row: amount now matches the 1-unit total",
+   "On the same row click the Delete icon and confirm 'Yes'",
+   "Refresh the list with filter 'Today'",
+   "Open the QA_PARTY ledger and compare the balance with the one you noted"
+  ],
+  "expected": [
+   "After Save: message 'Breakage Expiry Receive updated successfully!' and the screen returns to the Brk/Exp Receive list (/sale/brkexpreceive)",
+   "The modified entry shows Qty 1 and the amount for 1 unit (half of the earlier amount when the rate is unchanged)",
+   "After Delete: the entry is no longer in the list",
+   "QA_PARTY ledger: the credit of this entry is gone; balance is back to the value before TC_CHEM_050",
+   "Stock of batch QA_B_EXP goes back by the deleted quantity"
+  ]
+ },
+ {
+  "id": "TC_GRBI_185",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "POS item deleted with the Action delete icon is removed from the cart and the total",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "Two items with rates 50.00 and 30.00 (GST 0 %), with stock"
+  ],
+  "manual_steps": [
+   "Open Sale > POS",
+   "Add item 1 Qty 1 and item 2 Qty 1",
+   "Read the bill total",
+   "Click the delete icon in the Action column of item 2",
+   "Read the cart and the total",
+   "Close with Esc > Yes"
+  ],
+  "expected": [
+   "Total 80.00 before; item 2 removed and total 50.00 after",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_046",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Pharma company with Allow Modifications and Deletion in Sale = No cannot edit or delete a bill",
+  "trade": [
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "'Allow Modifications and Deletion in Sale' = No",
+   "At least one saved sale bill"
+  ],
+  "manual_steps": [
+   "Check the setting in Control Room (search 'Allow Modif')",
+   "Open Sale > Bill list",
+   "Select a saved bill and try Modify (Edit)",
+   "Read the message; close",
+   "Try Delete on the same bill",
+   "Read the message"
+  ],
+  "expected": [
+   "Modify is refused (the bill does not open for edit)",
+   "Delete is refused; the bill stays in the list"
+  ]
+ },
+ {
+  "id": "TC_GRBI_339",
+  "area": "Sale Module",
+  "sub": "Delete",
+  "module": "sales",
+  "title": "Reducing the quantity below the slab removes the item scheme free quantity",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Active scheme 'Salt 5+1'; Tata Salt 1kg rate 28.00."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Tata Salt 1kg, Qty 5, press Enter: Free shows 1",
+   "Go back to Qty on the same line and change it to 3, press Enter",
+   "Read Free and Amount",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "Free goes back to 0",
+   "Amount = 3 x 28.00 = 84.00"
+  ]
+ },
+ {
+  "id": "TC_ACC_091",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Multiple Sale Returns on One Bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-025): Bill Amount = ₹1,000 / Sale Return-1 = ₹200 / Sale Return-2 = ₹300"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 500",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 500",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_013",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Operator: Sale > Bill > Start Billing (type \"Sure\") before billing",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: a dedicated QA company (e.g. QA Billing General) where Daily Cashbook may be switched on.",
+   "WARNING: Daily Cashbook is company-wide: every sale bill then needs Start Billing first, and an approved day has no reopen. Use a separate QA company and do not run it on a company used by other suites.",
+   "Control Room \"Daily Cashbook\" = Yes (TC_ACC_012).",
+   "Users: an Admin/Supervisor user, and an operator user with company powers assigned and a cash ledger mapped to the user (User Cash Map); without it Start Billing says \"Can't Start Billing Before User Cash Map\".",
+   "Master data: item QA_Item_GST12 with stock; party QA_Party_Debtor (or cash sale)."
+  ],
+  "manual_steps": [
+   "Log in as the operator and open the QA company",
+   "Open Sale > Bill",
+   "Try to add an item before starting billing and note what happens",
+   "Click the \"Start Billing\" button",
+   "In the confirmation box type \"Sure\" and click \"Start Billing\"",
+   "Enter Date = today, Party = QA_Party_Debtor (or cash), Item = QA_Item_GST12, Qty = 1",
+   "Press F10 / click Save; in the payment window enter the full amount in the user's cash ledger (e.g. \"Cash 1\") and click Save"
+  ],
+  "expected": [
+   "Before Start Billing, the bill cannot be made (Start Billing is required)",
+   "After typing \"Sure\" the billing day starts and the sale bill opens for entry",
+   "The bill saves and the cash amount is posted to the operator's mapped cash ledger",
+   "If the day is already closed, Start Billing is refused with \"Day close already done, can't start today.\"; with approvals pending: \"First, approve all the pending approvals.\""
+  ]
+ },
+ {
+  "id": "TC_ACC_084",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Sale Return Greater Than Bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-018): Bill Amount = ₹1,000 / Sale Return = ₹1,300"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 0: no open bill row is listed (zero-balance rows are dropped)",
+   "Advance = 300: the unadjusted credit (receipt / return / AD.. advance) shows as a row with Outstanding -300",
+   "Grand Total of the Outstanding column = -300",
+   "Saving Bill Adjustment with an amount pending asks \"<n> Amount will be transfered into Advance. Want to proceed ?\"; the bill is never adjusted above its balance",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_083",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Sale Return – Full",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-017): Bill Amount = ₹1,000 / Sale Return = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 0: no open bill row is listed (zero-balance rows are dropped)",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 0",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_082",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Sale Return – Partial",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-016): Bill Amount = ₹1,000 / Sale Return = ₹300"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 700",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 700",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_067",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Simple Credit Sale",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-001): Bill Amount = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 1,000",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 1,000",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_GRBI_161",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "'First Wait in Unit' = Unit1 / Unit2 decides which unit cell the cursor waits on",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test; in the same window 'First wait in Unit' (CR 4001) = Unit 1 first, then Unit 2",
+   "Item with two units PCS and BOX, Conversion 12 (1 BOX = 12 PCS): Master > Item > Create, Unit 1 / Unit 2 = BOX / PCS, Conversion 12, Unit in Decimal = No, then Save (e.g. a new item QA_MU_BOX12)",
+   "Party QA_Party_Debtor"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create; Party QA_Party_Debtor, Enter",
+   "Item cell: pick the PCS / BOX item and press Enter",
+   "Look at which quantity cell has the cursor",
+   "Esc > Yes to close without saving",
+   "Control Room > Multi Unit > Configure: First wait in Unit = Unit 2, Save, refresh",
+   "Repeat steps 1-4",
+   "Put First wait in Unit back to Unit 1"
+  ],
+  "expected": [
+   "With 'Unit 1' the cursor stops first on the Unit-1 quantity cell",
+   "With 'Unit 2' the cursor stops first on the Unit-2 quantity cell",
+   "Nothing is saved (close with Esc and answer Yes to the close question)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_109",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "'Value with separator' prefix: separator logic applies only when the first 2 characters match",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Billing [General], business type 3) (or QA GST Grocery)",
+   "Control Room > Barcode Required (CR 103) = Master wise (the sale bill shows a Barcode column)",
+   "Control Room > Weighing Scale Required (CR 4332) = Yes, with the Weighing Scale Configuration values given below saved",
+   "User: admin / owner with rights to Control Room, masters and Sale",
+   "Weighing Scale Configuration: Value with separator = 21, Separator = @",
+   "QA test item with barcode 21000001 (Unit in Decimal = Y) and a plain item with barcode 89012345"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "In the Control Room search box type 'Weighing'",
+   "Row 'Weighing Scale Required': set Action = Yes",
+   "Click 'Configure' on that row (the 'Weighing Scale Configuration' window opens)",
+   "Value with separator: 21; Separator: @",
+   "Click Save and close the Control Room",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Move the cursor to the Barcode cell of the first row",
+   "Scan / type 21000001@0.5 and press Enter; read product and Qty",
+   "On the next row scan / type 89012345 and press Enter; read product and Qty",
+   "Esc and exit without saving"
+  ],
+  "expected": [
+   "Scan 1 is split at '@': item 21000001 added with Qty 0.5",
+   "Scan 2 (prefix not '21') is looked up as a normal barcode and gets the default Qty"
+  ]
+ },
+ {
+  "id": "TC_CHEM_203",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "ABHA button on the sale bill appears only for business type 5 with the ABHA Control Room value set",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Companies: QA Chemist (type 5) and QA Pharma Distribution (type 13). Admin user (full rights).",
+   "QA Chemist: Control Room ABHA field 'Abha Id for pharmacy store' (field 4426) filled. QA Pharma Distribution: any value."
+  ],
+  "manual_steps": [
+   "Select company QA Chemist",
+   "Open Sale > Bill and press F2 (or click Create): a new Sale Bill tab opens with Party Name = Cash Account",
+   "Look at the bill buttons for 'Abha'",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved",
+   "Clear the ABHA Control Room value in QA Chemist (if allowed), reopen Sale > Bill and look again; restore the value",
+   "Switch to QA Pharma Distribution, open Sale > Bill, look for 'Abha'",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved"
+  ],
+  "expected": [
+   "QA Chemist with the value set: 'Abha' button visible (id btnAbha<tabId>)",
+   "QA Chemist with the value empty: no Abha button",
+   "QA Pharma Distribution (type 13): no Abha button"
+  ]
+ },
+ {
+  "id": "TC_CHEM_175",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Ask M.R. in Sales Order and pick at billing carries the order MR to the bill",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Control Room 'Ask M.R. in Sales Order and pick at the time of billing' (CR 285) = Yes (Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and put it back after the test)",
+   "MR QA_MR_A exists",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Sale > Order > Create",
+   "Pick QA_Party_Debtor; set M.R. = QA_MR_A",
+   "Add an item; Save",
+   "Open Sale > Bill > Create, pick QA_Party_Debtor, load the order",
+   "Read the M.R. field; Esc"
+  ],
+  "expected": [
+   "M.R. is asked on the order",
+   "Bill gets M.R. QA_MR_A"
+  ]
+ },
+ {
+  "id": "TC_GRBI_228",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Ask Party in Retail Billing = Ask on Spacebar opens the party list only on Spacebar",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Ask Party in Retail Billing = Ask on Spacebar."
+  ],
+  "manual_steps": [
+   "Settings (gear icon) > Control Room > Configure > search 'Ask Party in Retail Billing' > set 'Ask Party in Retail Billing' = Ask on Spacebar > Esc > Save > OK, then refresh the page",
+   "Open Sale > Bill (Alt+N)",
+   "Press Enter through the party field",
+   "Note the ledger shown",
+   "Go back to the party field",
+   "Press Spacebar"
+  ],
+  "expected": [
+   "With Enter the bill stays on Cash and no list opens",
+   "Spacebar opens the party ledger list"
+  ]
+ },
+ {
+  "id": "TC_GRBI_226",
+  "area": "Sale Module",
+  "sub": "Other (view / validation)",
+  "module": "sales",
+  "title": "Ask Party in Retail Billing defaults to Don't Ask for Supermarket and Billing: sale bill starts on Cash",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Read the default in a newly created QA Billing General / QA Grocery company state (setting never changed)."
+  ],
+  "manual_steps": [
+   "Open Settings > Control Room > Configure, search 'Ask Party' and read 'Ask Party in Retail Billing'",
+   "Close Control Room",
+   "Open Sale > Bill (Alt+N)",
+   "Watch whether the party ledger window opens"
+  ],
+  "expected": [
+   "The setting shows Don't Ask",
+   "The sale bill opens on the cash ledger without the party ledger window"
+  ]
+ }
+]

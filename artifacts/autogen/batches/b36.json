@@ -1,0 +1,857 @@
+[
+ {
+  "id": "TC_CSAL_126",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "After POS Save and Print, shortcuts and Save work for the next bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room: POS? = Yes",
+   "Item with stock, e.g. QA_Item_GST12",
+   "A printer is not needed (the browser print dialog is cancelled)"
+  ],
+  "manual_steps": [
+   "Open Sale > POS",
+   "Add QA_Item_GST12 Qty 1",
+   "Click 'Save & Print' (complete the payment window if it opens)",
+   "When the browser print dialog opens, click Cancel",
+   "On the new empty POS bill add QA_Item_GST12 Qty 1",
+   "Press Tab (focus should go to the bill discount amount)",
+   "Press F10"
+  ],
+  "expected": [
+   "Bill 1 is saved (listed in Sale > Bill)",
+   "On the next bill Tab moves focus to the bill discount amount and F10 starts the save; the second bill saves",
+   "Keys are not silently ignored after the print (if they are, record defect D18)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_211",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Alt+A for a user without the Counter Sale add right shows 'Permission Denied.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Counter Sale = Yes (CR 4103; Settings > Control Room > Configure > search 'Counter Sale').",
+   "User: an operator role without the Add right on Sale > Counter Sale (set in user / role rights)."
+  ],
+  "manual_steps": [
+   "Log out and log in as the operator",
+   "Open the QA company",
+   "Press Alt+A"
+  ],
+  "expected": [
+   "Alert 'Permission Denied.'",
+   "Counter Sale does not open"
+  ]
+ },
+ {
+  "id": "TC_GRBI_227",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Ask Party in Retail Billing = Ask opens the party ledger window when a sale bill is created",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Ask Party in Retail Billing = Ask."
+  ],
+  "manual_steps": [
+   "Settings (gear icon) > Control Room > Configure > search 'Ask Party in Retail Billing' > set 'Ask Party in Retail Billing' = Ask > Esc > Save > OK, then refresh the page",
+   "Open Sale > Bill (+)",
+   "Enter the bill date and press Enter"
+  ],
+  "expected": [
+   "The party ledger window opens after the bill date"
+  ]
+ },
+ {
+  "id": "TC_GRBI_229",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Ask Party in Retail Billing = Don't Ask is respected after save (regression MB-30812)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17) or QA Billing General (Billing [General], business type 3). Log in as Admin (all rights) unless the case says otherwise.",
+   "Control Room: Ask Party in Retail Billing was Ask before the test.",
+   "Item master: a grocery item with stock, e.g. QA_Item_GST12 (any QA Grocery item with stock works)."
+  ],
+  "manual_steps": [
+   "Settings (gear icon) > Control Room > Configure > search 'Ask Party in Retail Billing' > set 'Ask Party in Retail Billing' = Don't Ask > Esc > Save > OK, then refresh the page",
+   "Open Sale > Bill (+), add the item, save (F10)",
+   "Open Sale > Bill (+) again"
+  ],
+  "expected": [
+   "The party ledger window opens on neither bill"
+  ]
+ },
+ {
+  "id": "TC_CHEM_066",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Ask patient start and save = Save: patient window opens when saving the bill",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Ask patient start and save ?' = Save (crawl value)",
+   "Item QA_BATCH_ITEM; patient QA_PAT_A and doctor QA_DOC_A exist"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger; the cursor moves on to the item grid",
+   "Enter QA_BATCH_ITEM, batch, Qty 1",
+   "Click Save (F10 / End)",
+   "In the patient / doctor window enter patient QA_PAT_A and doctor QA_DOC_A",
+   "Confirm / Save the window"
+  ],
+  "expected": [
+   "Patient / doctor are not asked at the start; the window appears only at save time",
+   "After filling it the bill is saved with patient QA_PAT_A and doctor QA_DOC_A"
+  ]
+ },
+ {
+  "id": "TC_CHEM_065",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Ask patient start and save = Start: patient window opens before item entry",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Ask patient start and save ?' (Sale Bill setting, CR 2371, key Askpatientstartandsave) = Start (crawl value is Save; restore after)"
+  ],
+  "manual_steps": [
+   "Change the setting: Control Room: Dashboard > Settings icon > Control Room > Configure, type the setting name in the search box, set the value, press Esc and answer 'Yes' to Save Changes",
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger as party and press Enter",
+   "Look where the cursor goes next",
+   "Press Esc and discard; restore the setting"
+  ],
+  "expected": [
+   "Right after the cash party the cursor goes to the patient mobile / patient entry (patient and doctor asked at the start), before the item grid",
+   "The item grid is reached only after the patient part"
+  ]
+ },
+ {
+  "id": "TC_GRBI_182",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Bill Direct print After Save = Yes prints the POS bill without the print prompt",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "Control Room: 'Bill Direct print After Save' (CR 4105) = Yes, later No (default)",
+   "Printer: a PDF printer / print preview only",
+   "An item with stock",
+   "DESTRUCTIVE: saves a bill - delete it afterwards (bill list > row Action > Delete > Yes) and put the settings back"
+  ],
+  "manual_steps": [
+   "Open Sale > POS, add one item",
+   "Press F10 (Save) and complete the save",
+   "Watch what happens after the save message",
+   "Control Room: set 4105 = No, Save, refresh",
+   "Bill one item in POS again and press F10",
+   "Watch what happens after the save"
+  ],
+  "expected": [
+   "4105 = Yes: the bill goes straight to the print step after the save message, no print prompt",
+   "4105 = No: the bill is saved without printing directly"
+  ]
+ },
+ {
+  "id": "TC_CSAL_150",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Bill Direct print After Save = Yes skips the print window after saving",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room: 'Bill Direct print After Save' (CR 4105, default No)",
+   "Item with stock"
+  ],
+  "manual_steps": [
+   "Open Settings (gear icon) > Control Room > Configure, search the setting by name 'Bill Direct print After Save', set Yes and save",
+   "Open Sale > Bill > + (Create), add an item, press F10",
+   "Note what opens after the save; cancel the browser print dialog",
+   "Set the setting back to No and save",
+   "Create another sale bill and press F10"
+  ],
+  "expected": [
+   "Yes: right after saving the browser print dialog opens directly, without the Print / Share window",
+   "No: the Print window opens after saving"
+  ]
+ },
+ {
+  "id": "TC_GRBI_346",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Bill Value slab Free Item adds the free item with 'Scheme Free Item Applied!'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Scheme 'Bill 1000 Free Sugar' (Bill Value, From 1000 To 1499, Free Item 'Sugar 1kg' qty 1).",
+   "Sugar 1kg stock = 20."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add items worth 1200.00",
+   "Click Load Scheme",
+   "Click the green Action button on 'Bill 1000 Free Sugar'",
+   "Read the message and the grid",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "Message 'Scheme Free Item Applied!'",
+   "A Sugar 1kg line with free qty 1 is added",
+   "Bill value stays 1200.00"
+  ]
+ },
+ {
+  "id": "TC_CHEM_162",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Brk/Exp Receive via Open API with no items returns \"Breakage/Expiry could not be created.\"",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5)",
+   "Open API access for the QA company (no production data)",
+   "Postman or curl",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Build POST /Bills/crateatBrkExpiry for the QA company",
+   "Send a body with an empty / invalid item list",
+   "Read the response",
+   "Open the Sale list and look for a new Brk/Exp entry"
+  ],
+  "expected": [
+   "Response OPERATIONFAILED with message 'Breakage/Expiry could not be created.'",
+   "No Brk/Exp entry is created"
+  ]
+ },
+ {
+  "id": "TC_GRBI_267",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Cash bill without a customer earns and saves no loyalty points",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Loyalty Management', select Loyalty Management = Yes (CR 4165), Esc > Save > OK on the refresh message",
+   "Loyalty setup: Bill Amount, Fraction, Rs. 100, Point 1",
+   "Customer ledger QA_Customer_Loyal (Sundry Debtors) with a 10-digit mobile number (create in Master > Ledger if missing)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press +",
+   "Party: Cash (no customer, no mobile)",
+   "Add items worth 500.00",
+   "Look for loyalty points on the bill",
+   "Press F10",
+   "Open the loyalty points report and search this bill number"
+  ],
+  "expected": [
+   "No loyalty points are shown on the bill",
+   "The loyalty report has no entry for this bill"
+  ]
+ },
+ {
+  "id": "TC_CHEM_072",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Centralized patient: a patient created in one company is available in another company",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used, plus a second Chemist company of the same user",
+   "Control Room 'Centerilized Patient' (CR 4326) = Yes in both (default Yes)"
+  ],
+  "manual_steps": [
+   "In QA Chemist open Master > Other Master > Patient",
+   "Click in the grid, press F2, enter Mobile 9000000005 and Name QA_PAT_CENTRAL, click Save",
+   "Switch to the second Chemist company",
+   "Open Master > Other Master > Patient and search QA_PAT_CENTRAL",
+   "Open Sale > Bill > Create, pick Cash and search the patient QA_PAT_CENTRAL"
+  ],
+  "expected": [
+   "QA_PAT_CENTRAL created in the first company is listed / selectable in the second company"
+  ]
+ },
+ {
+  "id": "TC_CHEM_062",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Chemist cash bill saves without patient name when Patient & Doctor Name = No",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Patient & Doctor Name Y-must N-not necessary' (Sale Bill setting, CR 4028, key MandatoryPatientandDoctor) = No (back up the value, change it, restore after the test)",
+   "Party = Cash; normal item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Change the setting: Control Room: Dashboard > Settings icon > Control Room > Configure, type the setting name in the search box, set the value, press Esc and answer 'Yes' to Save Changes",
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "Pick the Cash ledger as party",
+   "Leave Patient Name and Doctor Name empty",
+   "Enter QA_BATCH_ITEM, batch, Qty 1",
+   "Click Save (F10 / End)",
+   "Restore the setting to Yes"
+  ],
+  "expected": [
+   "Bill saved ('Sale Bill saved successfully!') with no patient and no doctor",
+   "No required-field error on Patient Name"
+  ]
+ },
+ {
+  "id": "TC_CHEM_061",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Chemist cash bill: save without patient name blocked when Patient & Doctor Name = Yes (must)",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Patient & Doctor Name Y-must N-not necessary' (Sale Bill setting, CR 4028, key MandatoryPatientandDoctor) = Yes (crawl: Chemist Yes)",
+   "Party = Cash ledger; a normal (non-narcotic) item, e.g. QA_BATCH_ITEM with stock"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Chemist",
+   "Open Sale > Bill and click Create (a new sale bill opens)",
+   "In Party pick the Cash ledger",
+   "Leave Patient Name (and Doctor Name) empty",
+   "In the item grid enter QA_BATCH_ITEM, pick a batch, Qty 1, press Enter",
+   "Click Save (F10 / End)",
+   "Look at the Patient Name field and any message"
+  ],
+  "expected": [
+   "The bill is NOT saved",
+   "The Patient Name field is marked required (red border / required message) and focus goes to it",
+   "After typing a patient name and saving again, the bill saves"
+  ]
+ },
+ {
+  "id": "TC_CHEM_181",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Chemist sale bill: prescription save / load function keys",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5, retail pharmacy). Log in as the admin user (full rights).",
+   "Prescription Master setting = Yes (Prescription option visible on Sale Bill).",
+   "Patient QA_PAT_A exists; items QA_OK_ITEM and QA_OK_ITEM2 with stock in valid batches."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press F2 (or click Create): a new Sale Bill tab opens with Party Name = Cash Account",
+   "In 'Patient Mob./ID' press Spacebar, pick QA_PAT_A in the Patient List and press Enter",
+   "In 'Product' press Enter, pick QA_OK_ITEM, pick its batch, Unit-1 = 1, Enter",
+   "Add QA_OK_ITEM2 the same way",
+   "With focus in the grid press F7 (Save As Prescription)",
+   "In the Prescription window tick both items and click Save",
+   "Read the message",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved (or save the bill with F10 if the test needs it)",
+   "Open a new bill (F2), pick QA_PAT_A",
+   "In the grid press F8 (Load Prescription) and pick the saved prescription"
+  ],
+  "expected": [
+   "F7 opens the 'Prescription' window listing both grid items",
+   "Save shows 'Prescription Record Saved Successfully'",
+   "F8 on the new bill shows the prescription(s) of QA_PAT_A; choosing it fills the grid with QA_OK_ITEM and QA_OK_ITEM2 and their quantities"
+  ]
+ },
+ {
+  "id": "TC_GRBI_351",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Combo offer Discount % and Discount Amount are added to the bill items",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Combo 'Tea + Sugar 10%': Red Label Tea 250g x1 (rate 140.00) + Sugar 1kg x1 (rate 45.00), Discount % 10."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Red Label Tea 250g, Qty 1",
+   "Add Sugar 1kg, Qty 1",
+   "Click Load Scheme",
+   "Click the green tick on 'Tea + Sugar 10%'",
+   "Read the message and Disc on both lines",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "Message 'Scheme Free Item Applied!'",
+   "10% discount on both combo items: 185.00 - 18.50 = 166.50"
+  ]
+ },
+ {
+  "id": "TC_GRBI_234",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Counter Sale Convert to Bill: F10 is blocked without the add right while the toolbar button still converts",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Counter Sale', select Counter Sale = Yes, Esc > Save > OK on the refresh message",
+   "Role QA_Operator_NoAdd (Dashboard Settings > User Access & Privileges > Configure > Roles): Counter Sale View = Yes, Add = No; a user assigned to that role",
+   "Counter sale lines already entered for customer 1 (by an admin)"
+  ],
+  "manual_steps": [
+   "Sign in as the user with role QA_Operator_NoAdd",
+   "Open Sale > Counter Sale",
+   "Select the counter sale lines of customer 1",
+   "Press F10 (Convert to Bill)",
+   "Read the message",
+   "Click the 'Convert to Bill' button in the toolbar",
+   "Read the message / see which screen opens",
+   "If a sale bill opened, press Esc and do not save it"
+  ],
+  "expected": [
+   "F10 is refused with a rights message; no bill is created",
+   "Expected: the toolbar 'Convert to Bill' button is also refused for a user without the Add right",
+   "If the toolbar button opens / saves the bill, log defect D26"
+  ]
+ },
+ {
+  "id": "TC_GRBI_371",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Counter Sale never adds automatic scheme free quantity, even for a Grocery company",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > Counter Sale (select#ddl4103) = Yes",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes",
+   "Item 'Tata Salt 1kg' with item-master Scheme 5 + Free 1"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Open Sale > Counter Sale",
+   "Product: Tata Salt 1kg; Qty 5; Enter",
+   "Read the Free cell",
+   "Esc - discard"
+  ],
+  "expected": [
+   "Free stays 0 - no automatic scheme free in Counter Sale, even for Grocery"
+  ]
+ },
+ {
+  "id": "TC_GRBI_171",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Counter Sale: entering 150 in unit 1 shows 10 in unit 2 for conversion 15",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room: Counter Sale enabled; Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test",
+   "Item with two units PCS and BOX, Conversion 15 (1 BOX = 15 PCS) (Master > Item > Create, Unit 1 / Unit 2, Conversion 15, Save)"
+  ],
+  "manual_steps": [
+   "Open Sale > Counter Sale",
+   "Add the conversion-15 item",
+   "In the unit-1 quantity cell type 150, Enter",
+   "Read the other unit's quantity cell",
+   "Esc > Yes to close without saving"
+  ],
+  "expected": [
+   "The other unit shows 10 (150 / 15)",
+   "No other / stale value is picked",
+   "Nothing is saved (close with Esc and answer Yes to the close question)"
+  ]
+ },
+ {
+  "id": "TC_CHEM_050",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Create a Brk/Exp Receive from a customer for an expired batch",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "'BRK/EXP Receive' = Yes",
+   "Item QA_BATCH_ITEM with stocked batches (restock purchase QA-RS2 from QA_Supplier): QA_B_NE exp 12-2026, QA_B_3M exp 02-2027, QA_B_OK exp 12-2028, QA_B_EXP exp 10-2026 (expired), QA_B_ZERO 1 pc exp 12-2028",
+   "QA_B_EXP sold earlier to QA_Party_Debtor"
+  ],
+  "manual_steps": [
+   "Open Sale > Brk/Exp Receive (+)",
+   "Date: today; Enter",
+   "Select Party QA_Party_Debtor; Enter",
+   "Party No.: QA114; Invoice Date: today",
+   "Bill details: Returns of Bills = Manual > OK",
+   "Product QA_BATCH_ITEM; batch QA_B_EXP; Qty 2",
+   "Press F10 (Save)",
+   "Open the Brk/Exp Receive list"
+  ],
+  "expected": [
+   "The entry is saved and listed",
+   "QA_Party_Debtor is credited with the amount",
+   "The expired batch is accepted without the expiry block"
+  ]
+ },
+ {
+  "id": "TC_GRBI_114",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Default Qty stored default is 0 for Supermarket/Billing; scan still adds the item",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); user with Control Room and Master view rights. Repeat in QA Billing General.",
+   "Control Room Default Qty (4097) never changed in this company (migration default 0; only business type 8 defaults to 1).",
+   "Item with barcode, no item/category/agency default qty."
+  ],
+  "manual_steps": [
+   "Open Dashboard > Settings icon > Control Room > Configure, search 'POS?' > Configure and note the Default Qty value (do not change it)",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "In Party select Cash (or any debtor) and press Enter until the cursor is in the item / barcode cell",
+   "Scan the item's barcode and press Enter",
+   "Note the Qty placed in the row and where the cursor stops",
+   "If Qty is 0, press F10 / End to save and note the message",
+   "Discard the bill"
+  ],
+  "expected": [
+   "The item is added (no 'Not Available' alert)",
+   "Qty value recorded (expected 1, or cursor waits on Qty; blank qty is the old bug MBC-4254)",
+   "A row with Qty 0 must not be saved without a warning"
+  ]
+ },
+ {
+  "id": "TC_GRBI_237",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Delivery Info in bill by default = Checked pre-ticks Home Delivery on every new sale bill",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Home Delivery', select Home Delivery = Yes (CR 4131), Esc > Save > OK on the refresh message",
+   "Control Room: Home Delivery > 'Delivery Info in bill by default' (CR 4533) first = Checked, later unchecked",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Set 'Delivery Info in bill by default' = Checked in Control Room and save",
+   "Open Sale > Bill and press +",
+   "Look at the 'Home Delivery' checkbox",
+   "Press Esc and close without saving",
+   "Uncheck 'Delivery Info in bill by default' in Control Room and save",
+   "Open Sale > Bill and press + again",
+   "Look at the 'Home Delivery' checkbox",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "With 4533 Checked the new bill opens with 'Home Delivery' already ticked",
+   "With 4533 unchecked the new bill opens with 'Home Delivery' unticked",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_025",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Expiry is not re-validated on the server: a bill saved with an expiring batch stays valid after expiry",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Sale BackDate Billing = Yes",
+   "Item QA_BATCH_ITEM with stocked batches (restock purchase QA-RS2 from QA_Supplier): QA_B_NE exp 12-2026, QA_B_3M exp 02-2027, QA_B_OK exp 12-2028, QA_B_EXP exp 10-2026 (expired), QA_B_ZERO 1 pc exp 12-2028",
+   "A sale bill saved earlier with batch QA_B_EXP while it was not yet expired (e.g. dated 01-09-2026)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill list",
+   "Select the bill that has QA_B_EXP and open it for Modify (Edit)",
+   "Do not change the item line; change only Remarks (or nothing)",
+   "Press F10 (Save)",
+   "Read any warning shown",
+   "Reopen the bill and look at the line"
+  ],
+  "expected": [
+   "The bill saves; the QA_B_EXP line is kept unchanged",
+   "Note whether the client shows an expiry warning on modify (record it for the PO)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_398",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "First sale invoice in a new grocery company opens 'Set Transaction Preferences'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: a NEW Supermarket/Grocery company with no sale bill yet; repeat with a new Billing [General] company.",
+   "User is the company admin (can change Control Room).",
+   "Destructive: the choices in the popup are written to Control Room."
+  ],
+  "manual_steps": [
+   "Create / open the new grocery company",
+   "Open Sale > Bill",
+   "In the GST Invoice List browse the templates with Prev. and Next",
+   "Click 'Set As Default' on one GST invoice template",
+   "Click 'Create Invoice'",
+   "Read the 'Set Transaction Preferences' popup: its sections and the value of each option",
+   "Turn 'Ask Item Discount' on and save / close the popup",
+   "Open Settings icon > Control Room > Configure, search 'Discount' and open 'Ask Bill Discount & Item Discount on Sale Billing' > Configure",
+   "Repeat steps 1-8 for a new Billing [General] company"
+  ],
+  "expected": [
+   "'Set As Default' shows the message 'Set Successfully'",
+   "The popup shows Billing Requirements (Require Customer Name?, Mode of Payment Required, Ask Party in Retail Billing), Discount & Sale Logic (Ask Bill Discount with Bill Discount 1 / Bill Discount 2, Ask Item Discount, Calculation Type in Sale), Stock & Product Handling (Stock Negative Allowed, Cursor Wait on Item), Ledger & Charges (Cursor wait on Additional Ledgers in Billing)",
+   "Values are pre-set to the trade defaults (grocery: Ask Bill Discount on, Ask Item Discount off, as settings 207 / 208)",
+   "After turning Ask Item Discount on, 'Item Discount' is ticked in the Control Room option"
+  ]
+ },
+ {
+  "id": "TC_GRBI_238",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Home delivery date defaults to the bill date and a later date is saved on the bill",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Home Delivery', select Home Delivery = Yes (CR 4131), Esc > Save > OK on the refresh message",
+   "Sales person ledger QA_Salesman_1 (M.R. / sales person group) exists",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (bill date = today)",
+   "Party QA_Party_Debtor; M.R. QA_Salesman_1; add QA_Item_Stock10 Qty 1",
+   "Tick 'Home Delivery'",
+   "Read the delivery date field",
+   "Change the delivery date to tomorrow",
+   "Note the From / To times",
+   "Press F10 (Save) and note the bill number",
+   "Open Sale > Bill list, select the bill and press Enter to open it",
+   "Read Home Delivery, delivery date, From and To"
+  ],
+  "expected": [
+   "The delivery date defaults to the bill date (today)",
+   "After save and reopen: Home Delivery is ticked, delivery date = tomorrow, From / To = the saved times"
+  ]
+ },
+ {
+  "id": "TC_GRBI_330",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Item scheme Free Different Item adds the free item as a separate line",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Scheme 'Atta 10kg + Salt' (Item 'Aashirvaad Atta 10kg', Basis '>=', From 1, PCS, Offer Type Free Diff Item = Tata Salt 1kg qty 1).",
+   "Tata Salt 1kg has stock."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Aashirvaad Atta 10kg, Qty 1, press Enter",
+   "Look at the grid below the Atta line",
+   "Read Qty / Free / Amount of the new line",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "A Tata Salt 1kg line with Free = 1 is added automatically",
+   "The Salt line carries no charge (amount 0.00); the bill total equals only the Atta amount"
+  ]
+ },
+ {
+  "id": "TC_GRBI_325",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Item scheme Free Same Item 5+1 adds the free quantity automatically on a grocery sale bill",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Active scheme 'Salt 5+1' (Item, Basis '>=', From 5, PCS, Free Same Item 1).",
+   "Tata Salt 1kg rate 28.00, stock 50."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Item: select Tata Salt 1kg",
+   "Qty: type 5 and press Enter (do not click Load Scheme)",
+   "Read Free, Rate and Amount on the line",
+   "Press F10 / End to save the bill"
+  ],
+  "expected": [
+   "Free = 1 on the line without pressing Load Scheme",
+   "Amount = 5 x 28.00 = 140.00 (free quantity not charged)",
+   "Bill saves; stock goes down by 6"
+  ]
+ },
+ {
+  "id": "TC_SALE_018",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Ledger special discount 1, 2, volume, all appear on a new bill",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist.",
+   "Control Room: the party-wise special rate / discount switch is on (Control Room 4140 / 4141, shown as \"Party Wise Special Discount\" / \"Party Wise Agency Discount\", value T). Control Room 4449 \"Item Wise Discount\" is not \"2\" (branch-wise).",
+   "Bill Settings > Basic Setting: \"Ask Party in Retail Billing\" = Ask, and \"Ask Bill Discount & Item Discount on Billing\" > Configure: \"Item Discount (Sale)\" ticked so the Disc 1.% / Disc 2.% columns show (as in TC_SALE_017). Put them back at the end if they were off.",
+   "Master data: debtor ledger QA_Party_Disc (or QA_Party_Debtor) with a Station filled; stock item QA_Item_GST12 with stock.",
+   "User has rights to modify a Ledger and create a Sale Bill."
+  ],
+  "manual_steps": [
+   "Log in and open QA Chemist",
+   "Press Alt+L (Master > Ledger), type QA_Party_Disc in the search box and click its Edit button",
+   "If the Station field is empty pick \"Others\"",
+   "Open the \"Others\" tab and click the Special (special rate) button",
+   "In the item grid find the row QA_Item_GST12; type Discount1 = 4, Discount2 = 4 and VDisc (volume discount) = 4, pressing Enter after each cell, then Enter on the last column (BanDisc)",
+   "Click OK, then click Update; read the message",
+   "Press Alt+N (Sale > Bill), click the bill Date, press Enter and pick QA_Party_Disc in \"Select Party\"",
+   "In row 1 enter item QA_Item_GST12 and Qty 1, press Enter",
+   "Read Disc 1.%, Disc 2.% and the volume discount column of row 1",
+   "Repeat with only one discount filled at a time (only Discount1, only Discount2, only VDisc; others blank) to cover LD-04..07; the all-three run is LD-08",
+   "Press Esc and answer Yes to leave the bill unsaved; clear the special rate row on the ledger afterwards if needed"
+  ],
+  "expected": [
+   "Ledger save shows \"Record updated successfully.\"",
+   "On the new bill for QA_Party_Disc, row 1 (QA_Item_GST12, Qty 1) shows Disc 1.% = 4 when only Discount1 is set, Disc 2.% = 4 when only Discount2 is set, volume discount = 4 when only VDisc is set",
+   "With all three set, the row shows Disc 1.% = 4, Disc 2.% = 4 and volume discount = 4 together, and the line amount is reduced by these discounts",
+   "A bill for a different party (e.g. Cash Account) does NOT get these discounts"
+  ]
+ }
+]

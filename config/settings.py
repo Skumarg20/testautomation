@@ -73,6 +73,9 @@ class Settings:
     COMPANY = os.getenv("MARGBOOKS_COMPANY", "")
 
     ALLOW_DESTRUCTIVE = _bool("ALLOW_DESTRUCTIVE", False)
+    # A test touches only the Control Room settings it needs (its preconditions) and puts back only what it changed.
+    # On: every test also brings the whole company baseline back first (slow: a Control Room visit every test).
+    BASELINE_EACH_TEST = _bool("STUDIO_BASELINE_EACH_TEST", False)
     # false = har baar fresh login karo, saved session bilkul mat use karo
     USE_SAVED_SESSION = _bool("USE_SAVED_SESSION", False)
 
@@ -186,9 +189,20 @@ def _apply_active_environment(path=None):
         put("LOGIN_URL", env["login_url"].rstrip("/"))
     if env.get("app_url"):
         put("BASE_URL", env["app_url"].rstrip("/"))
-    if env.get("user"):
+    # A Test Studio server run uses the MargBooks login of the QA who started it (set in this process's
+    # environment by ui_studio.worker), not the shared one in environments.json.
+    own = os.environ.get("STUDIO_RUN_CREDS") == "1"
+    if own:
+        put("USER", os.environ.get("MARGBOOKS_USER", ""))
+        put("PASSWORD", os.environ.get("MARGBOOKS_PASS", ""))
+        # ... and the MargBooks server (URL) that QA set for themselves (Settings > My MargBooks login)
+        run_url = os.environ.get("STUDIO_RUN_URL", "").strip().rstrip("/")
+        if run_url:
+            put("BASE_URL", run_url)
+            put("LOGIN_URL", (os.environ.get("STUDIO_RUN_LOGIN_URL", "").strip() or run_url + "/login").rstrip("/"))
+    if env.get("user") and not own:
         put("USER", env["user"])
-    if env.get("password"):
+    if env.get("password") and not own:
         put("PASSWORD", env["password"])
     if env.get("company"):
         put("COMPANY", env["company"])

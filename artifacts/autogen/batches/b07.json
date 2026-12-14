@@ -1,0 +1,963 @@
+[
+ {
+  "id": "TC_COTH_063",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Mark fully recovered clears the advance after confirmation",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "QA_Staff_A has an advance with BALANCE 2000 and STATUS Recovering."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Advances & Loans",
+   "Click the advance row of QA_Staff_A to view it",
+   "Click 'Mark fully recovered'",
+   "Read the confirmation and click Yes",
+   "Read the row",
+   "Open Staff Register > Run Payroll for the next month and read DEDUCTIONS of QA_Staff_A"
+  ],
+  "expected": [
+   "Confirmation: 'Confirm that the remaining 2000.00 for QA_Staff_A has been recovered. This will mark the advance as fully recovered.'",
+   "After Yes: BALANCE 0 and STATUS Cleared",
+   "Next Run Payroll has no recovery for that advance in DEDUCTIONS",
+   "Clicking No leaves the row unchanged"
+  ]
+ },
+ {
+  "id": "TC_CACC_118",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Multi Narration (F8) on stores a separate narration per line",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Ledgers for a 3-line journal: QA_Exp_Txn (Dr), QA_Exp_BankCharges (Dr) and Cash (Cr)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Journal and press F2 (Create)",
+   "Read the Narration box label: it reads 'Narration - Multi Off'",
+   "Press F8 (button 'F8 Multi Narration') and read the label again",
+   "Row 1: Dr QA_Exp_Txn, Debit 100; type the line narration 'line 1 QA'",
+   "Row 2: Dr QA_Exp_BankCharges, Debit 50; type the line narration 'line 2 QA'",
+   "Row 3: Cr Cash, Credit 150; type the line narration 'line 3 QA'",
+   "Press F10 / End to save",
+   "Reopen the journal from the Journal list and move to each row; read the narration shown for it",
+   "Open Report > Ledger for QA_Exp_Txn and read the narration of this journal"
+  ],
+  "expected": [
+   "F8 toggles the label between 'Narration - Multi Off' and Multi On",
+   "After reopening, each row shows its own narration (line 1 / line 2 / line 3 QA), not one shared text",
+   "Note where the line narration shows in the ledger report (expected: the narration of that ledger's own line)"
+  ]
+ },
+ {
+  "id": "TC_CACC_217",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Multi series with more than one series asks the user to choose a series for the voucher",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise.",
+   "Control Room: search 'Multi Series' = Yes; two series (e.g. QA-R1, QA-R2) defined for Receipt, none set as default."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt > Create.",
+   "Switch the radio to Double so Voucher No. is shown.",
+   "Click into 'Voucher No.'.",
+   "Look for the series selection popup; choose QA-R2.",
+   "Look at the number filled in Voucher No.",
+   "Press Esc without saving."
+  ],
+  "expected": [
+   "A series selection opens because more than one series exists and none is chosen.",
+   "After choosing QA-R2, that series' next number (with its prefix) is filled.",
+   "With only one series, no popup opens."
+  ]
+ },
+ {
+  "id": "TC_ACC_071",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Multiple Bills – Same Party",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-005): Bill-1 = ₹1,000 / Bill-2 = ₹2,000"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 2000 (Bill B amount = ₹2,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill B",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 3,000",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 3,000",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_101",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Multiple Receipts + Sale Return",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-035): Bill Amount = ₹1,000 / Receipt-1 = ₹300 / Receipt-2 = ₹200 / Sale Return = ₹400"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 300 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 300 (type 300 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 300 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 200 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 200 (type 200 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 200 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R2",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 100",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 100",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_164",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Multiple Un-Adjust Order Stress Case",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the ai-projects pack ran it live on a garments company). Log in as a user with Create, Modify and Delete rights on Sale > Bill, Sale > Return and Accounting Trans. > Receipt, and View on the Outstanding Report.",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a bill or return opens the Mode Of Payment window).",
+   "Item \"QA Outstanding Exempt Item\" exists: Unit PCS, HSN 12345678, Tax Category \"GST Sale-Exempt\" (IGST/CGST/SGST 0%), so the bill amount equals the rate typed.",
+   "Create a NEW customer for this case: Master > Ledger, Name \"QA OA-098 Cust\", Group Sundry Debtors, Balancing Method \"Bill By Bill\", F10 to save. A fresh party makes the report show only this case's documents."
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Accounting Trans. > Receipt and press F2; Mode = Cash Account; Account = QA OA-098 Cust; Amount = 100; press Enter on Short Amount to open Bill Adjustment",
+   "In Bill Adjustment set Reference Type = Advance (or click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"), then Save, so the whole amount stays as advance",
+   "Press End to save the receipt (toast \"Receipt Voucher Saved Successfully !\"); note its number as ADV",
+   "Open Sale > Bill and press F2 (Create); in Party select QA OA-098 Cust",
+   "In row 1 pick item QA Outstanding Exempt Item, Qty 1, Rate 1000 (bill amount ₹1,000)",
+   "Press Tab on the first empty grid row, then click Save / F10 (press F10 again if the cursor only moves into Additional Details)",
+   "In Mode Of Payment leave the Cash Account amount 0 (credit bill) and click SAVE",
+   "If Bill Adjustment opens, click Save as shown; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Accounting Trans. > Receipt list, filter This Week, search ADV and open it; press F3 (Modify)",
+   "Click the party's Credit amount cell and press Enter to open Bill Adjustment",
+   "If the window shows the Advance view (Ref No AD.., no bills), set Reference Type = Agst Ref so the bills are listed",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 100",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt and press F2; Mode = Cash Account; Account = QA OA-098 Cust; Amount = 300; press Enter on Short Amount to open Bill Adjustment",
+   "In Bill Adjustment keep Reference Type = Agst Ref; untick any bill the window pre-selected (click the row, Space)",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 300",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "Press End to save the receipt (toast \"Receipt Voucher Saved Successfully !\"); note its number as R1",
+   "Open Sale > Return and press F2; Party = QA OA-098 Cust; in the bill-details window set Return of Bill = Manual and click OK",
+   "In row 1 pick QA Outstanding Exempt Item, Qty 1, Rate 200; press Tab on the first empty row and click Save / F10",
+   "In Mode Of Payment leave the refund amount 0 and click SAVE; the Bill Adjustment window opens",
+   "In Bill Adjustment keep Reference Type = Agst Ref; untick any bill the window pre-selected (click the row, Space)",
+   "Click Bill-A, press Space, and set Adjusted Amt. = 200",
+   "Click Save (F10); if asked \"<n> Amount will be transfered into Advance. Want to proceed ?\" click Proceed and Save again",
+   "In the Print window click Close; note the Cr. Note number as SR1",
+   "Open Sale > Return list, search SR1, click the row's edit button; click OK on the \"Alert!\" that names the adjusting voucher; press F3 (Modify) if the footer shows \"F3 Modify\"",
+   "Press Tab on the first empty grid row, click Save / F10 and SAVE in Mode Of Payment; in Bill Adjustment press F3 (Modify) if it is read-only",
+   "Untick every selected bill (click the row, Space) until Adjusted Amount = 0 and Pending Amount = the full SR1 amount",
+   "Click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"; Reference Type turns to Advance; click Save again",
+   "Close the Print window",
+   "Open Accounting Trans. > Receipt list, filter This Week, search ADV and open it; press F3 (Modify)",
+   "Click the party's Credit amount cell and press Enter to open Bill Adjustment",
+   "Untick every selected bill (click the row, Space) until Adjusted Amount = 0 and Pending Amount = the full ADV amount",
+   "Click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"; Reference Type turns to Advance; click Save again",
+   "Press End to save the receipt",
+   "Open Accounting Trans. > Receipt list, filter This Week, search R1 and open it; press F3 (Modify)",
+   "Click the party's Credit amount cell and press Enter to open Bill Adjustment",
+   "Untick every selected bill (click the row, Space) until Adjusted Amount = 0 and Pending Amount = the full R1 amount",
+   "Click Save and answer Proceed to \"<n> Amount will be transfered into Advance. Want to proceed ?\"; Reference Type turns to Advance; click Save again",
+   "Press End to save the receipt",
+   "Open Report > Outstanding Report > Receivable > Ledger Wise, press Enter on the filter, press F7 (Show All Ledger) and double-click QA OA-098 Cust",
+   "In the bill-wise view (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) read each row and the Grand Total"
+  ],
+  "expected": [
+   "Before the un-adjusts (optional check) Bill-A shows Adjustment 600, Outstanding 400",
+   "After un-adjusting SR1, then ADV, then R1: Bill-A is Adjustment 0, Outstanding 1,000, and the three credits (100 + 300 + 200) show as credit rows totalling -600",
+   "Party outstanding = ₹1,000 (sum of the positive Outstanding rows)",
+   "Party advance = ₹600 (shown as negative / credit row(s); the report has no separate Advance column)",
+   "Workbook expected: Outstanding: 1000, Advance: 600"
+  ]
+ },
+ {
+  "id": "TC_CACC_117",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Narration is stored up to 600 characters; longer text is cut to 600",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Ledgers for the journal: QA_Exp_Txn (Dr) and Cash (Cr).",
+   "Prepare a 650-character text (e.g. 'A' x 650) and an exactly 600-character text in Notepad."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Journal and press F2 (Create)",
+   "Row 1: Dr, Account QA_Exp_Txn, Debit 10, Enter",
+   "Row 2: Cr, Account Cash, Credit 10, Enter",
+   "Paste the 650-character text into Narration",
+   "Press F10 / End to save",
+   "Open the journal again from the Journal list (Enter on the row) and copy the narration into Notepad to count its characters",
+   "Repeat steps 2-7 with the 600-character text"
+  ],
+  "expected": [
+   "The 650-character journal saves without an error; after reopening its narration has exactly 600 characters (the last 50 are cut)",
+   "The 600-character journal keeps all 600 characters unchanged"
+  ]
+ },
+ {
+  "id": "TC_ACC_081",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "One Receipt Adjusted to Two Bills",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-015): Bill-1 = ₹600 / Bill-2 = ₹400 / Receipt = ₹1,000"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 600 (Bill A amount = ₹600, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 400 (Bill B amount = ₹400, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill B",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 1000 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 600 (type 600 in the Adjusted Amt. cell if a different value is filled)",
+   "In the Bill Adjustment window click Bill B and press Space to tick it; Adjusted Amt. = 400 (type 400 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 1000 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 0: no open bill row is listed (zero-balance rows are dropped)",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 0",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_CACC_213",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Online Payment (double entry) menu opens the payment in double-entry mode",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise.",
+   "Control Room: Settings icon > Dashboard Settings > Control Room > Configure > search 'Double Entry' > 'Double Entry Required' (field 4071, slot 6) = Yes > Save (needed to see the Single / Double radio on Payment / Receipt). If this trade's menu has no 'Online Payment' row, mark the case N/A."
+  ],
+  "manual_steps": [
+   "Open the Accounting Trans. menu and look for 'Online Payment'.",
+   "Click Online Payment > Create.",
+   "Look at the header: Date and 'Voucher No.' shown, grid with a Cr/Dr column.",
+   "Line 1: Dr QA_Supplier_Reg 500; Line 2: Cr QA_Bank_1 500; leave the last cell.",
+   "Look whether the bank-payment popup opens.",
+   "Press Esc to cancel."
+  ],
+  "expected": [
+   "The menu opens Payment directly in the double-entry layout (type 52), not single entry.",
+   "On a balanced last cell the online bank-payment popup opens (not only the narration).",
+   "Nothing is saved when cancelled."
+  ]
+ },
+ {
+  "id": "TC_COTH_053",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Pay Salary dialog requires Pay via and Payment date",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "Staff Register has at least two active QA staff, e.g. QA_Staff_A (monthly, Salary 30000) and QA_Staff_B (monthly, Salary 12000), each with a mobile number; create them via Staff Register > Attendance & Payroll > + Add staff if missing.",
+   "At least one staff is Unpaid for the chosen month."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Run Payroll and choose the month",
+   "Tick one Unpaid staff",
+   "Click 'Pay Selected (1)'",
+   "In the Pay Salary dialog open 'Pay via' and note the options",
+   "Clear 'Pay via' and clear 'Payment date'",
+   "Press F10",
+   "Read the messages",
+   "Press Esc"
+  ],
+  "expected": [
+   "Pay via options: 'Cash (from Daily Cashbook)', 'Bank Transfer', 'Cheque'",
+   "Messages 'Pay via is required.' and 'Payment date is required.'; the dialog stays open",
+   "Esc closes the dialog; the staff STATUS stays 'Unpaid'"
+  ]
+ },
+ {
+  "id": "TC_COTH_054",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Pay selected staff by Cash with payslip sending switched off",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "Staff Register has at least two active QA staff, e.g. QA_Staff_A (monthly, Salary 30000) and QA_Staff_B (monthly, Salary 12000), each with a mobile number; create them via Staff Register > Attendance & Payroll > + Add staff if missing.",
+   "Both staff are Unpaid for the chosen month.",
+   "Do not send real WhatsApp messages: untick 'Generate & send payslips' in every Pay Salary dialog."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Run Payroll and choose the month",
+   "Note the 'already paid' run total",
+   "Tick QA_Staff_A and QA_Staff_B",
+   "Click 'Pay Selected (2)'",
+   "Pay via = 'Cash (from Daily Cashbook)'",
+   "Payment date = today",
+   "Reference / UTR = QA",
+   "Untick 'Generate & send payslips'",
+   "Press F10"
+  ],
+  "expected": [
+   "The dialog closes with no error",
+   "Both rows show STATUS 'Paid'",
+   "The 'already paid' total increases by the sum of their NET PAYABLE",
+   "No WhatsApp message is sent"
+  ]
+ },
+ {
+  "id": "TC_COTH_050",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Payable days in Run Payroll follow absent and LOP days, not a fixed 31/31",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "QA_Staff_A: monthly salary 30000.",
+   "In a 30-day month (e.g. November 2026) mark QA_Staff_A Absent (A) on 2 days, Present on the other working days, weekly offs as WO."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Attendance & Payroll and mark the attendance above",
+   "Open Staff Register > Run Payroll",
+   "Choose November 2026",
+   "Read PAYABLE DAYS and GROSS of QA_Staff_A",
+   "Change the month to October 2026 (31 days, no absences) and read PAYABLE DAYS again"
+  ],
+  "expected": [
+   "November: PAYABLE DAYS 28/30 (not a fixed 31/31) and GROSS reduced for 2 loss-of-pay days (30000 x 28/30 = 28000 on a calendar-day basis)",
+   "October with full attendance: 31/31 and GROSS 30000",
+   "Defect if PAYABLE DAYS stays 31/31 regardless of absences"
+  ]
+ },
+ {
+  "id": "TC_COTH_056",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Paying salary recovers the advance first-in-first-out and reduces its balance",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "QA_Staff_A has an advance of 3000 over 3 salaries (PER MONTH 1000, STATUS Recovering) given before the payroll month (see TC_COTH_060).",
+   "Do not send real WhatsApp messages: untick 'Generate & send payslips' in every Pay Salary dialog."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Run Payroll and choose the month after the advance date",
+   "Read DEDUCTIONS of QA_Staff_A (1000 expected)",
+   "Tick QA_Staff_A, click 'Pay Selected (1)', Pay via Cash, today, untick payslips, press F10",
+   "Open Staff Register > Advances & Loans",
+   "Read the advance row of QA_Staff_A",
+   "Repeat the payment for the next two months and read the row again"
+  ],
+  "expected": [
+   "After month 1: RECOVERED 1000, BALANCE 2000, STATUS Recovering",
+   "After month 3: BALANCE 0 and STATUS Cleared",
+   "With several advances the oldest is recovered first (first-in-first-out)"
+  ]
+ },
+ {
+  "id": "TC_COTH_057",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Paying the same staff and month again does not recover the advance twice",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "QA_Staff_A was paid through Run Payroll for October 2026 with 1000 advance recovery."
+  ],
+  "manual_steps": [
+   "Open Staff Register > Attendance & Payroll and open QA_Staff_A",
+   "Click 'Generate Payslip' and choose October 2026",
+   "Try to change the recovery / deduction and confirm payment",
+   "Read the message",
+   "Open Staff Register > Advances & Loans and read the advance BALANCE"
+  ],
+  "expected": [
+   "The second payment is refused (confirm controls disabled, or a message such as 'This payroll period has already been paid. Reload before making changes.')",
+   "Advance BALANCE does not change (recovered only once)"
+  ]
+ },
+ {
+  "id": "TC_CACC_099",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Payment / receipt mode defaults to the mode used in the last voucher",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: a bank ledger (e.g. QA_Bank) and QA_Party_Debtor.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens",
+   "Click Create (or press F2) to open a new receipt",
+   "In Receipt Mode press Space, pick 'QA_Bank' and press Enter",
+   "Account = QA_Party_Debtor, Enter; Date today, Enter; Amount 10, Enter",
+   "In Bill Adjustment set Reference Type = Advance, press F10; save with End",
+   "In the new empty receipt read the Receipt Mode",
+   "Press Space on the mode and pick Cash Account (to check it can be changed)",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "The new receipt pre-selects QA_Bank (the mode of the last voucher)",
+   "Space opens the list and the mode can be changed"
+  ]
+ },
+ {
+  "id": "TC_CACC_225",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Payment double entry to a GSTIN ledger in GST mode opens the GST expense popup",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA GST Billing General (GST mode).",
+   "Control Room: Settings icon > Dashboard Settings > Control Room > Configure > search 'Double Entry' > 'Double Entry Required' (field 4071, slot 6) = Yes > Save (needed to see the Single / Double radio on Payment / Receipt).",
+   "QA_ supplier ledger with GSTIN filled (registered service provider), e.g. QA_Supplier_Reg; an expense ledger with HSN / GST rate."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment > Create and switch the radio to Double.",
+   "If a GST / RCM select is shown, choose GST.",
+   "Line 1: Dr QA_Supplier_Reg (or the expense), Amount 1000, Enter.",
+   "Look for the GST expense popup; check its HSN and tax rate fields.",
+   "Enter / accept HSN and tax and confirm.",
+   "Look at the grid: input tax lines (CGST + SGST or IGST).",
+   "Cr QA_Bank_1 for the total and look at the footer totals.",
+   "Press F10 / End to Save, then reopen the voucher."
+  ],
+  "expected": [
+   "The GST expense popup opens because the ledger has a GSTIN and the voucher is in GST mode.",
+   "Input tax lines are added; Dr total = Cr total after the bank line.",
+   "The reopened voucher shows the same tax lines."
+  ]
+ },
+ {
+  "id": "TC_CACC_211",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Payment opens in single entry with Payment Mode; the radio switches to double entry with Voucher No.",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise.",
+   "Control Room: Settings icon > Dashboard Settings > Control Room > Configure > search 'Double Entry' > 'Double Entry Required' (field 4071, slot 6) = Yes > Save (needed to see the Single / Double radio on Payment / Receipt)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment > Create (opens in single entry, type 51).",
+   "Look at the header: note the 'Payment Mode' box and the grid columns (each line has its own date).",
+   "Click the Single / Double radio and choose Double.",
+   "Look at the header again: Date picker and 'Voucher No.' box; the grid has a Cr/Dr column.",
+   "Switch back to Single and check the single layout returns.",
+   "Press Esc to close without saving."
+  ],
+  "expected": [
+   "Single entry: header shows 'Payment Mode' (cash / bank autocomplete) and no Voucher No.; grid lines carry a date column.",
+   "Double entry: header shows Date and 'Voucher No.' and the grid has a Cr/Dr column.",
+   "The radio is visible only because 'Double Entry Required' = Yes; with No it is hidden.",
+   "Nothing is saved."
+  ]
+ },
+ {
+  "id": "TC_CACC_107",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Payment to a sundry creditor shows pending amounts as Cr in the adjustment window",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Supplier_Reg (Sundry Creditors, Bill By Bill) with an unpaid purchase bill of 1000.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment; the payment voucher list opens",
+   "Click Create (or press F2) to open a new payment",
+   "In Payment Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Supplier_Reg, Enter; Date, Enter; Amount 1000, Enter",
+   "In Bill Adjustment read the side (Dr/Cr) of the purchase bill's pending amount",
+   "Press Space on the bill, F10, then End to save"
+  ],
+  "expected": [
+   "The purchase bill's pending amount shows Cr (not Dr)",
+   "The payment saves against the bill; the bill leaves Outstanding Payable"
+  ]
+ },
+ {
+  "id": "TC_COTH_066",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Payslip WhatsApp button opens a wa.me link with country code 91 and does not attach a PDF",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "QA_Staff_A has a mobile number saved."
+  ],
+  "manual_steps": [
+   "Open the payslip of QA_Staff_A (staff page > Generate Payslip)",
+   "Click the WhatsApp button",
+   "Read the URL of the new browser tab",
+   "Close the tab without sending"
+  ],
+  "expected": [
+   "URL https://wa.me/91<mobile>?text=... (91 when the company has no country mobile code)",
+   "Text has 'Payslip · <period>', staff name, net pay and 'Please find the attached PDF (use Print > Save as PDF to attach).'",
+   "No PDF is attached; nothing is sent",
+   "With no mobile number nothing opens"
+  ]
+ },
+ {
+  "id": "TC_COTH_067",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Payslip confirm payment is disabled when the month was already paid through Run Payroll",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; Staff Register / payroll is common to all trades). Log in as the owner / admin user with full rights to Staff Register.",
+   "QA_Staff_A was paid through Run Payroll for the month."
+  ],
+  "manual_steps": [
+   "Open the staff page of QA_Staff_A",
+   "Click 'Generate Payslip' for that month",
+   "Look at Pay via, Payment date, Reference and the Confirm payment button"
+  ],
+  "expected": [
+   "Confirm payment controls are disabled (already paid via Run Payroll)",
+   "The payslip shows the values of the run"
+  ]
+ },
+ {
+  "id": "TC_CACC_108",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Pending receivable in the Bill Adjustment window equals the party outstanding",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Party_Debtor with several bills, a credit note and a partial receipt.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Report > Outstanding Report > Receivable > Ledger Wise (Accounts tab)",
+   "Press Enter on the filter (F7 'Show All Ledger' if the list is empty)",
+   "Open QA_Party_Debtor and note the Grand Total",
+   "Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens",
+   "Click Create (or press F2) to open a new receipt",
+   "In Receipt Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Party_Debtor, Enter; Date, Enter; Amount 1, Enter",
+   "In Bill Adjustment add up the Balance Amt. column",
+   "Press Esc to close without saving"
+  ],
+  "expected": [
+   "Sum of Balance Amt. in the window = party's Outstanding Receivable total",
+   "No pending bill is missing from the window"
+  ]
+ },
+ {
+  "id": "TC_CACC_139",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Picking a voucher date does not jump to a date of last month",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Payment > Create",
+   "Click the calendar icon of Date",
+   "Pick today's date",
+   "Press Tab to the next field and read the Date field",
+   "Repeat in Receipt and Journal"
+  ],
+  "expected": [
+   "The Date field shows exactly today's date; it does not jump to a date of last month",
+   "The voucher number is generated for today's date"
+  ]
+ },
+ {
+  "id": "TC_CACC_109",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Previous-year opening bill reference is offered in the payment adjustment window",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Supplier_Reg with an opening bill carried from last year (switch to previous year, Master > Opening Balance > Ledger, enter Amount and Bill Number, Update).",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Payment; the payment voucher list opens",
+   "Click Create (or press F2) to open a new payment",
+   "In Payment Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Supplier_Reg, Enter; Date, Enter; Amount = the opening bill amount, Enter",
+   "Look for the opening bill in Bill Adjustment",
+   "Press Space on it, F10, then End to save"
+  ],
+  "expected": [
+   "The opening bill reference is listed and can be adjusted",
+   "After saving it leaves Outstanding Payable"
+  ]
+ },
+ {
+  "id": "TC_CACC_146",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "RCM journal posts GST Output (RCM) and GST Input (RCM) for a selected service",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: a QA GST company with GST registration, e.g. QA GST Billing General.",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "RCM = Yes in the company GST settings.",
+   "An unregistered supplier, or an expense ledger with Reverse Charge = Yes (e.g. 'QA Freight RCM', 5%)."
+  ],
+  "manual_steps": [
+   "Log in and open the QA GST company (e.g. QA GST Billing General)",
+   "Open Accounting Trans. > Journal > Create",
+   "Tick GST Exp; Row 1: Dr QA Freight RCM 1000",
+   "Row 2: Cr the unregistered supplier 1000",
+   "Fill the GST popup for RCM 5% (CGST 25, SGST 25), Save",
+   "Press F10 / End",
+   "Reopen the journal (or Report > Day Book) and read the lines posted"
+  ],
+  "expected": [
+   "The entry carries GST Output (RCM) Cr and GST Input (RCM) Dr of equal amount (25 + 25 each)",
+   "The party is credited only 1000 (tax is not added to the party)"
+  ]
+ },
+ {
+  "id": "TC_ACC_104",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Receipt + Sale Return Exactly Closing Bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-038): Bill Amount = ₹1,000 / Receipt = ₹600 / Sale Return = ₹400"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 600 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 600 (type 600 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 600 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 0: no open bill row is listed (zero-balance rows are dropped)",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 0",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_097",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Receipt After Full Sale Return",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-031): Bill Amount = ₹1,000 / Sale Return = ₹1,000 / Receipt = ₹200"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 200 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window do not tick any bill: set Reference Type (#drpRefType) to \"Advance\" (or click Save and answer Yes to \"<n> Amount will be transfered into Advance. Want to proceed ?\") so the whole ₹200 stays as advance; the window closes",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 0: no open bill row is listed (zero-balance rows are dropped)",
+   "Advance = 200: the unadjusted credit (receipt / return / AD.. advance) shows as a row with Outstanding -200",
+   "Grand Total of the Outstanding column = -200",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_103",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Receipt Before Sale Return",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-037): Bill Amount = ₹1,000 / Receipt = ₹400 / Sale Return = ₹500"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 400 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 400 (type 400 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 400 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 100",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 100",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_079",
+  "area": "Accounting",
+  "sub": "Other (view / validation)",
+  "module": "accounting",
+  "title": "Receipt Un-Adjust",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-013): Bill Amount = ₹1,000 / Receipt = ₹1,000 (adjusted)"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 1000 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 1000 (type 1000 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 1000 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Accounting Trans. > Receipt list, search Receipt R1, open it and press F3 to edit",
+   "Click the party line's Credit amount and press Enter: the Bill Adjustment window opens",
+   "Click the ticked bill and press Space to untick it (its Adjusted Amt. goes back to 0)",
+   "Click Save/Update and answer Yes to \"<n> Amount will be transfered into Advance. Want to proceed ?\"; press Enter / Save until the window closes",
+   "Press End to save the receipt",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 1,000",
+   "Advance = 1,000: the unadjusted credit (receipt / return / AD.. advance) shows as a row with Outstanding -1,000",
+   "Grand Total of the Outstanding column = 0",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Un-adjusting asks to move the amount into Advance; the bill's Adjustment column no longer counts that voucher",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ }
+]

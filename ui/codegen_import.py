@@ -76,9 +76,31 @@ SKIP_LINE = re.compile(
 
 
 LOCATOR_CALL = re.compile(rf"\.locator\(\s*{_S}\s*\)")
+LOCATOR_QUOTED = re.compile(r"""\.locator\(\s*(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")\s*\)""")
+BARE_ROLE_NTH = re.compile(rf"get_?[bB]y_?[rR]ole\(\s*{_S}\s*\)\s*\.(?:nth\(\s*-?\d+\s*\)|first\(\)|last\(\))")
+UNIQUE_ROLE = re.compile(r"get_?[bB]y_?[rR]ole\(\s*['\"](dialog|alertdialog)['\"]\s*\)")
+ROLE_FILTER = re.compile(
+    rf"get_?[bB]y_?[rR]ole\(\s*{_S}\s*\)\s*\.filter\(\s*(?:\{{\s*hasText\s*:|has_text\s*=)\s*{_S}")
+
+
+_NTH = re.compile(r"\)\.(?:nth\((-?\d+)\)|(first)\(\)|(last)\(\))\.(?:click|dblclick|fill|press|check|uncheck|"
+                  r"selectOption|hover|type|setInputFiles|focus)\(")
 
 
 def _locator_from(line: str) -> str | None:
+    """The locator of a recorded line. `.nth(1)` / `.first()` / `.last()` are kept (as ' >> nth=N'): without it
+    the runner took the first match, e.g. the '+' of Ledger instead of the second '+' (Sale) the QA clicked."""
+    sel = _locator_base(line)
+    if not sel:
+        return sel
+    m = _NTH.search(line)
+    if m:
+        n = m.group(1) if m.group(1) is not None else ("0" if m.group(2) else "-1")
+        sel = f"{sel} >> nth={n}"
+    return sel
+
+
+def _locator_base(line: str) -> str | None:
     """
     Line me se locator nikaalo.
 
@@ -90,9 +112,29 @@ def _locator_from(line: str) -> str | None:
     m = LOCATOR_CALL.search(line)
     if m:
         return m.group(1)
+    # the selector may hold the other quote: locator('[id^="txt-batchName-"]'), locator('xpath=//a[.="Sale"]')
+    m = LOCATOR_QUOTED.search(line)
+    if m:
+        return (m.group(1) if m.group(1) is not None else m.group(2)).replace("\\'", "'").replace('\\"', '"')
+    # getByRole('button').filter({ hasText: '×' }) -- a popup's close (×) button has no name
+    m = ROLE_FILTER.search(line)
+    if m:
+        role, text = m.group(1), m.group(2).replace('"', '\\"')
+        tag = {"button": "button, ", "link": "a, "}.get(role, "")
+        return f'css=:is({tag}[role="{role}"]):has-text("{text}")'
     m = BY_ROLE.search(line)
     if m:
         return f"role={m.group(1)}:{m.group(2)}"
+    # getByRole('dialog') -- a popup has no name, but there is only one open at a time.
+    # (A bare textbox/button is NOT taken: it could be any of many on the page.)
+    m = UNIQUE_ROLE.search(line)
+    if m:
+        return f"role={m.group(1)}"
+    # getByRole('gridcell').nth(1) -- no name, but the recording said which one (by position: Verify flags it and
+    # 'Fix it for me' finds a stable way to it)
+    m = BARE_ROLE_NTH.search(line)
+    if m:
+        return f"role={m.group(1)}"
     m = BY_LABEL.search(line)
     if m:
         return f"nearlabel={m.group(1)}"
@@ -203,13 +245,19 @@ def _one(line: str) -> dict | None:
             return {"action": "press", "target": loc or m.group(1),
                     "value": m.group(2)}
         if kind in ("click", "dblclick"):
-            return {"action": "click", "target": loc or m.group(1)}
+            return {"action": kind, "target": loc or m.group(1)}
 
     # locator('x').fill('y') / getByRole(...).click() --
     # locator alag call me hai, action alag me
     if loc:
+        # locator('#ddlStatus').selectOption('Active') -- value in the only argument
+        m = re.search(rf"\.(?:selectOption|select_option)\(\s*{_S}\s*\)", line)
+        if m:
+            return {"action": "select", "target": loc, "value": m.group(1)}
         if ".click(" in line:
             return {"action": "click", "target": loc}
+        if ".dblclick(" in line:          # a double-click opens a row of a list (it was "cannot be replayed")
+            return {"action": "dblclick", "target": loc}
         m = re.search(rf"\.fill\(\s*{_S}", line)
         if m:
             return {"action": "fill", "target": loc, "value": m.group(1)}

@@ -1,0 +1,886 @@
+[
+ {
+  "id": "TC_PUR_081",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Inclusive purchase: base = amount x 100/(100+slab)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Company: QA GST Computer Hardware (any trade works; this one is a GST company with the QA purchase data).",
+   "Supplier QA_Supplier exists: registered (has a GSTIN) and in the company's own state, so tax splits into CGST + SGST.",
+   "Item QA_Item_GST12 exists (GST 12%).",
+   "Control Room > Calculation Type in Purchase (field 130, select#ddl3112) = Inclusive (options: Inclusive / Exclusive / Tax on MRP(inc.)). This is company-wide: set it back to Exclusive after the case.",
+   "Nothing is saved in this case."
+  ],
+  "manual_steps": [
+   "Log in, open QA GST Computer Hardware, open Control Room and set Calculation Type in Purchase = Inclusive; save the Control Room (F10)",
+   "Press Alt+P (or Purchase > Bill > Create/F2): a new purchase bill opens with the \"Select Party\" window",
+   "In Select Party pick QA_Supplier and press Enter",
+   "In \"How would you like to create your purchase bill?\" click \"Start Manual Entry\"",
+   "Invoice No. QA-081-1, Enter; Enter for Invoice Date = today",
+   "Line 1: Product QA_Item_GST12, Qty 1, Rate 112, Enter",
+   "Read Goods Value / taxable, Tax Info (CGST, SGST) and Invoice Value",
+   "Change Qty to 3 and read the same fields again",
+   "Press Esc, answer Yes (no save); set Calculation Type in Purchase back to Exclusive"
+  ],
+  "expected": [
+   "Qty 1 x Rate 112 inclusive: taxable = 112 x 100 / 112 = 100.000; CGST Input 6.000 + SGST Input 6.000; Invoice Value 112.000 (tax is NOT added on top)",
+   "Qty 3: taxable 300.000, CGST 18.000 + SGST 18.000, Invoice Value 336.000",
+   "With Exclusive (after reset) the same Qty 1 line gives taxable 112.00 and Invoice Value 125.44 - proves the setting changed the mode",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_039",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Item discount amount (volume discount) of Rs 300 on a line",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-039 and press Enter; press Enter again to keep Invoice Date = today",
+   "Click the three dots on the Amount column header and enable the volume discount column",
+   "Line 1: QA_Item_GST12, Qty 10, Rate 100, Volume discount 300 (Enter)",
+   "Read the line Amount, Goods Value and tax",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Line amount 700.00 before tax (1,000 - 300)",
+   "GST 12% on 700.00 = 84.00; Invoice Value 784.00"
+  ]
+ },
+ {
+  "id": "TC_CPUR_040",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Item discount on top of a scheme discount follows scheme -> discount order",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "QA_Item_GST12 has a purchase scheme (e.g. scheme discount 10%)",
+   "Item Discount enabled (Settings > Ask Bill Discount & Item Discount on Billing > Configure > Item Discount)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-040 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: QA_Item_GST12, Qty 10, Rate 100; Scheme 10%; Item Disc 10% (Enter after each)",
+   "Read Discount Info (Scheme Disc., Item Disc.) and the line Amount",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Scheme first: 1,000 - 100 = 900.00; item discount 10% of 900 = 90.00; line amount 810.00",
+   "Values are not rounded at each step on purchase"
+  ]
+ },
+ {
+  "id": "TC_CPUR_066",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Landed cost by quantity spreads the freight equally per unit",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Control Room: 'Track additional cost of purchase' = Yes (Configuration > Transaction > Purchase)",
+   "Master data: ledger 'Freight - Inward' (Direct Expenses), Appor. Method = Qty",
+   "Master data: Item A and Item B"
+  ],
+  "manual_steps": [
+   "Log in and open the QA company",
+   "Press Alt+P (or Purchase > Bill, then Create / F2) to open a new Purchase Bill",
+   "In the Select Party list type QA_Supplier in the search box and press Enter",
+   "In 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new supplier invoice no. (e.g. QA-2411-01) and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: Item A, Qty 100, Rate 50",
+   "Line 2: Item B, Qty 400, Rate 20",
+   "Press Tab to Additional Details: Freight - Inward 2,000",
+   "Press F10 (or End) to save and press Enter on the Bill Value confirmation",
+   "In the 'Bill Adjustment' window click Save (amount goes to New Ref); click Proceed if asked",
+   "Open Report > Stock Summary (Valuation) and look at Item A and Item B"
+  ],
+  "expected": [
+   "Freight per unit = 2,000 / 500 = 4.00",
+   "Item A gets 400 (value 5,400.00); Item B gets 1,600 (value 9,600.00)"
+  ]
+ },
+ {
+  "id": "TC_PUR_036",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Large amounts and odd paise (rounding), qty with decimals",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Purchase and Accounting rights).",
+   "Company: QA Billing General (any trade works; the case is tagged trade:all).",
+   "Masters: supplier QA_Supplier_Reg; item QA_Item_GST18 with enough stock (at least 3) and unit allowing decimals."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return. The 'Purchase Return debit Note List' opens (filter: Today)",
+   "Click Create/F2. The 'Select Party' window opens by itself",
+   "Type QA_Supplier_Reg in the search box and pick it with Enter",
+   "Check the header: Party Name = QA_Supplier_Reg, Entry Date = today, Dr. Note shows the next number (e.g. DN00001); note the Dr. Note number",
+   "In the bill-details window set Return of bill = Manual",
+   "Click the Product cell of row 1; in 'Select Item' type QA_Item_GST18 in Search and click the row",
+   "Type Quantity 2.5, press Enter, type Rate 123456.79, press Enter",
+   "Add row 2: same item, Quantity 0.333, Rate 99.99",
+   "Look at each row Amount, the GST columns and the Bill Value",
+   "Press End (focus goes to Bill Value), press End again",
+   "In the 'Mode Of Payment' window click SAVE",
+   "Open the saved return from the list and compare the amounts"
+  ],
+  "expected": [
+   "Row 1 amount = 308641.98 (2.5 x 123456.79 = 308641.975); row 2 = 33.30 (0.333 x 99.99 = 33.29667 shown to 2 decimals)",
+   "GST 18% per row and Bill Value rounded the same way on screen and after reopening; round-off line (if any) at most 0.99",
+   "Decimal qty is kept (or refused with a message if the unit has no decimals); no crash"
+  ]
+ },
+ {
+  "id": "TC_GRBI_031",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "M.R.P Details margins recalculate: Pur. Rate 78, M.R.P 100 gives MRP v/s Purchase% 28.21",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G31, Enter, Enter",
+   "Product QA_Item_GST12, Enter; M.R.P Enter; Qty 10; Free Enter; Rate 78; Disc % Enter: the 'M.R.P Details' window opens",
+   "In 'M.R.P Sale Details' type M.R.P 100.00 and keep Sale Rate 0.00; press Tab",
+   "Read Sale Margin% and MRP v/s Purchase%",
+   "Type Sale Rate 90.00; Tab",
+   "Read Sale Margin% and Sale/Pur. margin%",
+   "Esc out of the window; close the bill with Esc + Yes"
+  ],
+  "expected": [
+   "Pur. Rate and Cost = 78.00",
+   "Sale Rate 0: Sale Margin% = -100.00; MRP v/s Purchase% = (100-78)/78 x 100 = 28.21",
+   "Sale Rate 90: Sale/Pur. margin% = (90-78)/78 x 100 = 15.38; margins recalculated"
+  ]
+ },
+ {
+  "id": "TC_CPUR_068",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "No TDS prompt for a supplier below the 194Q purchase limit",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Control Room: Enable TDS = Yes; TDS configuration filled with a Party Purchase Limit (e.g. 50,00,000)",
+   "Master data: purchase ledger mapped to nature of deduction 194Q; supplier QA_Supplier_Reg resident with PAN",
+   "Data: supplier whose total purchases this FY stay below the limit"
+  ],
+  "manual_steps": [
+   "Log in and open the QA company",
+   "Press Alt+P (or Purchase > Bill, then Create / F2) to open a new Purchase Bill",
+   "In the Select Party list type QA_Supplier in the search box and press Enter",
+   "In 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new supplier invoice no. (e.g. QA-2411-01) and press Enter; press Enter again to keep Invoice Date = today",
+   "On line 1 in Item type QA_Item_GST12 and press Enter to pick it from the Select Item list",
+   "In Qty type 1 and press Enter; in Free press Enter; in Rate type 100 and press Enter; in Disc press Enter",
+   "Press F10 (or End) to save and press Enter on the Bill Value confirmation",
+   "In the 'Bill Adjustment' window click Save (amount goes to New Ref); click Proceed if asked",
+   "Open the bill and look for a TDS line"
+  ],
+  "expected": [
+   "No TDS message appears; the bill saves directly",
+   "No 'TDS on Purchase' line; supplier credit = full invoice value 112.00"
+  ]
+ },
+ {
+  "id": "TC_CPUR_113",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Pending order of a different tax type than the bill cannot be picked",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist.",
+   "Settings: Purchase Bill and Purchase Order window Settings > Advance Setting > 'Ask Purchase Type at the time of Billing?' = Yes.",
+   "Master data: two purchase types of different tax types (e.g. local GST and interstate IGST).",
+   "Data: pending purchase order of QA_Supplier saved with the interstate purchase type."
+  ],
+  "manual_steps": [
+   "Create the order with Purchase Type = interstate (Purchase > Order (+), QA_Supplier, QA_Item_GST12, Save)",
+   "Open Purchase > Bill (+) (shortcut Alt+P); the 'Purchase Bill' window opens with the 'Select Party' list",
+   "In 'Select Party' pick QA_Supplier and press Enter",
+   "If asked 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new number (e.g. QA-PB-<date><time>) and press Enter; keep today's date and press Enter",
+   "Set Purchase Type = local GST in the bill",
+   "In 'Pending Purchase Orders' tick the interstate order",
+   "Read the warning and look at the tick box"
+  ],
+  "expected": [
+   "Warning 'You can select tax type only <local type name>'",
+   "The order stays unticked and is not loaded into the bill"
+  ]
+ },
+ {
+  "id": "TC_CPUR_105",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Pick Rate/Discount from Purchase Order fills the bill rate from the order",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist.",
+   "Control Room is opened from Dashboard > Settings icon > Control Room > Configure; type the setting name in its search box, change the value, press Esc and Save (the page asks to refresh).",
+   "Control Room: 'Pick Rates & Discounts from Order' (setting 4354; related setting 121: No / Rates / Discounts / Both) set to pick both rate and discount.",
+   "Item QA_Item_GST12 has purchase rate 50 in the item master.",
+   "Data: pending purchase order of QA_Supplier: QA_Item_GST12 qty 2, rate 48, Disc 2%."
+  ],
+  "manual_steps": [
+   "Control Room: search 'Pick Rate', set it to pick Rate and Discount (Both), Esc, Save, refresh",
+   "Create the purchase order: Purchase > Order (+), QA_Supplier, QA_Item_GST12 qty 2 rate 48 Disc% 2, Save",
+   "Open Purchase > Bill (+) (shortcut Alt+P); the 'Purchase Bill' window opens with the 'Select Party' list",
+   "In 'Select Party' pick QA_Supplier and press Enter",
+   "If asked 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new number (e.g. QA-PB-<date><time>) and press Enter; keep today's date and press Enter",
+   "In 'Pending Purchase Orders' tick the order and Save; Save the 'Pending Order Item' window",
+   "Look at the Rate and Disc% columns of the loaded line",
+   "Esc without saving; set the setting to No, repeat steps 3-7 and look at the rate again"
+  ],
+  "expected": [
+   "Both: bill line shows Rate 48.00 and Disc 2% taken from the order",
+   "No: bill line shows the item master purchase rate 50.00 and no order discount"
+  ]
+ },
+ {
+  "id": "TC_CPUR_064",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Printed purchase bill total matches the bill value",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Data: a saved purchase bill with GST and freight; note its Invoice Value"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (the Purchase Bill List)",
+   "Use the Date Filter so the test bill's date is included and click Apply",
+   "Type the bill's Invoice No. in the search box to find the row",
+   "Press Enter on the bill to open 'Selected Purchase Bill'",
+   "Click Print",
+   "In Select Format choose a purchase template and continue",
+   "Look at the total in the print preview"
+  ],
+  "expected": [
+   "The grand total on the printed template equals the bill's Invoice Value",
+   "Tax and freight rows on the print match the bill; no 'not matched' total"
+  ]
+ },
+ {
+  "id": "TC_GRBI_018",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase Amount = Qty x Rate less discounts (3 x 200.00 = 600.00)",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "Can be closed without saving (if saved, delete the bill afterwards)"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G18, Enter, Enter",
+   "Row 1: Product QA_Item_GST12, Enter; M.R.P Enter; Qty 3, Enter; Free Enter; Rate 200.00, Enter; Disc % 0, Enter; accept M.R.P Details with Enter",
+   "Read row 1 Amount; try to click into Amount",
+   "Row 2: same item, Qty 3, Rate 200.00, Disc % 10, Enter; accept M.R.P Details",
+   "Read row 2 Amount and the footer Goods Value",
+   "Close with Esc + Yes"
+  ],
+  "expected": [
+   "Row 1 Amount = 600.00 and it is not editable",
+   "Row 2 Amount = 600.00 - 60.00 = 540.00",
+   "Goods Value = 1,140.00 (before tax)"
+  ]
+ },
+ {
+  "id": "TC_MCAU_059",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase Bill amount = sum of serial row rates; GST on the item total",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041). Item GST 18%.",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger). Supplier in the same state (CGST + SGST)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press + (Create) to start a new purchase bill",
+   "In Party select QA_Supplier_Reg; keep today's Date; type a new Invoice No (e.g. MCAU-<case id>)",
+   "Go to the Product column and press Enter; in the 'Select Item' window pick 'Samsung A15 8/128' and press Enter",
+   "Type Qty 3 and press Enter: the serial (parameter) window opens",
+   "Rows: serials IMEI-C001, IMEI-C002, IMEI-C003",
+   "P.Rate 10000, 10000, 12000",
+   "Click Save in the window",
+   "Read the item row Qty, Rate, Amount and the tax / bill total",
+   "Save the bill (F10)"
+  ],
+  "expected": [
+   "Item row: Qty 3, Rate 10666.67 (32000 / 3), Amount 32000",
+   "GST 18% = 5760 (CGST 2880 + SGST 2880) on taxable 32000",
+   "Bill total 37760 before round-off"
+  ]
+ },
+ {
+  "id": "TC_CPUR_119",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase Challan list shows challan no., date, party, user, amount and supports search",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Data: at least two purchase challans exist; note one challan number."
+  ],
+  "manual_steps": [
+   "Open Purchase > Challan",
+   "Read the column headers of the 'Purchase Challan List'",
+   "Type the noted challan number in the Search box",
+   "Look at the rows",
+   "Clear the search"
+  ],
+  "expected": [
+   "Columns: Challan No., Date, Party Name, User ID, Amount, with Modify and Delete icons",
+   "Search shows only the challan with that number",
+   "Clearing the search shows all challans again"
+  ]
+ },
+ {
+  "id": "TC_GRBI_016",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase Qty and Free accept up to 99999.99; Qty default 0.00",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G16, Enter, Enter",
+   "Product QA_Item_GST12, Enter; M.R.P Enter",
+   "Look at Qty: it shows 0.00 by default",
+   "Qty: select all, type 99999.99, Enter",
+   "Free: type 99999.99, Enter",
+   "Go back to Qty, select all and type 100000, Enter; then do the same in Free",
+   "Clear Free (empty) and press Enter",
+   "Close with Esc + Yes (no save)"
+  ],
+  "expected": [
+   "Qty default is 0.00",
+   "99999.99 is accepted in Qty and in Free",
+   "Free can be left empty",
+   "100000 is not accepted (not kept / error) in Qty and Free"
+  ]
+ },
+ {
+  "id": "TC_CHEM_150",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase Rates from = Batch / Master decides where the purchase rate is read",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Control Room Purchase 'Rates from' (CR 112: 1-Masters / 2-Batch / 3-Date File) (Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and put it back after the test)",
+   "QA_BATCH_ITEM: item master purchase rate 75; last batch purchase rate 80",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Set Rates from = Masters (1) and Save",
+   "Open Purchase > Bill > Create (Alt+N), pick QA_Supplier_Reg",
+   "Add QA_BATCH_ITEM and read Pur. Rate",
+   "Esc without saving",
+   "Set Rates from = Batch (2) and Save",
+   "Repeat steps 2-4"
+  ],
+  "expected": [
+   "Rates from = 1: Pur. Rate 75 (item master)",
+   "Rates from = 2: Pur. Rate 80 (last batch)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_038",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase batch window rate-vs-MRP checks are skipped when CR 4163 = T",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Control Room > search 'M.R.P' > 'Billing rate greater then M.R.P on purchase' = Yes (T); put back to No after",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "DESTRUCTIVE: saves a purchase bill and changes a setting"
+  ],
+  "manual_steps": [
+   "Click the Settings icon (top right of the dashboard); in the 'Dashboard Setting' window click Configure on the 'Control Room' card",
+   "Search 'M.R.P', set 'Billing rate greater then M.R.P on purchase' = Yes; Esc > Save Changes > Yes; Ctrl+F5",
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G<case no.>, Enter, Enter",
+   "Product QA_Item_GST12, Enter; M.R.P Enter; Qty 1; Free Enter; Rate 80; Disc % Enter: the 'M.R.P Details' (batch) window opens",
+   "Type M.R.P 100, Sale Rate (Rate A) 105; Tab; look for any red error",
+   "Press Enter to close the window; F10 / End to save",
+   "Set the setting back to No and save",
+   "Afterwards delete the saved bill (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "expected": [
+   "No rate-vs-M.R.P field error in the window",
+   "The row is accepted with Rate A 105 and M.R.P 100 and the bill saves"
+  ]
+ },
+ {
+  "id": "TC_GRBI_034",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase batch window: M.R.P below Pur. Rate shows 'M.R.P should be greater than or equal to Pur. Rate.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "Control Room 'Billing rate greater then M.R.P on purchase' (CR 4163) = No (F, default)"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G<case no.>, Enter, Enter",
+   "Product QA_Item_GST12, Enter; M.R.P Enter; Qty 1; Free Enter; Rate 80; Disc % Enter: the 'M.R.P Details' (batch) window opens",
+   "In M.R.P type 75.00 and press Tab",
+   "Read the message under M.R.P",
+   "Esc; close the bill with Esc + Yes"
+  ],
+  "expected": [
+   "Field error 'M.R.P should be greater than or equal to Pur. Rate.'",
+   "The window does not accept the value"
+  ]
+ },
+ {
+  "id": "TC_GRBI_036",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase batch window: M.R.P below Rate A / B / C shows the matching 'greater than or equal to Rate X' error",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "Control Room 'Billing rate greater then M.R.P on purchase' (CR 4163) = No (F, default)",
+   "Rate-B and Rate-C enabled (Item > Create > gear > Rate > Rate Info > Configure: Rate-B, Rate-C on)",
+   "DESTRUCTIVE: changes Rate Info settings - put them back"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G<case no.>, Enter, Enter",
+   "Product QA_Item_GST12, Enter; M.R.P Enter; Qty 1; Free Enter; Rate 80; Disc % Enter: the 'M.R.P Details' (batch) window opens",
+   "Type Sale Rate (Rate A) 95, M.R.P 90; Tab; read the M.R.P error",
+   "Set Rate A 0, Rate B 95, M.R.P 90; Tab; read",
+   "Set Rate B 0, Rate C 95, M.R.P 90; Tab; read",
+   "Esc; close the bill with Esc + Yes; switch Rate-B / C off again"
+  ],
+  "expected": [
+   "'M.R.P should be greater than or equal to Rate A.'",
+   "'M.R.P should be greater than or equal to Rate B.'",
+   "'M.R.P should be greater than or equal to Rate C.'"
+  ]
+ },
+ {
+  "id": "TC_GRBI_037",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase batch window: Rate A above M.R.P or below Cost is refused",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "Control Room 'Billing rate greater then M.R.P on purchase' (CR 4163) = No (F, default)",
+   "Item cost 70.00 (use Rate 70 on the line)"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G37, Enter, Enter",
+   "Product QA_Item_GST12; M.R.P Enter; Qty 1; Rate 70; Disc % Enter: 'M.R.P Details' opens",
+   "M.R.P = 100; Sale Rate (Rate A) = 105; Tab; read the error",
+   "Sale Rate = 65; Tab; read the error",
+   "Esc; close with Esc + Yes"
+  ],
+  "expected": [
+   "Rate A 105: 'Rate A should be less than or equal to M.R.P.'",
+   "Rate A 65: 'Rate A should be greater than or equal to Cost.'"
+  ]
+ },
+ {
+  "id": "TC_CPUR_126",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase challan with Bill Discount and purchase type settings of its own window",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist.",
+   "Master data: at least one Purchase Type."
+  ],
+  "manual_steps": [
+   "Open Purchase > Challan, click Create; the 'Purchase Challan' window opens",
+   "Click the Settings icon ('Purchase Challan Settings')",
+   "In 'Ask Bill Discount & Item Discount' tick Bill Discount",
+   "Calculation Type = Exclusive",
+   "Advance Setting: 'Ask Purchase Type at the time of Billing?' = Yes; press Esc",
+   "Select QA_Supplier; look for the Purchase Type field",
+   "Add QA_Item_GST12 qty 1 rate 100 and read the amount",
+   "Look for the Bill Discount field in the footer; Esc without saving"
+  ],
+  "expected": [
+   "Bill Discount field and Purchase Type field are shown in the challan",
+   "Amount for 1 x 100 at 12% is 112.00"
+  ]
+ },
+ {
+  "id": "TC_CPUR_062",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase list amount equals the amount shown when the same bill is opened",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Master data: registered intra-state supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%) exist",
+   "Data: a saved purchase bill with item discount (Disc %), Freight in Additional Details and a round off"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (the Purchase Bill List)",
+   "Use the Date Filter so the test bill's date is included and click Apply",
+   "Type the bill's Invoice No. in the search box to find the row",
+   "Note the Amount column (totaliteminvoice) of the bill",
+   "Press Enter on the row to open the bill",
+   "Note the Invoice Value at the bottom right and the Bill Value field in the header",
+   "Press Esc to close without changes"
+  ],
+  "expected": [
+   "Amount in the list equals the Invoice Value inside the bill to the paise",
+   "Discount, freight and round off are all included in both numbers (no difference of the freight or round off)"
+  ]
+ },
+ {
+  "id": "TC_CHEM_147",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase of an existing batch loads its MRP / rates / expiry from batch master",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "QA_BATCH_ITEM batch QA_B_A exists with MRP 100, rate A 85, expiry 06/2027",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill > Create (Alt+N), pick QA_Supplier_Reg",
+   "Add QA_BATCH_ITEM; the batch window opens",
+   "In Batch type QA_B_A (or pick it from the batch list) and press Enter",
+   "Read MRP, rate A and Exp Date",
+   "Esc and close without saving"
+  ],
+  "expected": [
+   "MRP 100, Rate A 85 and Exp Date 06/2027 are filled from the existing batch without typing"
+  ]
+ },
+ {
+  "id": "TC_CPUR_107",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase order calculation type Exclusive gives 112 for rate 100 at 12%",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist."
+  ],
+  "manual_steps": [
+   "Open Purchase > Order (+)",
+   "Click the Settings icon; in 'Calculation Type' select Exclusive; press Esc",
+   "Select Party QA_Supplier, Enter",
+   "Add QA_Item_GST12 (12%) Qty 1, Rate 100, Enter",
+   "Read the order amount",
+   "Open Settings again, select Inclusive, Esc, and read the amount of the same line",
+   "Esc and discard the order"
+  ],
+  "expected": [
+   "Exclusive: amount = 100 + 12% = 112.00",
+   "Inclusive: amount = 100.00 (taxable 89.29 + tax 10.71)"
+  ]
+ },
+ {
+  "id": "TC_CPUR_108",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase order free column and bill discount follow the order's own settings",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist."
+  ],
+  "manual_steps": [
+   "Open Purchase > Order (+)",
+   "Click the Settings icon",
+   "Set 'Free Quantity Required in Purchase' = Yes",
+   "In 'Ask Bill Discount & Item Discount' tick Bill Discount; press Esc",
+   "Select QA_Supplier and add QA_Item_GST12; look at the grid columns and the footer",
+   "Open Settings again, set Free Quantity = No and untick Bill Discount, Esc",
+   "Look at the grid and footer again; Esc without saving"
+  ],
+  "expected": [
+   "On: a Free column is shown in the item grid and a Bill Discount field is shown in the order",
+   "Off: the Free column and the Bill Discount field are hidden",
+   "Purchase Bill window settings are not changed by this"
+  ]
+ },
+ {
+  "id": "TC_CPUR_044",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase rate equal to zero is indicated on the item (Indicate if Billing Rate is Zero)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-044 and press Enter; press Enter again to keep Invoice Date = today",
+   "Click the Settings (cog) icon in the purchase bill window: the 'Purchase Bill Setting' window opens; open 'Advance Setting' and set 'Indicate if Billing Rate is Zero' (setting 233) = Indicate on Item; Esc",
+   "Line 1: QA_Item_GST12, Qty 5, Rate 0 (Enter); look at the row / message",
+   "Change the setting to 'Indicate on Item and Bill' and press F10",
+   "Read the question at save and answer No",
+   "Change the setting to No and press F10 again; answer No / Esc if asked",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Indicate on Item: the zero-rate row is indicated after entering the rate (e.g. 'Are you sure you want to go with 0 rate?')",
+   "Indicate on Item and Bill: a confirmation at save with the count of zero-rate rows (e.g. '<n> items has rate value 0. Accept?')",
+   "No: no indication",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_160",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase volume discount per unit ignores 'Calculate volume discount in'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room: Multi Unit Required In Purchase (4317) = Yes, No. of unit required in Purchase (4318) = 2; 'Calculate volume discount in' (2325) = 1",
+   "Purchase volume discount mode perUnit (Purchase Bill > Settings icon > discount window)",
+   "Item with two units PCS and BOX, Conversion 15 (1 BOX = 15 PCS) (Master > Item > Create, Unit 1 / Unit 2, Conversion 15, Save); purchase volume discount 2.00 per unit",
+   "Supplier QA_Supplier_Reg"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill > Create; pick QA_Supplier_Reg, Enter (click 'Start Manual Entry' if asked; Esc any pending window)",
+   "Invoice No.: QA-GRBI-160, Enter; keep the date",
+   "Item cell: pick the conversion-15 item, Enter",
+   "Box cell: 1, Enter; piece cell: 10, Enter (quantity 25)",
+   "Read the volume discount of the row",
+   "Esc > Yes to close without saving; put 2325 back to 0"
+  ],
+  "expected": [
+   "Purchase volume discount = 2.00 x 25 = 50.00 - CR 2325 is ignored on purchase (not 2.00)",
+   "Nothing is saved (close with Esc and answer Yes to the close question)"
+  ]
+ },
+ {
+  "id": "TC_CHEM_215",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase with free quantity: batch cost uses qty + free",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5, retail pharmacy). Log in as the admin user (full rights). (or QA Pharma Distribution)",
+   "Supplier QA_Supplier_Reg; new item QA_FREE_ITEM (no tax / 0% GST)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill, F2",
+   "Party = QA_Supplier_Reg, Supplier bill no. QA-P-FREE",
+   "Product QA_FREE_ITEM, Batch QA_B_FREE, expiry next year",
+   "Qty = 2, Free = 1, Rate = 58.57, no discount",
+   "Press F10 and save",
+   "Open Sale > Bill, F2, pick QA_FREE_ITEM and open batch details of QA_B_FREE",
+   "Read the batch cost",
+   "Press Esc to close the bill and answer No / Discard so nothing is saved"
+  ],
+  "expected": [
+   "Purchase taxable value = 117.14",
+   "Batch cost = 117.14 / 3 = 39.05 (qty + free)",
+   "Not 58.57"
+  ]
+ },
+ {
+  "id": "TC_CHEM_121",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Purchase: billing rate above M.R.P refused when \"Billing rate greater then M.R.P on purchase\" = No",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (Pharma distributor, business type 13)",
+   "Purchase setting 'Billing rate greater then M.R.P on purchase' (CR 4163) = No",
+   "Supplier QA_Supplier_Reg; item QA_BATCH_ITEM",
+   "User with rights to Purchase > Bill (Add)",
+   "Destructive: saves a purchase in the Yes run"
+  ],
+  "manual_steps": [
+   "Purchase > Bill > Create; supplier QA_Supplier_Reg",
+   "Add QA_BATCH_ITEM, new batch, MRP 100",
+   "Purchase Rate 110, Enter; read the message",
+   "Set Rate B 110; read the message",
+   "Press Esc without saving",
+   "Set CR 4163 = Yes and repeat steps 1-3; press F10",
+   "Restore the setting"
+  ],
+  "expected": [
+   "No: the row is not accepted; Rate B 110 gives 'M.R.P should be greater than or equal to Rate B.' (Rate C: 'M.R.P should be greater than or equal to Rate C.')",
+   "Yes: rate 110 is accepted and the purchase saves"
+  ]
+ }
+]

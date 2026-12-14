@@ -1,0 +1,834 @@
+[
+ {
+  "id": "TC_MSTR_084",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a ledger that has a journal voucher in an older financial year",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Log in as the admin user of the company (full Master rights).",
+   "The company has a previous financial year. A ledger QA-<run>-OldJV used only in a Journal voucher dated in the previous year (no entries in the current year).",
+   "Run only on a QA company that can be restored."
+  ],
+  "manual_steps": [
+   "Switch the financial year to the previous year and create Accounting Trans. > Journal with QA-<run>-OldJV Dr 100 / another ledger Cr 100; save",
+   "Switch back to the current financial year",
+   "Open Master > Accounts Master > Ledger and search QA-<run>-OldJV",
+   "Click Delete and answer Yes",
+   "Read the toast",
+   "Switch to the previous year and open the journal voucher again"
+  ],
+  "expected": [
+   "Delete is refused (\"Transaction Available\"), the same as TC_MSTR_082",
+   "Defect if: the ledger is deleted and the old journal shows a blank ledger name"
+  ]
+ },
+ {
+  "id": "TC_MSTR_083",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a ledger that has no transactions",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Log in as the admin user of the company (full Master rights).",
+   "A fresh ledger QA-<run>-Del with no transactions and no opening balance."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Search QA-<run>-Del",
+   "Click the \"Delete\" icon on its row",
+   "In the \"Confirmation\" dialog read the text, then click Yes (#btnYes)",
+   "Read the toast; search the name again"
+  ],
+  "expected": [
+   "Dialog \"Confirmation\": \"Are you sure you want to delete the selected Record?\"",
+   "Toast \"Record Deleted Successfully.\"",
+   "The ledger is no longer listed"
+  ]
+ },
+ {
+  "id": "TC_MSTR_082",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a ledger that has transactions",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Log in as the admin user of the company (full Master rights).",
+   "A ledger QA-<run>-Txn with a saved sale bill or receipt voucher (create one ledger and one Sale > Bill for it)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Search QA-<run>-Txn",
+   "Click the \"Delete\" icon on its row",
+   "If the \"Confirmation\" dialog asks \"Are you sure you want to delete the selected Record?\", click Yes",
+   "Read the toast",
+   "Search the ledger again"
+  ],
+  "expected": [
+   "Delete is refused with warning \"Transaction Available\"",
+   "The ledger is still listed and the bill still shows the party name"
+  ]
+ },
+ {
+  "id": "TC_MSTR_065",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a non-party ledger that has transactions",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Expense ledger QA_Exp_Txn (Indirect Expenses) used in one saved voucher: Accounting Trans. > Payment, Cash paid to QA_Exp_Txn, amount 100."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Ledger (\"Ledger Master\" list)",
+   "In \"Search\" type QA_Exp_Txn",
+   "Click \"Delete\" on its row",
+   "If the \"Confirmation\" dialog appears, click \"Yes\"",
+   "Read the message",
+   "Search QA_Exp_Txn again",
+   "Clean up: delete the Payment voucher, then delete the ledger"
+  ],
+  "expected": [
+   "Delete is refused with an error/warning toast (transactions exist); no \"Record Deleted Successfully\"",
+   "QA_Exp_Txn is still listed and the Payment voucher is unchanged",
+   "After the voucher is deleted, the ledger can be deleted"
+  ]
+ },
+ {
+  "id": "TC_MSTR_064",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a non-party ledger with no transactions",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Expense ledger QA_Exp_Del (Indirect Expenses) with no voucher and no opening balance."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Ledger (\"Ledger Master\" list)",
+   "In \"Search\" type QA_Exp_Del",
+   "Click \"Delete\" on its row",
+   "In the \"Confirmation\" dialog (\"Are you sure you want to delete the selected Record?\") click \"Yes\"",
+   "Read the toast",
+   "Search QA_Exp_Del again"
+  ],
+  "expected": [
+   "Green toast \"Record Deleted Successfully.\"",
+   "QA_Exp_Del is no longer in the Ledger Master list"
+  ]
+ },
+ {
+  "id": "TC_GARM_023",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a parameter from a group and Update - it is really removed (MBC-4487)",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Data: group QA_Tmp with parameters Size and Fit, no items linked."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group list",
+   "Edit QA_Tmp",
+   "Click the trash icon on the Fit row and confirm",
+   "Click 'Update'",
+   "Close and reopen QA_Tmp"
+  ],
+  "expected": [
+   "Fit is no longer in the parameter grid; Size remains",
+   "No error on Update"
+  ]
+ },
+ {
+  "id": "TC_MSTR_052",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a predefined group",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Predefined group \"Suspense Accounts\" exists (no ledgers in it in the QA company)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "In the \"Search\" box type Suspense Accounts (matching rows move to the top with the chain of parent groups)",
+   "Click \"Delete\" on the Suspense Accounts row",
+   "Read the message (do not click anything else)"
+  ],
+  "expected": [
+   "Warning toast \"Pre-Defined Account Group Can't Be Deleted!\"",
+   "No \"Are you sure...\" confirmation is asked",
+   "Suspense Accounts is still listed"
+  ]
+ },
+ {
+  "id": "TC_MSTR_141",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a station a ledger uses",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the pack was checked on a garments company). Log in as an admin user with Master add / edit / delete rights.",
+   "Customer ledger QA_Cust_<date> uses station QA_Stn_<date> (TC_MSTR_136)."
+  ],
+  "manual_steps": [
+   "Open Master > Other Master > Station (URL /mstr/station); the \"Station\" list opens with a Search box",
+   "Search QA_Stn_<date>",
+   "Click Delete",
+   "Click Yes in \"Are you sure you want to delete the selected Record?\"",
+   "Read the toast and search again"
+  ],
+  "expected": [
+   "Red error toast \"Ledger Are Available For This Station.\"",
+   "The station stays listed; the ledger still shows it"
+  ]
+ },
+ {
+  "id": "TC_MSTR_054",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete a user group with no ledgers",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Own group QA_Grp_C under Indirect Expenses with no ledger and no child group."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "In the \"Search\" box type QA_Grp_C (matching rows move to the top with the chain of parent groups)",
+   "Click \"Delete\" on the QA_Grp_C row",
+   "In the \"Confirmation\" dialog (\"Are you sure you want to delete the selected Record?\") click \"Yes\"",
+   "Read the toast",
+   "Search QA_Grp_C again"
+  ],
+  "expected": [
+   "Green toast \"Record Deleted Successfully.\"",
+   "Search finds no QA_Grp_C row"
+  ]
+ },
+ {
+  "id": "TC_MCAU_039",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete an unused Multi Group after confirmation",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Data: create a group QA_TmpDel (any Parameter Wise parameter) not used by any item. Destructive."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group (list)",
+   "Find QA_TmpDel and click Delete",
+   "Read the confirmation and click Yes",
+   "Search QA_TmpDel in the list",
+   "Open Master > Inventory Master > Item (+), put the cursor in 'Groups', press Spacebar and search QA_TmpDel; Esc"
+  ],
+  "expected": [
+   "A confirmation is asked before deleting",
+   "After Yes, QA_TmpDel is gone from the Multi Group list",
+   "QA_TmpDel is not offered in the item 'Groups' window"
+  ]
+ },
+ {
+  "id": "TC_MSTR_116",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Delete own party with an opening balance only",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Garment (any QA company works; the pack was verified live on the garments account). Books open for the current financial year (01-04-2026 to 31-03-2027).",
+   "Log in as the admin / supervisor user (full rights on Master > Opening Balance > Ledger).",
+   "No Control Room setting is needed for the Opening Balance list.",
+   "Use your own new party only (name like QA_OB_<ddmm>_<n>); never change an existing customer or supplier ledger.",
+   "Your own party QA_OB_Del_1 exists with only an opening balance (e.g. 500 Dr) and no vouchers (create it as in TC_MSTR_107)."
+  ],
+  "manual_steps": [
+   "Open Master > Opening Balance > Ledger",
+   "Type QA_OB_Del_1 in the \"Search\" box",
+   "Click \"Delete\" on the party row",
+   "A \"Confirmation\" dialog asks \"Are you sure you want to delete the selected Record?\"",
+   "Click \"Yes\"",
+   "Search QA_OB_Del_1 again"
+  ],
+  "expected": [
+   "Toast \"Record deleted successfully.\" (short-lived)",
+   "The search finds no row for QA_OB_Del_1",
+   "(Clicking \"No\" instead closes the dialog and keeps the party)"
+  ]
+ },
+ {
+  "id": "TC_CMAS_182",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Deleting a currency used by a ledger is not checked",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General with Multi Currency = Yes.",
+   "Currency QA_Dollar exists, has an exchange rate and is set as the currency of a QA_ ledger (e.g. QA_Party_Interstate)."
+  ],
+  "manual_steps": [
+   "Open Master > Currency > Multi Currency",
+   "Search QA_Dollar",
+   "Click Delete in the Action column and confirm",
+   "Read the message and search QA_Dollar again",
+   "Open Master > Ledger, open the QA_ ledger and read its currency"
+  ],
+  "expected": [
+   "Expected: delete refused while the currency is used",
+   "KB predicts it is deleted (hard delete, no usage check): report as defect",
+   "The ledger must not lose its currency or show a blank one"
+  ]
+ },
+ {
+  "id": "TC_GARM_026",
+  "area": "Ledger",
+  "sub": "Delete",
+  "module": "masters",
+  "title": "Multi Group list add, edit, delete and search/reset work without blank rows (MBC-18959)",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group list",
+   "Click '+', create group QA_Tmp2 (Parameter Wise, one Manual parameter) and Save",
+   "In the list search box type QA_Tmp2",
+   "Click reset / clear the search",
+   "Edit QA_Tmp2, change nothing, click Update",
+   "Delete QA_Tmp2 and confirm",
+   "Watch the list after each action"
+  ],
+  "expected": [
+   "Search shows only QA_Tmp2; reset restores the full list",
+   "After add, edit and delete the list shows correct rows with no blank rows",
+   "QA_Tmp2 is gone after delete"
+  ]
+ },
+ {
+  "id": "TC_CMAS_053",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "A Cost Centre Group cannot be moved under itself or its child",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Cost Centre is trade-independent)",
+   "Control Room > Accounting Features > Cost Centre Management = Yes (select#ddl411; note the original value and restore it after)",
+   "User rights: Admin",
+   "Group QA_CCG_1 with child group QA_CCG_1a (Under Group = QA_CCG_1); create both if absent"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Master > Accounts Master > Cost Centre > Cost Centre Group (the group list opens)",
+   "Select QA_CCG_1 and press F3 (or click the Edit icon)",
+   "Click the Under Group dropdown to open its list",
+   "Read every option offered",
+   "Press Esc to close without saving",
+   "Edit QA_CCG_1a and open its Under Group list"
+  ],
+  "expected": [
+   "When editing QA_CCG_1, Under Group offers neither QA_CCG_1 itself nor its child QA_CCG_1a",
+   "When editing QA_CCG_1a, QA_CCG_1a itself is not offered (QA_CCG_1 is)",
+   "Nothing is changed"
+  ]
+ },
+ {
+  "id": "TC_CMAS_004",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Account Group duplicate check on the server ignores letter case only as SQL collation allows",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Master data: user group QA_Grp_A under 'Indirect Expenses' (create it with Group > F2 if missing).",
+   "Clean-up: delete the QA_ records this case creates (or reuse them on the next run)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Group (window 'Account Group List' opens)",
+   "Press F2 (or click Create); the 'Create Account Group' form opens with Group Name and Under Group",
+   "In Group Name type: qa_grp_a (lower case)",
+   "In Under Group pick 'Indirect Expenses'",
+   "Press F10 or click Save",
+   "Read the message",
+   "Press Esc and search the list for 'qa_grp'"
+  ],
+  "expected": [
+   "Message 'Account group name already exists !' (the screen compares trimmed lower-case names)",
+   "No 'Record Saved Successfully' toast",
+   "Only one QA_Grp_A is listed"
+  ]
+ },
+ {
+  "id": "TC_CMAS_005",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Account Group list shows a tree with Expand/Collapse All and search",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Default group tree present (e.g. Sundry Debtors under Current Assets)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Group (window 'Account Group List')",
+   "Look at the tree: parents with indented child groups",
+   "Click Collapse All",
+   "Look at the tree",
+   "Click Expand All",
+   "Click the search box and type: Sundry",
+   "Clear the search box"
+  ],
+  "expected": [
+   "After Collapse All only top-level groups are visible; children such as Sundry Debtors are folded",
+   "After Expand All every child group is visible again",
+   "With 'Sundry' typed only matching groups (Sundry Debtors, Sundry Creditors) and their parents remain",
+   "Clearing the search brings back the full tree"
+  ]
+ },
+ {
+  "id": "TC_CMAS_002",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Account Group name longer than 40 characters is cut at 40",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "No group starting 'QA_Long_Group' exists.",
+   "Clean-up: delete the QA_ records this case creates (or reuse them on the next run)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Group (window 'Account Group List' opens)",
+   "Press F2 (or click Create); the 'Create Account Group' form opens with Group Name and Under Group",
+   "In Group Name type this 45-character text: QA_Long_Group_Name_ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+   "Count the characters left in the field",
+   "In Under Group pick 'Indirect Expenses'",
+   "Press F10 or click Save",
+   "In the Account Group List search box type QA_Long, select the group and press F3",
+   "Read Group Name"
+  ],
+  "expected": [
+   "Group Name stops accepting characters after 40: it shows 'QA_Long_Group_Name_ABCDEFGHIJKLMNOPQRSTU'",
+   "'Record Saved Successfully' toast",
+   "On reopen the name has exactly 40 characters; no error is shown"
+  ]
+ },
+ {
+  "id": "TC_CMAS_001",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Account Group whose name equals its Under Group is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Master data: predefined group 'Indirect Expenses' (present in every company).",
+   "Control Room: nothing to set."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Group (window 'Account Group List' opens)",
+   "Press F2 (or click Create); the 'Create Account Group' form opens with Group Name and Under Group",
+   "In Under Group pick 'Indirect Expenses' from the drop-down",
+   "In Group Name type: Indirect Expenses",
+   "Press Tab to leave Group Name",
+   "Press F10 or click Save",
+   "Read the message near Group Name, then press Esc and look at the Account Group List"
+  ],
+  "expected": [
+   "Message 'Group name can not be same as Under Group Name' is shown",
+   "The cursor returns to Group Name",
+   "No 'Record Saved Successfully' toast; no second 'Indirect Expenses' group appears under Indirect Expenses"
+  ]
+ },
+ {
+  "id": "TC_CMAS_093",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Agency marked Main Group with a parent is refused by the server",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Control Room: 'Agency subgroup required?' = Yes.",
+   "Data: QA_Agency_1 exists.",
+   "User: admin."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Agency (the menu may be renamed 'Company' through Control Room; the list window is titled 'Agency List' / 'Company List')",
+   "Click 'Create' - the 'Create Agency' window opens",
+   "Type Agency Name QA_SubAgency_MG",
+   "Set Main Group = No and pick Under Company = QA_Agency_1",
+   "Change Main Group to Yes",
+   "Look whether Under Company is cleared / disabled",
+   "If Under Company still holds QA_Agency_1, press F10 and read the message"
+  ],
+  "expected": [
+   "Either the screen clears / disables Under Company when Main Group = Yes, or the save is refused by the server (ErrItemCompanyparentandmaingroup)",
+   "No agency is saved with both Main Group = Yes and a parent"
+  ]
+ },
+ {
+  "id": "TC_CMAS_092",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Agency subgroup required? = Yes shows Main Group and Under Company",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Control Room: 'Agency subgroup required?' = Yes for part 1, then No for part 2.",
+   "Data: QA_Agency_1 exists.",
+   "User: admin. Destructive: creates QA_SubAgency_1."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Settings > Control Room > Configure, search 'subgroup', set 'Agency subgroup required?' = Yes, Esc, Save, Ok",
+   "Open Master > Inventory Master > Agency (the menu may be renamed 'Company' through Control Room; the list window is titled 'Agency List' / 'Company List')",
+   "Click 'Create' - the 'Create Agency' window opens",
+   "Check that the 'Main Group' and 'Under Company' fields are shown",
+   "Type Agency Name QA_SubAgency_1",
+   "Set Main Group = No",
+   "In 'Under Company' pick QA_Agency_1",
+   "Press F10 (or click Save)",
+   "Reopen QA_SubAgency_1, read Under Company, Esc",
+   "Set the Control Room setting back to No and save",
+   "Open Agency > Create again and look for Main Group / Under Company"
+  ],
+  "expected": [
+   "With Yes: Main Group and Under Company are visible; Under Company is enabled when Main Group = No",
+   "QA_SubAgency_1 saves ('Record Saved Successfully') and shows Under Company = QA_Agency_1",
+   "With No: Main Group and Under Company are not shown on Create Agency"
+  ]
+ },
+ {
+  "id": "TC_COTH_145",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Alt+L opens the Ledger list and Alt+I the Item list",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA Billing General.",
+   "Logged in on the dashboard; no other window open; cursor not inside a text box.",
+   "Masters QA_Party_Debtor and QA_Item_GST12 exist so the lists are not empty."
+  ],
+  "manual_steps": [
+   "Open the dashboard (Alt+H)",
+   "Click an empty area of the dashboard so no field has focus",
+   "Press Alt+L",
+   "Read the title of the screen that opens (expect Ledger list)",
+   "Press Esc to close it and return to the dashboard",
+   "Press Alt+I",
+   "Read the title of the screen that opens (expect Item list)",
+   "Press Esc to close it and return to the dashboard"
+  ],
+  "expected": [
+   "Alt+L opens the Ledger list (same as Master > Accounts Master > Ledger)",
+   "Alt+I opens the Item list (same as Master > Inventory Master > Item)",
+   "No browser action happens instead"
+  ]
+ },
+ {
+  "id": "TC_CMAS_020",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Bill-wise opening rows totalling more than the ledger opening balance are refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Ledger QA_BBB_Open (Bill by Bill) with opening 1000 Dr and no bill rows."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA_BBB_Open in the search box and select the row",
+   "Press F3 (or click the Edit icon); the Modify Ledger window opens",
+   "Open the bill-wise Opening Balance window",
+   "Row 1: Bill No QA-OB-700, Bill Value 700 Dr",
+   "Row 2: Bill No QA-OB-500, Bill Value 500 Dr",
+   "Click Save in the window",
+   "Read the alert"
+  ],
+  "expected": [
+   "An alert (AlertMsg.ValidOpeningBal) refuses the rows: 1200 exceeds the 1000 opening (unallocated balance below 0)",
+   "Rows are not saved; the window stays open"
+  ]
+ },
+ {
+  "id": "TC_CMAS_052",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Cost Centre Group with a blank or duplicate name is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Cost Centre is trade-independent)",
+   "Control Room > Accounting Features > Cost Centre Management = Yes (select#ddl411; note the original value and restore it after)",
+   "User rights: Admin",
+   "Group QA_CCG_1 already exists (TC_CMAS_051)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Master > Accounts Master > Cost Centre > Cost Centre Group (the group list opens)",
+   "Press F2, leave Group Name empty, press F10",
+   "Look at the Group Name field and any message",
+   "Type QA_CCG_1 in Group Name (same as the existing group) and press F10",
+   "Read the message",
+   "Press Esc and search the list for QA_CCG_1"
+  ],
+  "expected": [
+   "Empty name: save refused, Group Name marked required (red '!' / required message), nothing saved",
+   "Duplicate name: save refused with a duplicate-name message",
+   "The list still has only one QA_CCG_1"
+  ]
+ },
+ {
+  "id": "TC_CMAS_050",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Cost Centre Management = Yes shows Master > Accounts Master > Cost Centre; No hides it",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General; a second QA company (e.g. QA Grocery) to compare",
+   "Note the current value of Control Room > Cost Centre Management (select#ddl411) to restore later",
+   "User rights: Admin (Control Room access)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Control Room (Settings) and type 'Cost Centre' in its search box",
+   "Set Cost Centre Management = Yes and save the Control Room",
+   "Open Master > Accounts Master and look for Cost Centre with Cost Centre Group and Cost Centre Master",
+   "Switch to QA Grocery and look at Master > Accounts Master",
+   "Switch back to QA Billing General, set Cost Centre Management = No and save",
+   "Reload the page and look at Master > Accounts Master again",
+   "Restore the original value"
+  ],
+  "expected": [
+   "With Yes: Master > Accounts Master shows Cost Centre with sub-items Cost Centre Group and Cost Centre Master, and both pages open",
+   "The menu appears only for QA Billing General, not for QA Grocery (setting is per company)",
+   "With No: the Cost Centre entries are absent from the menu"
+  ]
+ },
+ {
+  "id": "TC_GRBI_287",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Customer ledger shows the Loyalty Details tab when Loyalty Management = Yes",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (later No).",
+   "User with Ledger create rights."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger (or Alt+L)",
+   "Press F2 (Create)",
+   "Set Group to Sundry Debtors",
+   "Look at the tabs under the main fields",
+   "Click 'Loyalty Details' and read its fields",
+   "Press Esc without saving",
+   "Set Control Room > Loyalty Management = No, save and refresh",
+   "Repeat steps 1-4"
+  ],
+  "expected": [
+   "With Yes the tabs are Licence Info, Contact Info, Bank Details, Loyalty Details, Others",
+   "With No the 'Loyalty Details' tab is hidden",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_MSTR_106",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Customer linked to Cash Account for cash billing, or to a named ledger for credit billing",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General.",
+   "Control Room \"Customer & Patient Master\" (field 4515) = Yes (QA baseline value is No: set it to Yes, save, and restore it after the test).",
+   "Ledger QA_Party_Debtor (Sundry Debtors) exists; item QA_Item_GST12 has stock."
+  ],
+  "manual_steps": [
+   "Create customer QA-<run>-CashC with Ledger = Cash Account (Master > Other Master > Customer, F2, Save)",
+   "Create customer QA-<run>-CrC with Ledger = QA_Party_Debtor; Save",
+   "Open Sale > Bill, pick customer QA-<run>-CashC, add QA_Item_GST12 qty 1, save (F10)",
+   "New Sale > Bill, pick customer QA-<run>-CrC, add QA_Item_GST12 qty 1, save",
+   "Open the ledger report of Cash Account and of QA_Party_Debtor for today"
+  ],
+  "expected": [
+   "The first bill posts to Cash Account",
+   "The second bill posts to QA_Party_Debtor and raises its outstanding",
+   "Each bill appears only in the matching ledger report"
+  ]
+ },
+ {
+  "id": "TC_CMAS_013",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "D.L. No. Required? = Yes makes the Licence Info D.L. No. field required for a party",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist (repeat in QA Pharma Distribution if needed). Log in as the Supervisor user.",
+   "Control Room: 'D.L. No. Required?' = Yes (CR 91). Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test.",
+   "Clean-up: delete the QA_ records this case creates (or reuse them on the next run)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger (window 'Ledger Master' list opens)",
+   "Press F2 (or click Create); the Create Ledger / Create Party form opens on General Info",
+   "In Ledger Name type: QA_NoDL_Party",
+   "In Account Group pick 'Sundry Debtors'",
+   "Open Licence Info; leave D.L. No. empty",
+   "Press F10 or click Save; note the message",
+   "Type D.L. No. QA-DL-0001 and press F10",
+   "Set the setting to No; create QA_NoDL_Party2 without D.L. No. and press F10"
+  ],
+  "expected": [
+   "With Yes: save refused until D.L. No. is filled",
+   "With D.L. No. filled: 'Record Saved Successfully'",
+   "With No: QA_NoDL_Party2 saves without D.L. No."
+  ]
+ },
+ {
+  "id": "TC_CMAS_149",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Discount Master > Party Wise Agency Discount screen opens the party list",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (agency-based discounts are used mostly in pharma; the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Party Wise Agency Discount' = Yes."
+  ],
+  "manual_steps": [
+   "Open Master > Discount Master > Party Wise Agency Discount",
+   "Read what opens (party list)",
+   "Select a party, e.g. QA_PAD_Party",
+   "Read the heading and columns of the grid",
+   "Press Esc"
+  ],
+  "expected": [
+   "A list of parties is shown",
+   "Choosing one opens the agency discount grid (Agency Name, Disc. %, Disc 2) headed with the agency caption"
+  ]
+ }
+]

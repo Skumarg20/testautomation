@@ -1,0 +1,853 @@
+[
+ {
+  "id": "TC_CMAS_028",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Party wise Brk/Exp rate is used in the Brk/Exp entry",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist (repeat in QA Pharma Distribution if needed). Log in as the Supervisor user.",
+   "Control Room: 'Brk/Exp Entry' = Yes. Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test.",
+   "Party QA_Brk_Party; an item whose MRP differs from its sale rate."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA_Brk_Party in the search box and select the row",
+   "Press F3 (or click the Edit icon); the Modify Ledger window opens",
+   "Click Others; Add Details for Brk/Exp Rate",
+   "Sale Rate: M.R.P",
+   "Click Update; click Update again",
+   "Open the Brk/Exp entry screen",
+   "Party QA_Brk_Party; add the item; read Rate"
+  ],
+  "expected": [
+   "The Brk/Exp entry Rate equals the item MRP for QA_Brk_Party"
+  ]
+ },
+ {
+  "id": "TC_CMAS_029",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Party wise Item Discount from the ledger Others tab is applied in billing",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Party QA_Disc_Party; item QA_Item_GST12.",
+   "Control Room: 'Ask Bill Discount & Item Discount on Sale Billing' > Item Discount ticked. Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA_Disc_Party in the search box and select the row",
+   "Press F3 (or click the Edit icon); the Modify Ledger window opens",
+   "Click Others; in Discount click 'Add Details'",
+   "Item Discount: 10",
+   "Click Save; click Update",
+   "Open Sale > Bill; Party QA_Disc_Party; add QA_Item_GST12",
+   "Read the line discount column"
+  ],
+  "expected": [
+   "'Record Updated Successfully'",
+   "The bill line shows Item Discount 10%"
+  ]
+ },
+ {
+  "id": "TC_MSTR_110",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Party with Bill By Bill and an opening balance",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Garment (any QA company works; the pack was verified live on the garments account). Books open for the current financial year (01-04-2026 to 31-03-2027).",
+   "Log in as the admin / supervisor user (full rights on Master > Opening Balance > Ledger).",
+   "No Control Room setting is needed for the Opening Balance list.",
+   "Use your own new party only (name like QA_OB_<ddmm>_<n>); never change an existing customer or supplier ledger."
+  ],
+  "manual_steps": [
+   "Open Master > Opening Balance > Ledger (page heading \"Opening Balance\", list with columns Ledger Name, Station, ₹ Balance, Action)",
+   "Click \"Create/F2\" (or press F2): the \"Create Party\" form opens",
+   "Ledger Name: type QA_OB_Bill_1",
+   "Account group: keep \"Sundry Debtors\" (party ledger)",
+   "Station: type \"Others\" and pick it from the drop-down list",
+   "Mobile: type 9876543210",
+   "Balancing Method: select \"Bill By Bill\"",
+   "Opening Balance ₹: type 1500",
+   "Dr/Cr select next to the amount: choose \"Dr\"",
+   "Press F10 or click \"F10 Save\"",
+   "If a window with heading \"Opening Balance\" opens: look at its Amount (1500, fixed) and the bill grid (Bill Date, Bill No., Days, Bill Value, Balance, Remark); click its \"F10 Save\", then press F10 Save again on the party form",
+   "Note whether that window opened or the party saved directly",
+   "Back on Master > Opening Balance > Ledger, type QA_OB_Bill_1 in the \"Search\" box",
+   "Read the \"₹ Balance\" column of the party row"
+  ],
+  "expected": [
+   "Bill-wise \"Opening Balance\" window appears for a Bill By Bill party (KB; page-object probe 2026-10-16 saw it with Amount fixed and an empty bill grid)",
+   "After saving, toast \"Record saved successfully.\" and the list shows \"1,500.000 Dr\" for the party",
+   "NEEDS DECISION: the 2026-10-08 live probe saw no window and a direct save; record which behaviour you see"
+  ]
+ },
+ {
+  "id": "TC_MSTR_055",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Prohibited = Yes on a group, then pick one of its ledgers in a bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Own group QA_Grp_P under Indirect Expenses with expense ledger QA_Exp_P in it (never use a shared or predefined group: Prohibited affects every user of the company).",
+   "Item QA_Item_GST12 and customer QA_Party_Debtor exist."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "In the \"Search\" box type QA_Grp_P (matching rows move to the top with the chain of parent groups)",
+   "Click \"Edit/F3\" on QA_Grp_P; set \"Prohibited\" = Yes; click \"Update\"",
+   "Open Sale > Bill; pick party QA_Party_Debtor and add item QA_Item_GST12, qty 1",
+   "In the bill's additional ledger row (\"Ledger Name\"), type QA_Exp_P and pick it",
+   "Read the alert; press Esc and discard the bill",
+   "Go back to Master > Accounts Master > Group, Edit/F3 on QA_Grp_P, set \"Prohibited\" = No, click \"Update\"",
+   "Repeat the bill steps and pick QA_Exp_P again; discard the bill"
+  ],
+  "expected": [
+   "With Prohibited = Yes: alert \"Ledger Prohibited From Account Group\"; the ledger is not accepted in the bill",
+   "After Prohibited = No: toast \"Record Updated Successfully\" on the group, and QA_Exp_P is accepted in the bill with no alert",
+   "The discarded bills are not saved"
+  ]
+ },
+ {
+  "id": "TC_CMAS_024",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Sale bill above the party credit limit is flagged",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "QA_Credit_Party: Credit Limit 5000, balance 0 (TC_CMAS_023).",
+   "Item QA_Item_GST12 in stock."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA_Credit_Party in the search box and select the row",
+   "Press F3 (or click the Edit icon); the Modify Ledger window opens",
+   "Others > Credit Limit > + Add Details: Credit Limit Action = Only Indicate; Update twice",
+   "Open Sale > Bill; Party = QA_Credit_Party",
+   "Add QA_Item_GST12 with qty / rate so the bill total is about 6000",
+   "Press F10 / End to save; read the popup",
+   "Set Credit Limit Action = Follow Strictly and repeat the bill"
+  ],
+  "expected": [
+   "Only Indicate: a credit-limit warning popup appears (excess about 1000) and the bill can still be saved",
+   "Follow Strictly: the warning appears and the bill cannot be saved until the total is within 5000"
+  ]
+ },
+ {
+  "id": "TC_MSTR_093",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Same ledger name in two companies",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Two QA companies on the same login (A and B).",
+   "Control Room \"Ledger Name Duplicate allowed?\" = No in both.",
+   "Log in as the admin user of the company (full Master rights)."
+  ],
+  "manual_steps": [
+   "In company A create ledger QA-<run>-Same and save",
+   "Switch to company B",
+   "Create a ledger with exactly the same name QA-<run>-Same and press F10",
+   "Delete both afterwards"
+  ],
+  "expected": [
+   "Company B saves it with \"Record Saved Successfully.\" (no \"Ledger Already Exists!\")"
+  ]
+ },
+ {
+  "id": "TC_MCAU_018",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Serial No. Wise group allows at most 10 titles (boundary 10 / 11)",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Temporary group; delete it at the end."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Group Name: QA_Serial10",
+   "Click 'Serial No Wise' and read the red note",
+   "Keep 'Item Serial Number' and add titles T2, T3 ... T10 (10 titles in total)",
+   "Try to add an 11th title T11",
+   "Read the message shown and count the grid rows",
+   "Click 'Save' (F10)"
+  ],
+  "expected": [
+   "Red note 'Note: You can use maximum 10 Serial No.' is shown",
+   "10 titles are accepted",
+   "The 11th title is refused (record the message text); the grid keeps 10 rows",
+   "Save stores 10 titles"
+  ]
+ },
+ {
+  "id": "TC_MCAU_029",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Serial group numbering: Manual vs Auto Numbering radio buttons",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Read-only (group not saved)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Group Name: QA_TmpNum; click 'Serial No Wise'",
+   "Select 'Manual Numbering'",
+   "Try to click 'Pattern Start From' and the structure configure option",
+   "Select 'Auto Numbering'",
+   "Click 'Pattern Start From' and the structure configure option",
+   "Close without saving"
+  ],
+  "expected": [
+   "Manual Numbering: Pattern Start From and the structure inputs are disabled",
+   "Auto Numbering: Pattern Start From and the structure configuration become editable"
+  ]
+ },
+ {
+  "id": "TC_CMAS_148",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Set Party wise Agency Discount from the ledger Others tab",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (agency-based discounts are used mostly in pharma; the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Party Wise Agency Discount' = Yes.",
+   "Master data: party QA_PAD_Party, agency QA_Agency_1 with an item in stock."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Select QA_PAD_Party and click Edit",
+   "Click the Others tab",
+   "Against Discount click Add Details",
+   "Against Party wise Agency Discount click Add Details",
+   "Select agency QA_Agency_1 and type Disc 5",
+   "Press Right Arrow to save the row ('Record Updated Successfully'); press Esc",
+   "Click Save, then Update",
+   "Open Sale > Bill for QA_PAD_Party, add a QA_Agency_1 item qty 1",
+   "Read the Disc % of the line; Esc without saving"
+  ],
+  "expected": [
+   "'Record Updated Successfully' after the row",
+   "The bill line of the QA_Agency_1 item gets Disc 5%"
+  ]
+ },
+ {
+  "id": "TC_CMAS_140",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Set a party-wise special rate and it is picked in that party's bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Master data: party QA_SR_Party and another debtor QA_Party_Debtor; item QA_SR_Item with normal sale rate not 150 and stock."
+  ],
+  "manual_steps": [
+   "Open Master > Rate Master > Party wise Special Rate; the 'Party wise Special Rates' window opens",
+   "Select party QA_SR_Party",
+   "In the item list find QA_SR_Item",
+   "In its Rate field type 150 and press Enter",
+   "Press Esc to close",
+   "Open Sale > Bill, pick party QA_SR_Party",
+   "Add item QA_SR_Item, quantity 1; read the Rate column",
+   "Press Esc without saving (or save and delete later)",
+   "Open a new Sale > Bill for QA_Party_Debtor with QA_SR_Item and read the Rate"
+  ],
+  "expected": [
+   "For QA_SR_Party the bill rate of QA_SR_Item is 150",
+   "For QA_Party_Debtor the bill uses the normal item rate (not 150)"
+  ]
+ },
+ {
+  "id": "TC_CMAS_015",
+  "area": "Ledger",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Station Required? = No hides Station on the ledger form",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Control Room: 'Station Required?' = No first, then Yes. Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test.",
+   "Clean-up: delete the QA_ records this case creates (or reuse them on the next run)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger (window 'Ledger Master' list opens)",
+   "Press F2 (or click Create); the Create Ledger / Create Party form opens on General Info",
+   "(Setting = No) Look for a Station field on General Info",
+   "Type Ledger Name QA_NoStation, Account Group 'Sundry Debtors'; press F10",
+   "Set Station Required? = Yes; log in again",
+   "Open Ledger > F2 again and look for Station"
+  ],
+  "expected": [
+   "With No: no Station field; QA_NoStation saves ('Record Saved Successfully')",
+   "With Yes: the Station drop-down is shown on the form"
+  ]
+ },
+ {
+  "id": "TC_CMAS_003",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "A predefined account group cannot be edited",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Predefined group 'Sundry Debtors' (predefined rows have complinkid = 0)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Group",
+   "Type Sundry Debtors in the search box and select the row",
+   "Press F3 (or click the Edit icon)",
+   "Note whether the Modify form opens and whether Group Name can be edited",
+   "If editable, change Group Name to 'Sundry Debtors QA'",
+   "Press F10 or click Update",
+   "Write down the exact message shown",
+   "Press Esc and search the list for 'Sundry Debtors'"
+  ],
+  "expected": [
+   "The change is refused (Edit blocked, or an error on Update); no 'Record Updated Successfully' toast",
+   "The list still shows 'Sundry Debtors' with its original name; 'Sundry Debtors QA' does not exist"
+  ]
+ },
+ {
+  "id": "TC_CMAS_035",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Allow Ledger Modification = No blocks editing a ledger",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Control Room: 'Allow Ledger Modification' = No. Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test.",
+   "Party QA_Party_Debtor."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA_Party_Debtor in the search box and select the row",
+   "Press F3 (or click the Edit icon); the Modify Ledger window opens",
+   "Change Mobile to 9000000002",
+   "Press F10 or click Update",
+   "Record the message",
+   "Set the setting to Yes and repeat"
+  ],
+  "expected": [
+   "With No: the change is not saved",
+   "With Yes: 'Record Updated Successfully'"
+  ]
+ },
+ {
+  "id": "TC_MSTR_109",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Change an existing (own) party's opening balance from the Opening Balance list (Edit/F3) to another amount and side",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Garment (any QA company works; the pack was verified live on the garments account). Books open for the current financial year (01-04-2026 to 31-03-2027).",
+   "Log in as the admin / supervisor user (full rights on Master > Opening Balance > Ledger).",
+   "No Control Room setting is needed for the Opening Balance list.",
+   "Use your own new party only (name like QA_OB_<ddmm>_<n>); never change an existing customer or supplier ledger.",
+   "Create your own party QA_OB_Chg_1 first with Balancing Method On Account and Opening Balance 1000 Dr (steps of TC_MSTR_107)."
+  ],
+  "manual_steps": [
+   "Open Master > Opening Balance > Ledger",
+   "Type QA_OB_Chg_1 in the \"Search\" box; the list shows \"1,000.000 Dr\"",
+   "Click \"Edit/F3\" on that row (or select it and press F3): the \"Modify Party\" form opens with Ledger Name QA_OB_Chg_1",
+   "Opening Balance ₹: select the old amount (Ctrl+A) and type 400",
+   "Dr/Cr select: change it to \"Cr\"",
+   "Press F10 or click \"F10 Update\" / \"F10 Save\"",
+   "Search QA_OB_Chg_1 again and read the \"₹ Balance\" column",
+   "Click \"Edit/F3\" again, read the Opening Balance ₹ field and the Dr/Cr select, then press Esc to close without saving"
+  ],
+  "expected": [
+   "Toast \"Record saved successfully.\" (or \"Record updated successfully.\")",
+   "List shows \"400.000 Cr\" for the party; the old 1,000.000 Dr is gone",
+   "The reopened form shows Opening Balance 400.000 and side Cr"
+  ]
+ },
+ {
+  "id": "TC_CMAS_017",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Change ledger Balancing Method from Bill by Bill to On Account",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Master data: party QA_BBB_Party (Sundry Debtors) with Balancing Method 'Bill By Bill'."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA_BBB_Party in the search box and select the row",
+   "Press F3 (or click the Edit icon); the Modify Ledger window opens",
+   "In Balancing Method pick 'On Account'",
+   "Press F10 or click Update",
+   "Reopen QA_BBB_Party with F3 and read Balancing Method"
+  ],
+  "expected": [
+   "'Record Updated Successfully'",
+   "On reopen Balancing Method shows 'On Account'"
+  ]
+ },
+ {
+  "id": "TC_MCAU_037",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Edit a Multi Group: existing parameters load into the form and changes are saved",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Data: Parameter Wise group 'Mobile Variants' (TC_MCAU_019) without RAM, or delete the RAM row first. Destructive."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group (list)",
+   "Click Edit on Mobile Variants; check that the existing parameters fill the grid",
+   "Parameter Name: RAM; Input Method: Predefine; Predefined Value (Spacebar): 4GB, 8GB",
+   "Click 'Save Parameter' only, then close with Esc (no Save)",
+   "Edit Mobile Variants again: RAM must not be there",
+   "Add RAM again the same way; click 'Save Parameter', then 'Save' / 'Update' (F10)",
+   "Edit Mobile Variants again and read the grid"
+  ],
+  "expected": [
+   "Edit opens the group with its saved parameters in the grid",
+   "Leaving after only 'Save Parameter' does not keep RAM",
+   "After Save/Update, RAM | Predefine | 4GB, 8GB is in the grid on reopening"
+  ]
+ },
+ {
+  "id": "TC_MSTR_088",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Edit a ledger that is already used on a posted bill (change name/group/GSTIN)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Log in as the admin user of the company (full Master rights).",
+   "A ledger QA-<run>-Used that is the party of a saved Sale > Bill (note the bill no.)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger, search QA-<run>-Used and click Edit/F3",
+   "Change Party Name to QA-<run>-Used2 and click Update",
+   "Open the saved bill (Sale > Bill list, the bill no.) and read the party name",
+   "Edit the ledger again: change GSTIN, Update; reopen the bill and its print preview",
+   "Edit again: Account Group -> Sundry Creditors; Update; read the message",
+   "Open the ledger report of the party for the bill date"
+  ],
+  "expected": [
+   "Name change: the old bill shows the new name (linked by id)",
+   "Record whether the old bill keeps the old GSTIN (GST history) or shows the new one",
+   "Record whether the group change is allowed for a ledger with transactions"
+  ]
+ },
+ {
+  "id": "TC_GARM_022",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Edit a parameter of a saved group (add value XL to Size) and Update",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Data: group QA_Garment (TC_GARM_013) with Size S, M, L; an item linked to it; supplier QA_Supplier."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group list",
+   "On QA_Garment click Edit (pencil)",
+   "In the parameter grid click the pencil on Size",
+   "In Predefined Value press Spacebar, type XL > Add, save the value window",
+   "Click 'Save Parameter'",
+   "Click 'Update'",
+   "Reopen QA_Garment and read the Size row",
+   "Open Purchase > Bill (+), pick the item of QA_Garment and open the Size dropdown in the 'Selected Product' window; close unsaved"
+  ],
+  "expected": [
+   "Size row shows S, M, L, XL after reopening",
+   "XL is offered in the purchase variant window Size dropdown"
+  ]
+ },
+ {
+  "id": "TC_MSTR_046",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Modify a group: Edit icon, change it, Update",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Own group QA_Grp_A exists under Indirect Expenses (create it as in TC_MSTR_045)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "In the \"Search\" box type QA_Grp_A (matching rows move to the top with the chain of parent groups)",
+   "Click \"Edit/F3\" on the QA_Grp_A row; the \"Modify Account Group\" form opens with Group Name = QA_Grp_A",
+   "Change \"Group Name\" to QA_Grp_A-Renamed",
+   "Click \"Update\"",
+   "Read the toast",
+   "In \"Search\" type QA_Grp_A-Renamed"
+  ],
+  "expected": [
+   "Green toast \"Record Updated Successfully.\"",
+   "The group is listed under the new name QA_Grp_A-Renamed, still under Indirect Expenses",
+   "No second group is created (the old name QA_Grp_A is no longer listed)"
+  ]
+ },
+ {
+  "id": "TC_MSTR_073",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Modify a ledger: Edit icon, change a field, Update",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Control Room (Settings > Control Room): \"Station Required?\" (field 4172) = Yes, \"Ledger Name Duplicate allowed?\" (field 202) = No (QA baseline values).",
+   "Log in as the admin user of the company (full Master rights).",
+   "A test ledger QA-<run>-Cust exists (create it as in TC_MSTR_069)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Type QA-<run>-Cust in \"Search\"",
+   "Click \"Edit/F3\" on its row; the heading reads \"Modify Party\"",
+   "City: change it to Pune",
+   "Click Update (#btn-Update)",
+   "Press Esc, search the ledger again and click Edit/F3",
+   "Read the City field"
+  ],
+  "expected": [
+   "Toast \"Record Updated Successfully.\"",
+   "On reopen City shows \"Pune\"; other fields are unchanged"
+  ]
+ },
+ {
+  "id": "TC_CHEM_010",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Rename DL heading in Control Room changes the label on the ledger form",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "'D.L. No. Required?' = Yes",
+   "Backup the Control Room; note the current DL heading ('DL. No.')"
+  ],
+  "manual_steps": [
+   "Open the dashboard (Alt+H) and click the Settings (gear) icon at the right",
+   "On the 'Control Room' card click Configure",
+   "Search 'D.L.' and open the configure / sub-setting window of 'D.L. No. Required?' (licence heading window)",
+   "In 'DL Heading' replace 'DL. No.' with QA_DLNO and save the window",
+   "Press Esc and answer Yes to 'Save Changes'",
+   "Press Alt+L, then F2 (Create Party); open the Licence Info tab",
+   "Read the label of the DL number field",
+   "Press Esc; restore DL Heading to 'DL. No.' in Control Room"
+  ],
+  "expected": [
+   "Licence Info shows the label 'QA_DLNO' instead of 'DL. No.'",
+   "After restore the label is 'DL. No.' again"
+  ]
+ },
+ {
+  "id": "TC_MSTR_057",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Rename a group used by ledgers",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Own group QA_Grp_D with ledger QA_Exp_D (Account Group = QA_Grp_D)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "In the \"Search\" box type QA_Grp_D (matching rows move to the top with the chain of parent groups)",
+   "Click \"Edit/F3\"; change Group Name to QA_Grp_D-Renamed; click \"Update\"",
+   "Open Master > Accounts Master > Ledger, search QA_Exp_D, click \"Edit/F3\"",
+   "Look at \"Account Group\""
+  ],
+  "expected": [
+   "Toast \"Record Updated Successfully.\" on the group",
+   "Ledger QA_Exp_D shows Account Group = QA_Grp_D-Renamed (linked by id, not by name)",
+   "No ledger is left without a group"
+  ]
+ },
+ {
+  "id": "TC_CHEM_012",
+  "area": "Ledger",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Save a customer with DL No. and DL expiry; values reload on edit",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "'D.L. No. Required?' = Yes",
+   "QA_DL_PARTY not existing (or use a run-unique name QA_DL_PARTY_<date>)"
+  ],
+  "manual_steps": [
+   "Press Alt+L and F2 (Create Party)",
+   "Name: QA_DL_PARTY; Group: Sundry Debtors; Station: Others; Mobile: any 10-digit test number",
+   "Open Licence Info; DL. No.: QA-20B-0001; Exp. Date: same day next year (24/11/2027)",
+   "Press F10 (Save)",
+   "In the Ledger list search QA_DL_PARTY and press F3 (Edit)",
+   "Open Licence Info and read DL. No. and Exp. Date",
+   "Press Esc"
+  ],
+  "expected": [
+   "'Record Saved Successfully' on save",
+   "On edit, DL. No. = QA-20B-0001 and Exp. Date = 24/11/2027"
+  ]
+ },
+ {
+  "id": "TC_ACC_059",
+  "area": "Purchase Module",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create purchase bill with 0 qty",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (batch + expiry trade; any trade works, the case is trade:all). Log in as admin (Add right on Purchase).",
+   "Party: 'Cash Account' (default ledger, as in the upstream data). An item with batch tracking, e.g. QA_Item_GST12 (upstream data uses item code 44646015)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press Create/F2 (the 'Select Party' window opens by itself)",
+   "In the party window search 'Cash Account' and click it",
+   "If the 'Start Manual Entry' popup shows, click Start Manual Entry",
+   "Keep 'Entry Date' = today; type a unique 'Invoice No.'; 'Invoice Date' = today",
+   "Close any pending Challan / Order / Quotation window",
+   "Grid row 1: Product = the item (QA_Item_GST12), Enter; Batch = a new batch name, Enter; Expiry 04/2027",
+   "In Qty type 0 and press Enter"
+  ],
+  "expected": [
+   "Warning toast 'Quantity should be greater than 0!'",
+   "The line is not accepted (cursor does not move on to Free / Rate)",
+   "No bill is saved"
+  ]
+ },
+ {
+  "id": "TC_ACC_056",
+  "area": "Purchase Module",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create purchase bill with direct entry and store order",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (batch + expiry trade; any trade works, the case is trade:all). Log in as admin (Add right on Purchase).",
+   "Party: 'Cash Account' (default ledger, as in the upstream data). An item with batch tracking, e.g. QA_Item_GST12 (upstream data uses item code 44646015).",
+   "Note the item's current stock (Master > Inventory Master > Item, or the stock shown in the product search)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press Create/F2 (the 'Select Party' window opens by itself)",
+   "In the party window search 'Cash Account' and click it",
+   "If the 'Start Manual Entry' popup shows, click Start Manual Entry",
+   "Keep 'Entry Date' = today (DD-MM-YYYY, Enter)",
+   "In 'Invoice No.' type a new unique number (with digits, e.g. a timestamp); set 'Invoice Date' = today",
+   "If a pending Challan / Order / Quotation window opens, close it (this is a direct entry)",
+   "Grid row 1: Product = the item (QA_Item_GST12), press Enter",
+   "Batch: type a new batch name (e.g. 1231231123 or a timestamp), Enter; Expiry: 04/2027, Tab",
+   "Qty = 100, Free = 50, Rate = 100 (Enter after each); if 'Update Change Rate' asks, click Don't Store",
+   "Fill the sale prices (MRP / sale rate) if the price window asks for them",
+   "Click the 'F10 / End Save' button: focus walks Bill Discount, then Bill Value; click it again on Bill Value; click Save in the save window"
+  ],
+  "expected": [
+   "Success toast 'Purchase Bill saved successfully!'",
+   "Item stock rises by 150 (Qty 100 + Free 50) in the new batch",
+   "The bill is listed in Purchase > Bill (This Week) with its Invoice No.; it is kept (not deleted, not converted back to a challan)",
+   "Footer invoice value = 100 x 100 plus the item's tax (no discount)"
+  ]
+ },
+ {
+  "id": "TC_ACC_058",
+  "area": "Purchase Module",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create purchase bill with invalid date",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (batch + expiry trade; any trade works, the case is trade:all). Log in as admin (Add right on Purchase).",
+   "Party: 'Cash Account' (default ledger, as in the upstream data). An item with batch tracking, e.g. QA_Item_GST12 (upstream data uses item code 44646015).",
+   "Back-date billing is NOT allowed for purchase in Control Room (default)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press Create/F2 (the 'Select Party' window opens by itself)",
+   "In the party window search 'Cash Account' and click it",
+   "If the 'Start Manual Entry' popup shows, click Start Manual Entry",
+   "In 'Entry Date' type 10-04-2026 (a date before today) and press Enter",
+   "If no message shows, click the Product cell of grid row 1"
+  ],
+  "expected": [
+   "Warning toast 'Back Date Billing Not Allowed'",
+   "The bill cannot be saved with that date; nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_ACC_057",
+  "area": "Purchase Module",
+  "sub": "Create",
+  "module": "accounting",
+  "title": "Create purchase bill without product name",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (batch + expiry trade; any trade works, the case is trade:all). Log in as admin (Add right on Purchase).",
+   "Party: 'Cash Account'. No item is needed."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press Create/F2 (the 'Select Party' window opens by itself)",
+   "In the party window search 'Cash Account' and click it",
+   "If the 'Start Manual Entry' popup shows, click Start Manual Entry",
+   "Keep 'Entry Date' = today; type a unique 'Invoice No.'; 'Invoice Date' = today",
+   "Close any pending Challan / Order / Quotation window",
+   "Leave the grid empty: do not choose any Product",
+   "Click 'F10 / End Save'"
+  ],
+  "expected": [
+   "Warning toast 'Please select minimum one item!'",
+   "The bill is not saved; the Product cell of row 1 stays empty",
+   "No new bill in the Purchase > Bill list"
+  ]
+ },
+ {
+  "id": "TC_CPUR_048",
+  "area": "Purchase Module",
+  "sub": "Create",
+  "module": "purchase",
+  "title": "'Item merge in purchase' = No lets the same item be added twice without an error",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room > 'Item merge in purchase' (4341) = No",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Challan (or Purchase > Bill) and click Create (F2)",
+   "Pick QA_Supplier_Reg; Invoice No. QA-CPUR-048; Enter for date",
+   "Line 1: QA_Item_GST12, Qty 5, Rate 50",
+   "Line 2: QA_Item_GST12, Qty 3, Rate 50",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Re-open the document from its list"
+  ],
+  "expected": [
+   "No 'same item exists' error on line 2 or at save",
+   "The saved document keeps two separate rows (5 and 3)"
+  ]
+ }
+]

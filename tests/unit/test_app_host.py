@@ -25,7 +25,8 @@ def _restore(monkeypatch):
     monkeypatch.setattr(settings, "LOGIN_URL", "https://accounts.margbooks.com", raising=False)
 
 
-def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai():
+def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai(monkeypatch):
+    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "0")      # the old way: only when switched on by hand
     new = auth.sync_app_host(FakePage("https://books4.margbooks.com/dashboard"))
     assert new == "https://books4.margbooks.com"
     assert settings.BASE_URL == "https://books4.margbooks.com"
@@ -33,7 +34,8 @@ def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai():
         "class par bhi lagna chahiye, warna naya Settings purani value dega"
 
 
-def test_goto_ab_asli_host_par_jata_hai():
+def test_goto_ab_asli_host_par_jata_hai(monkeypatch):
+    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "0")      # the old way: only when switched on by hand
     """bp.goto('/dashboard') ka URL BASE_URL se bante hai -- wahi badalna tha."""
     auth.sync_app_host(FakePage("https://books4.margbooks.com/mstr/margsetup-controlroom"))
     path = "/dashboard"
@@ -60,5 +62,28 @@ def test_ajeeb_url_par_kuch_nahi_badalta(url):
 def test_login_har_raste_se_host_sync_karta_hai():
     """Naya login aur saved-session dono -- koi bhi raasta chhoot na jaye."""
     import inspect
-    src = inspect.getsource(auth.login)
+    src = inspect.getsource(auth._login_steps)          # the steps of login() (login() wraps them)
     assert src.count("sync_app_host(") >= 2, "login ke kisi raaste me host sync nahi hota"
+
+
+def test_strict_by_default_another_server_stops_the_run_and_nothing_switches(monkeypatch):
+    monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)
+    with pytest.raises(auth.WrongAppHost) as e:
+        auth.sync_app_host(FakePage("https://books4.margbooks.com/dashboard"))
+    assert "books4.margbooks.com" in str(e.value) and "books5.margbooks.com" in str(e.value)
+    assert "password" not in str(e.value).lower()           # the plain sign-in error must not read as a bad password
+    assert settings.BASE_URL == "https://books5.margbooks.com"
+
+
+@pytest.mark.parametrize("url", ["https://books5.margbooks.com/dashboard", "https://accounts.margbooks.com/login",
+                                 "https://accountslogin.margbooks.com/x", "https://www.google.com/", "about:blank"])
+def test_strict_check_lets_the_app_url_and_sign_in_pages_pass(monkeypatch, url):
+    monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)
+    auth.check_app_host(FakePage(url))
+
+
+def test_a_hand_off_to_another_server_is_opened_on_the_app_url(monkeypatch):
+    monkeypatch.setattr(Settings, "BASE_URL", "https://books6.margbooks.com")
+    monkeypatch.setattr(settings, "BASE_URL", "https://books6.margbooks.com", raising=False)
+    assert auth.on_app_url("https://books1.margbooks.com/login?c=abc&x=1") == "https://books6.margbooks.com/login?c=abc&x=1"
+    assert auth.on_app_url("https://books4.margbooks.com/dashboard") == "https://books6.margbooks.com/dashboard"

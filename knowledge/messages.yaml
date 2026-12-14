@@ -1,0 +1,334 @@
+area: messages
+summary: >-
+  UI alert/toast/confirm texts of MargBooks (newmarg-webangular20 AlertMsg constants, Global.* constants,
+  inline literals) and server (margbookscoreapi) messages returned to the UI on save/delete of transactions
+  and masters. Texts are verbatim from code-kb (code, docs) unless marked. AlertMsg is defined in
+  newmarg-webangular20 src/app/Globals/global.ts (~lines 18900-19900); that block body is NOT indexed in
+  code-kb, so many constants have usage but no text. Server StringResource texts live in an embedded
+  en-US.xml resource that is also not indexed.
+display:
+  service: 'AlertService.Alert(AlertEnum.<Warning|Success|Confirmation|ServerError|AlertWithOk>, msg)'
+  server_errors: 'alertService.showError(res) / res.status.Message shown as ServerError'
+  voucher_success: 'VoucherSettings[type].successMsg + translate("Voucher.VoucherSave" | "Voucher.VoucherUpdate") (pdc.component.saveVoucher, voucher.component)'
+  delete_bill_precheck: 'UI calls ValidateDeleteSalePurchase before delete; res.status.Message shown as ServerError'
+sources:
+  - code-kb kb_search (kinds code) over newmarg-webangular20, margweblogin, margbookscoreapi
+  - code-kb kb_docs_search (docs quoting global.ts lines, careportal articles)
+  - other knowledge/*.yaml files (sale, purchase, inventory, masters) which already hold ~127 message rows with sources
+related_files:
+  - knowledge/INDEX.md
+  - knowledge/*.yaml (per-trade files carry their own messages: blocks)
+
+common_crud:
+  - constant: Global.closeControl
+    text: 'Are you sure you want to close?'
+    type: Confirmation
+    used_in: many transaction/master forms on close/Esc
+    source: newmarg-webangular20 Globals
+  - constant: AlertMsg.deleteConfirmation
+    text: 'Are you sure you want to delete ?'
+    text_source: inline code comment next to usage, not the global.ts definition  # unverified
+    type: Confirmation
+    used_in:
+      - manage.template.component.deleteData
+      - Custom.template.component.deleteData
+      - ItemMasterComponent.deleteData
+      - ItemCompanyMasterComponent.deleteData
+      - mfr.deleteData
+      - outstandingagencyreport.deleteLedger
+      - UserProfileComponent.confirmDelete
+      - UserProfileComponent.deleteEvent
+      - email.setting.deleterecords (with AlertEnum.sureTextEmail)
+      - approval-system delete
+  - constant: Global.alertDeleteMessage
+    text: null
+    text_status: not_found
+    used_in: [TransportMaster delete, approval delete]
+  - constant: AlertMsg.deleteRecord
+    text: null
+    text_status: not_found
+    used_in: countersale.deleteOrCancelBill
+  - constant: AlertMsg.saveRecord
+    text: null
+    text_status: truncated in docs simple-masters-b.md ('Recor...')
+  - constant: AlertMsg.invalidAction
+    text: 'Invalid Action.'
+    source: global.ts:18967 (quoted in docs)
+  - careportal_generic:
+      save: 'Record Saved Successfully'  # unverified
+      delete_confirm: 'Are you sure you want to delete the selected record'  # unverified
+      delete_done: 'Record deleted successfully'  # unverified
+      note: careportal article texts, not code; seen for Sale, Sale Return, Brk/Exp, Stock Issue, Item  # unverified
+
+sale:
+  - constant: AlertMsg (sale save)
+    text: 'Sale Bill saved successfully!'
+    source: global.ts:19007
+  - constant: AlertMsg (sale update)
+    text: 'Sale Bill updated successfully!'
+    source: global.ts:19008
+  - text: 'Future Date Billing Not Allowed'
+    source: global.ts:19801
+  - text: 'Date is not matching with your Computer Date'
+    source: global.ts:19041
+  - text: 'Date is not matching with Financial Year!'
+    source: global.ts:19045
+  - constant: AlertMsg.InvalidFinancial
+    text: 'Invalid Entry Date ! Date Should Be Between Financial Year.'
+    source: seen on screen (other knowledge file)
+  - constant: AlertMsg.canceSaleBilldonfirm
+    text: 'Are you sure you want to cancel the selected Record?'
+    type: Confirmation
+  - constant: AlertMsg.orderUsed
+    text: 'Order converted in Bill/Challan'
+  - constant: AlertMsg.ValidCustmId
+    text: 'New customerid and Replacing customerid is same'
+  - constant: AlertMsg.ValidMerge
+    text: 'Merge is not exist'
+  - constant: AlertMsg.validRate
+    text: 'Please enter salePurchaserate '
+  - constant: AlertMsg.TotalPayment
+    text: 'In cash bill, Tender Amount Should not be less than Billing Amount'  # unverified
+  - constant: AlertMsg.InvalidMultiseries
+    text: null
+    text_status: not_found
+    used_in: sale save when draft == 0
+  - constant: AlertMsg.ValidBatch
+    text: "selectd order don't have batch"
+    note: typo is in source
+    used_in: processout.transaction.component.ts (~line 5590)
+  - text: 'Order/Challan item detail not found!'
+    used_in: processout.transaction.component.ts (alternative literal near ValidBatch)
+  - constant: AlertMsg.BranchAction
+    text: null
+    text_status: not_found
+    used_in: processout.DeleteBill (integration import)
+  - text: 'Stock not available. Select another batch!'
+    used_in: processinbatch component
+  - constant: AlertMsg.AvailableStock
+    text: 'Available stock is '
+    note: followed by the quantity
+    used_in: Common.service.ts (~2964-3149)
+  - text: 'Before approval you can not do any action'
+    used_in: transactionin.list.ApprovalEditorDelete
+  - careportal:
+      save_bill: 'Save Bill Saved Successfully'  # unverified
+
+purchase:
+  - constant: AlertMsg.itemNotFound
+    text: 'Please select minimum one item!'
+  - constant: AlertMsg.BackDate
+    text: 'Back Date Billing Not Allowed'
+  - constant: AlertMsg.ZeroRate
+    text: 'items has rate value 0. Accept?'
+    type: Confirmation
+  - constant: AlertMsg.saleBillQty
+    text: null
+    text_status: not_found
+    used_in: TransactionInComponent.checkQtyOrFreeHasValue
+  - constant: AlertMsg.ValidQty
+    text: null
+    text_status: not_found
+    note: concatenated with 'Purchase Challan Quantity i.e. n!'
+    used_in: TransactionInComponent.checkEnteredQtyValid
+  - constant: AlertMsg.Finyeardatewarning
+    text: null
+    text_status: not_found
+    type: Confirmation
+    used_in: TransactionInComponent.onFinYearDateWarning
+  - constant: [AlertMsg.FreeScheme, AlertMsg.NetScheme]
+    text: null
+    text_status: not_found
+    used_in: TransactionInBusinessLogic.freeqtyalert
+  - constant: AlertMsg.TransactionLockMsg
+    text: null
+    text_status: not_found
+    used_in: TransactionInComponent.NewDeleteProcess
+    possible_text: 'Transaction has been locked on this date'  # unverified
+  - constant: AlertMsg.SaleBillExistWithStock
+    text: null
+    text_status: not_found
+    used_in: TransactionInComponent.removeItemFromSaleGrid (stock transfer)
+  - careportal:
+      update: 'Purchase Bill updated successfully'  # unverified
+      return_save: 'Purchase Return Debit Note Saved successfully'  # unverified
+
+inventory_stock:
+  - constant: AlertMsg.ErrAdditembeingused
+    text: "Item is being used, you can't delete!"
+  - text: 'Item already exists!'
+  - text: 'Barcode already exists!'
+  - text: 'Invalid Data.'
+  - constant: AlertMsg.deleteProhibited
+    text: null
+    text_status: not_found
+    used_in: ItemMasterComponent.deleteData (item has stock)
+  - constant: AlertMsg.Transactionlock
+    text: null
+    text_status: not_found
+    when: DatasyncSetting.isDataSyncEnable
+    used_in: [ItemCompanyMasterComponent.deleteData, mfr.deleteData]
+  - constant: AlertMsg.ChildExists
+    text: null
+    text_status: not_found
+    used_in: ItemCompanyMasterComponent.deleteData
+  - constant: AlertMsg.itemProhibited
+    text: null
+    text_status: not_found
+    note: concatenated with 'from Salt!' or 'from Manufacturer!'
+    used_in: Helper.services.checkLedgerItemProhibitAllowed
+  - constant: AlertMsg.ItemLengthExceed
+    text: null
+    text_status: not_found
+    used_in: PhysicalStockTransactionComponent.onSave
+  - constant: AlertMsg.InvalidBarcode
+    text: null
+    text_status: not_found
+    note: prefixed with the barcode
+    used_in: PhysicalStockTransactionComponent.getParameterBarcodeData
+  - constant: AlertMsg.importtypeSelect
+    text: 'Select import From and create new method name!'
+    source: global.ts:19141
+    used_in: ImportMethodComponent
+  - text: 'Quantity is required.'
+    source: global.ts:19183
+  - careportal:
+      stock_receive: 'Stock Receive Saved Successfully'  # unverified
+      upload: 'Upload Record saved successfully'  # unverified
+      item_create: asks whether to add opening stock of the item  # unverified
+
+accounts_voucher:
+  - constant: AlertMsg.BillByBillIncomplete
+    text: null
+    text_status: not_found
+    used_in: voucher.component.saveVoucher
+  - constant: AlertMsg.DrCrMisMatch
+    text: null
+    text_status: not_found
+    used_in: voucher.component.saveVoucher (check commented out ~line 4077)
+  - constant: AlertMsg.finYearConfirmation
+    text: null
+    text_status: not_found
+    type: Confirmation
+    used_in: DashBoardComponent.changeFinacialYear
+  - careportal:
+      receipt_saved: 'Receipt Voucher Saved Successfully'  # unverified
+      receipt_updated: 'Receipt Voucher updated successfully'  # unverified
+      debit_note_saved: 'Debit Note Voucher saved successfully'  # unverified
+      debit_note_updated: 'Debit Note Voucher updated successfully'  # unverified
+      credit_note_saved: 'Credit Note Voucher saved successfully'  # unverified
+      delete_done: 'Voucher Record deleted successfully'  # unverified
+
+masters_admin:
+  - constant: AlertMsg.Predeineduser
+    text: "Sorry, Pre-defined roles can't be deletable or editable, clone the role instead"
+  - constant: AlertMsg.PredefinedLedgerMerged
+    text: "Pre-defined ledger  can't be Selected In From"
+  - constant: AlertMsg.DrugLiExp
+    text: null
+    text_status: not_found
+    used_in: LedgerComponent.isDrugLiscenceExpired
+  - text: 'Are you sure you want to delete ?'
+    used_in: TransportMasterComponent.deleteData
+  - text: 'Do you want to delete selected user ?'
+    type: Confirmation
+    used_in: UserMasterComponent.deleteData
+  - text: 'Selected user has deleted successfully!'
+    used_in: UserMasterComponent.deleteData
+  - text: 'Not Allowed'
+    used_in: UserProfileComponent.deleteEvent
+  - text: 'Record deleted successfully !'
+    used_in: email.setting.deleterecords
+  - text: 'Are you sure you want to delete the conditions ?'
+    used_in: approval-process.removeBtn
+  - text: 'Are you sure you want to delete the topic?'
+    used_in: Implementation&Training.deleteData
+  - text: 'Please Check and Type Sure to delete Company!'
+    used_in: CompanyMasterAlert.buttonEvent
+  - constant: AlertMsg.DeleteCompany
+    text: null
+    text_status: not_found
+    used_in: companymaster (usage commented out)
+  - text: 'This will delete the selected mobile number for MFA. Do you want to proceed?'
+    used_in: mobile.list.deleteMfaSelectedPhone
+  - text: 'Missing user information.'
+    used_in: mobile.list.deleteMfaSelectedPhone
+  - text: 'Mobile Number Added Successfully'
+    used_in: user-profile.initiateAddReadPhone
+  - text: 'Data Disable successfully.'
+    used_in: controlroomIntigeration.deleteData
+  - text: 'Failed to Disable data.'
+    used_in: controlroomIntigeration.deleteData
+  - text: 'An error occurred while saving.'
+    used_in: controlroomIntigeration.deleteData
+  - text: 'Please Fill Proper Data In Gried'
+    used_in: OptionalFieldsInTransaction.Save
+  - text: 'Invalid '
+    note: followed by field name
+    used_in: OptionalFieldsInTransaction.Save
+  - careportal:
+      ledger_item_save: 'Record saved successfully'  # unverified
+
+templates_reports:
+  - constant: AlertMsg.SaveTemplate
+    text: 'Template Saved successfully'
+    source: global.ts:19422
+    used_in: [TemplateComponent, TemplateStudio.initializeStudioSave]
+  - constant: AlertMsg.InvaildTpName
+    text: null
+    text_status: not_found
+    used_in: TemplateStudio
+  - text: 'Name already exist'
+    used_in: TemplateStudio
+  - text: 'Operation timed out or failed:'
+    used_in: TemplateStudio
+  - constant: Global.dayBookTemplate
+    used_in: report template wizards
+
+gst_einvoice:
+  - text: 'Invalid Gst Number'
+    used_in: gstVerification.gstverify
+  - text: 'Not a valid GSTIN <value>. Required 15 character GST No.  GSTIN should contain State Code/PAN/Entity No./Z/Checksum!'
+    note: built by concatenation; <value> is the typed GSTIN; double space is in source
+    used_in: createledger.checkGst
+  - text: 'Invalid GSTNo'
+    used_in: createledger GSTNo minLength validator
+  - constant: AlertMsg.EInvoice*
+    text: null
+    text_status: not_found
+
+login:
+  - note: no margweblogin message constants were found in code-kb searches; login texts not captured  # unverified
+
+server_api:
+  - text: 'Payment data is not correct'
+    source: margbookscoreapi (other knowledge file)
+  - text: "Adjustment Found Bill Can't be deleted"
+    source: margbookscoreapi (other knowledge file)
+  - text: 'Exp Not Found'
+    used_in: TDSDal.GetTDSExpLimit
+  - text: 'item used in purchase bill so can not be deleted'
+    used_in: usp_mob_ItemDelete (RAISERROR, mobile API)
+  - text: 'Unable to save successfully'
+    used_in: HrXpert Announcement save
+  - key: StringResource.ErrBusinessRuleInvalidCompanyLinkid
+    text: null
+    text_status: resource text not indexed
+    used_in: margerpbll.SaleChalanBill.CheckBillNoExistance (complinkid == 0)
+  - key: StringResource.ErrBusinessRuleInvalidlinkid
+    text: null
+    text_status: resource text not indexed
+    used_in: margerpbll.Ledger.DeleteLedger (linkid == 0)
+  - endpoint: BillSalesController.CheckBillNoExistance
+    note: duplicate bill no check -> margerpdal.SaleChallanBill.CheckBillNoExistance; message text not found
+  - endpoint: margerpdal.Ledger.DeleteLedger
+    note: counts ledgermaster rows with mrlinkid = ledger before delete (merged/child ledgers) and checks Outstanding; message text not found  # unverified
+  - endpoint: margerpdal.SalePurchaseCommon.SaleBillDelete
+    note: deletes SaleChallanBill, details, BillAdjustment, Outstanding, GSTReturn, batch stock; UI prechecks via ValidateDeleteSalePurchase
+
+gaps:
+  - global.ts AlertMsg block (~18900-19900) not indexed; texts missing for deleteProhibited, Transactionlock, DuplicateProduct, PackingRequired, convQty, saleBillQty, ValidQty, DrCrMisMatch, Denied, validPdc*, FinYearAlter, nolicense, EInvoice*, DrugLiExp, SaveChanges, Finyeardatewarning, ChildExists, BranchAction, TransactionLockMsg, finYearConfirmation, deleteRecord, InvalidMultiseries, ItemLengthExceed, InvalidBarcode, itemProhibited, BillByBillIncomplete, SaleBillExistWithStock, FreeScheme, NetScheme, InvaildTpName, DeleteCompany, ReSaveLimit
+  - saveRecord text truncated in docs
+  - server StringResource en-US.xml not indexed; ErrBusinessRule* texts unknown
+  - margweblogin messages not found
+  - careportal texts need on-screen confirmation

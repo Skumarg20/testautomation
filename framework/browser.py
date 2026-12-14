@@ -80,7 +80,7 @@ def detect_screen(pw=None) -> tuple[int, int]:
 
 
 def launch(pw: Playwright, slow_mo: int | None = None,
-           record_video: bool = False):
+           record_video: bool = False, storage_state: str | None = None):
     """(browser, context) do -- guard, toast-watcher aur sahi size ke saath."""
     maximize = settings.BROWSER_MAXIMIZE and not settings.HEADLESS
 
@@ -106,8 +106,8 @@ def launch(pw: Playwright, slow_mo: int | None = None,
         args=args,
     )
 
-    state = (str(settings.STORAGE_STATE)
-             if settings.USE_SAVED_SESSION and settings.STORAGE_STATE.exists() else None)
+    state = storage_state or (str(settings.STORAGE_STATE)
+                              if settings.USE_SAVED_SESSION and settings.STORAGE_STATE.exists() else None)
 
     kwargs = {}
     if record_video:

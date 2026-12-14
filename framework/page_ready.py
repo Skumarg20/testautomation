@@ -137,5 +137,5 @@ def wait_for_field_count(page, minimum: int = 3, timeout_ms: int = 20000) -> boo
             n = 0
         if n >= minimum:
             return True
-        page.wait_for_timeout(250)
+        page.wait_for_timeout(100)
     return False

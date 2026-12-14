@@ -1,0 +1,842 @@
+[
+ {
+  "id": "TC_CMAS_138",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Branch Price List hides Rate B to H when those rates are off",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Multi branch management' = Yes; Rate B to Rate H set to not required (rate settings, 'Rate B Required?' ... = No). Restore afterwards. Control Room is opened from Dashboard > Settings icon > Control Room > Configure; use its search box to find a setting."
+  ],
+  "manual_steps": [
+   "Open Control Room and search 'Rate'",
+   "Set Rate B ... Rate H required = No and save",
+   "Log out and log in again",
+   "Open Master > Branch Master > Price List and click Create (F2)",
+   "Read the column headings of the item grid",
+   "Press Esc"
+  ],
+  "expected": [
+   "Only MRP, Cost and Rate A rate columns are shown",
+   "Rate B to Rate H columns are hidden"
+  ]
+ },
+ {
+  "id": "TC_CMAS_137",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Branch Price List rate cells take at most 2 decimals and 10 characters",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Multi branch management' = Yes.",
+   "Data: QA_PL_1 exists (TC_CMAS_135) or create a new list."
+  ],
+  "manual_steps": [
+   "Open Master > Branch Master > Price List and Edit QA_PL_1 (or Create)",
+   "Click the Rate A cell of QA_Item_GST12",
+   "Type 12345678901.567",
+   "Read what the cell shows while typing",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "The cell takes at most 10 characters",
+   "At most 2 decimals are kept (third decimal not accepted)",
+   "No error / crash"
+  ]
+ },
+ {
+  "id": "TC_GRBI_313",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Buy X Get Y Free row without No of Item shows 'No of item required.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Master > Company (item company) has at least one company, e.g. 'Nestle' or 'Britannia'."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Open Master > Sales Promotions (the scheme list opens)",
+   "Click Create (or press F2): the Create Scheme screen opens",
+   "Scheme Name: type 'BXGY Check'",
+   "Scheme Type: select 'Buy X Get Y Free'",
+   "Applicability grid: From Date = today, To Date = today + 30, From Time 00:00, To Time 23:59, Days = All",
+   "Selection Criteria: select 'Company'",
+   "Click Go To Grid and pick one company",
+   "In the row leave 'No of Item' blank",
+   "Free Qty: type 1",
+   "Click Save",
+   "Press Esc and leave without saving"
+  ],
+  "expected": [
+   "Warning 'No of item required.' is shown",
+   "Cursor stays on the scheme; the scheme is not saved"
+  ]
+ },
+ {
+  "id": "TC_CMAS_099",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Category margin above 99.99 is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Control Room: Category Master = Yes.",
+   "User: admin. Destructive: creates QA_Cat_M."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Category, click Create",
+   "Type Category Name QA_Cat_M",
+   "In Margin type 100",
+   "Press F10 (or click Save)",
+   "Read the message / field state",
+   "Change Margin to 99.99",
+   "Press F10 (or click Save)",
+   "Reopen QA_Cat_M and read Margin"
+  ],
+  "expected": [
+   "Margin 100 is refused (field flagged or server range error); not saved",
+   "With 99.99 'Record Saved Successfully' and the reopened category shows 99.99"
+  ]
+ },
+ {
+  "id": "TC_CMAS_098",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Category name over 40 or code over 9 characters is refused or cut",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Control Room: Category Master = Yes.",
+   "User: admin."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Category, click Create",
+   "In Category Name paste 'QA_Cat_' followed by 34 more characters (41 total)",
+   "Count the characters kept in the field",
+   "In Code type 10 characters, e.g. QACODE1234",
+   "Count the characters kept",
+   "Press F10 (or click Save)",
+   "If saved, reopen the category and read name and code"
+  ],
+  "expected": [
+   "Category Name keeps at most 40 characters, or the save is refused",
+   "Code keeps at most 9 characters, or the save is refused",
+   "Nothing longer than 40 / 9 is stored"
+  ]
+ },
+ {
+  "id": "TC_GRBI_296",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Combo Offer and Rate Wise offer only Item as Selection Criteria",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok)."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Type: select Combo Offer - Free/Discount",
+   "Open Selection Criteria and read the options",
+   "Scheme Type: select Rate Wise",
+   "Open Selection Criteria and read the options",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Only 'Item' is offered in Selection Criteria for both scheme types"
+  ]
+ },
+ {
+  "id": "TC_CMAS_168",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Combo Offer scheme applied with Load Scheme shows 'Scheme Free Item Applied!'",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all; any QA trade company works). Log in as the owner / admin user with Master rights.",
+   "Control Room setting 'Sales Promotions' (field 4161) = Yes (Control Room > search 'Sales Promotions'), so Master > Sales Promotions is shown.",
+   "Items QA_Item_GST12 and QA_Item_GST5 with stock; party QA_Party_Debtor."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions and press F2",
+   "In Scheme Name type QA_Combo_1",
+   "In Scheme Type pick 'Combo Offer - Free/Discount' (Selection Criteria offers Item only)",
+   "Set the date range to include today; click 'Go To Grid'",
+   "Add combo items QA_Item_GST12 qty 1 and QA_Item_GST5 qty 1; offer: free item QA_Item_GST5 qty 1 (second run: Discount % 10)",
+   "Press F10 to save",
+   "Open Sale > Bill and pick QA_Party_Debtor",
+   "Add QA_Item_GST12 qty 1 and QA_Item_GST5 qty 1",
+   "Click 'Load Scheme'; click the eye button to view QA_Combo_1, then the green tick to apply"
+  ],
+  "expected": [
+   "Message 'Scheme Free Item Applied!'",
+   "The free quantity row (or the Discount % / Discount Amount) is added to the bill items",
+   "With only one of the combo items in the bill the scheme is not applied"
+  ]
+ },
+ {
+  "id": "TC_MCAU_107",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Computer Hardware: one item can track two unique values (Serial No and MAC / Service Tag)",
+  "trade": [
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Computer Hardware.",
+   "Master data: Serial No Wise group 'Laptops' with titles Item Serial Number and Service Tag; item 'QA_Laptop' linked (Manual numbering); supplier QA_Supplier_Reg.",
+   "Destructive: saves purchase bills of a QA item."
+  ],
+  "manual_steps": [
+   "Purchase > Bill: party QA_Supplier_Reg, Product QA_Laptop, Qty 2, Enter",
+   "In the serial window row 1: Item Serial Number QA-LS-01, Service Tag ST-01; row 2: QA-LS-02, ST-02; MRP / Sale Rate; save the window",
+   "F10 / End to save the bill; note the toast",
+   "New Purchase Bill: QA_Laptop, Qty 1; Item Serial Number QA-LS-01, Enter",
+   "Read the alert; change it to QA-LS-03",
+   "Type Service Tag ST-01 (repeated) and press Enter; save the window and the bill",
+   "Read the result"
+  ],
+  "expected": [
+   "First bill saves with 2 serials",
+   "Repeated Item Serial Number QA-LS-01: alert 'Duplicate Serial'; the cell stays for correction",
+   "Record whether repeated Service Tag ST-01 is accepted (expected per code: accepted, no duplicate check on the second title)"
+  ]
+ },
+ {
+  "id": "TC_CMAS_100",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Duplicate Category name is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Control Room: Category Master = Yes.",
+   "Data: QA_Cat_1 exists (TC_CMAS_097).",
+   "User: admin."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Category, click Create",
+   "Type Category Name QA_Cat_1",
+   "Press Tab",
+   "Press F10 (or click Save)",
+   "Search QA_Cat_1 in the list"
+  ],
+  "expected": [
+   "The name field is flagged as duplicate and focus returns to it (client check), or the server refuses (ErrCategoryalreadyexits)",
+   "Only one QA_Cat_1 in the list"
+  ]
+ },
+ {
+  "id": "TC_CMAS_105",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Duplicate Salt name is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Data: QA_Salt_1 exists.",
+   "User: admin."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Open Master > Inventory Master > Salt, click Create",
+   "Type Salt Name QA_Salt_1",
+   "Press Tab",
+   "Press F10 (or click Save)",
+   "Search QA_Salt_1"
+  ],
+  "expected": [
+   "Name field flagged as duplicate and focus returns to it",
+   "Save refused; only one QA_Salt_1 in the list"
+  ]
+ },
+ {
+  "id": "TC_MSTR_147",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Duplicate unit name in the company",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; the Unit and HSN/SAC masters are the same for every trade).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company.",
+   "A user unit already exists, e.g. QAUNIT01 (create it as in TC_MSTR_144)."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Inventory Master > Unit (the \"Unit List\" opens, URL /mstr/unit)",
+   "Press F2 (or click \"Create/F2\"): the \"Create Unit\" window opens",
+   "In \"Unit Name\" type QAUNIT01 (same name)",
+   "Pick UQC \"BOX-BOX\"",
+   "Click \"Save\" (F10)",
+   "Change the name to qaunit01 (lower case) and click \"Save\" again",
+   "Close the window (Esc) and search the list for QAUNIT01"
+  ],
+  "expected": [
+   "Yellow warning toast \"Unit Already Exists !\" on both saves (the check ignores letter case)",
+   "The \"Create Unit\" window stays open; no second unit is created",
+   "The list still has only one QAUNIT01"
+  ]
+ },
+ {
+  "id": "TC_MSTR_024",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Duplicates allowed, same name but different item code still shows a duplicate error",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again.",
+   "Control Room: \"Item Code Required?\" = Yes and \"Product Name Duplicate Allowed?\" = Yes (note old values, restore after).",
+   "Item QA-<ddmm>-Code saved with Item Code QA01."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (the \"Item List\" window opens)",
+   "Press F2 or click \"Create\" (the \"Create Item\" window opens with Product empty)",
+   "In Item Code type QA02",
+   "In Product type QA-<ddmm>-Code",
+   "In Unit (Unit 1st) type PCS and pick PCS from the suggestion list (do not press Esc: Esc closes the whole form)",
+   "In HSN/SAC type 12345678 and pick it from the list (SpaceBar also opens the HSN List)",
+   "In Tax Category type GST Sale - 12% and pick it",
+   "In Company type Others; in the \"Select Agency\" window click (or press Enter on) the row \"Others\"",
+   "Press F10 (or click \"Save\")",
+   "Read the toast",
+   "Search QA-<ddmm>-Code in the Item List",
+   "Restore both settings"
+  ],
+  "expected": [
+   "Correct: the second item saves (\"Record saved successfully\") because Item Code differs; two rows are listed",
+   "If a duplicate error appears instead, record it as a regression of the reported defect"
+  ]
+ },
+ {
+  "id": "TC_MSTR_023",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Duplicates allowed: same Product Name, one with packing and one with blank packing",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again.",
+   "\"Product Name Duplicate Allowed?\" = Yes (as in TC_MSTR_022; restore after).",
+   "Item QA-<ddmm>-Dup2 saved with Packing 1X10."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (the \"Item List\" window opens)",
+   "Press F2 or click \"Create\" (the \"Create Item\" window opens with Product empty)",
+   "In Product type QA-<ddmm>-Dup2",
+   "In Unit (Unit 1st) type PCS and pick PCS from the suggestion list (do not press Esc: Esc closes the whole form)",
+   "In HSN/SAC type 12345678 and pick it from the list (SpaceBar also opens the HSN List)",
+   "In Tax Category type GST Sale - 12% and pick it",
+   "In Company type Others; in the \"Select Agency\" window click (or press Enter on) the row \"Others\"",
+   "Leave Packing blank",
+   "Press F10 (or click \"Save\")",
+   "Read the toast",
+   "Search QA-<ddmm>-Dup2 in the Item List and count rows",
+   "Restore the duplicate setting"
+  ],
+  "expected": [
+   "Record which happens: (a) saved, two rows (packing 1X10 and blank), or (b) refused with \"Packing Is Required For Duplicate Product Names\"",
+   "From the code: with Item Code off and Packing enabled a blank packing runs a product-name-only check, so (b) is expected; with Item Code on the check is skipped and (a) happens",
+   "Never two rows with identical name and packing"
+  ]
+ },
+ {
+  "id": "TC_CMAS_132",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Export the Item Price List to Excel",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Price List' = Yes.",
+   "Browser allows downloads."
+  ],
+  "manual_steps": [
+   "Open Master > Rate Master > Price List",
+   "Wait for the grid to load and note 2-3 item names and their Rate A",
+   "Click the Export icon",
+   "Open the downloaded Excel file",
+   "Compare the noted items' rates with the file rows"
+  ],
+  "expected": [
+   "An Excel file 'Item Price List' is downloaded",
+   "The file has the same items and rate columns as the grid; the noted rates match",
+   "No error message on screen"
+  ]
+ },
+ {
+  "id": "TC_GRBI_309",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Free Same Item offer without free quantity shows 'Free quantity is required.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Sales Promotions (CR 4161) = Yes (Dashboard > Settings > Control Room > Configure, search 'Sales Promotions', Esc > Save > Ok).",
+   "A QA item (in place of 'Parle-G 100g')."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions",
+   "Press F2 (or click Create); the Create scheme screen opens",
+   "Scheme Name: type a test name (e.g. 'QA Scheme Test')",
+   "Scheme Type: Item - Free/Discount; Selection Criteria: Item",
+   "In the applicability grid enter From date / To date = today and From / To time 00:00 - 23:59",
+   "Click Go To Grid or press F10; focus moves to the scheme detail grid",
+   "Row 1: item, Basis '>=', From 5, Unit PCS, Offer Type Free Same Item, Offer Value / Free blank",
+   "Click Save",
+   "Read the warning",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Warning 'Free quantity is required.'",
+   "The scheme is not saved and is not in the Sales Promotions list"
+  ]
+ },
+ {
+  "id": "TC_MSTR_153",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "GSTR-1 HSN summary shows the wrong UQC (PCS) when billed in strip/box",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Chemist (items sold in STRIP / BOX).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company.",
+   "An item (e.g. QA_Item_GST12) whose billing unit is STRIP or BOX (BOX has UQC BOX-BOX), not PCS.",
+   "A party for the bill, e.g. QA_Party_Debtor."
+  ],
+  "manual_steps": [
+   "Log in and open QA Chemist",
+   "Open Master > Inventory Master > Unit, open STRIP / BOX with \"Edit/F3\" and note its UQC; press Esc",
+   "Open Sale > Bill and pick party QA_Party_Debtor",
+   "Add the item, Qty 2 (in strips / boxes), and save (F10 / End)",
+   "Open Report > Statutory Report tab > \"GSTR-1\" (or route /report/gst/gstr1) for the bill's month",
+   "Open the \"HSN/SAC Summary\" row and find the item's HSN line"
+  ],
+  "expected": [
+   "The HSN summary line shows the UQC of the item's unit (e.g. BOX for BOX), NOT \"PCS\"",
+   "Quantity matches the billed quantity (2)",
+   "If it shows PCS for a strip / box item, log a regression of the known support issue"
+  ]
+ },
+ {
+  "id": "TC_GARM_027",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Group Master field list matches the design (warranty fields, AMC, category)",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Read-only."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group and click '+' (Create)",
+   "The 'Multi Group' (Group Master) window opens",
+   "Look at the fields with 'Parameter Wise' selected",
+   "Switch to 'Serial No. Wise' and look at the fields",
+   "Close without saving"
+  ],
+  "expected": [
+   "Parameter Wise shows no Sale / Purchase / Installation Warranty or AMC fields",
+   "Warranty / AMC fields belong only to the Serial No. Wise configuration"
+  ]
+ },
+ {
+  "id": "TC_CMAS_064",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item Code Required? = No hides the Item Code field and column",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (crawl value Item Code Required? = No)",
+   "Control Room: Item Code Required? (select#ddl1002) = No",
+   "User rights: Admin"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Pharma Distribution",
+   "Open Control Room (Settings) and type 'Item Code Required?' in its search box",
+   "Set Item Code Required? = No and save the Control Room",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Look at Basic Info for an Item Code field",
+   "Press Esc",
+   "Open the Item wise Discount screen and read the grid column headings",
+   "Restore the original value"
+  ],
+  "expected": [
+   "Create Item shows no Item Code field",
+   "The Item wise Discount grid has no Item Code column"
+  ]
+ },
+ {
+  "id": "TC_CMAS_080",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item Default Search By? = Description makes the list search the description",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "Control Room: Item Default Search By? (select#ddl1001) = Description (crawl value; options Description, Any Where, Top Sale, Item Smart Search)",
+   "User rights: Admin"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Control Room (Settings) and type 'Item Default Search By?' in its search box",
+   "Set Item Default Search By? = Description and save the Control Room",
+   "Press Alt+I (Item List)",
+   "Read the search-by selection next to the search box",
+   "Type part of an item description and look at the results",
+   "Change the setting to Any Where, reopen the Item List and read search-by again; restore Description"
+  ],
+  "expected": [
+   "Item List opens with Description pre-selected as search-by",
+   "After changing to Any Where, the list opens with Any Where pre-selected"
+  ]
+ },
+ {
+  "id": "TC_MCAU_045",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item Groups picker opens with Spacebar and lists Multi Groups",
+  "trade": [
+   "mobile",
+   "computer",
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes. Also check QA Automobile.",
+   "At least two Multi Groups exist (e.g. 'Mobile Setup' Serial Wise and a Parameter Wise group)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and press +",
+   "Click in the 'Groups' field",
+   "Press Spacebar",
+   "Read the list in the window that opens",
+   "Use the arrow keys to highlight 'Mobile Setup' and press Enter",
+   "Press Esc to close Create Item without saving"
+  ],
+  "expected": [
+   "A window titled 'Groups' opens on Spacebar",
+   "It lists the company's Multi Groups (Mobile Setup and the others)",
+   "Enter puts the highlighted group in the Groups field and closes the window",
+   "No item is saved"
+  ]
+ },
+ {
+  "id": "TC_GARM_032",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item List barcode icon on a parameter item lists one row per variant with Design / Color / Size",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Data: an item purchased in Black-S x2 and Red-M x3 (QA_Shirt in QA Garment has variants 11110001-11110008)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (Item List)",
+   "Find the item row",
+   "Click the barcode (print) icon in the row",
+   "Read the 'Barcode Printing' grid",
+   "Click Close (do not press P Print)"
+  ],
+  "expected": [
+   "Dialog 'Barcode Printing' with Close, 'P Print', 'Clear Qty'",
+   "One row per variant with Product / Packing / Barcode / Print Qty plus Design / Color / Size",
+   "Black/S Print Qty 2 and Red/M Print Qty 3, each with its own barcode"
+  ]
+ },
+ {
+  "id": "TC_CMAS_191",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item List shows bundle details on hover of the Bundle icon",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist with 'Bundle Master' (4566) = Yes.",
+   "Items created in Master > Inventory Master > Item: combo item QA_Bundle_1 and components QA_Comp_1, QA_Comp_2 (components with stock).",
+   "Bundle QA_Bundle_1 saved."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (Item List)",
+   "Search QA_Bundle_1",
+   "Hover the mouse on the Bundle icon in its row",
+   "Move focus to the icon with the keyboard"
+  ],
+  "expected": [
+   "A tooltip / popup lists the component items (QA_Comp_1, QA_Comp_2) with quantities, like the Sales Promotion hover"
+  ]
+ },
+ {
+  "id": "TC_CMAS_061",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item Min/Max/Reorder quantities accept whole numbers only",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)",
+   "Master data: item QA_Item_MinMax"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I, search QA_Item_MinMax, select it and press F3",
+   "Open Advance Info > Quantity",
+   "In Minimum Qty type 2.5 (watch whether the '.' is accepted while typing)",
+   "Press F10 (Update) and read the message",
+   "Reopen the item (F3) and read Minimum Qty"
+  ],
+  "expected": [
+   "The decimal is not kept: the field refuses '.', the save is refused, or the value is stored as a whole number (2 or 3)",
+   "Record which of these happens; the field must never show 2.5 after reopening"
+  ]
+ },
+ {
+  "id": "TC_CMAS_153",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item discount set in the item master is used in the sale bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Master data: QA_Item_GST12 with stock; party QA_Party_Debtor with no party discount."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item, click Edit on QA_Item_GST12",
+   "Tick Advance Info",
+   "In Discount select Applicable",
+   "In Item Disc% type 5",
+   "Click Update ('Record Updated Successfully')",
+   "Open Sale > Bill, party QA_Party_Debtor",
+   "Add QA_Item_GST12, quantity 1",
+   "Read Disc % of the line; Esc without saving"
+  ],
+  "expected": [
+   "Bill line Disc % = 5"
+  ]
+ },
+ {
+  "id": "TC_CHEM_134",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item linked to a salt is listed under that salt",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Salt QA_SALT_PARA (TC_CHEM_132); 'Salt Required ?' = Yes",
+   "User with rights to Master > Item (Add)",
+   "Destructive: creates two items"
+  ],
+  "manual_steps": [
+   "Master > Inventory Master > Item > Create",
+   "Name QA_PARA_500_A, Salt = QA_SALT_PARA; press F10",
+   "Create QA_PARA_500_B with Salt = QA_SALT_PARA; F10",
+   "In the Item list press F8 (Filter)",
+   "Select salt QA_SALT_PARA; OK",
+   "Read the listed items"
+  ],
+  "expected": [
+   "Both QA_PARA_500_A and QA_PARA_500_B are listed; items with other salts are not"
+  ]
+ },
+ {
+  "id": "TC_CMAS_079",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item list search with one character makes no search; item code and barcode search works from one character",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)",
+   "At least 2 items starting 'QA' (e.g. QA_Item_GST12) and one item with an item code"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (Item List)",
+   "Set search-by to Name / Description; clear the search box and type Q",
+   "Look at the list (wait 2 s)",
+   "Type A (box now 'QA')",
+   "Look at the list",
+   "Change search-by to Item Code; clear and type the first character of a known item code",
+   "Look at the list; repeat with Barcode if available"
+  ],
+  "expected": [
+   "One character by name: no new search runs, the list does not change and no message is shown",
+   "Two characters 'QA': the list shows only matching items",
+   "Item Code / Barcode: matching items are listed from the first character"
+  ]
+ },
+ {
+  "id": "TC_CSAL_051",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item master 'Calc. on Sale' (Inclusive / Exclusive / Tax on MRP) shows only when tax type is Item Wise",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Control Room 'Calculation type' (CR 4584): first Item Wise (1), later Bill Wise (2)"
+  ],
+  "manual_steps": [
+   "Open Settings (gear icon) > Control Room > Configure, search the setting by name 'Calculation type', set Item Wise and save (F10)",
+   "Open Master > Inventory Master > Item > Create",
+   "Find the field 'Calc. on Sale' and open its dropdown; read the options",
+   "Press Esc and close without saving",
+   "Set Control Room 'Calculation type' = Bill Wise and save",
+   "Open Master > Inventory Master > Item > Create again and look for 'Calc. on Sale'"
+  ],
+  "expected": [
+   "Item Wise: field 'Calc. on Sale' is shown with options Inclusive, Exclusive, Tax on MRP (Inc.)",
+   "Bill Wise: 'Calc. on Sale' is not shown on the item form",
+   "No item is saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_040",
+  "area": "Item",
+  "sub": "Other (view / validation)",
+  "module": "masters",
+  "title": "Item master: Purchase Rate above M.R.P shows 'PRate should be less than or equal to M.R.P.'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases (or QA Billing General (business type Billing [General]))",
+   "Sale setting 'Billing rate greater then M.R.P on sale' = default (2) or purchase setting (4163) = No",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room"
+  ],
+  "manual_steps": [
+   "Press Alt+I (Master > Inventory Master > Item); press F2: 'Create Item' opens",
+   "Type name QA_GRBI_040, Unit PCS",
+   "M.R.P = 100",
+   "Purchase Rate (P.Rate) = 110; Tab",
+   "Read the message under P.Rate",
+   "Press F10 and see if it saves",
+   "Close with Esc + Yes (no save)"
+  ],
+  "expected": [
+   "Field error 'PRate should be less than or equal to M.R.P.'",
+   "Save is not allowed while the error shows"
+  ]
+ }
+]

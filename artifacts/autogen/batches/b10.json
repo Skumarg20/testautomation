@@ -1,0 +1,968 @@
+[
+ {
+  "id": "TC_CACC_102",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Changing a ledger from On Account to Bill By Bill makes the adjustment window appear",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company can be used).",
+   "Data: QA_Party_OnAcc (On Account) with a pending sale bill.",
+   "User: admin / owner login with all rights."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger",
+   "Select QA_Party_OnAcc and press F3 (Modify)",
+   "Set Balancing Method = Bill By Bill",
+   "Click Update",
+   "Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens",
+   "Click Create (or press F2) to open a new receipt",
+   "In Receipt Mode press Space, pick 'Cash Account' and press Enter",
+   "Account = QA_Party_OnAcc, Enter; Date, Enter; Amount 100, Enter",
+   "Press Esc to close without saving"
+  ],
+  "expected": [
+   "The ledger saves with Balancing Method Bill By Bill",
+   "The receipt now opens the Bill Adjustment window listing the party's pending bill"
+  ]
+ },
+ {
+  "id": "TC_CACC_151",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Editing a credit note amount keeps it on the Credit side (MB-039718)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Party ledger QA_Party_Debtor (Sundry Debtors, Balancing Method 'Bill By Bill').",
+   "Expense ledger QA_Exp_Txn (group Indirect Expenses). Create it in Master > Ledger if it does not exist.",
+   "Sale bill 1000 for QA_Party_Debtor and a credit note of 400 against it (as in TC_CACC_150)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Credit Note list, select the credit note, Enter",
+   "Click Modify",
+   "Change the party Credit from 400 to 700 and the Dr line to 700; adjust 700 against the bill",
+   "Click Update / F10 / End and read the message",
+   "Open Report > Ledger for QA_Party_Debtor"
+  ],
+  "expected": [
+   "Message 'Credit Note Voucher updated successfully'",
+   "The ledger shows the credit note as 700 Cr; no Dr entry is created for it",
+   "Bill outstanding is 300"
+  ]
+ },
+ {
+  "id": "TC_CACC_135",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Editing a voucher with two bill-adjusting party lines keeps both lines' allocations",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Control Room > 'Is double entry required' (field 4071, select#ddl3455) = Yes so Payment / Receipt offer Double Entry (QA value No: set it back after the test).",
+   "Two Bill-by-Bill debtors, QA_Party_Debtor and a second one (e.g. QA_Party_Debtor_2), each with one open sale bill.",
+   "A double-entry receipt: Cr QA_Party_Debtor 300 (Agst Ref its bill), Cr QA_Party_Debtor_2 200 (Agst Ref its bill), Dr Cash 500."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Report > Outstanding Report > Receivable for both parties; note each bill's outstanding",
+   "Open Accounting Trans. > Receipt, select the voucher, Enter, Modify",
+   "Change only the narration to 'QA edited'",
+   "Press F10 / End (Update)",
+   "Open the outstanding report again for both parties",
+   "Reopen the receipt and open Bill Adjustment on each party line"
+  ],
+  "expected": [
+   "Both parties keep their bill adjustments (300 and 200) after the update",
+   "Outstanding of both bills is the same as before the edit"
+  ]
+ },
+ {
+  "id": "TC_ACC_111",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Modify Bill-Time Payment (Decrease)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Bill Amount = ₹1,000 / Paid at save = ₹500 → modified to ₹200"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window (Bill Amount ₹1,000), type 500 in the Cash Account ₹ Amount cell and press Enter",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Sale > Bill (list), search Bill-A and click its edit (pencil) button; acknowledge the \"Alert!\" if it shows and press F3 Modify if the bill opens read-only",
+   "Press Tab on the first empty grid row, then F10 / Save to open Mode Of Payment",
+   "In Cash Account ₹ Amount select the old value (Ctrl+A), type 200 and press Enter",
+   "Click SAVE; if Bill Adjustment opens press F10; click Close on the Print window",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A row: Outstanding 800 (payment now 200)",
+   "Outstanding (sum of the positive Outstanding rows) = ₹800",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_ACC_110",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Modify Bill-Time Payment (Increase)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (any trade works; the ai-projects runs used the garments company). Log in as a user with create / modify / delete rights on Sale Bill, Sale Return and Receipt",
+   "Control Room > Sale Bill Setting: \"Mode of Payment Required ?\" = Yes (saving a sale bill opens the Mode Of Payment window)",
+   "A NEW customer ledger only for this case (Master > Ledger > Create, e.g. QA_Party_Debtor_<case id>, Group Sundry Debtors, Balancing Method = Bill By Bill, the default for new customers), so the report shows only this case's documents",
+   "Item QA Outstanding Exempt Item: Unit PCS, Tax Category GST Sale-Exempt (0% GST), so the bill amount equals the rate typed; create it once if missing",
+   "Case data - Scenario: Bill Amount = ₹1,000 / Paid at save = ₹300 → modified to ₹500"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Sale > Bill > Create (F2); in Party select the case's customer",
+   "In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)",
+   "Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)",
+   "In the Mode Of Payment window (Bill Amount ₹1,000), type 300 in the Cash Account ₹ Amount cell and press Enter",
+   "Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A",
+   "Open Sale > Bill (list), search Bill-A and click its edit (pencil) button; acknowledge the \"Alert!\" if it shows and press F3 Modify if the bill opens read-only",
+   "Press Tab on the first empty grid row, then F10 / Save to open Mode Of Payment",
+   "In Cash Account ₹ Amount select the old value (Ctrl+A), type 500 and press Enter",
+   "Click SAVE; if Bill Adjustment opens press F10; click Close on the Print window",
+   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
+   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+  ],
+  "expected": [
+   "Bill-A row: BillAmt 1,000.00, Outstanding 500 (payment now 500)",
+   "Outstanding (sum of the positive Outstanding rows) = ₹500",
+   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹0 - no negative row is shown"
+  ]
+ },
+ {
+  "id": "TC_CACC_130",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Modify payment amount shows 'Payment Voucher updated successfully' and updates the ledger",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "Expense ledger QA_Exp_Txn (group Indirect Expenses). Create it in Master > Ledger if it does not exist.",
+   "A payment of 500: Cash -> QA_Exp_Txn. Note the balances of QA_Exp_Txn and Cash before it was saved."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Payment and select the 500 voucher",
+   "Press Enter and click Modify",
+   "Change Amount from 500 to 800",
+   "Click Update or press F10 / End and read the message",
+   "Open Report > Ledger for QA_Exp_Txn and for Cash"
+  ],
+  "expected": [
+   "Message 'Payment Voucher updated successfully'",
+   "QA_Exp_Txn shows one entry of 800 Dr for this voucher (moved by 800 in total, not 1300); Cash moved by 800 Cr",
+   "The list shows the voucher with Amount 800"
+  ]
+ },
+ {
+  "id": "TC_ACC_005",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Modify the amount; balances follow the new amount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the contra screen is the same for every trade).",
+   "User: admin, or an operator with Add/Modify/Delete rights on Accounting Trans. > Contra.",
+   "Master data: one ledger in group Cash-in-Hand (e.g. \"QA_Cash_Contra\") and one ledger in group Bank Accounts (e.g. \"QA_Bank_Contra\", station Others, any account no.). Create them in Master > Ledger if they do not exist; fresh ledgers make the balances start at 0.",
+   "Note the current balance of both ledgers (Report > Ledger, or the \"Current Balance\" shown under the contra grid when the ledger is picked).",
+   "A saved contra of 500 (Cr QA_Cash_Contra, Dr QA_Bank_Contra) exists today (do TC_ACC_001 first)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Contra",
+   "Search QA_Cash_Contra and double-click its row (Party Name cell) to open the voucher",
+   "Press F3 / click \"Modify\"",
+   "Row 1 (QA_Cash_Contra): select the Credit amount, type 750, press Enter",
+   "Row 2 (QA_Bank_Contra): select the Debit amount, type 750, press Enter",
+   "Press F10 / End to save (Update)",
+   "Open Report > Ledger for QA_Cash_Contra and for QA_Bank_Contra"
+  ],
+  "expected": [
+   "A success toast is shown after the update",
+   "The list shows ₹ Amount 750.00 for the voucher; the Voucher No. is unchanged",
+   "QA_Cash_Contra balance is now 750 lower than before the first save (not 500 and not 1250); QA_Bank_Contra is 750 higher"
+  ]
+ },
+ {
+  "id": "TC_CACC_128",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Payment list shows Date, Voucher No., Party, Inst. Type, Inst. No., Amount; Enter opens Modify",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all - the voucher screens are the same for every trade).",
+   "User: admin, or an operator with Add / Modify / Delete rights on Accounting Trans. (Payment, Receipt, Journal, Contra, Credit Note, Debit Note).",
+   "At least one payment voucher exists today (e.g. Cash -> QA_Exp_Txn 100)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Accounting Trans. > Payment",
+   "Read the column headers of the 'Payment Voucher List'",
+   "Select the voucher and press Enter (or double-click it)",
+   "Read the window title and its buttons",
+   "Press Esc / Close to return to the list"
+  ],
+  "expected": [
+   "List columns: Date, Voucher No., Party, Inst. Type, Inst. No., Amount",
+   "Enter / double-click opens 'Modify Payment Voucher' with Modify, Delete and Print buttons",
+   "The narration of the selected voucher shows below the list"
+  ]
+ },
+ {
+  "id": "TC_ACC_076",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Receipt Modify (Increase)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-010): Bill Amount = ₹1,000 / Receipt = ₹400 → modified to ₹700"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 400 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 400 (type 400 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 400 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Accounting Trans. > Receipt list, filter This Week, search Receipt R1 and open it (\"Modify Receipt Voucher\": Cr party, Dr Cash, read-only); press F3 to edit",
+   "Click the party line's Credit amount, type 700 and press Enter: the Bill Adjustment window opens",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 700 (type 700 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 700 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Change the Cash Account line (Dr) amount to 700 as well, then press End: \"Receipt Voucher Saved Successfully !\"",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 300",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 300",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_098",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Receipt Modify After Sale Return",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-032): Bill Amount = ₹1,000 / Sale Return = ₹400 / Receipt = ₹300 → modified to ₹500"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 300 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 300 (type 300 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 300 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Accounting Trans. > Receipt list, filter This Week, search Receipt R1 and open it (\"Modify Receipt Voucher\": Cr party, Dr Cash, read-only); press F3 to edit",
+   "Click the party line's Credit amount, type 500 and press Enter: the Bill Adjustment window opens",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 500 (type 500 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 500 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Change the Cash Account line (Dr) amount to 500 as well, then press End: \"Receipt Voucher Saved Successfully !\"",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 100",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 100",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_077",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Receipt Modify to Excess",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-011): Bill Amount = ₹1,000 / Receipt = ₹900 → modified to ₹1,200"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Accounting Trans. > Receipt and press Create/F2",
+   "Choose mode \"Cash Account\"; in the first row pick the test customer as the account; keep today's date",
+   "Type Amount 900 and press Enter; on Short Amount press Enter again: the Bill Adjustment window opens (only for a Bill-By-Bill party)",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 900 (type 900 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 900 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Press End to save the receipt: toast \"Receipt Voucher Saved Successfully !\" and an empty receipt opens; note the voucher number as Receipt R1",
+   "Open Accounting Trans. > Receipt list, filter This Week, search Receipt R1 and open it (\"Modify Receipt Voucher\": Cr party, Dr Cash, read-only); press F3 to edit",
+   "Click the party line's Credit amount, type 1200 and press Enter: the Bill Adjustment window opens",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 1000 (type 1000 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 1000 / Pending Amount 200. Click Save: the app asks \"200 Amount will be transfered into Advance. Want to proceed ?\"; answer Yes, then press Enter / Save again until the window closes",
+   "Change the Cash Account line (Dr) amount to 1200 as well, then press End: \"Receipt Voucher Saved Successfully !\"",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 0: no open bill row is listed (zero-balance rows are dropped)",
+   "Advance = 200: the unadjusted credit (receipt / return / AD.. advance) shows as a row with Outstanding -200",
+   "Grand Total of the Outstanding column = -200",
+   "Each receipt save shows \"Receipt Voucher Saved Successfully !\"; a bill reduced by a receipt shows Narration \"Agst: <bill no>\" and the amount in Adjustment",
+   "Saving Bill Adjustment with an amount pending asks \"<n> Amount will be transfered into Advance. Want to proceed ?\"; the bill is never adjusted above its balance",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_CACC_220",
+  "area": "Accounting",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Typed narration after the auto part is kept when the bill adjustment is changed",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_accounts_gst_reports.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; this case is trade: all). Log in as the supervisor / admin user unless the case says otherwise.",
+   "QA_Party_Debtor (Bill By Bill) has two open bills A and B of 400 each."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Receipt > Create, Receipt Mode Cash.",
+   "Party QA_Party_Debtor, Amount 400, Enter; adjust against bill A.",
+   "In the narration, after the auto text, type ' QA extra note'.",
+   "Go back to the amount cell and re-open the bill adjustment; remove A and adjust against B.",
+   "Look at the narration.",
+   "Press F10 / End to Save."
+  ],
+  "expected": [
+   "The auto part changes from 'Agst: A' to 'Agst: B'.",
+   "The typed text ' QA extra note' is still there after the auto part.",
+   "Saved voucher and ledger narration show the same final text."
+  ]
+ },
+ {
+  "id": "TC_CPUR_043",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "'Billing rate greater then M.R.P on purchase' = No refuses an MRP below Rate B / Rate C",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room > 'Billing rate greater then M.R.P on purchase' = No (setting 4163, default No)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-043 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: QA_Item_GST12, new batch QAB043, Qty 10, Rate 100 (Enter): the 'Batch Details' window opens",
+   "Type Rate B 120, then M.R.P. 100, press Enter",
+   "Read the field error",
+   "Change Rate B to 90 and press Enter",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Error 'M.R.P should be greater than or equal to Rate B.' (or '... Rate C.'); the window does not accept the row",
+   "With Rate B 90 the row is accepted",
+   "With the setting Yes the lower MRP is accepted"
+  ]
+ },
+ {
+  "id": "TC_CPUR_030",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "'Free Quantity Required in Purchase' = Yes shows the Free column; No hides it",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Purchase bill setting 'Free Quantity Required in Purchase' (setting 189, default Yes)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-030 and press Enter; press Enter again to keep Invoice Date = today",
+   "Click the Settings (cog) icon in the purchase bill window: the 'Purchase Bill Setting' window opens",
+   "Set 'Free Quantity Required in Purchase' = Yes and press Esc",
+   "Read the grid column headers after Qty",
+   "Open the Settings icon again, set it = No and press Esc",
+   "Read the grid column headers again; type Qty 10 on line 1 and see where Enter moves the cursor",
+   "Set it back to Yes",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Yes: a 'Free' column is shown right after Qty",
+   "No: no Free column; the cursor goes from Qty to Rate",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_047",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "'Item merge in purchase' = Yes merges two rows of the same item and rate into one",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room > 'Item merge in purchase' (setting 4341) = Yes",
+   "Note QA_Item_GST12 stock",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-047 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: QA_Item_GST12, Qty 5, Rate 50",
+   "Line 2: QA_Item_GST12 (same batch), Qty 3, Rate 50",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Re-open the bill from Purchase > Bill",
+   "Read QA_Item_GST12 stock in Master > Item list"
+  ],
+  "expected": [
+   "The re-opened bill has one row of QA_Item_GST12 with Qty 8, Amount 400.00",
+   "Stock rises by 8"
+  ]
+ },
+ {
+  "id": "TC_CPUR_033",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "'Pick Rate, Discount, Deal in Purchase' = Party last fills rate and discount from the supplier's last bill",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Suppliers QA_Supplier_Reg (A) and a second QA supplier (B); item QA_Item_GST12",
+   "Earlier purchases: A bought the item at Rate 95, Disc 2%; afterwards B bought it at Rate 98",
+   "Purchase bill setting 'Pick Rate, Discount, Deal in Purchase' (setting 183: Last / Party last / Default / No; default Party last) = Party last",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-033 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: pick QA_Item_GST12, Qty 1, Enter",
+   "Read the Rate and Disc cells",
+   "Click the Settings (cog) icon in the purchase bill window: the 'Purchase Bill Setting' window opens; set 'Pick Rate, Discount, Deal in Purchase' = Last, Esc; add the item again on line 2 and read Rate",
+   "Set it = No, Esc; add the item on line 3 and read Rate",
+   "Set it back to Party last",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Party last: Rate 95 and Disc 2% are filled from supplier A's last purchase",
+   "Last: Rate 98 (latest purchase from any supplier)",
+   "No: rate and discount are not pre-filled from earlier bills"
+  ]
+ },
+ {
+  "id": "TC_CHEM_154",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "AI purchase import recognises PTR / PTS / MRP columns of a pharma supplier invoice",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "A QA test supplier invoice file (no real supplier data) with columns 'PTR', 'MRP', 'Batch', 'Exp', 'Spl Disc % on PTS'",
+   "Supplier QA_Supplier_Reg",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and click 'Pur. Import' in the header",
+   "Upload the QA invoice file",
+   "Wait for the column mapping to show",
+   "Read which purchase field each column is mapped to",
+   "Close the import without saving a bill"
+  ],
+  "expected": [
+   "PTR mapped to the purchase rate",
+   "MRP mapped to MRP; Batch and Exp to batch and expiry",
+   "'Spl Disc % on PTS' mapped to the special discount on PTS field"
+  ]
+ },
+ {
+  "id": "TC_GRBI_026",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Additional Details ledger list, percentage-amount linkage and predefined ledger protection",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "Ledgers under Direct/Indirect Income/Expenses and Duties & Tax exist (e.g. QA_Exp_Txn)",
+   "Close without saving"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G26, Enter, Enter",
+   "Product QA_Item_GST12, Qty 20, Rate 100, Enter to the end (Goods Value 2,000.00); accept M.R.P Details",
+   "Go to 'Additional Details' below the grid; press Space on Ledger Name",
+   "Read the groups of the listed ledgers; pick an expense ledger (QA_Exp_Txn)",
+   "In % type 5, Enter; read Amount",
+   "Clear %, type Amount 50, Enter; read %",
+   "Type 101 in %; read what happens",
+   "Open the ledger list again and try to edit / delete a predefined ledger",
+   "Close with Esc + Yes"
+  ],
+  "expected": [
+   "Only ledgers under Direct Income, Direct Expenses, Indirect Income, Indirect Expenses, Duties & Tax are listed",
+   "5% gives Amount 100.00; Amount 50 gives 2.50%",
+   "% above 100.00 is not accepted",
+   "Predefined ledgers cannot be modified or deleted"
+  ]
+ },
+ {
+  "id": "TC_PUR_012",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "After Discount",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Company: QA Chemist (batch and expiry columns are on in the purchase grid)",
+   "Supplier ledger QA_Supplier_Reg exists; item QA_Item_GST12 exists (batch-wise item)",
+   "User has rights to add Purchase Bill",
+   "Use a NEW batch name (the Batch Details window is for a new batch)"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press + (new bill)",
+   "Party: select QA_Supplier_Reg and press Enter; close any pending window with Esc",
+   "Item cell: select QA_Item_GST12",
+   "Batch: type a new batch name, e.g. QAB012, press Enter",
+   "Expiry: type 12/28, press Enter",
+   "Qty: 10, Enter; Free: 0, Enter; Rate: 100, Enter",
+   "Discount cell(s) (when shown): type 0 and press Enter on each",
+   "Look at the screen",
+   "Press Esc to close the window, then Esc to close the bill without saving"
+  ],
+  "expected": [
+   "After Enter on the last discount cell the 'Batch Details' window opens",
+   "It shows M.R.P. (txtmrp), sale rates Rate A to Rate H and a margin table whose last row is 'New' (the new batch)",
+   "Rate checks (when Control Room field 4163 enforces them): e.g. 'Rate A should be less than or equal to M.R.P.'",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_PUR_052",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Amount boundaries: 0.01, very large (9,99,99,999.99), 3 decimals",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Accounting rights).",
+   "Company: QA Billing General (tagged trade:all; any QA company works).",
+   "Ledgers: supplier QA_Supplier_Reg and a purchase / purchase-return ledger (e.g. 'Purchase'); note the supplier's current balance (Report > Ledger)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note. The 'Debit Note Voucher List' opens",
+   "Click Create/F2 (if a transaction-preferences window appears, click its Save)",
+   "Check the Date field = today and note the Voucher No.",
+   "Row 1 (Dr): in the account cell pick QA_Supplier_Reg from the Ledger window, type Debit amount 0.01",
+   "Row 2 (Cr): pick ledger Purchase, type Credit amount 0.01",
+   "Narration: type 'QA debit note test'",
+   "Press End to save; if a confirm window shows, click Save",
+   "Note the result; create a second voucher with amount 99999999.99 (9,99,99,999.99) on both rows and save",
+   "Create a third voucher and type 10.555 (3 decimals) on both rows; look at what the field shows before saving; save",
+   "Search each saved Voucher No. in the list and read Amount"
+  ],
+  "expected": [
+   "0.01: saves; list Amount 0.01",
+   "9,99,99,999.99: saves and shows the full amount without scientific notation / overflow, or a clear max-amount message",
+   "10.555: field rounds or stops at 2 decimals (10.56 or 10.55); Dr total = Cr total; no 'mismatch' error caused by rounding",
+   "Delete the test vouchers afterwards"
+  ]
+ },
+ {
+  "id": "TC_CPUR_059",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Auto Round Off in purchase bill rounds the bill value to the rupee",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Master data: registered intra-state supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room: Settings icon > Dashboard Setting > Control Room > Configure > search 'Round Off' > 'Round Off Required in Purchase?' = Yes, then Esc > Save > OK on 'Changes in control room setting, page need to refresh'",
+   "User has Add / Modify rights on Purchase > Bill"
+  ],
+  "manual_steps": [
+   "Set 'Round Off Required in Purchase?' = Yes as in Before you start and let the page refresh",
+   "Press Alt+P (or Purchase > Bill, then Create / F2) to open a new Purchase Bill",
+   "In the Select Party list type QA_Supplier in the search box and press Enter",
+   "In 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new supplier invoice no. (e.g. QA-2411-01) and press Enter; press Enter again to keep Invoice Date = today",
+   "On line 1 in Item type QA_Item_GST12 and press Enter to pick it from the Select Item list",
+   "Enter Qty and Rate so goods + GST = 1,063.47 (e.g. Qty 1, Rate 949.53 at 12%)",
+   "Press Tab to the footer and look at Invoice Value and the Round Off line",
+   "Press F10 (or End) to save and press Enter on the Bill Value confirmation",
+   "In the 'Bill Adjustment' window click Save (amount goes to New Ref); click Proceed if asked",
+   "Note the Amount of the bill in Purchase > Bill list",
+   "Set 'Round Off Required in Purchase?' = No, refresh, and create the same bill again with a new Invoice No."
+  ],
+  "expected": [
+   "With Yes: Invoice Value shows 1,063.00 and Round Off -0.47 is shown in the footer",
+   "Saved bill Amount in the list is 1,063.00",
+   "With No: Invoice Value stays 1,063.47 and no round off amount is added"
+  ]
+ },
+ {
+  "id": "TC_CPUR_036",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Bill Discount field appears only when ticked in 'Ask Bill Discount & Item Discount on Billing'",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-036 and press Enter; press Enter again to keep Invoice Date = today",
+   "Click the Settings (cog) icon in the purchase bill window: the 'Purchase Bill Setting' window opens",
+   "On 'Ask Bill Discount & Item Discount on Billing' click Configure; tick 'Bill Discount' (amount option No) and click Save; press Esc",
+   "Line 1: Product = QA_Item_GST12 (Enter), Qty 10 (Enter), Free 0 (Enter), Rate 100 (Enter); if the 'Batch Details' window opens for a new batch, type M.R.P. 150 and press Enter",
+   "Press Tab and look at the footer; type 10 in Bill Discount % and read the amount",
+   "Open the setting again, untick 'Bill Discount', Save, Esc; look at the footer",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Ticked: Bill Discount % field in the footer (and the amount field when amount = Yes); 10% gives 100.00 on 1,000.00",
+   "Unticked: no Bill Discount field",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_PUR_074",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Bill discount % and amount fields together with item discount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Company: QA GST Computer Hardware (any trade works; this one is a GST company with the QA purchase data).",
+   "Supplier QA_Supplier exists: registered (has a GSTIN) and in the company's own state, so tax splits into CGST + SGST.",
+   "Item QA_Item_GST12 exists.",
+   "Control Room: the purchase item discount columns are switched on (Discount 1 / Discount 2 in purchase); otherwise the Disc cells are not drawn.",
+   "Nothing is saved in this case."
+  ],
+  "manual_steps": [
+   "Log in and open company QA GST Computer Hardware",
+   "Press Alt+P (or Purchase > Bill > Create/F2): a new purchase bill opens with the \"Select Party\" window",
+   "In Select Party pick QA_Supplier and press Enter",
+   "In \"How would you like to create your purchase bill?\" click \"Start Manual Entry\"",
+   "Invoice No. QA-074-1, Enter; Enter for Invoice Date = today",
+   "Line 1: Product QA_Item_GST12, Qty 10, Rate 100, Discount 1 = 10 (%), Enter",
+   "Read Discount Info > Total Item Disc. and Goods Value",
+   "In the footer Bill Discount % field type 5 and press Enter; read Total Disc., Tax Info and Invoice Value",
+   "Clear Bill Discount %, type 50 in Bill Discount Amount and press Enter; read the same fields and whether Bill Discount % changes",
+   "Type 5 in Bill Discount % again while the amount holds 50; note which of the two fields wins",
+   "Press Esc and answer Yes to close without saving"
+  ],
+  "expected": [
+   "Item discount: Total Item Disc. = 1000 x 10% = 100.00; taxable 900.00",
+   "Bill discount 5% with the item discount: discount taken on the amount after the item discount (900 x 5% = 45.00), taxable 855.00, CGST 51.30 + SGST 51.30, Invoice Value 957.60",
+   "Bill Discount Amount 50: taxable 850.00; Bill Discount % recalculates to the matching percent (or is cleared) - the two fields never both apply at once",
+   "Discounts never make the taxable value negative; tax is worked on the value after all discounts",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CPUR_144",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Brk/Exp Issue picks the purchase rate of the item (not zero)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Brk/Exp is used by batch / expiry trades; any trade with Brk/Exp Entry on works)",
+   "Control Room: Brk/Exp Entry = Yes, BRK/EXP Issue = Yes",
+   "Data: a saved purchase bill from QA_Supplier of QA_Item_GST12 at purchase rate 40"
+  ],
+  "manual_steps": [
+   "Open Purchase > Brk / Exp Issue and click (+)",
+   "Keep Entry Date, press Enter",
+   "In Select Party pick QA_Supplier, press Enter",
+   "In Bill Details choose Returns of Bills = Single, keep the auto-picked last bill no. and click Ok",
+   "In the 'Loading Bills' window tick QA_Item_GST12 and click Ok (or choose Manual and pick the item)",
+   "Read the Rate column of the loaded row",
+   "Enter Qty 1 and read the Amount",
+   "Press Esc and discard (or Save if you also want the stock effect)"
+  ],
+  "expected": [
+   "Rate shows 40.00 (the purchase rate of the supplier bill), not 0",
+   "Amount for qty 1 is 40.00 before tax"
+  ]
+ },
+ {
+  "id": "TC_GRBI_167",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Cost in unit is converted even when rate in unit is not Unit2",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room: 4317 = Yes; 'Rate In Unit in Purchase?' (4319) = 0 (Unit1); 'Show Purchase costing in unit' (4406) at default",
+   "Item with two units PCS and BOX, Conversion 12 (1 BOX = 12 PCS): Master > Item > Create, Unit 1 / Unit 2 = BOX / PCS, Conversion 12, Unit in Decimal = No, then Save (e.g. a new item QA_MU_BOX12); cost 480.00",
+   "Supplier QA_Supplier_Reg"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill > Create; pick QA_Supplier_Reg, Enter",
+   "Item cell: pick the PCS / BOX item, Enter",
+   "Enter quantity and rate",
+   "Read the cost per unit shown for the row and any margin / loss indication",
+   "Esc > Yes to close without saving"
+  ],
+  "expected": [
+   "Record the cost per unit (40.00 if converted, 480.00 if not)",
+   "Record whether the loss warning compares cost and rate in the same unit (it must not warn only because 480 per BOX is compared with a per-PCS rate)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_029",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Discount Info shows row values on a filled row and bill totals on a blank row",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G29, Enter, Enter",
+   "Row 1: QA_Item_GST12, Qty 10, Rate 100, Disc % 1 (= 10.00), Enter; accept M.R.P Details",
+   "Row 2: QA_Item_GST12, Qty 10, Rate 100, Disc % 2 (= 20.00) (plus scheme if one is set), Enter; accept M.R.P Details",
+   "Click row 1: read Discount Info (Total Item Disc., Scheme Disc.)",
+   "Click row 2: read Discount Info",
+   "Click the blank row 3: read Discount Info",
+   "Close with Esc + Yes"
+  ],
+  "expected": [
+   "Row 1: Total Item Disc. 10.00",
+   "Row 2: Total Item Disc. 20.00 and its scheme value",
+   "Blank row: 30.00 and the total scheme discount (Net Scheme + Vol Disc-1 + Vol Disc-2)"
+  ]
+ },
+ {
+  "id": "TC_CPUR_032",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Free deal is filled from the last purchase deal when 'Auto calculate Purchase Free Deal' = Yes",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room 'Auto calculate Purchase Free Deal Quantity as per last deal' = Yes (setting 191, default Yes)",
+   "An earlier saved purchase of QA_Item_GST12 from QA_Supplier_Reg with Qty 10, Free 1",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-032 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: Product QA_Item_GST12, type Qty 20 and press Enter",
+   "Read the Free cell without typing in it",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "The Free cell is filled automatically in the last deal's ratio: 2 free for 20",
+   "With the setting No the Free cell stays 0",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_394",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Grocery purchase bill asks item discount and bill discount in amount by default",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (business type 17).",
+   "Settings (grocery defaults, do not change): Purchase Bill 'Ask Item Discount on Billing-Purchase' = Yes (4031) and 'Ask Bill Discount in Amount-Purchase' = Yes (4032).",
+   "Master data: supplier QA_Supplier_Reg; item QA_Item_GST12.",
+   "User has Purchase Bill create rights."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Grocery company",
+   "Optional check: Settings icon > Control Room > Configure, search 'Discount' and read the two Purchase options = Yes; press Esc",
+   "Open Purchase > Bill and click Create",
+   "In the Party / Supplier field pick QA_Supplier_Reg; fill the supplier Bill No. (e.g. QA-GR-394) and Date",
+   "Add QA_Item_GST12, Qty 10, Rate 100",
+   "Tab along the line and note whether the cursor stops on the item discount (Disc %) cell; type 5",
+   "Press Enter to finish the line and move to the footer",
+   "In the bill discount field type 50 (an amount)",
+   "Read the line amount and the net bill amount",
+   "Press Esc and discard (do not save)"
+  ],
+  "expected": [
+   "The purchase line asks the item discount; 5% makes the line value 950.00 instead of 1000.00 before tax",
+   "The footer bill discount takes an amount (50.00 rupees, not a %) and the net bill amount drops by 50.00 (plus its tax effect)",
+   "Nothing is saved"
+  ]
+ }
+]

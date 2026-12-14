@@ -1,0 +1,884 @@
+[
+ {
+  "id": "TC_PUR_053",
+  "area": "Purchase Module",
+  "sub": "Other (view / validation)",
+  "module": "purchase",
+  "title": "Voucher date: backdated within FY, before the FY start, future, 31-03 / 01-04 boundary",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Accounting rights).",
+   "Company: QA Billing General (tagged trade:all; any QA company works).",
+   "Ledgers: supplier QA_Supplier_Reg and a purchase / purchase-return ledger (e.g. 'Purchase'); note the supplier's current balance (Report > Ledger).",
+   "Know the current financial year (e.g. 01-04-2026 to 31-03-2027)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note. The 'Debit Note Voucher List' opens",
+   "Click Create/F2 (if a transaction-preferences window appears, click its Save)",
+   "Type Date = a date earlier this FY (e.g. 01-05-2026), press Enter",
+   "Row 1 (Dr): in the account cell pick QA_Supplier_Reg from the Ledger window, type Debit amount 100",
+   "Row 2 (Cr): pick ledger Purchase, type Credit amount 100",
+   "Narration: type 'QA debit note test'",
+   "Press End to save; if a confirm window shows, click Save",
+   "Create another voucher with Date = 31-03-2026 (day before FY start); press Enter and click the account cell; read the warning",
+   "Create another with Date = 01-04-2026 (FY first day) and save",
+   "Create another with a future date (e.g. tomorrow) and save; read the message",
+   "Search each Voucher No. in the list (set the date filter wide)"
+  ],
+  "expected": [
+   "Backdated within FY and 01-04 save and appear in the list with those dates",
+   "31-03 (previous FY) shows a date warning when focus leaves the date and cannot be saved",
+   "Future date: saved or refused per company setting; note the message",
+   "Delete the test vouchers afterwards"
+  ]
+ },
+ {
+  "id": "TC_CPUR_028",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Calculation type chosen in a purchase bill is kept when the bill is modified",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room > 'Calculation Type in Purchase' (setting 130, select#ddl3112) = Exclusive",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-028 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: Product = QA_Item_GST12 (Enter), Qty 10 (Enter), Free 0 (Enter), Rate 100 (Enter); if the 'Batch Details' window opens for a new batch, type M.R.P. 150 and press Enter",
+   "Press Ctrl+R to switch this bill to Inclusive; read Goods Value, Tax Info and Invoice Value",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Open Purchase > Bill, search QA-CPUR-028 and click the Edit icon",
+   "Read the calculation type and the footer totals",
+   "Press Esc (Close) and answer Yes to close the bill without saving"
+  ],
+  "expected": [
+   "Before save (Inclusive, rate 100 x 10): taxable 892.86, GST 107.14, Invoice Value 1,000.00",
+   "The re-opened bill is still Inclusive (not reset to the Control Room's Exclusive)",
+   "Totals are the same as at save (Invoice Value 1,000.00, not 1,120.00)"
+  ]
+ },
+ {
+  "id": "TC_MCAU_062",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Edit Purchase Bill: replace one serial; old serial leaves stock, new serial enters",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041).",
+   "A saved purchase bill holds serials SN1, SN2, SN3 for the item; none sold.",
+   "User has Add / Modify / Delete rights for the screens used (admin user is fine)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (list) and find the bill",
+   "Select it and click Edit (Modify)",
+   "Go to the item row and open its serial window",
+   "Change SN3 to SN9",
+   "Click Save in the window, then Save the bill (F10)",
+   "Open Sale > Bill (+), select the item and read the serial list; Esc, do not save"
+  ],
+  "expected": [
+   "Bill saves without error; Qty stays 3",
+   "Sale window offers SN1, SN2, SN9",
+   "SN3 is no longer offered"
+  ]
+ },
+ {
+  "id": "TC_GARM_047",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Edit a saved purchase - change one variant's qty, variant stock follows",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (Garment trade) with Control Room > Configure > 'Parameters wise Inventory' = Yes (search 'Parameter').",
+   "Control Room > Barcode Management > Configure: Barcode Required = Parameter wise, Barcode Numbering Style = Automatic.",
+   "Item QA_Shirt linked to parameter group QA_Garment (Size and Color = Predefine, Design/Style = Manual); QA data variants: 11110001 Black/S, 11110002 Red/M, 11110003 Blue/L, 11110004 White/XL (config/qa_data.json 'QA Garment').",
+   "Supplier QA_Supplier_Reg and customer QA_Party_Debtor exist (the case's 'QA_Party' = QA_Party_Debtor).",
+   "User rights: create / modify Purchase bills (Admin user is fine).",
+   "Data: a saved purchase of QA_Shirt S/Black x3, M/Black x2 with no sale against it"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Garment",
+   "Open Purchase > Bill list, select the bill and open it for edit (Enter / Modify)",
+   "Select the QA_Shirt line and press Enter - the variant window opens with S/Black 3 and M/Black 2",
+   "Change M/Black Qty from 2 to 5",
+   "Click OK on the variant window and look at the line Qty",
+   "Press F10 (or End) to save the bill; note the bill no. from the save message",
+   "Open Report > Stock Summary Parameter wise and read QA_Shirt S/Black and M/Black"
+  ],
+  "expected": [
+   "Line qty shows 8 before and after save",
+   "Bill saves with a success message",
+   "Stock Summary Parameter wise: M/Black 5 (from this bill), S/Black 3"
+  ]
+ },
+ {
+  "id": "TC_CPUR_014",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Edit a saved purchase and move its date earlier while back-date billing is No",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room > 'Purchase BackDate BIlling' = No (setting 4201)",
+   "A purchase bill QA-CPUR-014 of QA_Supplier_Reg saved today (QA_Item_GST12, Qty 10, Rate 100)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: edits a saved bill; delete it afterwards"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill; set the filter to Today and search QA-CPUR-014",
+   "Select the row and click the Edit icon (or press Enter) to open it for modify",
+   "Click in Entry Date and type yesterday's date, press Enter",
+   "Press F10 / End to save",
+   "Note the message; if the bill stays open press Esc and answer Yes",
+   "Re-open the bill from the list and read Entry Date"
+  ],
+  "expected": [
+   "Alert 'Back Date Billing Not Allowed' when the earlier date is typed or saved",
+   "The bill is not re-dated: the list and the re-opened bill still show today's date",
+   "Keeping today's date the bill saves normally"
+  ]
+ },
+ {
+  "id": "TC_CPUR_135",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Editing a purchase return shows each invoice only once in the Bill Adjustment window",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier_Reg and QA_Item_GST12.",
+   "Data: purchase bill 1,000; purchase return 500 against it; payment voucher 300 against the bill."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return, select the 500 return and click Modify",
+   "Go to Bill Adjustment",
+   "Read the rows of the Bill Adjustment window",
+   "Esc without saving"
+  ],
+  "expected": [
+   "The invoice appears only once",
+   "Its pending amount is consistent: 1,000 - 300 paid, with this return's 500 shown as adjusted (not a second row)"
+  ]
+ },
+ {
+  "id": "TC_PUR_029",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "F2 old/new GST rate update in purchase return debit note",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Purchase and Accounting rights).",
+   "Company: QA Billing General (any trade works; the case is tagged trade:all).",
+   "Masters: supplier QA_Supplier_Reg; item QA_Item_GST12 bought on an earlier purchase bill; then change the item's GST to 18% in Master > Item (so old rate 12%, new rate 18%)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return. The 'Purchase Return debit Note List' opens (filter: Today)",
+   "Click Create/F2. The 'Select Party' window opens by itself",
+   "Type QA_Supplier_Reg in the search box and pick it with Enter",
+   "Check the header: Party Name = QA_Supplier_Reg, Entry Date = today, Dr. Note shows the next number (e.g. DN00001); note the Dr. Note number",
+   "In the bill-details window choose Single and pick the earlier purchase bill",
+   "Put the cursor on the QA_Item_GST12 row in the grid",
+   "Press F2",
+   "In the window that opens look at the old GST rate (12%) and the new GST rate (18%)",
+   "Choose the new rate and confirm; look at the tax columns of the row",
+   "Press Esc to close the return without saving (or save if you want the full flow)"
+  ],
+  "expected": [
+   "F2 on the item row opens the old / new GST rate option (same as in Sale > Return credit note)",
+   "Choosing the new rate changes the row tax to 18%; choosing the old keeps 12%; Bill Value recalculates",
+   "No error; nothing saved if you leave with Esc"
+  ]
+ },
+ {
+  "id": "TC_CHEM_053",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify a Brk/Exp Issue shows \"Breakage Expiry Issue updated successfully!\"",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'BRK/EXP Issue' = Yes",
+   "The Brk/Exp Issue saved in TC_CHEM_052 (QA_SUPPLIER, QA_B_EXP Qty 2)"
+  ],
+  "manual_steps": [
+   "Open Purchase > Brk/Exp Issue (list)",
+   "Find today's entry of QA_SUPPLIER and open it with the Edit icon (or select it, press Enter, then Modify)",
+   "Change Qty of QA_BATCH_ITEM / QA_B_EXP from 2 to 1 and press Enter",
+   "Click Save (F10 / End)",
+   "Look at the message and the screen that opens after it"
+  ],
+  "expected": [
+   "Message 'Breakage Expiry Issue updated successfully!'",
+   "The app returns to the Brk/Exp Issue list (URL /purchase/brkexpissue)",
+   "The entry now shows Qty 1 and the reduced amount; QA_B_EXP stock is 1 higher than after TC_CHEM_052"
+  ]
+ },
+ {
+  "id": "TC_CPUR_017",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify a purchase bill saved with a series gives no 'Incorrect Series Length' error",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Control Room > 'Series required in purchase' = Yes",
+   "A saved purchase bill QA-CPUR-017 with a series Entry No. (QA_Item_GST12, Qty 10, Rate 100)",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: modifies a saved bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and search QA-CPUR-017",
+   "Select the row and click the Edit icon",
+   "Note the Entry No. shown",
+   "In line 1 change Qty from 10 to 12 and press Enter",
+   "Press F10 / End to save",
+   "Re-open the bill from the list"
+  ],
+  "expected": [
+   "The save succeeds with 'Purchase Bill saved successfully!'; no 'Incorrect Series Length' error appears",
+   "The re-opened bill shows Qty 12, Invoice Value 1,344.00 (1,200 + 12% GST) and the same Entry No."
+  ]
+ },
+ {
+  "id": "TC_CPUR_021",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify a purchase bill with Mode of Payment shows the MOP window again (no Bad Request)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "Purchase bill setting 'Mode of Payment' (select #txtModeOfPaymentPurchase; Control Room id 4321 'Mode of Payment required in Purchase') = Yes",
+   "A saved purchase bill QA-CPUR-021 (1,120.00) paid partly through Mode of Payment: Cash 500",
+   "DESTRUCTIVE: re-saves a bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and search QA-CPUR-021",
+   "Select the row and click the Edit icon",
+   "Without changing anything press F10 / End",
+   "Look at the Mode of Payment window and read the Cash amount",
+   "Click Save in it"
+  ],
+  "expected": [
+   "The Mode of Payment window opens again and shows the earlier Cash 500.00",
+   "The save succeeds ('Purchase Bill saved successfully!') with no 'Bad Request' error",
+   "Outstanding of the bill stays 620.00"
+  ]
+ },
+ {
+  "id": "TC_CHEM_151",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify a purchase bill: change batch expiry; sale batch window shows the new expiry",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5)",
+   "Control Room 'Allow Modifications and Deletion in Purchase' = Yes",
+   "Purchase bill QA-P-001 with batch QA_B_NEW expiry 12/2027 (from TC_CHEM_145)",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill list and search QA-P-001",
+   "Open it with Modify",
+   "Press Enter on the QA_BATCH_ITEM row to open the batch window",
+   "Change Exp Date to 06/2028",
+   "Close the batch window and Save (F10 / End)",
+   "Open Sale > Bill > Create, add QA_BATCH_ITEM, read the batch window",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Purchase bill updates without error",
+   "Sale batch window shows QA_B_NEW with expiry 06/2028 (not 12/2027)"
+  ]
+ },
+ {
+  "id": "TC_CPUR_117",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify a purchase challan from the list and save with F10",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist.",
+   "Data: a saved purchase challan of QA_Supplier with QA_Item_GST12 qty 10; note the item stock."
+  ],
+  "manual_steps": [
+   "Open Purchase > Challan; the 'Purchase Challan List' opens",
+   "Select the challan and press Enter (or click its Modify icon)",
+   "Click the 'Modify' tab",
+   "Change Qty of QA_Item_GST12 from 10 to 7",
+   "Press F10 and click Save to confirm",
+   "Reopen the challan from the list and read the qty",
+   "Read the stock of QA_Item_GST12"
+  ],
+  "expected": [
+   "Challan saves; reopened challan shows Qty 7 and amount 784.00 (7 x 100 + 12%)",
+   "Stock is 3 less than before the modify",
+   "No duplicate challan is created"
+  ]
+ },
+ {
+  "id": "TC_PUR_048",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify a saved debit note (amount, narration)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Accounting rights).",
+   "Company: QA Billing General (tagged trade:all; any QA company works).",
+   "Ledgers: supplier QA_Supplier_Reg and a purchase / purchase-return ledger (e.g. 'Purchase'); note the supplier's current balance (Report > Ledger).",
+   "A saved debit note Dr QA_Supplier_Reg / Cr Purchase, amount 500, narration 'QA debit note test' (note its Voucher No.)."
+  ],
+  "manual_steps": [
+   "Open Accounting Trans. > Debit Note; the 'Debit Note Voucher List' opens",
+   "Type the Voucher No. in the search box",
+   "Double click the row (or press Enter); the 'Modify Debit Note Voucher' window opens",
+   "Click the 'Modify' tab",
+   "Change the Dr amount to 750 and the Cr amount to 750",
+   "Change Narration to 'QA debit note modified'",
+   "Press End to save; click Save if a confirm window shows",
+   "Search the Voucher No. again in the list; then open Report > Combined Report > Books of Account > Debit Note"
+  ],
+  "expected": [
+   "Success message on save; the list shows the same Voucher No. with Amount 750.00 (not a second row)",
+   "Reopening shows narration 'QA debit note modified'",
+   "Debit Note Book shows the voucher with 750.00; supplier ledger shows 750.00"
+  ]
+ },
+ {
+  "id": "TC_PUR_031",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify a saved return (change qty) then check stock",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Purchase and Accounting rights).",
+   "Company: QA Billing General (any trade works; the case is tagged trade:all).",
+   "Masters: supplier ledger QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 with stock in Main Store.",
+   "Note the item's stock in Main Store before you start (Master > Item list / Stock report)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return. The 'Purchase Return debit Note List' opens (filter: Today)",
+   "Click Create/F2. The 'Select Party' window opens by itself",
+   "Type QA_Supplier_Reg in the search box and pick it with Enter",
+   "Check the header: Party Name = QA_Supplier_Reg, Entry Date = today, Dr. Note shows the next number (e.g. DN00001); note the Dr. Note number",
+   "In the bill-details window set Return of bill = Manual",
+   "Click the Product cell of row 1; in 'Select Item' type QA_Item_GST12 in Search and click the row",
+   "Type Quantity 3, press Enter, type Rate 100, press Enter",
+   "Press End (focus goes to Bill Value), press End again",
+   "In the 'Mode Of Payment' window click SAVE",
+   "Check stock of QA_Item_GST12: it is 3 lower",
+   "Open Purchase > Return, search the Dr. Note number and press Enter / double click the row to open it",
+   "Click Modify (if shown) and change Quantity from 3 to 1",
+   "Press End, End, then SAVE in 'Mode Of Payment'",
+   "Check the list row amount and the item stock again"
+  ],
+  "expected": [
+   "The return opens in modify mode with the saved line (qty 3)",
+   "After saving, the list shows the same Dr. Note number with amount for qty 1 (100.00 + tax)",
+   "Stock is now only 1 lower than the starting stock (not 3, not 4)",
+   "No second return row is created"
+  ]
+ },
+ {
+  "id": "TC_CPUR_022",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify an unpaid purchase bill - MOP window shows no payment adjusted",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "Purchase bill setting 'Mode of Payment' (select #txtModeOfPaymentPurchase; Control Room id 4321 'Mode of Payment required in Purchase') = Yes",
+   "A saved purchase bill QA-CPUR-022 (1,120.00) with nothing paid in Mode of Payment and no payment voucher against it"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and search QA-CPUR-022",
+   "Select the row and click the Edit icon",
+   "Press F10 / End to reach the Mode of Payment window",
+   "Read every amount cell in the window",
+   "Press Esc to leave the window, then Esc and Yes to close the bill without saving"
+  ],
+  "expected": [
+   "All payment amounts in the Mode of Payment window are 0 / blank: nothing adjusted",
+   "No half / partial payment appears by itself",
+   "Bill outstanding stays 1,120.00"
+  ]
+ },
+ {
+  "id": "TC_CPUR_078",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modify purchase quantity 10 -> 6 lowers stock by 4 and the supplier credit",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Master data: registered intra-state supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%) exist",
+   "Data: purchase bill of QA_Item_GST12 qty 10 rate 100 (1,120.00), nothing sold; note stock and supplier balance"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (the Purchase Bill List)",
+   "Use the Date Filter so the test bill's date is included and click Apply",
+   "Type the bill's Invoice No. in the search box to find the row",
+   "Click the Edit icon (or Enter + F3) to modify the bill",
+   "On line 1 change Qty 10 to 6 and press Enter",
+   "Press F10, confirm Bill Value, save the Bill Adjustment window",
+   "Check the item's stock and the supplier ledger"
+  ],
+  "expected": [
+   "Item stock falls by 4",
+   "Supplier credit becomes 672.00 (6 x 100 + 12%)",
+   "List Amount = 672.00"
+  ]
+ },
+ {
+  "id": "TC_CPUR_063",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Modifying a purchase bill without changes keeps the invoice value unchanged",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Control Room: 'Multi Unit Required In Purchase' = Yes (Control Room > Configure > search 'Multi Unit')",
+   "Master data: an item with a second unit (e.g. Box = 10 Pcs) and supplier QA_Supplier",
+   "Data: a saved purchase bill with this item entered in the higher unit; note its Invoice Value"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (the Purchase Bill List)",
+   "Use the Date Filter so the test bill's date is included and click Apply",
+   "Type the bill's Invoice No. in the search box to find the row",
+   "Click the Edit icon on the row (or press Enter and F3) to modify the bill",
+   "Do not change anything; press F10 and press Enter on the Bill Value confirmation",
+   "Save the Bill Adjustment window if it opens",
+   "Note the bill's Amount in the list",
+   "Repeat the modify-and-save two more times"
+  ],
+  "expected": [
+   "Invoice Value / list Amount is identical after each of the three saves",
+   "Quantity and unit of the item stay as entered (no conversion to the lower unit)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_090",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Purchase batch window 'Show M.R.P./Cost/Rate in place of M.R.P.' (CR 149) changes the sale batch window column",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (Supermarket / Grocery, business type 17)",
+   "Control Room CR 149 'Show M.R.P./Cost/Rate in place of M.R.P. in Batch Window - Sale' = 1 (default), then each other value",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "Search 'in place of M.R.P' and note the value list",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Product QA_Item_GST12, Enter; read the column caption and value in the M.R.P / batch window",
+   "Esc and exit without saving",
+   "Change CR 149 to the next value, Save, repeat"
+  ],
+  "expected": [
+   "Default: the column shows M.R.P",
+   "Other values: the column shows Cost or Rate instead",
+   "Record whether the Grocery M.R.P-named batch column changes"
+  ]
+ },
+ {
+  "id": "TC_CPUR_070",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Purchase order draft opened, edited and closed with back still shows in drafts",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Master data: registered intra-state supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%) exist",
+   "Data: a purchase order of QA_Supplier saved as Draft (Purchase > Order > Create, item, Draft button)"
+  ],
+  "manual_steps": [
+   "Open Purchase > Purchase Draft",
+   "Open the purchase order draft",
+   "Change Qty on line 1 (e.g. 3 -> 5) and press Enter",
+   "Press Esc (Back) and answer Yes to leave without saving",
+   "Open Purchase > Purchase Draft again"
+  ],
+  "expected": [
+   "The purchase order draft is still listed",
+   "No new order appears in Purchase > Order list"
+  ]
+ },
+ {
+  "id": "TC_CPUR_041",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Purchase rate entered in the bill updates the item's purchase rate and cost",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "QA_Item_GST12 purchase rate 50 (Master > Item > modify)",
+   "Note its sale rate",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-041 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: QA_Item_GST12, Qty 10, Rate 60 (Enter); if an 'Update Change Rate' question appears choose to update/store",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Open Master > Item, open QA_Item_GST12 and read Purchase Rate, Cost and sale rate"
+  ],
+  "expected": [
+   "Item master Purchase Rate = 60 (Cost recalculated)",
+   "Sale rate is unchanged"
+  ]
+ },
+ {
+  "id": "TC_CPUR_042",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Purchase rate update via Price List goes to cost/purchase rate, not to sale rate",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "A Price List in use for QA_Item_GST12",
+   "Note its sale rate and purchase rate",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: this case saves a purchase bill - delete it afterwards (Purchase > Bill list > row Action > Delete > Yes)"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill and click Create (F2), or press Alt+P: a new Purchase Bill opens with the 'Select Party' window",
+   "In Select Party pick QA_Supplier_Reg and press Enter (if 'How would you like to create your purchase bill?' appears, click 'Start Manual Entry'; close any pending order / challan window with Esc)",
+   "Invoice No.: type QA-CPUR-042 and press Enter; press Enter again to keep Invoice Date = today",
+   "Line 1: QA_Item_GST12, Qty 10, Rate 75 (Enter)",
+   "When asked to update the Price List, answer Yes / Store",
+   "Press F10 / End to save; if a confirmation window shows, click Save",
+   "Open Master > Item QA_Item_GST12 and the Price List; read purchase rate, cost and sale rate"
+  ],
+  "expected": [
+   "75 is stored as purchase rate / cost",
+   "The sale rate is not changed to 75"
+  ]
+ },
+ {
+  "id": "TC_MCAU_056",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Purchase serial window: Warranty Months is editable per bill and defaults from the group",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (type 12); repeat in QA Computer Hardware (type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes.",
+   "Serial item 'Samsung A15 8/128' exists, linked to Serial No Wise group 'Mobile Setup' (titles Item Serial Number, IMEI Number, Model Name; Sale Warranty Period 12) with Numbering = Manual (TC_MCAU_016 / TC_MCAU_041).",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger)."
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill and press + (Create) to start a new purchase bill",
+   "In Party select QA_Supplier_Reg; keep today's Date; type a new Invoice No (e.g. MCAU-<case id>)",
+   "Go to the Product column and press Enter; in the 'Select Item' window pick 'Samsung A15 8/128' and press Enter",
+   "Type Qty 1 and press Enter: the serial (parameter) window opens",
+   "Type serial 'IMEI-W001' and rates",
+   "Read Warranty Months in the row",
+   "Change Warranty Months to 24",
+   "Click Save in the window and Save the bill (F10)",
+   "Reopen the bill from the Purchase > Bill list (Edit) and open the item's serial window"
+  ],
+  "expected": [
+   "Warranty Months first shows 12 (group Sale Warranty Period)",
+   "After save and reopen Warranty Months shows 24"
+  ]
+ },
+ {
+  "id": "TC_CPUR_060",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Round off is still shown when a purchase bill is opened without modifying it",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Data: a purchase bill already saved with a round off (e.g. from TC_CPUR_058 or TC_CPUR_059); note its Invoice No., Round Off and Amount"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (the Purchase Bill List)",
+   "Use the Date Filter so the test bill's date is included and click Apply",
+   "Type the bill's Invoice No. in the search box to find the row",
+   "Press Enter on the row (or the view icon / F3) to open the bill",
+   "Do not change anything; press Tab to the footer and look at Round Off / Additional Details and Invoice Value",
+   "Press Esc and answer Yes if asked to exit without saving",
+   "Look at the bill's Amount in the list again"
+  ],
+  "expected": [
+   "Round Off is shown with the saved value (e.g. 0.53 or -0.47), not blank or 0.00",
+   "Invoice Value inside the bill equals the Amount in the list",
+   "The list Amount is unchanged after closing the bill"
+  ]
+ },
+ {
+  "id": "TC_CPUR_038",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Setting bill discount % back to 0 while modifying a purchase bill clears the discount amount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (the case is trade:all; any QA trade company works the same way)",
+   "Masters: supplier QA_Supplier_Reg (registered, same state as the company) and item QA_Item_GST12 (GST 12%) exist",
+   "Bill Discount enabled in the purchase bill settings (see TC_CPUR_036)",
+   "A saved purchase bill QA-CPUR-038: QA_Item_GST12, Qty 10, Rate 100, Bill Discount 5%",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill",
+   "DESTRUCTIVE: modifies a saved bill"
+  ],
+  "manual_steps": [
+   "Log in and open company QA Billing General",
+   "Open Purchase > Bill, search QA-CPUR-038 and click the Edit icon",
+   "Read Bill Discount % (5) and amount (50.00)",
+   "Set Bill Discount % = 0 and press Enter",
+   "Read the Bill Discount amount and Invoice Value",
+   "Press F10 / End to save",
+   "Re-open the bill and read the same fields"
+  ],
+  "expected": [
+   "Bill discount amount becomes 0.00 (the old 50.00 does not stay)",
+   "Totals recalculate: Goods Value 1,000.00, GST 120.00, Invoice Value 1,120.00",
+   "The re-opened bill shows 0 % and 0.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_168",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Supermarket purchase bill edit is not blocked by the stock-negative check",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Companies: QA Grocery (Supermarket) and QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room: Allow Negative Stock Billing = No",
+   "Item QA_Item_GST12 (or any QA item): a purchase bill of 10 PCS from QA_Supplier_Reg, then a sale of 8 PCS (stock 2)",
+   "DESTRUCTIVE: saves a bill - delete it afterwards (bill list > row Action > Delete > Yes) and put the settings back"
+  ],
+  "manual_steps": [
+   "In QA Grocery open Purchase > Bill (list), pick the 10 PCS purchase bill and click Action > Modify",
+   "Change the item quantity to 5, Enter",
+   "Press F10 to save and read any message",
+   "Read the item's stock",
+   "Repeat steps 1-4 in QA Billing General"
+  ],
+  "expected": [
+   "Supermarket (QA Grocery): no stock warning; the bill saves with 5 (stock becomes -3)",
+   "Billing [General] (QA Billing General): the quantity check applies, a stock warning is shown and the quantity goes back to 10"
+  ]
+ },
+ {
+  "id": "TC_CPUR_077",
+  "area": "Purchase Module",
+  "sub": "Update",
+  "module": "purchase",
+  "title": "Supplier of a purchase bill with adjustments cannot be changed on modify",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Master data: registered intra-state supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%) exist",
+   "Data: purchase bill of QA_Supplier adjusted against a payment",
+   "Master data: second supplier QA_Supplier_Reg"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill (the Purchase Bill List)",
+   "Use the Date Filter so the test bill's date is included and click Apply",
+   "Type the bill's Invoice No. in the search box to find the row",
+   "Click the Edit icon (or Enter + F3) to modify the bill",
+   "Go to Party Name and try to change it to QA_Supplier_Reg",
+   "Press F10"
+  ],
+  "expected": [
+   "The party cannot be changed while adjustments exist (field locked or a message); the bill keeps QA_Supplier"
+  ]
+ },
+ {
+  "id": "TC_CHEM_047",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Add a new batch during sale is not allowed for a batch item without stock (batch must exist)",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Negative stock not allowed",
+   "Item QA_BATCH_ITEM"
+  ],
+  "manual_steps": [
+   "Press Alt+N (new Sale Bill); the cursor is on Date",
+   "Press Enter on Date; in 'Select Party' search QA_Party_Debtor and press Enter",
+   "Click the Product cell of row 1, type QA_BATCH_ITEM and pick it in the item list",
+   "The batch window opens (columns Batch, Exp. Date, MRP, Closing Qty.)",
+   "In the batch window search type QA_NEWB (a batch that does not exist) and press Enter",
+   "Read the result",
+   "Esc and leave without saving"
+  ],
+  "expected": [
+   "QA_NEWB is not accepted; no new batch is created from the sale bill"
+  ]
+ },
+ {
+  "id": "TC_SALE_054",
+  "area": "Sale Module",
+  "sub": "Create",
+  "module": "sales",
+  "title": "Add new batch during sale",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Company working style with batch (Secondary option) so the Batch column is shown",
+   "Item QA_BATCH_ITEM; note its batches and stock in the batch window",
+   "Control Room 'Stock Negative allowed' (CR 151) lets a new batch with no purchase stock be billed (or note the warning)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Destructive: creates a batch and a sale bill"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create, party Cash Account",
+   "Add item QA_BATCH_ITEM; the batch window opens",
+   "Create a new batch from the batch window (F3 = batch master, or the window's Create option)",
+   "Batch No. QA_B_NEW1, Expiry 1 year ahead, MRP and Rate as the item; save the batch",
+   "Back in the bill type Qty 2 and press Enter",
+   "Fill the patient if asked; press F10 to save and note the bill no.",
+   "Open a new sale bill, add QA_BATCH_ITEM and read the batch list; Esc"
+  ],
+  "expected": [
+   "Batch QA_B_NEW1 is created and selected on the bill row with the typed expiry / MRP",
+   "Bill saves",
+   "QA_B_NEW1 appears in the Batch List with stock reduced by 2 (e.g. -2 when it had no stock)",
+   "Other batches of QA_BATCH_ITEM are unchanged"
+  ]
+ }
+]

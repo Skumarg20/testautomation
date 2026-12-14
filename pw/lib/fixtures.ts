@@ -1,0 +1,208 @@
+/**
+ * The Playwright fixtures every MargBooks spec uses:
+ *
+ *     import { test, expect } from '../../lib/fixtures';
+ *     test('<Goal → step → ... → expected>', async ({ app }) => { await app.useCompany('QA GST Chemist'); ... });
+ *
+ * Worker fixture `mb` (one per worker; workers = 1 because one MargBooks login allows one tab):
+ *   a browser context armed like framework/browser.py (toast recorder, request tracker, and - when writes are
+ *   off - the delete guard and the network delete blocker), one page, signed in ONCE. The signed-in state is
+ *   saved in pw/.auth/ and reused by the next run for up to 8 h (session_store.py).
+ * Test fixture `app`:
+ *   setup    - still signed in? (else sign in again), leave any popup / open form (screens_check.ensure_neutral),
+ *              page default timeout = DEFAULT_TIMEOUT_MS.
+ *   teardown - pass or fail: put back every Control Room setting the test changed (logged as SETTING BACK),
+ *              attach the step log, then raise the test's first failure (after its clean-up blocks ran).
+ * The company and the screen stay as the previous test left them, as in the Studio (useCompany is a no-op when
+ * the company is already open).
+ */
+import { test as base, expect } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
+import { installEvalCompat } from './evalCompat';
+import { settings } from './config';
+import { App } from './app';
+import { appReady, loadSession, login, saveSession, sessionAlive } from './auth';
+import { EnvironmentNotReady, FeatureOff, ModuleNotEnabled, SettingLocked, TradeMismatch, errText } from './errors';
+import { goto } from './basePage';
+import { armContext, dismissModal, forceCloseModal, guardedClick, readModal } from './safety';
+import { safeWait } from './settle';
+import * as journal from './undoJournal';
+import * as qa from './qaCompany';
+import * as cr from './controlRoom';
+
+/** Settings an earlier, stopped run changed and never put back (undoJournal.ts): put back before any test runs. */
+async function putBackLeftovers(page: Page): Promise<void> {
+  const left = journal.pending();
+  if (!left.length) return;
+  console.log(`  [settings] an earlier run stopped before putting back ${left.length} setting(s): putting them back first`);
+  for (const p of left) {
+    if (!qa.isTestCompany(p.company)) {           // never touch a real company
+      console.log(`  [settings] SKIPPED ${p.company}: not a QA test company (entry removed)`);
+      journal.remove(p.company, p.label);
+      continue;
+    }
+    try {
+      await qa.switchCompany(page, p.company);
+      const r = await cr.setSetting(page, p.label, p.orig);
+      journal.remove(p.company, p.label);
+      console.log(`  [settings] SETTING BACK ${p.company}: ${p.label} = ${p.orig}` + (r.changed ? '' : ' (already)'));
+    } catch (e) {
+      console.log(`  [settings] SETTING BACK FAILED ${p.company}: ${p.label} = ${p.orig}: ${errText(e).slice(0, 160)}`);
+    }
+  }
+  if (journal.pending().length) throw new Error('Settings of an earlier stopped run could not all be put back '
+    + '(see pw/.auth/pending-settings.json); fix them before running tests on a wrong setup.');
+}
+
+interface Session { context: BrowserContext; page: Page }
+
+/** Open a context the way browser.launch does and sign in (saved session first). Two tries, a fresh page each. */
+async function signedInSession(browser: import('@playwright/test').Browser): Promise<Session> {
+  const maximize = settings.BROWSER_MAXIMIZE && !settings.HEADLESS;
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const state = attempt === 1 ? loadSession() : undefined;
+    const context = await browser.newContext({
+      storageState: state,
+      viewport: maximize ? null : { width: settings.VIEWPORT_W, height: settings.VIEWPORT_H },
+      ignoreHTTPSErrors: true,
+    });
+    await armContext(context);
+    // MargBooks allows one tab: a lock left by an earlier browser must not block this one (auth.new_tab)
+    await context.addInitScript({ content: "try { localStorage.removeItem('app-tab-lock') } catch (e) {}" });
+    const page = await context.newPage();
+    await installEvalCompat(page);                  // Python-style '() => ...' strings run as functions
+    page.setDefaultTimeout(settings.TIMEOUT);
+    try {
+      await login(page, Boolean(state));
+      if (!state) await saveSession(context);
+      return { context, page };
+    } catch (e) {
+      lastErr = e;
+      console.log(`  [login] sign-in attempt ${attempt} failed: ${errText(e).split('\n')[0]}`);
+      await context.close().catch(() => undefined);
+    }
+  }
+  throw lastErr;
+}
+
+/** screens_check.form_is_open */
+async function formIsOpen(page: Page): Promise<boolean> {
+  try {
+    return Boolean(await page.evaluate(`() => {
+      const t = (document.body.innerText || '');
+      const hasSave = [...document.querySelectorAll('button')].some(b => /^(f10\\s*\\/?\\s*end\\s*)?save/i.test((b.innerText||'').trim()));
+      const hasTab = !!document.querySelector('.nav-tabs .close, [class*="tab"] .close');
+      return hasSave || hasTab || /Party Name/i.test(t); }`));
+  } catch {
+    return false;
+  }
+}
+
+/** screens_check.close_open_form: Escape (+ Yes/No), else a Close / Cancel button, else the tab's x. Never saves. */
+async function closeOpenForm(page: Page): Promise<void> {
+  try {
+    await page.keyboard.press('Escape');
+    await safeWait(page, 900);
+    await dismissModal(page);
+  } catch {
+    /* ignore */
+  }
+  for (const label of ['Close', 'Esc Close', 'Cancel']) {
+    try {
+      const btn = page.getByRole('button', { name: label, exact: false }).first();
+      if (await btn.isVisible()) {
+        await guardedClick(btn, `close:${label}`, false, { timeout: 2000 });
+        await safeWait(page, 800);
+        return;
+      }
+    } catch {
+      continue;
+    }
+  }
+  try {
+    const x = page.locator('.nav-tabs .close, [class*="tab"] .close').first();
+    if (await x.isVisible()) {
+      await guardedClick(x, 'tab.close_x', false, { timeout: 1500 });
+      await safeWait(page, 800);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** screens_check.ensure_neutral: no popup, no open form before the next test (3 rounds, then the dashboard). */
+async function ensureNeutral(page: Page): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    if (await readModal(page)) {
+      if (!(await dismissModal(page))) await forceCloseModal(page);
+      await safeWait(page, 700);
+    }
+    if (!(await formIsOpen(page))) return;
+    await closeOpenForm(page);
+    await safeWait(page, 800);
+    if (await readModal(page)) {
+      if (!(await dismissModal(page))) await forceCloseModal(page);
+    }
+    await safeWait(page, 600);
+  }
+  try {
+    await forceCloseModal(page);
+    await goto(page, '/dashboard', false);
+    await safeWait(page, 2000);
+    if (await readModal(page)) {
+      if (!(await dismissModal(page))) await forceCloseModal(page);
+      await safeWait(page, 1200);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+const isSkip = (e: unknown) => e instanceof TradeMismatch || e instanceof ModuleNotEnabled || e instanceof SettingLocked || e instanceof FeatureOff;
+
+export const test = base.extend<{ app: App }, { mb: Session }>({
+  mb: [async ({ browser }, use) => {
+    const s = await signedInSession(browser);
+    await putBackLeftovers(s.page);
+    await use(s);
+    await s.context.close().catch(() => undefined);
+  }, { scope: 'worker', timeout: 600_000 }],
+
+  app: async ({ mb }, use, testInfo) => {
+    const page = mb.page;
+    if (!(await sessionAlive(page))) {
+      console.log('  [login] the session ended: signing in again');
+      await mb.context.clearCookies();
+      await login(page);
+      await saveSession(mb.context);
+    }
+    await ensureNeutral(page);
+    if (!(await appReady(page, 4000))) await goto(page, '/dashboard', false).catch(() => undefined);
+    page.setDefaultTimeout(settings.TIMEOUT);
+    const app = new App(page, testInfo);
+
+    await use(app);
+
+    // ---- teardown: pass or fail ----
+    const back = await app.undoSettings();
+    const left = app.settingsToPutBack();
+    if (app.optionalSkips.length) {
+      app.log.push('  optional steps skipped: ' + app.optionalSkips.map((s) => `#${s.step} (${s.why.slice(0, 80)})`).join('; '));
+    }
+    await testInfo.attach('mb-step-log.txt', { body: app.log.join('\n'), contentType: 'text/plain' }).catch(() => undefined);
+    if (left.length) console.log(`  SETTINGS NOT PUT BACK: ${left.map(([l, v]) => `${l} = ${v}`).join('; ')}`);
+    else if (back.length) console.log(`  all ${back.length} changed setting(s) put back`);
+    const failure = app.pendingFailure;
+    if (failure && !app.raised) {
+      if (isSkip(failure)) testInfo.skip(true, errText(failure));
+      if (failure instanceof EnvironmentNotReady) {
+        testInfo.annotations.push({ type: 'blocked', description: errText(failure) });
+        failure.message = `BLOCKED (environment): ${failure.message}`;
+      }
+      throw failure;
+    }
+  },
+});
+
+export { expect };

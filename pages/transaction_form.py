@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import re
 
+import re
+
 from playwright.sync_api import Locator
 
 from config.settings import settings
@@ -133,9 +135,30 @@ class TransactionForm:
         """
         from pages import lookup, form_profile
         el = form_profile.field_locator(self.bp, "party")
-        self._picked_party = lookup.pick(self.bp, el, name, what="party")
-        self.clear_popups()
-        return self
+        got = None
+        for attempt in (1, 2):
+            self._picked_party = lookup.pick(self.bp, el, name, what="party")
+            self.clear_popups()
+            # The pick "worked" is not enough: with no search popup the name was only typed and Enter pressed, and a
+            # field that does not take typing kept its old party (Cash) while the step passed and the bill was
+            # saved with the wrong party. Read the field back: it must show the party asked for.
+            got = _field_text(el)
+            if got is None or _same_party(name, got):
+                return self
+            self.page.wait_for_timeout(500)
+        why = "Check the name in this company's ledger list."
+        try:
+            from framework import control_room as _cr
+            ask = [r.get("value") for r in (_cr.quick_rows(self.bp) or [])
+                   if _cr._norm_label(r.get("label", "")) == _cr._norm_label("Ask Party in Retail Billing")]
+            if any(str(v or "").strip().lower() == "don't ask" for v in ask):
+                why = ("This company has Control Room 'Ask Party in Retail Billing = Don't Ask': the app does not open "
+                       "the party list and the bill always goes to Cash Account. Add the precondition "
+                       "'Setting: Ask Party in Retail Billing = Ask' to the test, or run it in a company where it is Ask.")
+        except Exception:  # noqa: BLE001
+            pass
+        raise lookup.LookupFailed(f"Party {name!r} was not selected: after picking it the Party field shows "
+                                  f"{got!r}. {why}")
 
     # ---- form ki tasveer ----
 
@@ -291,48 +314,140 @@ class TransactionForm:
                 "save() roka gaya: ALLOW_DESTRUCTIVE=false.\n"
                 "  Demo/khaali company pe hi .env me true karna."
             )
-        # ASLI save flow (asli project se seekha):
-        #   Save par DOUBLE click -> #btn-Save (final confirm)
-        #   -> beech me MOP window aa sakti hai -> phir preview -> #btn-Close
-        # Main ek hi click karta tha, isliye bill kabhi save hota hi nahi tha.
-        btn = self.f("btnSave").first
-        safety.assert_safe(btn, "form.save")
-        safety.audit_click(btn, "form.save")
-        btn.dblclick()
-        self.bp.settle(quiet_ms=800, timeout_ms=25000)
+        # Save the way a user does: F10 (the first F10 may only leave the grid / stop on Bill Discount),
+        # SAVE in the Mode Of Payment window when it opens, the final confirm, then close the Print popup.
+        # Afterwards CHECK that it saved: a save that silently did nothing used to pass (live-app check found it).
+        page = self.page
+        before = self._bill_no_quick()
+        printed = False
+        trace: list[str] = []          # what each round saw and did: in the error, so a stuck save can be read
 
-        # Mode of Payment window (Control Room se on ho to aati hai)
-        try:
-            mop = self.page.locator("#BalanceAdjusted")
-            if mop.is_visible(timeout=2500):
+        def seen() -> str:
+            try:
+                return page.evaluate("""() => { const a = document.activeElement;
+                    const m = [...document.querySelectorAll('ngb-modal-window, .modal.show')].filter(x => x.getClientRects().length)
+                        .map(x => x.innerText.trim().split('\n')[0]).join('/');
+                    return (a && (a.id || a.getAttribute('formcontrolname') || a.tagName)) + (m ? ' [' + m + ']' : ''); }""")
+            except Exception:  # noqa: BLE001
+                return "?"
+
+        def vis(sel: str) -> bool:
+            try:
+                loc = page.locator(sel)
+                return loc.count() > 0 and loc.first.is_visible()
+            except Exception:  # noqa: BLE001
+                return False
+
+        for _ in range(8):
+            if vis("#BalanceAdjusted") or self._modal_says("mode of payment"):     # Mode Of Payment window
+                # (no #BalanceAdjusted in the Chemist window, 10-Dec-2026: F10 there closed it, and the save went round)
                 self._mop_seen = True
-                sv = self.page.locator("#btn-Save").first
-                if sv.is_visible(timeout=1500):
-                    safety.guarded_click(sv, "mop.save", timeout=4000)
-                    self.bp.settle()
-        except Exception:  # noqa: BLE001
-            pass
-
-        # final save
-        try:
-            final = self.page.locator("#btn-Save").first
-            if final.is_visible(timeout=3000):
-                safety.guarded_click(final, "form.final_save", timeout=5000)
+                trace.append(f"{seen()}: Mode Of Payment -> SAVE")
+                for sel in ("#btn-Save", ".modal.show button:has-text('SAVE')", "ngb-modal-window button:has-text('SAVE')"):
+                    if vis(sel):
+                        safety.guarded_click(page.locator(sel).first, "mop.save", timeout=5000, inside_modal=True)
+                        break
                 self.bp.settle(quiet_ms=800, timeout_ms=25000)
-        except Exception:  # noqa: BLE001
-            pass
+                continue
+            # Print popup: saved. Only a VISIBLE print window: "Select Format" also sits hidden in the page, and the
+            # "Bill Details" (Bill Remark) window that the first F10 opens has its own #btn-Close; either one took an
+            # unsaved bill for saved (10-Dec-2026, Babu's TC_047 as a Playwright script). F10 goes on through Bill Details.
+            if self._print_window_open():
+                trace.append(f"{seen()}: print window = saved")
+                printed = True
+                if vis("#btn-Close"):
+                    safety.guarded_click(page.locator("#btn-Close").first, "preview.close", timeout=4000, inside_modal=True)
+                else:
+                    page.keyboard.press("Escape")
+                page.wait_for_timeout(800)
+                break
+            if vis("#btnYes") and self._save_confirm():                   # e.g. "Allow Without Bill No.?"
+                trace.append(f"{seen()}: Yes")
+                safety.guarded_click(page.locator("#btnYes").first, "form.save_confirm", timeout=5000, inside_modal=True)
+                self.bp.settle(quiet_ms=800, timeout_ms=25000)
+                continue
+            if vis("#btn-Save"):                                          # final confirm
+                trace.append(f"{seen()}: final Save")
+                safety.guarded_click(page.locator("#btn-Save").first, "form.final_save", timeout=5000, inside_modal=True)
+                self.bp.settle(quiet_ms=800, timeout_ms=25000)
+                continue
+            if self._saved_since(before):
+                trace.append("saved")
+                break
+            trace.append(f"{seen()}: F10")
+            safety.audit_key("F10", "form.save")
+            page.keyboard.press("F10")
+            self.bp.settle(quiet_ms=800, timeout_ms=25000)
+            page.wait_for_timeout(600)
 
-        # print preview band karo
-        try:
-            pv = self.page.locator("#btn-Close").first
-            if pv.is_visible(timeout=2500):
-                safety.guarded_click(pv, "preview.close", timeout=4000)
-                self.page.wait_for_timeout(700)
-        except Exception:  # noqa: BLE001
-            pass
-
+        if not (printed or self._saved_since(before)):
+            raise SaveBlocked(f"The bill was not saved: the form still shows bill {before or '(no number)'} with its "
+                              f"lines after F10 / Save. A message or a required field may be stopping the save. "
+                              f"Rounds: {' | '.join(trace)}")
         self.clear_popups()
         return self
+
+    # Questions the app asks while SAVING that a user answers Yes to in order to finish the save. Only these are
+    # answered: a different Yes/No (delete, leave without saving) is never clicked by save().
+    SAVE_CONFIRMS = ("allow without bill no",)
+    # the bill number box: id txtentryNo... on most screens, only formcontrolname=entryNo on others (Chemist Sale
+    # Bill, 10-Dec-2026). Not finding it read as "the form closed" = saved, for a bill that was never saved.
+    BILL_NO = "[id^='txtentryNo'], input[formcontrolname='entryNo']"
+
+    def _save_confirm(self) -> bool:
+        try:
+            txt = self.page.evaluate("""() => [...document.querySelectorAll('ngb-modal-window, .modal.show, .swal2-popup')]
+                .filter(m => m.getClientRects().length).map(m => m.innerText).join(' ')""")
+        except Exception:  # noqa: BLE001
+            return False
+        low = " ".join(str(txt).lower().split())
+        return any(c in low for c in self.SAVE_CONFIRMS)
+
+    def _modal_says(self, words: str) -> bool:
+        try:
+            txt = self.page.evaluate("""() => [...document.querySelectorAll('ngb-modal-window, .modal.show')]
+                .filter(m => m.getClientRects().length).map(m => m.innerText).join(' ')""")
+        except Exception:  # noqa: BLE001
+            return False
+        return words in " ".join(str(txt).lower().split())
+
+    def _print_window_open(self) -> bool:
+        """The Print window after a save: a visible popup that offers Print / Select Format (not any #btn-Close)."""
+        try:
+            txt = self.page.evaluate("""() => [...document.querySelectorAll('ngb-modal-window, .modal.show')]
+                .filter(m => m.getClientRects().length).map(m => m.innerText).join(' ')""")
+        except Exception:  # noqa: BLE001
+            return False
+        low = " ".join(str(txt).lower().split())
+        if "select format" in low or re.search(r"\bprint\b", low):
+            return True
+        fmt = self.page.get_by_text("Select Format", exact=False)     # a print window that is no modal
+        return any(fmt.nth(i).is_visible() for i in range(min(fmt.count(), 5)))
+
+    def _bill_no_quick(self) -> str:
+        try:
+            el = self.page.locator(self.BILL_NO).first
+            return (el.input_value(timeout=1500) or "").strip() if el.count() else ""
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _saved_since(self, before: str) -> bool:
+        """Saved = a 'saved' message is on screen, or the form moved on (new bill number, or the form closed)."""
+        try:
+            msg = self.page.get_by_text(re.compile(r"(saved|updated) successfully", re.I))
+            if any(msg.nth(i).is_visible() for i in range(min(msg.count(), 5))):     # hidden text is no message
+                return True
+        except Exception:  # noqa: BLE001
+            pass
+        now = self._bill_no_quick()
+        if before and now and now != before:
+            return True
+        try:
+            if not self.page.locator(self.BILL_NO).count():
+                return True                     # the bill form is gone (e.g. back on the list after an update)
+        except Exception:  # noqa: BLE001
+            pass
+        return False
 
     def close(self):
         """Form band karo -- BINA save kiye. Ye hamesha surakshit hai."""
@@ -363,3 +478,22 @@ class TransactionForm:
             }
         except Exception as e:  # noqa: BLE001
             return {"error": str(e)[:150], "url": self.page.url}
+
+
+def _field_text(el) -> str | None:
+    """What a field shows now (input value or text); None when it cannot be read (then it is not judged)."""
+    try:
+        v = el.input_value(timeout=2000)
+    except Exception:  # noqa: BLE001
+        try:
+            v = el.inner_text(timeout=2000)
+        except Exception:  # noqa: BLE001
+            return None
+    return " ".join(str(v or "").split())
+
+
+def _same_party(want: str, got: str) -> bool:
+    n = lambda t: re.sub(r"[^a-z0-9]+", "", str(t).lower())
+    w, g = n(want), n(got)
+    return bool(w) and bool(g) and (w in g or g in w)
+

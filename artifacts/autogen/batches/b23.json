@@ -1,0 +1,889 @@
+[
+ {
+  "id": "TC_GRBI_075",
+  "area": "Item",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Renaming Rate-B to 'Wholesale' in Control Room changes the caption in item master and batch window",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (Supermarket / Grocery, business type 17) (or QA Billing General (Billing [General], business type 3))",
+   "Control Room > Rate-B (CR 18) = Yes with caption text 'Wholesale'",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "Search 'Rate-B' and set it to Yes; in its caption / text field type 'Wholesale'; Save",
+   "Open Master > Inventory Master > Item and create a new item; look at the rate fields",
+   "Esc out of the item without saving",
+   "Open Purchase > Bill (Alt+P), party QA_Supplier_Reg, Product QA_Item_GST12, press Enter to open the batch window",
+   "Look at the rate fields of the batch window",
+   "Esc and exit without saving"
+  ],
+  "expected": [
+   "Item master shows a rate field captioned 'Wholesale' (in place of 'Rate-B')",
+   "Purchase batch window shows a 'Wholesale' rate field",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CHEM_133",
+  "area": "Item",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Salt Required? in Create Item settings shows / hides the Salt field and renames it",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "User with rights to Master > Item (Add) and item settings",
+   "Destructive: changes an item-master setting (restore after)"
+  ],
+  "manual_steps": [
+   "Master > Inventory Master > Item > Create",
+   "Click the Settings icon",
+   "'Salt Required ?' = Yes; Rename = 'QA Salt'",
+   "Press Esc to save the settings",
+   "Read the Create Item form",
+   "Open Settings again; 'Salt Required ?' = No; Esc",
+   "Read the form again; then restore the original setting / name"
+  ],
+  "expected": [
+   "Yes: a field labelled 'QA Salt' is shown to pick a salt",
+   "No: the salt field is hidden"
+  ]
+ },
+ {
+  "id": "TC_CHEM_125",
+  "area": "Item",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Save items marked Narcotic, Schedule H and Schedule H1; flags reload on edit",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "User with rights to Master > Item (Add / Modify)",
+   "Destructive: creates three items"
+  ],
+  "manual_steps": [
+   "Master > Inventory Master > Item > Create",
+   "Name QA_NARCO_ITEM, set Narcotic = Yes, fill unit / GST; press F10 to save",
+   "Create QA_SCHH_ITEM with Schedule Drug = Schedule H; F10",
+   "Create QA_SCHH1_ITEM with Schedule Drug = Schedule H1; F10",
+   "In the Item list select each item and open it for edit",
+   "Read the Narcotic / Schedule Drug field"
+  ],
+  "expected": [
+   "Each item saves",
+   "On edit QA_NARCO_ITEM shows Narcotic = Yes, QA_SCHH_ITEM Schedule H, QA_SCHH1_ITEM Schedule H1"
+  ]
+ },
+ {
+  "id": "TC_CPUR_186",
+  "area": "Item",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Set item Min. and Max. Quantity in Modify Item > Advance Info > Quantity",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "Item QA_Item_GST12 exists",
+   "User may modify items",
+   "Destructive: changes the item's min / max quantity"
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item ('Items' window)",
+   "Search QA_Item_GST12 and click its Edit icon ('Modify Item' window opens)",
+   "Click 'Advance Info' and go to the 'Quantity' section",
+   "In 'Min. Quantity' type 10",
+   "In 'Max. Quantity' type 50",
+   "Click 'Update'",
+   "Search QA_Item_GST12 again and click Edit",
+   "Open Advance Info > Quantity and read both fields"
+  ],
+  "expected": [
+   "Update shows a success message and closes without error",
+   "On reopen Min. Quantity = 10 and Max. Quantity = 50",
+   "No other item field has changed"
+  ]
+ },
+ {
+  "id": "TC_MSTR_025",
+  "area": "Item",
+  "sub": "Update",
+  "module": "masters",
+  "title": "Settings change \"Product Name Duplicate Allowed?\" is tenant-wide",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Two browser sessions (two users, or the same user in two tabs) of the same QA company.",
+   "Note the current value of \"Product Name Duplicate Allowed?\".",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company)."
+  ],
+  "manual_steps": [
+   "Session 1: open Master > Inventory Master > Item > Create > Settings icon",
+   "Set \"Product Name Duplicate Allowed?\" = Yes and press Esc",
+   "Session 2: refresh (or log in again), open Item > Create > Settings icon and read the same option",
+   "Session 2: create an item with the name of an existing item and a different packing; save",
+   "Session 1: set the option back to its original value and press Esc",
+   "Session 2: refresh and read the option again"
+  ],
+  "expected": [
+   "Session 2 shows Yes after step 3: the setting is company-wide, not per user",
+   "The duplicate item saves in session 2",
+   "After restoring, both sessions show the original value"
+  ]
+ },
+ {
+  "id": "TC_MSTR_059",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "A group created in company A is absent in company B",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Two QA companies on the same login: QA Billing General (A) and QA Grocery (B).",
+   "User has Master > Accounts Master create / modify / delete rights (admin user)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "Press F2 (or click \"Create/F2\"); the \"Create Account Group\" form opens",
+   "In \"Group Name\" type QA_Grp_Tenant",
+   "In \"Under Group\" type Indir and pick \"Indirect Expenses\" from the list",
+   "Leave \"Prohibited\" = No",
+   "Click \"Save\" (F10)",
+   "Switch company to QA Grocery",
+   "Open Master > Accounts Master > Group and search QA_Grp_Tenant",
+   "Press F2 and create QA_Grp_Tenant under Indirect Expenses in QA Grocery too",
+   "Clean up: delete QA_Grp_Tenant in both companies"
+  ],
+  "expected": [
+   "Company A: \"Record Saved Successfully.\"",
+   "Company B: the search finds no QA_Grp_Tenant row",
+   "Company B accepts the same name (no \"Account Group Name Already Exists !\"): the check is per company"
+  ]
+ },
+ {
+  "id": "TC_MSTR_092",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "A ledger created in company A does not appear in company B's ledger list or party picker",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Two QA companies on the same login, e.g. QA Billing General (A) and QA Grocery (B).",
+   "Log in as the admin user of the company (full Master rights).",
+   "Unique name QA-<run>-Iso."
+  ],
+  "manual_steps": [
+   "In company A open Master > Accounts Master > Ledger, press F2",
+   "Create QA-<run>-Iso (Sundry Debtors, Station, Mobile) and press F10",
+   "Switch to company B from the Organisation List (header shows B's name)",
+   "Open Master > Accounts Master > Ledger and search QA-<run>-Iso",
+   "Open Sale > Bill and search QA-<run>-Iso in Party Name",
+   "Switch back to company A and delete the ledger"
+  ],
+  "expected": [
+   "Company B: the ledger is not found in the list nor in the party picker",
+   "Company A: the ledger is found"
+  ]
+ },
+ {
+  "id": "TC_CMAS_006",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create Ledger shows tabs Licence Info, Contact Info, Bank Details, Loyalty Details, Others",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist (repeat in QA Pharma Distribution if needed). Log in as the Supervisor user.",
+   "Control Room: default chemist settings."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger (window 'Ledger Master' list opens)",
+   "Press F2 (or click Create); the Create Ledger / Create Party form opens on General Info",
+   "In Account Group pick 'Sundry Debtors'",
+   "Look at the tab row of the form",
+   "Click each tab in turn: Licence Info, Contact Info, Bank Details, Loyalty Details, Others",
+   "Press Esc and discard so nothing is saved"
+  ],
+  "expected": [
+   "With Sundry Debtors chosen the tabs Licence Info, Contact Info, Bank Details, Loyalty Details and Others are shown",
+   "Each tab opens its section with no error",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_GARM_013",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create Multi Group 'QA_Garment' with Size, Color (Predefine) and Style (Manual)",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Data: no group named QA_Garment exists (delete it first or use a suffix)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Multi Group and click '+' (Create)",
+   "The 'Multi Group' (Group Master) window opens",
+   "Group Name: type QA_Garment",
+   "Click 'Parameter Wise'",
+   "Parameter Name: Size; Input Method: Predefine",
+   "In Predefined Value press Spacebar; in 'Select Predefined Value' type S > Add, M > Add, L > Add; save the value window",
+   "Click 'Save Parameter'",
+   "Parameter Name: Color; Input Method: Predefine; Spacebar > add Black > save; click 'Save Parameter'",
+   "Parameter Name: Style; Input Method: Manual; click 'Save Parameter'",
+   "Click 'Save' (F10)",
+   "Reopen the Multi Group list and search QA_Garment"
+  ],
+  "expected": [
+   "After each 'Save Parameter' the parameter appears as a new grid row with edit (pencil) and delete (trash) icons",
+   "Grid: Size | Predefine | S, M, L; Color | Predefine | Black; Style | Manual | (blank)",
+   "After Save a success message is shown and QA_Garment is listed in Multi Group"
+  ]
+ },
+ {
+  "id": "TC_CMAS_055",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Cost Centre under a group; a centre without a group is refused",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Cost Centre is trade-independent)",
+   "Control Room > Accounting Features > Cost Centre Management = Yes (select#ddl411; note the original value and restore it after)",
+   "User rights: Admin",
+   "Group QA_CCG_1 exists"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Master > Accounts Master > Cost Centre > Cost Centre Master",
+   "Press F2 (Create)",
+   "Type QA_CC_1 in the cost centre name field",
+   "In Under Group select QA_CCG_1",
+   "Press F10 (Save) and read the message",
+   "Press F2 again, type QA_CC_2, leave Under Group empty",
+   "Press F10 and read the message",
+   "Look at the Cost Centre Master list"
+  ],
+  "expected": [
+   "QA_CC_1 is saved and listed under QA_CCG_1",
+   "QA_CC_2 is refused (Under Group required) and is not listed"
+  ]
+ },
+ {
+  "id": "TC_MCAU_016",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Serial No. Wise group 'Mobile Setup' from Master > Inventory Master > Multi Group",
+  "trade": [
+   "mobile",
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Data: no group named 'Mobile Setup' exists (delete it or use a suffix)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Multi Group and click '+' (Create); the 'Multi Group' (Group Master) window opens",
+   "Group Name: type Mobile Setup",
+   "Click 'Serial No Wise'",
+   "Check the title grid: a default row 'Item Serial Number' is present",
+   "Click the title field, type IMEI Number and add it",
+   "Type Model Name and add it",
+   "Sale Warranty Period (Month): type 12",
+   "Click 'Save' (F10)",
+   "Back in the Multi Group list, search 'Mobile Setup'",
+   "Open it with Edit and check the titles; Esc"
+  ],
+  "expected": [
+   "A success message appears and the window closes",
+   "The list shows 'Mobile Setup' with Type 'Serial Wise'",
+   "On reopening the titles are Item Serial Number, IMEI Number and Model Name, and Sale Warranty Period (Month) = 12"
+  ]
+ },
+ {
+  "id": "TC_MSTR_103",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a customer from the sale bill without leaving the billing screen",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General.",
+   "Control Room \"Customer & Patient Master\" (field 4515) = Yes (QA baseline value is No: set it to Yes, save, and restore it after the test).",
+   "Control Room \"Customer Name\" (field 4154) = Yes (baseline) so the customer fields show on the bill.",
+   "Log in as the admin user of the company (full Master rights)."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill",
+   "In the customer Mobile field type a new mobile 9876500102",
+   "When it is not found, choose Create (F2) in the popup",
+   "Fill Name QA-<run>-BillCust, Gender, Age; Save",
+   "Look at the customer fields on the bill",
+   "Add item QA_Item_GST12 qty 1 and save the bill (F10), or Esc to discard"
+  ],
+  "expected": [
+   "The create popup opens over the bill; the billing screen is not left",
+   "After save the new customer's name and mobile are filled on the bill",
+   "The customer is listed in Master > Other Master > Customer"
+  ]
+ },
+ {
+  "id": "TC_MSTR_069",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a customer ledger with only mandatory fields (name, account group Sundry Debtors, station if enabled) and Save",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Control Room (Settings > Control Room): \"Station Required?\" (field 4172) = Yes, \"Ledger Name Duplicate allowed?\" (field 202) = No (QA baseline values).",
+   "Log in as the admin user of the company (full Master rights).",
+   "Use a unique ledger name for this run, e.g. QA-<ddmmhhmm>-Cust (the list is shared; delete it after the test).",
+   "Station \"Others\" exists (any existing station is fine)."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Accounts Master > Ledger",
+   "The \"Ledger Master\" list opens; press F2 (or click \"Create/F2\")",
+   "Check that the heading reads \"Create Party\" and note which fields carry a red asterisk (*)",
+   "Party Name (#txtlegername): type QA-<run>-Cust",
+   "Account Group: leave the default \"Sundry Debtors\" (or pick it from the list)",
+   "Station: type Others and pick it from the suggestion list",
+   "Mobile: type a 10-digit number, e.g. 9876500001 (mobile is mandatory on the QA company)",
+   "Press F10 (or click Save)",
+   "Press Esc to close the form; in Ledger Master type the name in \"Search\"",
+   "Open Sale > Bill, click Party Name and search the same name"
+  ],
+  "expected": [
+   "Success toast \"Record Saved Successfully.\"; the form stays on \"Create Party\" with empty fields",
+   "The ledger is listed in Ledger Master with Station \"Others\"",
+   "The ledger is offered in the Sale Bill party picker",
+   "Mandatory fields (Party Name, Account Group, Station, Mobile on this company) are marked *"
+  ]
+ },
+ {
+  "id": "TC_MSTR_049",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a group whose name already exists in the company",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Own group QA_Grp_A already exists under Indirect Expenses."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "Press F2 (or click \"Create/F2\"); the \"Create Account Group\" form opens",
+   "In \"Group Name\" type QA_Grp_A",
+   "In \"Under Group\" type Indir and pick \"Indirect Expenses\" from the list",
+   "Leave \"Prohibited\" = No",
+   "Click \"Save\" (F10)",
+   "Read the message"
+  ],
+  "expected": [
+   "Warning toast \"Account Group Name Already Exists !\"",
+   "Search for QA_Grp_A still shows one row only"
+  ]
+ },
+ {
+  "id": "TC_MSTR_051",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a group with the name of a predefined group (e.g. Sundry Debtors)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user)."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "Press F2 (or click \"Create/F2\"); the \"Create Account Group\" form opens",
+   "In \"Group Name\" type Sundry Debtors",
+   "In \"Under Group\" type Indir and pick \"Indirect Expenses\" from the list",
+   "Leave \"Prohibited\" = No",
+   "Click \"Save\" (F10)",
+   "Read the message"
+  ],
+  "expected": [
+   "Warning toast \"Account Group Name Already Exists !\"",
+   "Nothing is saved under Indirect Expenses; only the predefined Sundry Debtors remains"
+  ]
+ },
+ {
+  "id": "TC_MSTR_045",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a group: Group Name, Under Group (a parent such as Bank Accounts or Indirect Expenses), Prohibited = No, Save",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Use own test group names (QA_Grp_...); never change predefined groups such as Indirect Expenses or Sundry Debtors.",
+   "Group QA_Grp_A does not exist yet."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Group",
+   "Wait for the \"Account Group List\" window with the group tree to load",
+   "Press F2 (or click \"Create/F2\"); the \"Create Account Group\" form opens",
+   "In \"Group Name\" type QA_Grp_A",
+   "In \"Under Group\" type Indir and pick \"Indirect Expenses\" from the list",
+   "Leave \"Prohibited\" = No",
+   "Click \"Save\" (F10)",
+   "Read the toast",
+   "Back on the list, in \"Search\" type QA_Grp_A"
+  ],
+  "expected": [
+   "Green toast \"Record Saved Successfully.\"",
+   "Search shows the rows Revenue Account, Expenditure Account, Indirect Expenses, QA_Grp_A: the new group sits under its parent",
+   "Opening it with Edit/F3 shows Prohibited = No"
+  ]
+ },
+ {
+  "id": "TC_MSTR_072",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a ledger from the sale bill: Sale > Bill > Party Name > Select Party > Create",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Control Room (Settings > Control Room): \"Station Required?\" (field 4172) = Yes, \"Ledger Name Duplicate allowed?\" (field 202) = No (QA baseline values).",
+   "Log in as the admin user of the company (full Master rights).",
+   "Unique name QA-<run>-BillCust."
+  ],
+  "manual_steps": [
+   "Log in and open QA Billing General",
+   "Open Sale > Bill",
+   "Click the Party Name field; the \"Select Party\" list opens",
+   "Click \"Create\" (or press F2) in the party list",
+   "In the Create window type Party Name QA-<run>-BillCust, Account Group Sundry Debtors, Station Others, Mobile 9876500003",
+   "Press F10 to save",
+   "Look at the Party Name on the bill",
+   "Press Esc and discard the bill (do not save it)"
+  ],
+  "expected": [
+   "A create-party window opens on top of the sale bill without leaving it",
+   "After save the toast \"Record Saved Successfully.\" shows and the new ledger is filled in Party Name",
+   "The ledger is listed afterwards in Master > Accounts Master > Ledger"
+  ]
+ },
+ {
+  "id": "TC_MSTR_061",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a ledger under Indirect Expenses (or a user group under it): name + account group, Save",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; trade:all). The spec was observed live on the QA Garment login.",
+   "User has Master > Accounts Master create / modify / delete rights (admin user).",
+   "Optional: own group QA_Grp_E under Indirect Expenses."
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Billing General",
+   "Open Master > Accounts Master > Ledger (\"Ledger Master\" list)",
+   "Press F2 (Create/F2); the create ledger form opens",
+   "In the name field type QA_Exp_Office",
+   "In \"Account Group\" type Indir and pick \"Indirect Expenses\" (or QA_Grp_E)",
+   "Check the form: only Name, Account Group, \"GST Applicable\" (default Not Applicable) and Opening Balance remain; no Station or Mobile",
+   "Click \"Save\" (F10)",
+   "Search QA_Exp_Office in the list and click \"Edit/F3\""
+  ],
+  "expected": [
+   "Toast \"Record Saved Successfully.\"",
+   "On reopen, Account Group shows Indirect Expenses (or QA_Grp_E)",
+   "Station and Mobile were never asked for"
+  ]
+ },
+ {
+  "id": "TC_MSTR_071",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a ledger with full details: address, country, state, city, pincode, GSTIN, opening balance with Dr/Cr, credit days, mobile, WhatsApp",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Control Room (Settings > Control Room): \"Station Required?\" (field 4172) = Yes, \"Ledger Name Duplicate allowed?\" (field 202) = No (QA baseline values).",
+   "Log in as the admin user of the company (full Master rights).",
+   "Unique names QA-<run>-CustFull (Sundry Debtors) and QA-<run>-SuppFull (Sundry Creditors)."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Accounts Master > Ledger",
+   "The \"Ledger Master\" list opens; press F2 (or click \"Create/F2\")",
+   "Party Name: QA-<run>-CustFull; Account Group: Sundry Debtors; Station: Others",
+   "Address: type 12 Test Street",
+   "Country: India; State: Delhi; City: pick or type a city (e.g. Delhi)",
+   "Pincode (#txtPostalCode): 110001",
+   "GSTIN: a valid 15-char Delhi test GSTIN (state code 07)",
+   "Opening Balance (#txtOpeningBalance): 1000; Dr/Cr (#ddlIsDebitCredit): Dr",
+   "Credit Days (#txtCreditDays): 30; Mobile: 9876500002; WhatsApp No.: 9876500002",
+   "Press F10, then Esc",
+   "Search the ledger, click Edit/F3 and read every field",
+   "Repeat for QA-<run>-SuppFull with Sundry Creditors and check the default Dr/Cr side before you change it"
+  ],
+  "expected": [
+   "Toast \"Record Saved Successfully.\"",
+   "On Modify Party every value typed (address, country, state, city, pincode, GSTIN, opening 1000 Dr, credit days 30, mobile, WhatsApp) is shown again",
+   "PAN is filled from GSTIN characters 3-12 (derived on save)",
+   "Customer opening balance side is Dr; supplier side is Cr"
+  ]
+ },
+ {
+  "id": "TC_CHEM_080",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a patient linked to a ledger with Manage Outstanding on",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Patient Master' = Yes",
+   "Ledger QA_PARTY exists; patient QA_PAT_B does not"
+  ],
+  "manual_steps": [
+   "Open Master > Other Master > Patient",
+   "Click in the grid and press F2 (the add-patient window opens)",
+   "Mobile No.: 9000000003",
+   "Name: QA_PAT_B",
+   "Gender: Male",
+   "Age: 40",
+   "Ledger: pick QA_PARTY",
+   "Turn Manage Outstanding on",
+   "Click Save",
+   "Search QA_PAT_B and open it"
+  ],
+  "expected": [
+   "'Record Saved Successfully'",
+   "QA_PAT_B listed with Mobile 9000000003, Gender Male, Age 40",
+   "Reopening shows Ledger QA_PARTY and Manage Outstanding on"
+  ]
+ },
+ {
+  "id": "TC_MSTR_104",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a second customer with an existing mobile number",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General.",
+   "Control Room \"Customer & Patient Master\" (field 4515) = Yes (QA baseline value is No: set it to Yes, save, and restore it after the test).",
+   "Customer QA-<run>-Cust with mobile 9876500101 exists (TC_MSTR_102)."
+  ],
+  "manual_steps": [
+   "Open Master > Other Master > Customer and press F2",
+   "Mobile No.: 9876500101 and press Tab",
+   "Watch whether the existing customer is loaded or a message appears",
+   "Name: QA-<run>-Cust2; click Save",
+   "Search 9876500101 in the Customer List and count rows"
+  ],
+  "expected": [
+   "Expected: the duplicate mobile is refused or the existing customer is loaded; one customer per mobile",
+   "Defect if two customers with the same mobile are saved"
+  ]
+ },
+ {
+  "id": "TC_MSTR_081",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a second ledger with the same name as an existing one",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Control Room: \"Ledger Name Duplicate allowed?\" (field 202) = No (QA baseline).",
+   "Log in as the admin user of the company (full Master rights).",
+   "A ledger QA-<run>-Cust exists."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Accounts Master > Ledger",
+   "The \"Ledger Master\" list opens; press F2 (or click \"Create/F2\")",
+   "Party Name: type exactly QA-<run>-Cust",
+   "Account Group Sundry Debtors; Station Others; Mobile 9876500007",
+   "Press F10 and read the toast",
+   "Change the name to QA-<RUN>-CUST (upper case) and press F10 again",
+   "Press Esc; search the name and count rows"
+  ],
+  "expected": [
+   "Error toast \"Ledger Already Exists!\" for the same name",
+   "The same toast for the upper-case name (check is case-blind)",
+   "Still exactly one ledger with that name"
+  ]
+ },
+ {
+  "id": "TC_MSTR_070",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a supplier ledger with account group Sundry Creditors",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA trade company works; Ledger Master is common to all trades).",
+   "Control Room (Settings > Control Room): \"Station Required?\" (field 4172) = Yes, \"Ledger Name Duplicate allowed?\" (field 202) = No (QA baseline values).",
+   "Log in as the admin user of the company (full Master rights).",
+   "Use a unique name, e.g. QA-<run>-Supp."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Accounts Master > Ledger",
+   "The \"Ledger Master\" list opens; press F2 (or click \"Create/F2\")",
+   "Party Name: type QA-<run>-Supp",
+   "Account Group: clear the default and pick \"Sundry Creditors\"",
+   "Station: pick Others; Mobile: type a 10-digit number",
+   "Press F10 to save, then Esc",
+   "In Ledger Master search the name and click \"Edit/F3\" on its row",
+   "Read the Account Group field, then press Esc",
+   "Open Purchase > Bill and search the supplier in the Party / Supplier field"
+  ],
+  "expected": [
+   "Toast \"Record Saved Successfully.\"",
+   "Modify Party shows Account Group \"Sundry Creditors\"",
+   "The supplier can be picked on a purchase bill"
+  ]
+ },
+ {
+  "id": "TC_CMAS_051",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a top-level Cost Centre Group",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (Cost Centre is trade-independent)",
+   "Control Room > Accounting Features > Cost Centre Management = Yes (select#ddl411; note the original value and restore it after)",
+   "User rights: Admin",
+   "No group named QA_CCG_1 exists"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Open Master > Accounts Master > Cost Centre > Cost Centre Group (the group list opens)",
+   "Press F2 (Create)",
+   "In Group Name type QA_CCG_1",
+   "Leave Under Group as 'Primary (no parent)' / empty",
+   "In Description type 'QA top level group'",
+   "Leave Status = Active",
+   "Press F10 (Save)",
+   "Look at the toast and find QA_CCG_1 in the list"
+  ],
+  "expected": [
+   "A save message is shown (e.g. 'Record saved successfully')",
+   "QA_CCG_1 is listed at the top level (no parent) with Status Active and No. of Cost Centres 0"
+  ]
+ },
+ {
+  "id": "TC_CHEM_009",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "D.L. No. Required? = No hides the drug licence fields on Create Ledger",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution",
+   "Backup the Control Room; set 'D.L. No. Required?' = No for the test; restore Yes after"
+  ],
+  "manual_steps": [
+   "Open the dashboard (Alt+H) and click the Settings (gear) icon at the right",
+   "On the 'Control Room' card click Configure",
+   "Type 'D.L.' in the Control Room search box",
+   "Set 'D.L. No. Required?' = No",
+   "Press Esc and answer Yes to 'Save Changes'",
+   "Press Alt+L (Ledger list) and F2 (Create Party)",
+   "Set Group Sundry Debtors and look at the tabs and fields",
+   "Press Esc without saving",
+   "Put 'D.L. No. Required?' back to Yes in Control Room"
+  ],
+  "expected": [
+   "With No: no DL No. field and no DL expiry date field on the ledger form",
+   "After restoring Yes the fields come back"
+  ]
+ },
+ {
+  "id": "TC_CHEM_008",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "D.L. No. Required? = Yes shows the Licence Info tab with DL No. on Create Ledger",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (or QA Chemist)",
+   "Control Room > 'D.L. No. Required?' = Yes",
+   "User with Ledger create rights"
+  ],
+  "manual_steps": [
+   "Open the company; check Control Room 'D.L. No. Required?' = Yes (search 'D.L.')",
+   "Press Alt+L (Ledger list) or go to Master > Accounts Master > Ledger",
+   "Press F2 (Create Party)",
+   "Set Group to Sundry Debtors",
+   "Look at the tabs below the main fields",
+   "Click the 'Licence Info' tab",
+   "Read the labels of the fields in it",
+   "Press Esc and leave without saving"
+  ],
+  "expected": [
+   "Tabs shown: Licence Info, Contact Info, Bank Details, Loyalty Details, Others",
+   "Licence Info shows a field headed 'DL. No.' (Drug Lic. No.) and an expiry date field 'Exp. Date'",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_COTH_190",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Daily flow 19: item and party created during billing appear in masters and reports",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_other_e2e.yaml",
+  "preconditions": [
+   "Company: QA GST Billing General (any QA trade company works; the daily flow is common to all trades). Calculation Type in Sale = Exclusive (tax added on top of the rate).",
+   "Logged-in user is the Supervisor / admin (create, modify, delete and report rights).",
+   "Names for this run: party QA-NEWP-<run>, item QA-NEWI-<run>."
+  ],
+  "manual_steps": [
+   "Press Alt+N (Sale > Bill): 'Select Party' opens",
+   "In the party list press F2 (Create): the new ledger form opens",
+   "Ledger Name QA-NEWP-<run>, Group Sundry Debtors, State, Mobile; save with F10 / End; the bill now shows the new party",
+   "In the Product cell open the item list and press F2 (Create)",
+   "Item Name QA-NEWI-<run>, HSN/SAC, GST 12%, S.Rate 100; save with F10 / End; the item comes into the line",
+   "Qty 1, Enter, Enter",
+   "Press F10 (the first F10 moves to the customer field), then F10 / End again to save; if a 'Mode Of Payment' window opens, click SAVE (bill stays unpaid on the party); the 'Select Format' print window opening = bill saved; press Esc to close it",
+   "Open Master > Accounts Master > Ledger, search QA-NEWP-<run>; open it and read the fields",
+   "Open Master > Inventory Master > Item, search QA-NEWI-<run>; read its fields and stock"
+  ],
+  "expected": [
+   "Both are listed in Ledger list and Item list with the details typed (name, group, state, mobile; HSN, GST 12%, rate)",
+   "The saved bill shows party QA-NEWP-<run> and item QA-NEWI-<run>; the party balance includes the bill; item stock reduced by 1"
+  ]
+ },
+ {
+  "id": "TC_CMAS_009",
+  "area": "Ledger",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Duplicate Alternate code blocks the ledger save even when duplicate names are allowed",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; tag trade:all). Log in as the Supervisor user so all master rights are present.",
+   "Control Room: 'Ledger Name Duplicate allowed?' = Yes and 'Ledger Alias?' = Yes (shows Alternate code). Control Room path: Settings (gear icon) > Control Room > Configure > type the setting name in the search box > set the value > Save. Note the old value and restore it after the test.",
+   "Master data: ledger QA_Alias_1 (Sundry Debtors) with Alternate code QAALT1.",
+   "Clean-up: delete the QA_ records this case creates (or reuse them on the next run)."
+  ],
+  "manual_steps": [
+   "Open Master > Accounts Master > Ledger (window 'Ledger Master' list opens)",
+   "Press F2 (or click Create); the Create Ledger / Create Party form opens on General Info",
+   "In Ledger Name type: QA_Alias_2",
+   "In Account Group pick 'Sundry Debtors'",
+   "In Alternate code type: QAALT1",
+   "Press F10 or click Save",
+   "Read the warning",
+   "Press Esc and search the list for QA_Alias"
+  ],
+  "expected": [
+   "A warning that the 'Alternate code' already exists",
+   "QA_Alias_2 is not saved; only QA_Alias_1 is listed"
+  ]
+ }
+]

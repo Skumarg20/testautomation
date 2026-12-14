@@ -66,13 +66,16 @@ runs them, and Save writes BOTH `testcases/saved/<id>.yaml` and `<tests dir>/<mo
   `{"findings":[{"id","sev":"Must fix|Should fix|Nice to have","src":"Local check|Project rules|App memory|AI",
   "tokens":N,"title","why","old":["line"],"neu":["line"]}],"tokens":{"local":N,"ai":N}}`
 - `POST /api/verify/apply` `{code, ids:[...]}` -> `{"code":"..."}`  (ids applied in order; "Skip" is client-side)
-- `POST /api/replay` `{code, name, module, author}` -> `{"job":"r1"}`
+- `POST /api/replay` `{code, src, name, module, author}` -> `{"job":"r1"}`. `src: "record"`: a recorded script runs AS RECORDED in Playwright (`direct.py`, `pw/lib/studioDirect.ts`); no fix is tried by itself (`max` 0), the failure comes back at once (`err.direct`, `err.before_script`)
 - `GET /api/replay/status?job=` ->
   `{"state":"queued|running|fixing|passed|failed","attempt":1,"max":3,"aiFixes":0,
     "steps":[{"text","status":"todo|doing|ok|bad|skip","secs"}],
     "err":null|{"plain","err","lineText","fixText"},"code":"(current code, changes when AI fixed it)",
     "fixedLines":["..."],"tokens":{"local":N,"ai":N},"giveUp":bool,"log":"..."}`
-- `POST /api/replay/retry` `{job}` -> same as replay
+- `POST /api/replay/retry` `{job, code?}` -> same as replay (code: the script as it is in the editor now)
+- `POST /api/replay/hint` `{job, code, hint}`: Fix with AI on the QA's request; for a recorded script the note may be empty
+- `POST /api/record/companies` `{kind: "list"}` or `{kind: "create", name, bustype}` -> `{job}`; `GET /api/record/companies/status?job=` -> `{state, log, error, companies, result, screen}`; `GET /api/record/companies/cached` -> `{companies, at}` (30 min); `POST /api/record/companies/stop` `{job}`
+- `POST /api/me/margbooks` `{user, password, url}`: url = the MargBooks server this QA tests on ('' = the shared environment)
 - `POST /api/save` `{code, name, module, priority, description, author, source:"record|written", lines?:[...]}` ->
   `{"id":"TC-006","yaml":"path","spec":"path"}`  (module, name, author required)
 
@@ -100,3 +103,11 @@ runs them, and Save writes BOTH `testcases/saved/<id>.yaml` and `<tests dir>/<mo
 - `GET /api/run` on a run that could not start returns `"state":"error"` and the reason in `"title"` / `"log"`.
 - Unknown API paths return JSON `{"error":"not found"}` with 404.
 - Settings `trade_options` is a list of `{value,label}`; `trade_mode` is stored but the runner still auto-detects the trade.
+
+### Forgot password (team mode)
+- `POST /api/auth/forgot` `{email}` (no login needed) -> the same `{ok, message}` for every e-mail. Known, enabled
+  account: the request shows on Users (`GET /api/users` -> `reset_asked: {at, mail_error}`); with Mail set, a one-time
+  link (2 hours) is mailed, built from Mail's *Studio address* (never from the request's Host). Limits: one request
+  per e-mail in 10 minutes, 5 per address in an hour.
+- `POST /api/mail` (admin) `{host, port, security: starttls|ssl|none, user, password?, sender, studio_url}`;
+  `POST /api/mail/test` (admin) `{to?}` sends a test mail (default: the admin). The mail password is stored encrypted.

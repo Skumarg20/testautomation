@@ -1,0 +1,4236 @@
+{
+ "batch": "b42",
+ "cases": [
+  {
+   "id": "TC_GRBI_177",
+   "company": "QA Grocery",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Grocery"
+    },
+    {
+     "action": "assert_setting",
+     "value": "POS? = No",
+     "note": "Control Room: POS? is No (default)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click_text",
+     "value": "Sale",
+     "note": "Open the Sale menu"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_177_sale_menu"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//a[normalize-space()=\"POS\" or normalize-space()=\"Point of Sale\"]",
+     "note": "No POS / Point of Sale entry while POS? = No"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_123"
+   ],
+   "notes": "assert_setting copied from TC_CSAL_123; the Sale menu click and the menu entry locator are guessed (menu not in the QA crawl)"
+  },
+  {
+   "id": "TC_CSAL_074",
+   "company": "QA Computer Hardware",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Computer Hardware"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+l",
+     "note": "Ledger list"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Create Party"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "#txtlegername",
+     "value": "{{party_name}}",
+     "note": "New QA_ party, unique per run"
+    },
+    {
+     "action": "read_value",
+     "target": "#txtlegername",
+     "save_as": "pty"
+    },
+    {
+     "action": "click",
+     "target": "#ddlstation"
+    },
+    {
+     "action": "fill",
+     "target": "#ddlstation",
+     "value": "Oth",
+     "note": "Station Others"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "#txtOpeningBalance"
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": "#txtOpeningBalance",
+     "value": "200",
+     "note": "Advance 200"
+    },
+    {
+     "action": "select",
+     "target": "#ddlIsDebitCredit",
+     "value": "Cr",
+     "note": "Cr balance (advance)"
+    },
+    {
+     "action": "fill",
+     "target": "#txtMobile",
+     "value": "{{mobile}}",
+     "note": "Mobile (required)",
+     "save_as": "mob_1"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[normalize-space()=\"Others\"]",
+     "note": "Others tab"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//label[normalize-space()=\"Credit Limit\"]/following::button[1]",
+     "note": "Credit Limit > + Add Details"
+    },
+    {
+     "action": "wait_text",
+     "value": "Credit Limit Action"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "#txtCreditLimit",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "fill",
+     "target": "#txtCreditLimit",
+     "value": "500",
+     "inside_modal": true,
+     "note": "Credit Limit 500"
+    },
+    {
+     "action": "select",
+     "target": "#ddlCreditLimitAction",
+     "value": "Follow Strictly"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[@id=\"btn-Save\"]",
+     "inside_modal": true,
+     "note": "Save the limit"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the party: opening bill window opens"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Value Total"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Save\")]",
+     "inside_modal": true,
+     "note": "Save the opening row (200 Cr)"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btn-Save",
+     "note": "Save the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Record Saved Successfully"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New Sale Bill"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "{ctx.pty}",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"{ctx.pty}\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(normalize-space(text()),\"200.000 Cr\")]",
+     "note": "Party balance 200.000 Cr (available = 500 + 200 = 700)"
+    },
+    {
+     "action": "read_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "save_as": "bn"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"])[1]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "target": "#txt-itemLinkID-0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "input#searchItems"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Control+a",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-quantity-0",
+     "value": "1",
+     "inside_modal": true,
+     "note": "Qty 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Control+a",
+     "target": "#txt-salePurchaseRate-0"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "700.01",
+     "inside_modal": true,
+     "note": "Rate 700.01: bill 700.01 (0.01 over the available 700)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "#txt-salePurchaseRate-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(text(),\"Invoice Value\")][contains(normalize-space(.),\"700.010\")]",
+     "note": "Invoice Value 700.010"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save attempt 700.01"
+    },
+    {
+     "action": "wait_text",
+     "value": "CREDIT LIMIT EXCEED",
+     "note": "Credit-limit alert"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_074_over"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Ok\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//*[normalize-space()=\"Select Format\"]",
+     "note": "700.01 not saved"
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"entryNo\"]",
+     "value": "{ctx.bn}",
+     "note": "Still the same unsaved bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"salePurchaseRate\"]"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a",
+     "target": "#txt-salePurchaseRate-0"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "700",
+     "inside_modal": true,
+     "note": "Rate 700: bill = available 700"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "#txt-salePurchaseRate-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(text(),\"Invoice Value\")][contains(normalize-space(.),\"700.000\")]"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save attempt 700.00"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//*[normalize-space()=\"CREDIT LIMIT EXCEED\"]",
+     "note": "No credit-limit block at 700.00"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Bill saved (print window)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_074"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_073"
+   ],
+   "notes": "Copied from passing TC_CSAL_073 (same company/item where qty x rate = invoice value, no tax); opening balance switched to Cr 200 and the bill made in one entry (700.01 blocked, then 700.00 saved). TC_CSAL_073 is tagged app_defect at the boundary, so the 700.00 save may fail on the app."
+  },
+  {
+   "id": "TC_SALE_305",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = Yes",
+     "note": "Patient & Doctor mandatory (CR 4028)"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open: Yes, leave it"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books",
+     "note": "Dashboard loaded"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No.",
+     "note": "Sale bill opens"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Click the bill Date (also closes the Set Transaction Preferences popup when it shows)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account and the bill number fill in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "Barcode cell"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-tmp_barcode-0",
+     "value": "21110003",
+     "note": "Scan barcode 21110003 (QA_BATCH item, batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"batchLinkID\" and contains(.,\"QAB3\")])[1]",
+     "note": "Item row added (batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Leave the line (closes the Last Deal panel)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "",
+     "note": "Patient left empty"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 stops on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_305"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//*[normalize-space()=\"Select Format\"]",
+     "note": "Bill is NOT saved"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Sale Bill Saved Successfully"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//*[normalize-space()=\"Mode Of Payment\"]",
+     "note": "Payment window does not open"
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"PatientName\"].ng-invalid",
+     "note": "Patient Name flagged as required"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_216",
+    "TC_SALE_008",
+    "TC_CSAL_073"
+   ],
+   "notes": "Bill/item/save copied from passing chemist cases; the ng-invalid class on PatientName is assumed (Angular reactive form)"
+  },
+  {
+   "id": "TC_SALE_306",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = No",
+     "note": "Patient & Doctor not necessary"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open: Yes, leave it"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books",
+     "note": "Dashboard loaded"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No.",
+     "note": "Sale bill opens"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Click the bill Date (also closes the Set Transaction Preferences popup when it shows)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account and the bill number fill in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "Barcode cell"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-tmp_barcode-0",
+     "value": "21110003",
+     "note": "Scan barcode 21110003 (QA_BATCH item, batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"batchLinkID\" and contains(.,\"QAB3\")])[1]",
+     "note": "Item row added (batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Leave the line (closes the Last Deal panel)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "",
+     "note": "Patient left empty"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save (first F10 stops on Bill Discount)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again: Mode Of Payment opens"
+    },
+    {
+     "action": "wait_text",
+     "value": "Mode Of Payment"
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "note": "Save in Mode Of Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Saved Successfully",
+     "note": "App confirms the save"
+    },
+    {
+     "action": "assert_text",
+     "value": "Select Format",
+     "note": "Print popup appears"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_306"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "note": "Close the print popup"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "[formcontrolname=\"PatientName\"].ng-invalid",
+     "note": "No required-field flag on Patient"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "high",
+   "copied_from": [
+    "TC_SALE_008",
+    "TC_SALE_216",
+    "TC_SALE_010"
+   ],
+   "notes": "Destructive: saves a cash bill without patient/doctor"
+  },
+  {
+   "id": "TC_SALE_307",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "Ask patient start and save ? = Start",
+     "note": "CR 2371 = Start"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open: Yes, leave it"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books",
+     "note": "Dashboard loaded"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No.",
+     "note": "Sale bill opens"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Click the bill Date (also closes the Set Transaction Preferences popup when it shows)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account and the bill number fill in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "note": "Party Cash Account"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Leave the party"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_307"
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname*=\"atient\"]:focus",
+     "note": "Cursor goes to the patient field (Patient Mob./ID / Patient Name) before the grid"
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "note": "Doctor field present after the patient field"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_216",
+    "TC_SALE_008"
+   ],
+   "notes": "Focus selector [formcontrolname*=atient]:focus is guessed; Enter on Cash Account may open the party list on some builds"
+  },
+  {
+   "id": "TC_CHEM_210",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = Yes"
+    },
+    {
+     "action": "set_setting",
+     "value": "Ask patient start and save ? = Start"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open: Yes, leave it"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books",
+     "note": "Dashboard loaded"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No.",
+     "note": "Sale bill opens"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Click the bill Date (also closes the Set Transaction Preferences popup when it shows)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account and the bill number fill in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Leave Cash Account"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname*=\"atient\"]:focus",
+     "note": "Patient is asked before the item"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//*[normalize-space()=\"Select Item\"]",
+     "note": "Item selection not reached yet"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "note": "Patient Name"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "wait_text",
+     "value": "CASH Patient",
+     "note": "Patient list loaded"
+    },
+    {
+     "action": "click_text",
+     "value": "CASH Patient",
+     "inside_modal": true
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "value": "CASH Doctor",
+     "note": "Doctor filled"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "Barcode cell"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-tmp_barcode-0",
+     "value": "21110003",
+     "note": "Scan barcode 21110003 (QA_BATCH item, batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"batchLinkID\" and contains(.,\"QAB3\")])[1]",
+     "note": "Item row added (batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Leave the line (closes the Last Deal panel)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "Patient & Doctor Name Y-must N-not necessary = No",
+     "note": "Setting back to No"
+    },
+    {
+     "action": "set_setting",
+     "value": "Ask patient start and save ? = Save"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open: Yes, leave it"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books",
+     "note": "Dashboard loaded"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No.",
+     "note": "Sale bill opens"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Click the bill Date (also closes the Set Transaction Preferences popup when it shows)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account and the bill number fill in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "Barcode cell"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-tmp_barcode-0",
+     "value": "21110003",
+     "note": "Scan barcode 21110003 (QA_BATCH item, batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"batchLinkID\" and contains(.,\"QAB3\")])[1]",
+     "note": "Item row added (batch QAB3)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Leave the line (closes the Last Deal panel)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "",
+     "note": "With No: item added without patient / doctor"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_210"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_008",
+    "TC_SALE_216",
+    "TC_SALE_010"
+   ],
+   "notes": "Uses CASH Patient / CASH Doctor (existing) instead of QA_PAT_A / QA_DOC_A; patient-focus selector guessed; Sale Bill gear setting done via set_setting"
+  },
+  {
+   "id": "TC_CHEM_069",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open: Yes, leave it"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books",
+     "note": "Dashboard loaded"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No.",
+     "note": "Sale bill opens"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Click the bill Date (also closes the Set Transaction Preferences popup when it shows)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept today's date; Cash Account and the bill number fill in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "note": "Patient Name"
+    },
+    {
+     "action": "press",
+     "value": "Space"
+    },
+    {
+     "action": "wait_text",
+     "value": "PATIENT LIST"
+    },
+    {
+     "action": "wait_text",
+     "value": "CASH Patient",
+     "note": "Patient list loaded"
+    },
+    {
+     "action": "click_text",
+     "value": "CASH Patient",
+     "inside_modal": true
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "CASH Patient"
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"DoctorName\"]",
+     "value": "CASH Doctor",
+     "note": "Picking the patient fills its doctor"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_069"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "high",
+   "copied_from": [
+    "TC_SALE_008",
+    "TC_SALE_010",
+    "TC_SALE_216"
+   ],
+   "notes": "Uses existing CASH Patient -> CASH Doctor (verified in TC_SALE_008) in place of QA_PAT_A / QA_DOC_A; nothing saved"
+  },
+  {
+   "id": "TC_CHEM_064",
+   "company": "QA Pharma Distribution",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Pharma Distribution"
+    },
+    {
+     "action": "set_setting",
+     "value": "Customer Name = No"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"Cash Account\"]",
+     "inside_modal": true,
+     "note": "Pick Cash Account"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "target": "#txt-itemLinkID-0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST18",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "input#searchItems",
+     "note": "Take QA_Item_GST18"
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty."
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Batch QAB18"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-quantity-0",
+     "value": "1",
+     "note": "Qty 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "",
+     "note": "Customer / patient name left empty"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Second F10"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Mode Of Payment SAVE, if it opens"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Customer Name = No: bill saves without a name"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_064_no"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "Customer Name = Yes"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Date -> party list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"Cash Account\"]",
+     "inside_modal": true,
+     "note": "Pick Cash Account"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "target": "#txt-itemLinkID-0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST18",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "input#searchItems",
+     "note": "Take QA_Item_GST18"
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty."
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Batch QAB18"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-quantity-0",
+     "value": "1",
+     "note": "Qty 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "",
+     "note": "Customer / patient name left empty"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Second F10"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_064_yes"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//*[normalize-space()=\"Select Format\"]",
+     "note": "Customer Name = Yes: save blocked"
+    },
+    {
+     "action": "assert_visible",
+     "target": "[formcontrolname=\"PatientName\"].ng-invalid",
+     "note": "Customer / patient name marked required"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close a print popup, if shown",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Esc: leave the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "exit without saving? -> Yes",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Esc Close",
+     "optional": true,
+     "note": "Close button of the bill",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1.5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_060",
+    "TC_CSAL_073",
+    "TC_CSAL_152"
+   ],
+   "notes": "Party/item entry from TC_SALE_060 and TC_CSAL_073; name field = PatientName as in TC_CSAL_152; ng-invalid flag assumed. Destructive: saves one cash bill"
+  },
+  {
+   "id": "TC_CHEM_089",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = Yes",
+     "note": "MR master on (the bill shows the MR field)"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "wait_text",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+L",
+     "note": "Ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder*='Search']",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[contains(@class,\"ag-row\")]//div[normalize-space()=\"QA_Pg_20\"]"
+    },
+    {
+     "action": "press",
+     "value": "F3",
+     "note": "Modify the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Modify Party"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txtlegername",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "click",
+     "target": "#ddlstation"
+    },
+    {
+     "action": "press",
+     "target": "#ddlstation",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#ddlstation",
+     "value": "Others"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@role=\"option\"][normalize-space()=\"Others\"]"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Others",
+     "note": "Others tab"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnMr",
+     "note": "M.R. + Add Details"
+    },
+    {
+     "action": "wait_text",
+     "value": "MRmaster"
+    },
+    {
+     "action": "press",
+     "target": "#drpMrAutocomplete",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#drpMrAutocomplete",
+     "value": "QA_MR_1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//*[@role=\"option\"][normalize-space()=\"QA_MR_1\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Update\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Update\") and contains(normalize-space(),\"F10\")]",
+     "note": "Update the party (M.R. = QA_MR_1)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "use_company",
+     "value": "QA Billing General",
+     "note": "The app reloads after the ledger update"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale bill Settings icon"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "select",
+     "target": "#txtisMR",
+     "value": "Yes",
+     "note": "MR required?"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "select",
+     "target": "#mrFrom",
+     "value": "Master",
+     "note": "Pick MR From"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Apply the settings"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_20",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_20\"]",
+     "inside_modal": true,
+     "note": "Party whose ledger has M.R. = QA_MR_1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"mrName\"]",
+     "value": "QA_MR_1",
+     "note": "Master: MR taken from the party ledger"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_089"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale bill Settings icon",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "select",
+     "target": "#txtisMR",
+     "value": "No",
+     "note": "MR required?",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "select",
+     "target": "#mrFrom",
+     "value": "Loop",
+     "note": "Pick MR From",
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Apply the settings",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 5,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = No",
+     "note": "Put MR master back",
+     "always": true
+    }
+   ],
+   "confidence": "high",
+   "copied_from": [
+    "TC_SALE_213"
+   ],
+   "notes": "Copied from passing TC_SALE_213, which runs in QA Billing General where party QA_Pg_20 (ledger MR) and MR QA_MR_1 exist; QA_PARTY/QA_MR_A of the case are replaced by them. Pick M.R. From is one company-wide field, not trade-specific."
+  },
+  {
+   "id": "TC_CHEM_090",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = Yes",
+     "note": "MR master on (the bill shows the MR field)"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "wait_text",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+L",
+     "note": "Ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder*='Search']",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[contains(@class,\"ag-row\")]//div[normalize-space()=\"QA_Pg_20\"]"
+    },
+    {
+     "action": "press",
+     "value": "F3",
+     "note": "Modify the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Modify Party"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txtlegername",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "click",
+     "target": "#ddlstation"
+    },
+    {
+     "action": "press",
+     "target": "#ddlstation",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#ddlstation",
+     "value": "Others"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@role=\"option\"][normalize-space()=\"Others\"]"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Others",
+     "note": "Others tab"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnMr",
+     "note": "M.R. + Add Details"
+    },
+    {
+     "action": "wait_text",
+     "value": "MRmaster"
+    },
+    {
+     "action": "press",
+     "target": "#drpMrAutocomplete",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#drpMrAutocomplete",
+     "value": "QA_MR_1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//*[@role=\"option\"][normalize-space()=\"QA_MR_1\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Update\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Update\") and contains(normalize-space(),\"F10\")]",
+     "note": "Update the party (M.R. = QA_MR_1)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "use_company",
+     "value": "QA Billing General",
+     "note": "The app reloads after the ledger update"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale bill Settings icon"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "select",
+     "target": "#txtisMR",
+     "value": "Yes",
+     "note": "MR required?"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "select",
+     "target": "#mrFrom",
+     "value": "Direct",
+     "note": "Pick MR From"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Apply the settings"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"ledgerName\"]"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Space",
+     "note": "Open Select Party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@id=\"SearchBox\"]",
+     "value": "QA_Pg_20",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Pg_20\"]",
+     "inside_modal": true,
+     "note": "Party whose ledger has M.R. = QA_MR_1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_090"
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"mrName\"]",
+     "value": "QA_MR_1",
+     "note": "Expected: shows the party's MR"
+    },
+    {
+     "action": "assert_disabled",
+     "target": "[formcontrolname=\"mrName\"]",
+     "note": "Expected: M.R. box disabled under Direct"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale bill Settings icon",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "select",
+     "target": "#txtisMR",
+     "value": "No",
+     "note": "MR required?",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "select",
+     "target": "#mrFrom",
+     "value": "Loop",
+     "note": "Pick MR From",
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Apply the settings",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 5,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = No",
+     "note": "Put MR master back",
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_213"
+   ],
+   "notes": "Copied from passing TC_SALE_213, which runs in QA Billing General where party QA_Pg_20 (ledger MR) and MR QA_MR_1 exist; QA_PARTY/QA_MR_A of the case are replaced by them. Pick M.R. From is one company-wide field, not trade-specific. Note: TC_SALE_213 found the MR box ENABLED and empty under Direct (for Cash Account), so the disabled/filled asserts written from this case's expected may fail."
+  },
+  {
+   "id": "TC_CHEM_091",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = Yes",
+     "note": "MR master on (the bill shows the MR field)"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "wait_text",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+L",
+     "note": "Ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input[placeholder*='Search']",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[contains(@class,\"ag-row\")]//div[normalize-space()=\"QA_Pg_20\"]"
+    },
+    {
+     "action": "press",
+     "value": "F3",
+     "note": "Modify the party"
+    },
+    {
+     "action": "wait_text",
+     "value": "Modify Party"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txtlegername",
+     "value": "QA_Pg_20"
+    },
+    {
+     "action": "click",
+     "target": "#ddlstation"
+    },
+    {
+     "action": "press",
+     "target": "#ddlstation",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#ddlstation",
+     "value": "Others"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@role=\"option\"][normalize-space()=\"Others\"]"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Others",
+     "note": "Others tab"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnMr",
+     "note": "M.R. + Add Details"
+    },
+    {
+     "action": "wait_text",
+     "value": "MRmaster"
+    },
+    {
+     "action": "press",
+     "target": "#drpMrAutocomplete",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#drpMrAutocomplete",
+     "value": "QA_MR_1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//*[@role=\"option\"][normalize-space()=\"QA_MR_1\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Update\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[contains(normalize-space(),\"Update\") and contains(normalize-space(),\"F10\")]",
+     "note": "Update the party (M.R. = QA_MR_1)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "use_company",
+     "value": "QA Billing General",
+     "note": "The app reloads after the ledger update"
+    },
+    {
+     "action": "wait_text",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale bill Settings icon"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "select",
+     "target": "#txtisMR",
+     "value": "Yes",
+     "note": "MR required?"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "select",
+     "target": "#mrFrom",
+     "value": "Loop",
+     "note": "Pick MR From"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Apply the settings"
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "sleep",
+     "value": 5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"mrName\"]",
+     "value": "Space",
+     "note": "Open Select MR"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select MR"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_MR_1\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"mrName\"]",
+     "value": "QA_MR_1",
+     "note": "Bill 1 MR = QA_MR_1"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "target": "#txt-itemLinkID-0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST5",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "input#searchItems"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Control+a",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-quantity-0",
+     "value": "1",
+     "note": "Qty 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "[formcontrolname=\"PatientName\"]",
+     "value": "QA_C091",
+     "optional": true,
+     "note": "Customer Name (mandatory in Billing)"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Second F10"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "role=button:SAVE",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Mode Of Payment SAVE, if it opens"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Bill 1 saved with M.R. = QA_MR_1"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[contains(normalize-space(),\"Close\")]",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"mrName\"]",
+     "value": "QA_MR_1",
+     "note": "Loop: bill 2 opens with the last MR used"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_091"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale bill Settings icon",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "select",
+     "target": "#txtisMR",
+     "value": "No",
+     "note": "MR required?",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "select",
+     "target": "#mrFrom",
+     "value": "Loop",
+     "note": "Pick MR From",
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Apply the settings",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 5,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 5,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Close the bill",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Exit without saving",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "set_setting",
+     "value": "M.R.Master = No",
+     "note": "Put MR master back",
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_213",
+    "TC_CSAL_073",
+    "TC_SALE_072",
+    "TC_CSAL_152"
+   ],
+   "notes": "Copied from passing TC_SALE_213, which runs in QA Billing General where party QA_Pg_20 (ledger MR) and MR QA_MR_1 exist; QA_PARTY/QA_MR_A of the case are replaced by them. Pick M.R. From is one company-wide field, not trade-specific. Only one MR exists, so bill 1 picks QA_MR_1 directly on Cash Account and bill 2 (fresh) must remember it; the 'other than Loop' line is covered by TC_CHEM_089. Destructive: saves one bill."
+  }
+ ],
+ "skipped": [
+  {
+   "id": "TC_GRBI_180",
+   "reason": "POS? is No in the QA companies and the knowledge base marks POS? as a one-way setting not to be toggled on shared QA companies; no passing case drives the POS (pos-Bill) screen"
+  },
+  {
+   "id": "TC_GRBI_204",
+   "reason": "POS? is No in the QA companies and the knowledge base marks POS? as a one-way setting not to be toggled on shared QA companies; no passing case drives the POS (pos-Bill) screen; also needs a bank row in the POS payment window"
+  },
+  {
+   "id": "TC_GRBI_193",
+   "reason": "POS? is No in the QA companies and the knowledge base marks POS? as a one-way setting not to be toggled on shared QA companies; no passing case drives the POS (pos-Bill) screen"
+  },
+  {
+   "id": "TC_GRBI_194",
+   "reason": "POS? is No in the QA companies and the knowledge base marks POS? as a one-way setting not to be toggled on shared QA companies; no passing case drives the POS (pos-Bill) screen"
+  },
+  {
+   "id": "TC_GRBI_099",
+   "reason": "POS? is No in the QA companies and the knowledge base marks POS? as a one-way setting not to be toggled on shared QA companies; no passing case drives the POS (pos-Bill) screen; needs Weighing Scale Required = Yes with a configured scale port"
+  },
+  {
+   "id": "TC_GRBI_098",
+   "reason": "Needs the Marg Books Agent stopped / weighing scale unplugged on the machine plus POS? = Yes (one-way); hardware state cannot be set from the browser"
+  },
+  {
+   "id": "TC_GRBI_124",
+   "reason": "POS? is No in the QA companies and the knowledge base marks POS? as a one-way setting not to be toggled on shared QA companies; no passing case drives the POS (pos-Bill) screen; needs an item with two batches carrying barcodes 7001/7002 that does not exist in QA data"
+  },
+  {
+   "id": "TC_GRBI_111",
+   "reason": "POS? is No in the QA companies and the knowledge base marks POS? as a one-way setting not to be toggled on shared QA companies; no passing case drives the POS (pos-Bill) screen; needs loose item with weighing barcode 000003 not present in QA data"
+  },
+  {
+   "id": "TC_GRBI_176",
+   "reason": "Turns POS? = Yes in two shared QA companies; POS? is a one-way setting (cannot be put back), so the run would permanently change the QA companies"
+  },
+  {
+   "id": "TC_GRBI_113",
+   "reason": "Needs POS? configuration (Default Qty 4097, POS one-way) and an item with barcode 890100000001 that does not exist in QA data"
+  },
+  {
+   "id": "TC_GRBI_081",
+   "reason": "Checks print-designer column widths (Batch/Expiry hidden, Item name widened) in a print preview: a visual layout check with no passing automation of /print-template"
+  },
+  {
+   "id": "TC_CHEM_174",
+   "reason": "Needs sale order QA_SO_2 (qty 10) for QA_Party_Debtor and the Pending Order report; that order does not exist in QA data and no passing case loads an order into a bill"
+  },
+  {
+   "id": "TC_CHEM_067",
+   "reason": "Needs creating a new patient (QA_PAT_NOMOB) from inside the bill; 'Patient Mobile Number Mandatory' is not among the Control Room labels the runner can set and no passing case creates a patient"
+  },
+  {
+   "id": "TC_CHEM_073",
+   "reason": "Needs patient QA_PAT_A with a Patient ID and setting 'Patient id show' (4587) which is not in the runner's Control Room label list; the patient-ID display element is unknown"
+  },
+  {
+   "id": "TC_CHEM_202",
+   "reason": "Needs central patients QA_PAT_A / QA_PAT_B with mobiles starting 90000000 that do not exist in QA data"
+  },
+  {
+   "id": "TC_CHEM_070",
+   "reason": "Needs CR 66 = Patient and prior bills of QA_PAT_A at a known rate (data not present); the last-deal panel content has no passing assertion"
+  },
+  {
+   "id": "TC_CHEM_071",
+   "reason": "Needs patient QA_PAT_B with Manage Outstanding and its own linked ledger (data not present in QA Chemist)"
+  }
+ ]
+}

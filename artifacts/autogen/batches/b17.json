@@ -1,0 +1,875 @@
+[
+ {
+  "id": "TC_CMAS_136",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Branch Price List without a name is not saved",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Multi branch management' = Yes."
+  ],
+  "manual_steps": [
+   "Open Master > Branch Master > Price List",
+   "Click Create (F2)",
+   "Leave Price List Name empty",
+   "Type a rate for any item (optional)",
+   "Press F10"
+  ],
+  "expected": [
+   "Save is refused; the price list is not created",
+   "Price List Name is flagged as required (red border / required message)",
+   "The list does not get a nameless entry"
+  ]
+ },
+ {
+  "id": "TC_CMAS_190",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Bundle barcode is saved",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist with 'Bundle Master' (4566) = Yes.",
+   "Items created in Master > Inventory Master > Item: combo item QA_Bundle_1 and components QA_Comp_1, QA_Comp_2 (components with stock)."
+  ],
+  "manual_steps": [
+   "Open Master > Bundle > Create",
+   "Look at the Barcode field (required asterisk; enabled or greyed?)",
+   "If it can be filled type QA-BND-001, else note the value shown",
+   "Fill combo item and rows; press F10 to save",
+   "Reopen the bundle and read the barcode; type it in the item field of a Sale > Bill"
+  ],
+  "expected": [
+   "Record whether the barcode shown on the form is stored and finds the bundle",
+   "KB predicts it is not stored (control disabled, value dropped on save): report as defect"
+  ]
+ },
+ {
+  "id": "TC_CMAS_068",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Category Master = No hides the Category field on Create Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "Control Room: Category Master (select#ddl1022), also reachable from Create Item > Settings icon",
+   "User rights: Admin"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Click the Settings icon on Create Item ('Item Setting' panel opens)",
+   "Set Category Master = No and press Esc (keeps the change)",
+   "Look for the Category field on Create Item",
+   "Open the Settings icon again, set Category Master = Yes, press Esc",
+   "Look for the Category field and its caption"
+  ],
+  "expected": [
+   "No: no Category field on Create Item",
+   "Yes: Category field shown, with the caption set for Category in Control Room"
+  ]
+ },
+ {
+  "id": "TC_CHEM_166",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Centralized Items: item saved centrally is available in the other companies / branches",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (type 5); repeat in QA Pharma Distribution (type 13) since the case covers Chemist and Pharma",
+   "Control Room 'Centralized Items' (CR 4585) = Yes (default)",
+   "Branch QA_BR of the same company",
+   "User with Add / Modify / Delete rights on the screens used (admin user of the QA company)"
+  ],
+  "manual_steps": [
+   "In the head office open Master > Inventory Master > Item > Create",
+   "Create QA_CENTRAL_ITEM and Save",
+   "Log in to branch QA_BR",
+   "Open Sale > Bill > Create and search QA_CENTRAL_ITEM",
+   "Esc without saving"
+  ],
+  "expected": [
+   "QA_CENTRAL_ITEM is offered in the branch item list without re-creating it"
+  ]
+ },
+ {
+  "id": "TC_GARM_029",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create Item in a Garment company has no Salt field",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: a freshly created Garment company whose Control Room was never edited (QA Garment may have been changed by other tests), and for comparison QA Billing General / QA Chemist. User: admin.",
+   "Read-only."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and press F2 / '+'",
+   "Look through every section of Create Item for a Salt / composition field",
+   "Close without saving"
+  ],
+  "expected": [
+   "No Salt / composition field on Create Item (Salt Master = No for business type 8)"
+  ]
+ },
+ {
+  "id": "TC_GARM_028",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create Item links a parameter group through the Groups field (Spacebar -> Parameter Groups)",
+  "trade": [
+   "garment"
+  ],
+  "file": "testcases/trades/trade_garment.yaml",
+  "preconditions": [
+   "Company: QA Garment (business type 8, Garment). User: admin / full rights (Control Room and masters).",
+   "Data: group QA_Garment (Size, Color, Style). Use item name QA_Shirt2 because QA_Shirt already exists in QA Garment."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and click '+' (F2)",
+   "Item Name: QA_Shirt2; fill Unit, HSN, Company",
+   "Put the cursor in 'Groups' and press Spacebar",
+   "In 'Parameter Groups' select QA_Garment",
+   "Click 'Save' (F10); answer No to the opening stock question",
+   "Reopen the item (Edit / F3) and read Groups",
+   "Open Purchase > Bill (+), Product Enter, pick QA_Shirt2 and press Enter; close unsaved"
+  ],
+  "expected": [
+   "Item saved with a success message",
+   "Groups shows QA_Garment after reopening",
+   "Purchase shows the 'Selected Product' window with Size, Color and Style"
+  ]
+ },
+ {
+  "id": "TC_CHEM_124",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create Item offers the Schedule Drug list (incl. Schedule H) for a chemist item",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "User with rights to Master > Item (Add)"
+  ],
+  "manual_steps": [
+   "Master > Inventory Master > Item",
+   "Click Create",
+   "Open the 'Schedule Drug' drop-down",
+   "Read every value",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "6 values: No, Yes, Schedule G, Schedule H, Schedule H1, Schedule X"
+  ]
+ },
+ {
+  "id": "TC_CMAS_059",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create Item shows Advanced Info tabs Quantity, Other Info, Rate and Discount",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Below Basic Info, tick / click 'Advance Info'",
+   "Read the tab / section names shown",
+   "Click each tab in turn and read its fields",
+   "Press Esc to close without saving"
+  ],
+  "expected": [
+   "Advance Info shows the sections Quantity, Other Info, Rate and Discount",
+   "Discount: Discount, Item Discount, Maximum Discount %; Quantity: Minimum Qty, Maximum Qty, Reorder Days, Reorder Qty; Other Info: Minimum Margin, Prohibited, MFR Name, image",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_CMAS_097",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Category and assign it to an item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any QA test company works; the case is trade:all).",
+   "Control Room: 'Category Master' = Yes (crawl default No).",
+   "Data: item QA_Item_GST12 exists.",
+   "User: admin. Destructive: creates a category, edits an item."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Billing General company",
+   "Settings > Control Room > Configure, search 'Category Master', set Yes, Esc, Save, Ok",
+   "Open Master > Inventory Master > Category, click Create",
+   "Type Category Name QA_Cat_1",
+   "Press F10 (or click Save)",
+   "Open Master > Inventory Master > Item, edit QA_Item_GST12",
+   "In 'Category' pick QA_Cat_1",
+   "Press F10 / Update",
+   "Reopen QA_Item_GST12 and read Category"
+  ],
+  "expected": [
+   "'Record Saved Successfully' for the category; QA_Cat_1 listed with Status 'Continue'",
+   "QA_Item_GST12 saves and shows Category = QA_Cat_1"
+  ]
+ },
+ {
+  "id": "TC_CMAS_075",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Category inline from Create Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)",
+   "Category Master = Yes (select#ddl1022)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Type QA_Inline_TMP in Product",
+   "Go to the Category field and type QA_Cat_Inl",
+   "When no match is found click the create option to open the new Category form",
+   "Enter QA_Cat_Inl as the name",
+   "Press F10 (Save) in the small form",
+   "Look at the Category field on Create Item",
+   "Press Esc on Create Item (do not save the item)",
+   "Open the Category master list and search QA_Cat_Inl"
+  ],
+  "expected": [
+   "Category QA_Cat_Inl saved and shown in Category",
+   "Listed in the Category master"
+  ]
+ },
+ {
+  "id": "TC_CMAS_074",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Manufacturer inline from Create Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)",
+   "Manufacturer Required = Yes (select#ddl6016)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Type QA_Inline_TMP in Product",
+   "Go to the MFR Name (Advance Info > Other Info) field and type QA_MFR_Inl",
+   "When no match is found click the create option to open the new MFR Name form",
+   "Enter QA_MFR_Inl as the name",
+   "Press F10 (Save) in the small form",
+   "Look at the MFR Name field on Create Item",
+   "Press Esc on Create Item (do not save the item)",
+   "Open the MFR Name master list and search QA_MFR_Inl"
+  ],
+  "expected": [
+   "Manufacturer QA_MFR_Inl saved and shown in MFR Name",
+   "Listed in Master > Inventory Master > Manufacturer"
+  ]
+ },
+ {
+  "id": "TC_CMAS_077",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Rack inline from Create Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)",
+   "Rack Master = Yes (select#ddl1018)",
+   "Store 'Main Store' exists"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Type QA_Inline_TMP in Product",
+   "Go to the Rack field and type QA_Rack_Inl",
+   "When no match is found click the create option to open the new Rack form",
+   "Enter QA_Rack_Inl as the name (Store: Main Store)",
+   "Press F10 (Save) in the small form",
+   "Look at the Rack field on Create Item",
+   "Press Esc on Create Item (do not save the item)",
+   "Open the Rack master list and search QA_Rack_Inl"
+  ],
+  "expected": [
+   "Rack QA_Rack_Inl saved in Main Store and shown in the Rack field"
+  ]
+ },
+ {
+  "id": "TC_CMAS_076",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Salt inline from Create Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist",
+   "Salt Master = Yes (select#ddl10005)",
+   "User rights: Admin"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Chemist",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Type QA_Inline_TMP in Product",
+   "Go to the Salt field and type QA_Salt_Inl",
+   "When no match is found click the create option to open the new Salt form",
+   "Enter QA_Salt_Inl as the name",
+   "Press F10 (Save) in the small form",
+   "Look at the Salt field on Create Item",
+   "Press Esc on Create Item (do not save the item)",
+   "Open the Salt master list and search QA_Salt_Inl"
+  ],
+  "expected": [
+   "Salt QA_Salt_Inl saved and shown in the Salt field",
+   "Listed in Master > Inventory Master > Salt"
+  ]
+ },
+ {
+  "id": "TC_CMAS_176",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a TDS category with section, rate and threshold",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist with Control Room > Taxation > 'Enable TDS' (6012) = Yes.",
+   "An Indirect Expense ledger for TDS posting exists (or use '+ Create New' in the dropdown).",
+   "Destructive: creates a TDS category."
+  ],
+  "manual_steps": [
+   "Open Master > TDS and click Create (or F2)",
+   "TDS Category Name: QA_TDS_194C",
+   "Effective Date: keep today's date",
+   "Section Code: 194C",
+   "Payment Code: 194 (up to 3 digits)",
+   "TDS Posting Ledger: pick the Indirect Expense ledger",
+   "Tax Rate grid row 1: Payee Category Individual/HUF, Threshold Limit 30000, TDS With PAN % 1, Without PAN % 20",
+   "Press F10 / click Save",
+   "Open Accounting Trans. > Payment, pick a party linked to QA_TDS_194C and an expense, and open the TDS popup"
+  ],
+  "expected": [
+   "Save message shown; QA_TDS_194C is in the TDS list",
+   "Reopening shows the same section, payment code, ledger and rate row",
+   "QA_TDS_194C is offered in the voucher TDS category dropdown"
+  ]
+ },
+ {
+  "id": "TC_CMAS_073",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a Unit inline from Create Item and it is selected",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Type QA_Inline_TMP in Product",
+   "Go to the Unit 1st field and type QA_Unit_Inl",
+   "When no match is found click the create option to open the new Unit 1st form",
+   "Enter QA_Unit_Inl as the name",
+   "Press F10 (Save) in the small form",
+   "Look at the Unit 1st field on Create Item",
+   "Press Esc on Create Item (do not save the item)",
+   "Open the Unit 1st master list and search QA_Unit_Inl"
+  ],
+  "expected": [
+   "Unit QA_Unit_Inl is saved ('Record saved successfully')",
+   "Unit 1st on Create Item now shows QA_Unit_Inl",
+   "QA_Unit_Inl is listed in Master > Inventory Master > Unit"
+  ]
+ },
+ {
+  "id": "TC_CMAS_135",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a branch Price List with a name and item rates",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works: the case is tagged trade:all). Log in as the Supervisor / admin user.",
+   "Control Room: 'Multi branch management' = Yes.",
+   "Master data: a QA item, e.g. QA_Item_GST12."
+  ],
+  "manual_steps": [
+   "Open Master > Branch Master > Price List",
+   "Click Create (F2)",
+   "In Price List Name type QA_PL_1",
+   "In the item grid find QA_Item_GST12",
+   "In its Rate A cell type 95 and press Enter",
+   "Press F10 to save",
+   "Back on the list, find QA_PL_1",
+   "Click its Edit icon and read the Rate A of QA_Item_GST12; press Esc"
+  ],
+  "expected": [
+   "QA_PL_1 appears in the Price List list with Edit and Delete actions",
+   "Reopening QA_PL_1 shows Rate A 95 for QA_Item_GST12"
+  ]
+ },
+ {
+  "id": "TC_CMAS_186",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a bundle of two component items with quantity and rate",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Chemist with 'Bundle Master' (4566) = Yes.",
+   "Items created in Master > Inventory Master > Item: combo item QA_Bundle_1 and components QA_Comp_1, QA_Comp_2 (components with stock)."
+  ],
+  "manual_steps": [
+   "Open Master > Bundle and click Create",
+   "Combo Item: pick QA_Bundle_1",
+   "Row 1: item QA_Comp_1, Qty 2, Rate 10",
+   "Row 2: item QA_Comp_2, Qty 1, Rate 20",
+   "Read the Total Amount",
+   "Press F10 / Save",
+   "Find QA_Bundle_1 in the Bundle list"
+  ],
+  "expected": [
+   "Save message; QA_Bundle_1 is listed",
+   "Row amounts 20 and 20; Total Amount 40"
+  ]
+ },
+ {
+  "id": "TC_MCAU_042",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a laptop item in a Serial No Wise group (Computer Hardware)",
+  "trade": [
+   "computer"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Computer Hardware (business type 19). Control Room > Inventory Features > Parameters wise Inventory = Yes (trade default).",
+   "Serial No Wise group 'Laptops' exists with titles Item Serial Number, Model Name and Sale Warranty Period (Month) 12 (create it like TC_MCAU_016).",
+   "No item named 'Dell Inspiron 15' exists yet.",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger).",
+   "User has Add / Modify / Delete rights for the screens used (admin user is fine)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and press + (Create Item)",
+   "In Item Name type 'Dell Inspiron 15'",
+   "Fill Unit (e.g. PCS), HSN (e.g. 8471) and Company as required",
+   "Put the cursor in 'Groups' and press Spacebar: the 'Groups' window opens",
+   "Select 'Laptops' and press Enter",
+   "In 'Numbering' choose 'Manual'",
+   "Click Save (F10 / End)",
+   "Open Purchase > Bill (+), Party QA_Supplier_Reg, Product Enter -> 'Dell Inspiron 15', Qty 1, Enter",
+   "Look at the window that opens, then press Esc and close the bill without saving"
+  ],
+  "expected": [
+   "Item saves without error and is listed in Master > Inventory Master > Item",
+   "Reopening the item shows Groups = Laptops and Numbering = Manual",
+   "In Purchase Bill the serial window opens with columns Item Serial Number and Model Name (not the normal qty / batch grid)",
+   "Nothing is saved in purchase"
+  ]
+ },
+ {
+  "id": "TC_MCAU_041",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a mobile item linked to the 'Mobile Setup' group with Manual numbering",
+  "trade": [
+   "mobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Mobile Trade (business type 12; Parameters wise Inventory = Yes, locked). User: admin / full rights on Masters.",
+   "Data: Serial No Wise group 'Mobile Setup' (TC_MCAU_016). Item 'Samsung A15 8/128' does not exist. Destructive."
+  ],
+  "manual_steps": [
+   "Log in and open QA Mobile Trade",
+   "Open Master > Inventory Master > Item and click '+'; the 'Create Item' window opens",
+   "Item Name: Samsung A15 8/128",
+   "Fill Unit (Pcs), HSN, Company",
+   "Put the cursor in 'Groups' and press Spacebar; the 'Groups' window opens",
+   "Select 'Mobile Setup'",
+   "Numbering: select 'Manual'",
+   "Click 'Save' (F10)",
+   "Search the item in Master > Inventory Master > Item and open it"
+  ],
+  "expected": [
+   "Item is saved with a success message",
+   "Opened item shows Groups = Mobile Setup and Numbering = Manual",
+   "Purchase of this item opens the serial number window after Qty (TC_MCAU_050)"
+  ]
+ },
+ {
+  "id": "TC_MSTR_011",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a new Company (brand) inline from the Company field and use it on the item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again.",
+   "User may create Company (agency) masters."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (the \"Item List\" window opens)",
+   "Press F2 or click \"Create\" (the \"Create Item\" window opens with Product empty)",
+   "In Product type QA-<ddmm>-Item-Br",
+   "Fill Unit PCS, HSN/SAC 12345678, Tax Category GST Sale - 12% as usual",
+   "In Company type a new brand name QA-<ddmm>-Brand",
+   "In the \"Select Agency\" window, when no row matches, click \"Create\"",
+   "In the company create window check the name is QA-<ddmm>-Brand and save it",
+   "Back on Create Item check Company shows QA-<ddmm>-Brand",
+   "Press F10 (or click \"Save\")",
+   "When the alert \"Do you want to add item Opening\" appears, click \"No\"",
+   "Open the Item List, search the item and read the Company column"
+  ],
+  "expected": [
+   "The new brand is created without leaving Create Item",
+   "Company field shows QA-<ddmm>-Brand and the item saves with \"Record saved successfully\"",
+   "Item List Company column = QA-<ddmm>-Brand; the brand is now pickable for other items too"
+  ]
+ },
+ {
+  "id": "TC_CHEM_083",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a prescription: patient, doctor, date, days, items",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5); logged-in user has add / modify / delete rights for the screens used",
+   "Control Room 'Prescription Master' = Yes (crawl: Chemist Yes, Pharma No)",
+   "Patient QA_PAT_B, doctor QA_DOC_A, item QA_BATCH_ITEM exist"
+  ],
+  "manual_steps": [
+   "Open Master > Other Master > Prescription and click Create (heading 'Create Prescription Master', URL /chemist/prescription-create)",
+   "Pres. Date: keep today",
+   "Patient: click '---Search Here---', type QA_PAT_B, press Enter",
+   "Doctor: press Spacebar in the doctor search, pick QA_DOC_A, press Enter",
+   "Pres. for Days: 30",
+   "In the item grid press Spacebar on Item Description, pick QA_BATCH_ITEM, press Enter; fill Dose / Qty 1",
+   "Click Save",
+   "Open the prescription list and search QA_PAT_B",
+   "When due, open CRM > Prescription Reminder"
+  ],
+  "expected": [
+   "'Record Saved Successfully'; the prescription is listed for QA_PAT_B with doctor QA_DOC_A, date today, 30 days",
+   "Save without any item line is refused (prescription details missing)",
+   "When the 30 days fall due the prescription appears in CRM > Prescription Reminder"
+  ]
+ },
+ {
+  "id": "TC_CHEM_132",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a salt with indication, dosage, side effects, precautions, interactions and flags",
+  "trade": [
+   "chemist",
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (Chemist trade, business type 5)",
+   "Control Room 'Salt Master' = Yes",
+   "User with rights to Master > Salt (Add)",
+   "Destructive: creates a salt"
+  ],
+  "manual_steps": [
+   "Master > Inventory Master > Salt",
+   "Click Create",
+   "Name = QA_SALT_PARA",
+   "Fill Indication, Dosage, Side effects, Special precautions, Drug interactions (any text)",
+   "Narcotic = No, Schedule H = Yes, Schedule H1 = No",
+   "Maximum Rate = 50",
+   "Press F10 / Save",
+   "Find QA_SALT_PARA in the Salt List and open it for edit"
+  ],
+  "expected": [
+   "Salt saved and shown in the Salt List",
+   "On reopen every value is as entered (Schedule H Yes, Maximum Rate 50)"
+  ]
+ },
+ {
+  "id": "TC_MCAU_043",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a spare-part item with a Parameter Wise group (Automobile)",
+  "trade": [
+   "automobile"
+  ],
+  "file": "testcases/trades/trade_mobile_computer_auto.yaml",
+  "preconditions": [
+   "Company: QA Automobile (business type 2). Control Room > Inventory Features > Parameters wise Inventory = Yes (trade default).",
+   "Parameter Wise group 'Spares' exists (Multi Group) with parameters Part No (Input Method Manual) and Vehicle Model (Predefine, e.g. values Swift, City).",
+   "No item named 'Brake Pad' exists yet.",
+   "Supplier ledger QA_Supplier_Reg and customer ledger QA_Party_Debtor exist (Master > Accounts Master > Ledger).",
+   "User has Add / Modify / Delete rights for the screens used (admin user is fine)."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item and press +",
+   "In Item Name type 'Brake Pad'; fill Unit, HSN and Company",
+   "Put the cursor in 'Groups' and press Spacebar",
+   "In the 'Groups' window select 'Spares' and press Enter",
+   "Click Save (F10 / End)",
+   "Open Purchase > Bill (+), Party QA_Supplier_Reg, Product Enter -> 'Brake Pad', Qty 1, Enter",
+   "Read the columns of the parameter window, then press Esc and leave the bill unsaved"
+  ],
+  "expected": [
+   "Item saves and reopens with Groups = Spares",
+   "Purchase opens the parameter window with columns Part No and Vehicle Model (plus Qty, Free, P.Rate, MRP, Sale Rate)",
+   "Vehicle Model offers only the predefined values; Part No is free text"
+  ]
+ },
+ {
+  "id": "TC_MSTR_144",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create a unit: Unit Name, UQC, Save",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade; the Unit and HSN/SAC masters are the same for every trade).",
+   "Log in as a user with Master rights (create / modify / delete masters) on the company.",
+   "Pick a new unit name of at most 10 characters not yet in the list, e.g. QAUNIT01."
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Master > Inventory Master > Unit (the \"Unit List\" opens, URL /mstr/unit)",
+   "Press F2 (or click \"Create/F2\"): the \"Create Unit\" window opens",
+   "In \"Unit Name\" type QAUNIT01 (fill the name first: with the name empty, typing in UQC jumps back to Unit Name)",
+   "Click \"UQC\" (placeholder \"Search here..\") and type BOX",
+   "From the list that drops down pick \"BOX-BOX\"",
+   "Click \"Save\" (or press F10)",
+   "Type QAUNIT01 in the list \"Search\" box",
+   "Click \"Edit/F3\" on the QAUNIT01 row and look at UQC, then close with Esc"
+  ],
+  "expected": [
+   "Green success toast \"Data Saved Successfully !\"",
+   "QAUNIT01 appears in the Unit List",
+   "UQC column of the row shows \"BOX-BOX\" (live 2026-10-09 it was EMPTY for user units: defect D3 - report it if still empty)",
+   "\"Modify Unit\" of QAUNIT01 shows UQC \"BOX-BOX\" (the UQC is stored)"
+  ]
+ },
+ {
+  "id": "TC_CMAS_078",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create an Agency inline from Create Item",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "User rights: Item Master Add / Edit rights (Admin)",
+   "Agency Master = Yes (select#ddl1020)"
+  ],
+  "manual_steps": [
+   "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
+   "Press F2; 'Create Item' opens",
+   "Type QA_Inline_TMP in Product",
+   "Go to the Company field and type QA_Agency_Inl",
+   "When no match is found click the create option to open the new Company form",
+   "Enter QA_Agency_Inl as the name",
+   "Press F10 (Save) in the small form",
+   "Look at the Company field on Create Item",
+   "Press Esc on Create Item (do not save the item)",
+   "Open the Company master list and search QA_Agency_Inl"
+  ],
+  "expected": [
+   "Agency QA_Agency_Inl saved and set in Company",
+   "Listed in Master > Inventory Master > Agency"
+  ]
+ },
+ {
+  "id": "TC_CMAS_158",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create an Item Free/Discount scheme by item with date range",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General. Log in as the Supervisor / admin user.",
+   "Control Room: 'Sales Promotions' = Yes (search 'Sales Promotions' in Control Room). Control Room is opened from Dashboard > Settings icon > Control Room > Configure; use its search box to find a setting.",
+   "Master data: a QA item with stock, e.g. QA_Item_GST12, and a debtor party QA_Party_Debtor."
+  ],
+  "manual_steps": [
+   "Open Master > Sales Promotions; press F2 (Create)",
+   "Scheme Name: QA_Sch_1",
+   "Scheme Type: Item Free/Discount",
+   "Selection Criteria: Item",
+   "From date today, To date next week (time as default)",
+   "Click Go To Grid (F10)",
+   "Select item QA_Item_GST12; Basis >=; From Qty 10; Unit as item unit",
+   "Offer type Free Same Item; Free / offer value 1",
+   "Save",
+   "Open Sale > Bill for QA_Party_Debtor; add QA_Item_GST12 qty 10; read the Free column",
+   "Esc without saving"
+  ],
+  "expected": [
+   "QA_Sch_1 listed with Status Active",
+   "Sale bill of 10 shows Free 1 on the line",
+   "Qty 9 gives no free (control)"
+  ]
+ },
+ {
+  "id": "TC_MSTR_021",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create an item whose Product name already exists (default setting)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Create Item > Settings icon (Control Room item option): \"Product Name Duplicate Allowed?\" = No (default).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again.",
+   "An item QA-<ddmm>-Dup already saved with no packing."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (the \"Item List\" window opens)",
+   "Press F2 or click \"Create\" (the \"Create Item\" window opens with Product empty)",
+   "In Product type QA-<ddmm>-Dup",
+   "In Unit (Unit 1st) type PCS and pick PCS from the suggestion list (do not press Esc: Esc closes the whole form)",
+   "In HSN/SAC type 12345678 and pick it from the list (SpaceBar also opens the HSN List)",
+   "In Tax Category type GST Sale - 12% and pick it",
+   "In Company type Others; in the \"Select Agency\" window click (or press Enter on) the row \"Others\"",
+   "Leave Packing empty",
+   "Press F10 (or click \"Save\")",
+   "Read the toast",
+   "Close with Esc and search QA-<ddmm>-Dup in the Item List"
+  ],
+  "expected": [
+   "The second item is refused with the error toast \"Packing Is Required For Duplicate Product Names\" (seen live)",
+   "The Item List still has exactly one QA-<ddmm>-Dup row"
+  ]
+ },
+ {
+  "id": "TC_MSTR_008",
+  "area": "Item",
+  "sub": "Create",
+  "module": "masters",
+  "title": "Create an item with Unit in Decimal = Yes, then = No",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/masters.yaml",
+  "preconditions": [
+   "Log in as the owner / admin user of QA Billing General (any QA trade company works; the case is trade:all) with the current financial year open.",
+   "Masters that already exist and are only picked: Unit \"PCS\", HSN/SAC \"12345678\", Tax Category \"GST Sale - 12%\", Company (agency) \"Others\" (names seen on the QA tenant; use the same-named masters of your QA company).",
+   "Use a unique product name such as QA-<ddmm>-Item-<n> (no spaces) for every item you create, so you can find it again."
+  ],
+  "manual_steps": [
+   "Open Master > Inventory Master > Item (the \"Item List\" window opens)",
+   "Press F2 or click \"Create\" (the \"Create Item\" window opens with Product empty)",
+   "In Product type QA-<ddmm>-DecY",
+   "In Unit (Unit 1st) type PCS and pick PCS from the suggestion list (do not press Esc: Esc closes the whole form)",
+   "In HSN/SAC type 12345678 and pick it from the list (SpaceBar also opens the HSN List)",
+   "In Tax Category type GST Sale - 12% and pick it",
+   "In Company type Others; in the \"Select Agency\" window click (or press Enter on) the row \"Others\"",
+   "Set \"Unit in Decimal\" = Yes",
+   "Press F10 (or click \"Save\")",
+   "When the alert \"Do you want to add item Opening\" appears, click \"No\"",
+   "Create a second item QA-<ddmm>-DecN the same way with \"Unit in Decimal\" = No, save, answer No to opening",
+   "Close the form, open Master > Inventory Master > Item, search QA-<ddmm>-DecY, select it and press F3 (Edit)",
+   "Read the \"Unit in Decimal\" field, press Esc; repeat for QA-<ddmm>-DecN"
+  ],
+  "expected": [
+   "Both items save with toast \"Record saved successfully\"",
+   "Modify Item of QA-<ddmm>-DecY shows Unit in Decimal = Yes; QA-<ddmm>-DecN shows No",
+   "(The effect in a bill, e.g. qty 1.5 accepted only for Yes, belongs to sale-bill cases)"
+  ]
+ }
+]

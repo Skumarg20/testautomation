@@ -1,0 +1,1007 @@
+area: masters_a
+summary: |
+  Miscellaneous MargBooks screens that no other knowledge file covered: the Dashboard (home), the ABHA
+  (Ayushman Bharat Health Account) patient screens, the admin support screens (/admin/support/...: feedback
+  list, notifications, user activity log, help-video menu URLs, email method mapping), the barcode label
+  designer, Branch Transfer, the company registration details page, Getting Started topics, Home Delivery,
+  the Item Library import (selection / MargBooks library / scan barcode), Country master, Payment Device
+  integration list and IMS (IQVIA) data upload.
+  Most of these are not trade documents: they have no Control Room tab of their own. Where a screen reads
+  a Control Room id or a role right (RoleRight / User Power) it is listed under rules/settings.
+  Admin support routes (/admin/support/menu-url, /admin/support/mapping, /admin/support/notification) are
+  guarded by AdminGuard: an ordinary company user is not let in.
+  Message texts are verbatim from code-kb. AlertMsg.<name> constants whose text is not indexed in code-kb
+  (global.ts AlertMsg block) are given by constant name only, never invented.
+sources:
+  - "code-kb kb_search: screen cards (newmarg-webangular20) DashBoardComponent, AbhaPatient*Component, FeedbacklistComponent, CreateNotificationComponent, NotificationComponent, UserActivityComponent, MenuUrlComponent, MappingMethodComponent, BarcodeDesignComponent, BranchTransfer, CompanyDetailsComponent, GettingStartedListComponent, HomeDeliveryComponent, ItemImport*Component, CountryMasterComponent, AddCountry, DevicePaymentIntegrationList, IMSTransferComponent"
+  - "code-kb docs: newmarg-webangular20 .claude/docs/system-kb/modules/{app-layout,abha,admin,app-utililitycomponent,emailsetup,barcode,app-ui,master,homedelivery,app-item-import}.md"
+  - "code-kb docs: .claude/docs/barcode-components-analysis.md, master-module/company-and-platform-masters.md, master-module/user-tds-ims-loyalty-scheme.md, margbookscoreapi .claude/docs/help-video-flow.md"
+  - "code-kb docs: navigation-permissions.md route tables (dashboard.module.ts, company.module.ts, other.menu.module.ts, admin.module.ts, other.masters.module.ts, abha.module.ts)"
+  - "code-kb registry: menu rows 128830794 (Country /mstr/country), 12892083099 (Item Library /mb/item-import); AG Grid registry ids"
+
+screens:
+  # ================================================================ Dashboard
+  - name: Dashboard (home)
+    route: /
+    menu: "Home (menu linkid 565546851 opens /dashboard; / is the same DashBoardComponent)"
+    purpose: >-
+      Landing page after sign-in. "Marg Books Quick Overview" tiles and charts (sales/purchase, cash in hand,
+      customers, due payments, profit and loss, top products), financial-year and branch switch, pending home
+      deliveries, getting-started checklist, feedback box, offline/online switch and desktop-exe update download.
+    fields:
+      - label: Branch
+        id: branchvalue
+        type: select
+        required: false
+        rules:
+          - "(change) branchChange reloads the dashboard for the chosen branch; branch list from Store/List and Company/List"  # unverified (store vs branch source)
+      - label: Financial-year
+        id: Finacialyear
+        type: select
+        required: false
+        rules:
+          - "List from GET Company/GetFinancialYears; (focus) getPreviousSelectedFinYear, (change) changeFinacialYear switches the working financial year"
+          - "'Financial Year Creation' link appears for creating the next year"  # unverified
+      - label: Period (Today / This Week / This Month / Last Month / Yesterday / Last Week / Last 30 days / Custom + Apply)
+        id: "Today, thisweek, thisMonth, lastmonth, Yesterday, lastweek, txtlast30d, Apply"
+        type: radio
+        required: false
+        rules:
+          - "Custom opens from/to date pickers ((onChangeEvent)/(onBlurEvent) onDateKeyUp, CustomDate); Apply reloads the tiles"
+    grid_columns:
+      - label: "Product Name / Company Name / Qty. Sold / Stock / Last Sold"
+        type: grid
+        required: false
+        rules: ["Top selling products table on the dashboard"]
+    buttons:
+      - "Refresh Dashboard (refreshDashBoard)"
+      - "Customize / Customize Dashboard (opens chart customisation; dashboard config lives at /dash-config)"
+      - "Download (DownloadUpdate: GET Liveupdate/DownloadUpdate, desktop exe update)"
+      - "OfflineActivated / OfflineDeactivated (Welcome/OfflineFlagGet, Welcome/OfflineFlagPost)"
+      - "Revise MRP, GST, Click to View (shortcut tiles: goToMultiEditing, rateChange, gstVideo, mrpVideo)"
+      - "Pending home delivery count (goToPendingHomeDelivery -> /homedelivery)"
+      - "Add your company details / Verify your Email Id (getting-started prompts: SetupFirstTimeComapny, goToCreate)"
+      - "goToControlRoom (opens Control Room from a tile)"
+      - "Feedback (openFeedback, selectFeeling, uploadImage, submitFeedback: POST Feedback/SaveData)"
+      - "Copy data migration key (copyMigrationKey; GET Util/GetDataMigrationKey) and goToDataMigrationDetails"
+    messages: []
+    flows:
+      - "Load: ProductPayment/ProductPaymentistoryData, CashBook/GetBillingDetails, MenuYoutube/List (help videos), SaleType/List + PurchaseType/List + Util/getTransactionLock cached in IndexedDb, Company/GetFinancialYears, Store/List, Ledger/List, Common/getGettingStartedOverview, Common/getBillCompletionStatus, DashBoard/GetDuePaymentData, DashBoard/getPendingHomeDelivery"
+      - "Profit/loss tile: POST Reports/GetProfitandloss; gross profit drill-down SalesReport/LoadMaster (openGrossPeofit)"
+      - "Charts: click a chart (chartClicked) or nevigateToReport opens the matching report"
+    rules:
+      - "Pending home delivery block shows only when home delivery is on (isHomeDeliveryOn)"  # unverified (which Control Room id switches it)
+      - "Routes / and /dashboard both load DashBoardComponent (dashboard.module.ts:38-39); Alt+M style shortcuts and the Home button (routerLink /dashboard) come back here"
+
+  # ================================================================ ABHA
+  - name: ABHA Patient Consent
+    route: /abha/consent
+    menu: "Not in the menu; opened as a modal from ABHA Registration (abha.module.ts:27 route /consent)"
+    purpose: Consent form shown before ABHA (Ayushman Bharat Health Account) registration; the patient name and seven consent check boxes must be accepted.
+    fields:
+      - label: "Consent check boxes 1-7"
+        id: "checkBox1 .. checkBox7"
+        type: checkbox
+        required: true
+        rules:
+          - "All seven default to true (UntypedFormControl(true)); validate() fails if any one is unticked"
+      - label: Name
+        id: Name
+        type: text
+        required: true
+        rules:
+          - "Pre-filled from the registration data (this.data.name); blank name fails validate() and focus returns to Name (AbhaEnum.BlankNameMsg)"
+    grid_columns: []
+    buttons:
+      - "I Agree (SaveConsent)"
+      - "&times; close (returns status false)"
+    messages:
+      - text: "AbhaEnum.BlankNameMsg"  # unverified (enum text not in code-kb)
+        when: "I Agree with an empty Name"
+      - text: "validate() message for an unticked consent box"  # unverified (text not in code-kb)
+        when: "I Agree with any consent box unticked"
+    flows:
+      - "I Agree with all boxes ticked and a name -> modal closes with {status: true, name}; caller continues the ABHA registration"
+    rules:
+      - "No API call of its own; headings 'Ayushman Bharat Health Account', 'ABHA Registration'"
+
+  - name: ABHA Patient Card Download
+    route: /abha/patient/card/download
+    menu: "Not in the menu (no menu row matched); abha.module.ts:26 route /patient/card/download"
+    purpose: Download an existing patient's ABHA card by OTP, choosing ABHA number (via Aadhaar- or ABHA-linked mobile) or ABHA address.
+    fields:
+      - label: Select
+        id: downloadtype / type
+        type: radio
+        required: true
+        rules:
+          - "(change) onRadioChange switches between ABHA number, ABHA address, mobile and Aadhaar inputs; type 'abhaAddress' uses the ABHA-address OTP path"
+      - label: Mobile No.
+        id: mobileNo
+        type: text
+        required: false
+        rules: []
+      - label: Aadhaar No.
+        id: "aadhaarNo1, aadhaarNo2, aadhaarNo3"
+        type: text
+        required: false
+        rules: ["Three boxes; keyup moves to the next box (onAadhar*TextKeyDown)"]
+      - label: ABHA No.
+        id: "abhaNo1, abhaNo2, abhaNo3, abhaNo4"
+        type: text
+        required: false
+        rules: ["Four boxes; keyup moves to the next box (onAbha*TextKeyDown)"]
+      - label: ABHA Address
+        id: abhaAddress  # unverified (control name not in code-kb listing)
+        type: text
+        required: false
+        rules: []
+      - label: Captcha
+        id: captcha
+        type: text
+        required: false
+        rules: ["generatenumber refreshes the captcha"]
+      - label: OTP
+        id: otp
+        type: password
+        required: true
+        rules: ["showPassword toggles visibility; submitOtp needs a non-empty OTP"]
+    grid_columns: []
+    buttons:
+      - "Send Otp on Aadhaar linked Mobile (sendOtpByAadhaar)"
+      - "Send Otp on ABHA linked Mobile (sendOtpByMobile)"
+      - "Resend OTP"
+      - "sendOtpNew"
+      - "openRregistrationPopup (opens ABHA Registration)"
+    messages:
+      - text: "Please Enter Received OTP"
+        when: "Submit with an empty OTP (submitOtp)"
+    flows:
+      - "Token: POST api/AbhaGateway/GetSessionToken"
+      - "ABHA number path: POST api/Enrollment/m1/profile/login/request/abhanumberLoginviaabhaotp -> POST api/Enrollment/m1/profile/login/abhanumberLoginverify -> POST api/Enrollment/m1/account/abhacard (card)"
+      - "ABHA address path: POST api/Enrollment/m1/profile/login/request/AbhaAddressLoginViaAbhaOtp -> POST api/Enrollment/m1/profile/login/AbhaAddressLoginVerifyOtp -> POST api/Enrollment/m1/account/AbhaCardViaAbhaAddress"
+      - "Card is shown in AbhaDownloadPopupComponent with a Download button"
+    rules:
+      - "Served by MargBooks.Abdm.Api (ABDM gateway); needs the external ABDM sandbox/production, so automated runs should not expect a real card"  # unverified
+      - "Headings: 'Ayushman Bharat Health Account', 'Download ABHA Card'"
+
+  - name: ABHA Patient Registration
+    route: /abha/patient/registration
+    menu: "Not in the menu (no menu row matched); abha.module.ts:25 route /patient/registration"
+    purpose: Create a new ABHA for a patient from the Aadhaar number with OTP on the Aadhaar-linked mobile.
+    fields:
+      - label: Aadhaar Number
+        id: "adharNo1, adharNo2, adharNo3"
+        type: text
+        required: true
+        rules: ["Three boxes; keyup moves focus (onAadharFirst/Second/ThirdTextKeyDown)"]
+      - label: Correspondence Mobile No.
+        id: CpdMno
+        type: text
+        required: true
+        rules: ["Required once consent is given (isConsent -> dynamicValidationRequired)"]
+      - label: OTP
+        id: otp
+        type: password
+        required: true
+        rules: ["showPassword toggles; ResendOtp sends again"]
+      - label: Captcha
+        id: captcha
+        type: text
+        required: true
+        rules: ["generatenumber refreshes the captcha"]
+    grid_columns: []
+    buttons:
+      - "Send OTP / Submit (buttonEvent -> sendOtp / submitOtp)"
+      - "Resend OTP (ResendOtp)"
+      - "openDownloadPopup (opens ABHA Card Download)"
+    messages:
+      - text: "Please Enter Valid Aadhaar Number"
+        when: "Submit with an invalid/empty Aadhaar box"
+      - text: "Please Enter Valid Corresponding Mobile Number"
+        when: "Submit after consent with an invalid Correspondence Mobile No."
+      - text: "Please Enter Received OTP"
+        when: "Submit after consent with an empty OTP"
+      - text: "Please Enter CAPTCHA"
+        when: "Submit after consent with an empty captcha"
+    flows:
+      - "Consent modal (AbhaPatientConsentComponent, I Agree) -> POST api/AbhaGateway/GetSessionToken -> POST api/Enrollment/m1/request/otp -> POST api/Enrollment/m1/enrol/byAadhaarVerfication -> address suggestion POST api/Enrollment/m1/enrollment/enrol/suggestion (openAddressPopup)"
+    rules:
+      - "Headings: 'Ayushman Bharat Health Account', 'ABHA Registration'"
+      - "Trades: ABHA is a chemist/healthcare feature"  # unverified (no trade check found in code-kb)
+
+  # ================================================================ Admin support
+  - name: Feedback List (admin)
+    route: /admin/support
+    menu: "Not in the menu (admin support area); admin.module.ts:24 path ''"
+    purpose: Admin list of user feedback with attachment and rating; a row opens a reply popup.
+    fields: []
+    grid_columns:
+      - label: "S. No. / Subject / Description / Attachment / Rating / Created Date / No. of Days / Status"
+        id: feedbacklistGrid
+        type: grid
+        required: false
+        rules: ["AG Grid feedbacklistGrid (UI/admin/support/feedback-list.component.html:17)"]
+    buttons:
+      - "Row action openPopup (reply / view)"
+      - "Home"
+    messages: []
+    flows:
+      - "Load list from the feedback table (Feedback controller, admin list GetAllListByAdmin)"  # unverified (exact URL not linked in code-kb)
+    rules:
+      - "Heading 'Feedback List'"
+
+  - name: Create Notification (new)
+    route: /admin/support/create-notification
+    menu: "Admin support > Notification List > Create/F2"
+    purpose: Create an in-app notification shown to users for a month/date range, optionally as a link.
+    fields:
+      - label: Name
+        id: name
+        type: text
+        required: true  # unverified (validators not shown in code-kb)
+        rules: []
+      - label: Type
+        id: type
+        type: select
+        required: true  # unverified
+        rules: ["Options from GET StaticData/NotificationTypeData"]
+      - label: Month
+        id: month
+        type: select
+        required: true  # unverified
+        rules: ["Options lstNotificationMonths from StaticData/NotificationTypeData"]
+      - label: From Date / To Date
+        id: fromdate / todate
+        type: date
+        required: false
+        rules: ["Sent as notificationModel.fromdate / todate"]
+      - label: Enable As Link
+        id: isLink
+        type: checkbox
+        required: false
+        rules: ["(change) onIsLinkChanged shows Link URL"]
+      - label: Link URL
+        id: descURL
+        type: text
+        required: false
+        rules: []
+      - label: Description
+        id: description
+        type: richtext
+        required: true
+        rules:
+          - "Text length is measured after stripping HTML tags; 0 -> AlertMsg.DescriptionRequired; more than max_chars -> AlertMsg.maxCharExceed"
+    grid_columns: []
+    buttons: ["Save (buttonEvent -> saveNotification)", "Esc close (onEscClose)"]
+    messages:
+      - text: "AlertMsg.DescriptionRequired"  # unverified (text not in code-kb)
+        when: "Save with an empty Description"
+      - text: "AlertMsg.maxCharExceed"  # unverified (text not in code-kb)
+        when: "Description longer than max_chars"
+    flows:
+      - "Save: commonservice.IsValidForm -> POST Notification/InsertNotification (writes dbo.Notification and dbo.UserNotification) -> back to the list"
+    rules: []
+
+  - name: Create Notification (edit)
+    route: /admin/support/create-notification/:action/:id
+    menu: "Admin support > Notification List > row Edit"
+    purpose: Same form as Create Notification, opened for an existing notification (action and id in the URL, id encrypted with EncrDecrService).
+    fields:
+      - label: "Name / Type / Month / From Date / To Date / Enable As Link / Link URL / Description"
+        id: "name, type, month, isLink, descURL, description"
+        type: form
+        required: false
+        rules: ["Loaded by GET Notification/GetNotification (getEditData); same validation as create"]
+    grid_columns: []
+    buttons: ["Save / Update (saveNotification)"]
+    messages:
+      - text: "AlertMsg.DescriptionRequired"  # unverified (text not in code-kb)
+        when: "Save with an empty Description"
+    flows:
+      - "Edit -> POST Notification/InsertNotification"
+    rules:
+      - "id in the URL is encrypted (_encDec)"  # unverified
+
+  - name: Email Method Mapping
+    route: /admin/support/mapping
+    menu: "Admin support (no menu row); also /support/mapping"
+    purpose: Map email sender ids to methods (which mail method a template/import uses).
+    fields:
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+      - label: "Method / Sender Id (Add Mapping popup)"
+        id: "Method, SenderId"
+        type: select
+        required: true  # unverified
+        rules: ["AddMappingComponent popup"]
+    grid_columns:
+      - label: "Sender Email Id / Method / Action / Email Content"
+        id: "senderGrid / emailGrid"
+        type: grid
+        required: false
+        rules: ["Tabs (clickTab) switch between the sender grid and the email grid"]
+    buttons: ["Create (openAddPopup)", "Row Action (edit/delete via buttonEvent)", "Home"]
+    messages: []
+    flows:
+      - "List: GET Template/ListMethod; Save: POST Template/SaveMethod (dbo.MethodMapping)"
+    rules:
+      - "canActivate AdminGuard; heading 'Method Mapping List'"
+
+  - name: Menu Url (help video links)
+    route: /admin/support/menu-url
+    menu: "Admin support (no menu row)"
+    purpose: Admin editor of the help video URL and help URL behind each menu's YouTube button, per type, country and language.
+    fields:
+      - label: Select Type
+        id: dropdownType
+        type: select
+        required: true
+        rules: ["1 Master, 2 Control Room, 3 User Access & Privileges (no type 0 or 4)"]
+      - label: Select Master
+        id: master
+        type: select
+        required: false
+        rules: ["(selectItem) typeHeadChange; Control Room list from GET ControlRoom/AllConfig"]
+      - label: Select Country
+        id: Country
+        type: select
+        required: true
+        rules: []
+      - label: Language
+        id: language
+        type: select
+        required: true
+        rules: ["GET state/LanguageList; a new language is saved with POST state/SaveLanguage"]
+    grid_columns:
+      - label: "Master / Video Url / Help Url / Action"
+        type: grid
+        required: false
+        rules: ["Rows built from the logged-in user's menu tree; only changed Video/Help URL cells are saved"]
+    buttons: ["Save (submitMenu)", "Add (openAddPopup)"]
+    messages:
+      - text: "AlertMsg.saveRecord"  # unverified (text not in code-kb)
+        when: "POST MenuYoutube/Save returns status 1"
+    flows:
+      - "List: GET MenuYoutube/List (businessType = company bustype, isAllRecords false) -> edit cells -> Save POST MenuYoutube/Save -> list reloads"
+    rules:
+      - "canActivate AdminGuard; heading 'Menu List'"
+      - "Rows saved here get businesstype 0 (MenuUrlModel has no businesstype field)"
+      - "submitMenu reads language.value.linkid without a null guard (Save with no language selected may throw)"
+
+  - name: Notification List
+    route: /admin/support/notification
+    menu: "Admin support (no menu row)"
+    purpose: List of in-app notifications with status change and delete.
+    fields:
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+        rules: ["externalFilterChanged filters the grid"]
+    grid_columns:
+      - label: "S. No. / Type / Month / Name / Discription / Status / Action"
+        type: grid
+        required: false
+        rules: ["Column text 'Discription' is spelled this way in the app"]
+    buttons: ["Create/F2 (-> /admin/support/create-notification)", "Status toggle", "Edit", "Delete"]
+    messages: []
+    flows:
+      - "List: GET Notification/NotificationList"
+      - "Status: POST Notification/UpdateStatus"
+      - "Delete: GET Notification/Delete"
+    rules:
+      - "canActivate AdminGuard"
+
+  - name: User Activity (Log Book)
+    route: /admin/support/user-activity
+    menu: "Accounts _Report > Misc. Report > User Log Book (same component also at /support/user-activity)"
+    purpose: Log book of who created, modified, cancelled or deleted which voucher/master, with counts per activity and drill-down.
+    fields:
+      - label: Period
+        id: period
+        type: select
+        required: false
+        rules: ["Today / Custom etc.; Custom opens from-to dates (CustomDate, onDateKeyUp, onDateToBlur)"]
+      - label: Log Type
+        id: logType
+        type: select
+        required: false
+        rules: ["(change) onChangeLogType"]
+      - label: User
+        id: userlinkid
+        type: select
+        required: false
+        rules: ["Users from GET User/List"]
+      - label: Activity Type
+        id: activityType
+        type: select
+        required: false
+        rules: []
+      - label: dynamicData
+        id: dynamicData
+        type: select
+        required: false
+        rules: []  # unverified (meaning of the control)
+    grid_columns:
+      - label: "Activity / Count / S.No. / Voucher / Entry / Modify / Cancel / Delete / Time / Bill Date (+28 more)"
+        id: userActivityLogs
+        type: grid
+        required: false
+        rules: ["Tabs All ( ) / Created ( ) / Modified ( ) / Deleted ( ) with counts; showMore loads more rows"]
+    buttons: ["Apply (getFilterData)", "Correct My Logbook Data (correctMyData)", "Back (backPage)", "All / Created / Modified / Deleted tabs"]
+    messages: []
+    flows:
+      - "List: POST Logging/UserActivityList (MargApp.DataSyncSvc.Api, MongoDB loghistory); row detail GET Logging/UserActivityRecordsByID"
+      - "Payment device log: GET DevicePayment/GetDevicePaymentMasterLog"
+    rules:
+      - "Heading 'Log Book'"
+
+  # ================================================================ Barcode designer
+  - name: Barcode Design (new template)
+    route: /barcode-template/design
+    menu: "Barcode Printing > template list > Create"  # unverified (no menu row matched)
+    purpose: Design a barcode label template (paper size, margins, which fields print) and save it as a print template.
+    fields:
+      - label: Template name
+        id: name
+        type: text
+        required: true
+        rules: ["(focusout) ValidateName -> GET PrintTemplate/CheckDuplicate"]
+      - label: template (designer canvas)
+        id: template
+        type: html
+        required: true
+        rules: []
+      - label: "Margin (Top/Bottom/Left/Right)"
+        id: "Topmargin, Bottommargin, Leftmargin, Rightmargin"
+        type: number
+        required: true
+        rules: ["Bottom, Left, Right required; Top not"]
+      - label: Save as Template
+        id: saveasTemplate
+        type: checkbox
+        required: false
+        rules: []
+      - label: Group
+        id: GrouplinkId
+        type: select
+        required: false
+        rules: []
+      - label: "Choose Feilds (one check box per field)"
+        id: "{{field.id}}"
+        type: checkbox
+        required: false
+        rules:
+          - "Tab 1 company/barcode items (Name, Logo, Watermark, Barcode Number, Barcode Image, Barcode Image-2, Barcode Number-2, Date, Time); tab 2 item fields (Code, Name, Packing, Company Name, Category, MRP, Rate, Cost, Expiry Date, MFG. Date, ...); further tabs batch/parameter fields"
+          - "Rotate (deg), No. of Character, logo size and position per element"
+        settings:
+          - "4344 and 4347: labels of item Code and Name (ActionData[6].action)"
+    grid_columns: []
+    buttons: ["Setting (openLabelSetting -> label setup)", "Save (saveBarcode)", "Import (openFileBrowser for logo)", "AddNewCustom", "Home"]
+    messages:
+      - text: "Logo could not be saved. Please upload it again."
+        when: "Save while the template still holds a blob: image"
+      - text: "AlertMsg.TemplateNameRequired"  # unverified (text not in code-kb)
+        when: "Save with an empty template name"
+      - text: "AlertMsg.TemplateControlsRequired"  # unverified (text not in code-kb)
+        when: "Save with an empty design"
+    flows:
+      - "Load fields: POST CommonData/GetItemDropDownsList; preview image POST PrintTemplate/GenerateBarcodeImage"
+      - "Save: POST PrintTemplate/SaveUpdateprint (dbo.PrintTemplate, dbo.ManageAttachMent) -> back to list"
+    rules:
+      - "Headings 'Barcode Printing', 'Choose Feilds'"
+
+  - name: Barcode Design (edit template)
+    route: /barcode-template/design/:id/:ispredefine
+    menu: "Barcode Printing > template list > Edit"  # unverified
+    purpose: Same designer opened for an existing or predefined template.
+    fields:
+      - label: "Same as Barcode Design (new)"
+        id: "name, template, margins, field check boxes"
+        type: form
+        required: false
+        rules:
+          - "id and ispredefine are encrypted with EncrDecrService and decrypted in the constructor; linkIdToBeEdited = 0 means new"
+          - "Template loaded by GET PrintTemplate/GetTemplate"
+    grid_columns: []
+    buttons: ["Setting", "Save"]
+    messages:
+      - text: "Logo could not be saved. Please upload it again."
+        when: "Save while the template still holds a blob: image"
+    flows:
+      - "Edit -> Save POST PrintTemplate/SaveUpdateprint"
+    rules: []
+
+  # ================================================================ Branch transfer
+  - name: Branch Transfer
+    route: /companymaster/branchtransfer
+    menu: "Master > Branch Master > Branch Transfer"
+    purpose: List of stock transfers between branches (bills sent from another branch) with accept/reject status handling.
+    fields:
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+    grid_columns:
+      - label: "Branch Code / Branch / State / Date / From Branch / Bill No / Transaction Type / Value / Status / Action (+1)"
+        id: branchtransferGrid
+        type: grid
+        required: false
+        rules: ["Heading 'List'"]
+    buttons: ["Create (createNewItem)", "Status change per row (statusChange)", "Home"]
+    messages:
+      - text: "Status Changed successfully."
+        when: "POST BillSales/UpdateBranchStatus returns status 1"
+      - text: "Process Aborted."
+        when: "The status change is cancelled (defaultStatus)"
+    flows:
+      - "List: GET BillSales/BranchBillDetails, Company/List, Ledger/GetListData"
+      - "Status 3 -> updateStatus directly; status 2 (accept) for a Brk/Exp issue first asks for a store (Store/List) and may use POST BillSales/GetBatchDetailsFIFO"
+      - "updateStatus: POST BillSales/UpdateBranchStatus (dbo.BranchBill)"
+    rules:
+      - "User Power forms Bill/Sale and StockIssue/Sale apply"
+      - "Reads multi-unit Control Room settings (MultiUnitControlRoomSetting)"  # unverified (ids not listed)
+
+  - name: Branch Transfer (branch admin)
+    route: /companymaster/branchadmin
+    menu: "Opened from a purchase/inventory-in list row (TransactionInListComponent.branchtransfer) with id = btoa(linkid)"
+    purpose: Same BranchTransfer component opened for one incoming branch bill.
+    fields: []
+    grid_columns:
+      - label: "Same grid as Branch Transfer"
+        type: grid
+        required: false
+        rules: []
+    buttons: ["Status change (statusChange)"]
+    messages:
+      - text: "Status Changed successfully."
+        when: "Status updated"
+      - text: "Process Aborted."
+        when: "Status change cancelled"
+    flows:
+      - "this._router.navigate(['/companymaster/branchadmin', {id: btoa(linkid)}])"
+    rules: []
+
+  # ================================================================ Company registration details
+  - name: Company Details (registration)
+    route: /companymaster/registration/details
+    menu: "Not in the menu; shown after sign-up to register the first company"
+    purpose: First-company registration page (business-type tiles, mobile, email, GSTIN, company name, tax type, country, calendar type).
+    fields:
+      - label: Business type tile
+        id: bustype
+        type: tile
+        required: true
+        rules: ["selectTile sets bustype and runs businessTypeChangeHandler; backBussinessType goes back to the tiles"]
+        trades: ["Business types from StaticData/Company (2 Automobile, 3 Billing, 5 Chemist, 8 Garment, 12 Mobile, 13 Pharma Distribution, 17 Supermarket, 19 Computer Hardware ...)"]  # unverified (list taken from sale.yaml)
+      - label: Registered Mobile Number
+        id: "phone / txtphone"
+        type: text
+        required: true
+        rules: ["(blur) checkFirstEmailAndMobile"]
+      - label: Email ID
+        id: "email / Email"
+        type: text
+        required: true
+        rules: ["(blur) checkFirstEmailAndMobile"]
+      - label: GSTIN (Optional)
+        id: "gstnumber / gstin"
+        type: text
+        required: false
+        rules: ["(input) CheckValidGSTNo"]
+      - label: Calender Type
+        id: Calendertype
+        type: select
+        required: true
+        rules: ["(change) CompanyCalenderTypeChangeHandler"]
+      - label: Company Name
+        id: "txtcompname / compname"
+        type: text
+        required: true
+        rules: ["(blur) createBranchCode; duplicate checked by GET Company/CheckDuplicateData on save"]
+      - label: Tax Type
+        id: taxtype
+        type: select
+        required: true
+        rules: ["(change) CompanytaxTypeChangeHandler"]
+      - label: Country
+        id: country
+        type: select
+        required: true
+        rules: ["(countryChanged) onChange; Country/List; state from State/List and State/ListPincodeState"]
+    grid_columns: []
+    buttons: ["NEXT", "Register Now (registrationCompany)", "logout"]
+    messages: []
+    flows:
+      - "registrationCompany reads localStorage ssokey; if present GET LoginUser/GetSSOUserDetails prefills"
+      - "Save: GET Company/CheckDuplicateData -> POST Company/Save -> User/UpdateUserIpAddress, ProductPayment/getProductfeaturesdata, ProductPayment/SaveProductfeatureDataElectron, Profiler/Save (centralised Control Room)"
+    rules:
+      - "Near-copy of CreateCompanyMasterComponent; same CompanySaveData save body"
+      - "Headings 'Welcome, let's get started!', 'Hi, Register your company'"
+
+  # ================================================================ Getting started
+  - name: Getting Started List
+    route: /gettingstartedlist
+    menu: "Not in the menu (no menu row matched)"
+    purpose: Admin list of the dashboard "getting started" topics per business type and type; add, edit, delete.
+    fields:
+      - label: Business type
+        id: bussinessType
+        type: select
+        required: false
+        rules: ["(ngModelChange) loadData; options from GET StaticData/Company"]
+      - label: Type
+        id: selectedType
+        type: select
+        required: false
+        rules: ["(ngModelChange) loadData"]
+    grid_columns: []
+    buttons: ["Add (openAddForm -> GettingStartedFormComponent modal)", "Edit (edit)", "Delete (deleteGettingStarted)"]
+    messages:
+      - text: "Are you sure you want to delete the topic?"
+        when: "Delete clicked (confirmation)"
+    flows:
+      - "List: GET Common/getGettingStartedOverview?bussinessType"
+      - "Delete: POST Common/DeleteGettingStarted (GettingStartedOverviewTable, GettingStartLinksTable)"
+      - "Add/Edit save in the form: POST Common/savegettingstarteddetails"
+    rules: []
+
+  # ================================================================ Home delivery
+  - name: Home Delivery
+    route: /homedelivery
+    menu: "CRM > Home Delievery (menu linkid 114872391)"
+    purpose: List of sale bills marked for home delivery with status Pending / Delivered / Counter Delivery, filter, export, print.
+    fields:
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+      - label: Period (Today / This Week / This Month / Yesterday / Last Week / Last Month / Custom + Apply)
+        id: "Today, thisweek, thisMonth, Yesterday, lastweek, lastmonth, Apply"
+        type: radio
+        required: false
+        rules: ["onDateFilter / CustomDate"]
+      - label: Status (Pending / Delivered / Counter Delivery / All)
+        id: "optradio / status"
+        type: radio
+        required: false
+        rules: ["(change) onStatusChange"]
+    grid_columns:
+      - label: "Date / Invoice No. / Customer / Amount / Total Discount / PaymentStatus / Area Name / Route Name / Contact Number / Status (+9)"
+        id: homeDeliveryGrid
+        type: grid
+        required: false
+        rules: ["Row detail items: GET DashBoard/gethomedeliveryitemlist"]
+    buttons: ["Apply", "Export (Excel/PDF)", "Print", "Back"]
+    messages: []
+    flows:
+      - "List: GET DashBoard/getHomeDeliveryList (dbo.HomeDelivery)"
+      - "Export: MargExcelDataExport/exportHomeDelivery; Print: DashBoard/PrintHomeDelivery"
+      - "Salesman list: Ledger/List"
+    rules:
+      - "Dashboard tile 'pending home delivery' (DashBoard/getPendingHomeDelivery) opens this screen"
+
+  # ================================================================ Item import
+  - name: Item Import Selection (Item Library)
+    route: /mb/item-import
+    menu: "Other Tools > Item Library (menu linkid 12892083099)"
+    purpose: Choose how to import items into the company - from barcode scanning or from the MargBooks item library.
+    fields:
+      - label: Import method
+        id: selectedMethod
+        type: radio
+        required: true
+        rules: ["'barcode' or 'library'"]
+    grid_columns: []
+    buttons: ["← Back", "Import From Barcode", "Import From MargBooks Library", "Continue →"]
+    messages: []
+    flows:
+      - "Continue -> /mb/item-import/scan-barcode (barcode) or /mb/item-import/library (library)"
+    rules:
+      - "Heading 'Select Import Method'; no API call"
+
+  - name: Item Import Library
+    route: /mb/item-import/library
+    menu: "Other Tools > Item Library > Import From MargBooks Library > Continue"
+    purpose: Search the central MargBooks item library by trade, tick items, adjust fields and import them as items with opening stock.
+    fields:
+      - label: Trade type
+        id: tradeType  # unverified (control name)
+        type: select
+        required: false
+        rules: ["(change) setTradeType"]
+      - label: Search
+        id: query  # unverified (control name)
+        type: text
+        required: false
+        rules: ["(input) onQueryChange with debounce"]
+      - label: Filters
+        id: filter  # unverified
+        type: checkbox
+        required: false
+        rules: ["toggleFilter / toggleFilterValue"]
+    grid_columns:
+      - label: "Library items with tick box (toggleItem), editable cells (updateField), column visibility settings (toggleColumn)"
+        type: grid
+        required: false
+        rules: ["Paging previousPage / goToPageNumber / nextPage", "Items already in the company are known by GET Item/GetMdmid"]
+    buttons: ["Back", "Import (importItems)", "Column settings"]
+    messages:
+      - text: "Unable to load item defaults right now. Please try again."
+        when: "Central drop-downs could not be loaded at import"
+      - text: "Item imported successfully."
+        when: "One item imported"
+      - text: "<n> items imported successfully."
+        when: "Several items imported (n = count)"
+    flows:
+      - "Import (CentralItemImportService.importItems): per item save item master (blank item code falls back to '0'), then save opening stock (batch 'Default' when empty) in the default store"
+      - "An item that already exists is skipped, not retried"
+    rules:
+      - "Item code auto-generated when the item code setting is auto (isItemCodeAutoGenerated)"  # unverified (Control Room id)
+
+  - name: Item Import Barcode
+    route: /mb/item-import/scan-barcode
+    menu: "Other Tools > Item Library > Import From Barcode > Continue"
+    purpose: Scan barcodes; each scan looks the product up in the central product master and adds it to a draft list to import.
+    fields:
+      - label: Scan barcode and press Enter...
+        id: barcode
+        type: text
+        required: false
+        rules: ["Enter -> addScan -> mdmProductSearch; scanning the same barcode again adds 1 to its qty"]
+    grid_columns:
+      - label: "S.No. / item columns / Action (Remove item)"
+        type: grid
+        required: false
+        rules: ["Column Visibility settings (openSettings / Apply Settings / Cancel)"]
+    buttons: ["Back", "Add Item", "Remove item", "Import (importItems)", "Apply Settings", "Cancel"]
+    messages:
+      - text: "Item imported successfully."
+        when: "One item imported"
+    flows:
+      - "Draft kept on server: GET Item/GetScanDraft (restore), POST Item/SaveScanDraft (persist) - table ItemImportScanDraft"
+      - "Existing items: GET Item/GetMdmid"
+      - "New scanned row defaults: itemCode '0', name or sku or 'Unnamed item', packing '-', unit 'pcs', qty 1, rates = MRP"
+    rules:
+      - "Heading 'Scan Barcodes'"
+
+  # ================================================================ Country master
+  - name: Country Master
+    route: /mstr/country
+    menu: "Master > Country (menu linkid 128830794)"
+    purpose: List of countries with code; add/edit through the Add Country popup.
+    fields:
+      - label: Type to search
+        id: searchItems
+        type: text
+        required: false
+        rules: ["externalFilterChanged"]
+      - label: Country Name (Add Country popup)
+        id: countryname
+        type: text
+        required: true
+        rules:
+          - "Validators.required + requiredWithMinLength('Country Name') + maxLength(controlMaxLength.countryname); min length 3 dropped on UI (comment: confirmed by testing team)"
+          - "(keyup) checkDuplicateCountryName"
+          - "Server: StringLength(30, MinimumLength = 3) 'Name should be minimum 3 character length.'; regex rejects ^ ~ ` ! ' \\ #"
+      - label: Country Code
+        id: countrycode
+        type: text
+        required: true
+        rules: ["required + requiredWithMinLength('Country Code') + minLength(2) + maxLength", "(keyup) checkDuplicateCountryCode"]
+      - label: Currency Symbol
+        id: currsymbol
+        type: text
+        required: false
+        rules: ["maxLength only"]
+      - label: Currency String
+        id: currstring
+        type: text
+        required: false
+        rules: ["maxLength only"]
+    grid_columns:
+      - label: Country Name
+        id: countryname
+        type: text
+        required: false
+        rules: []
+      - label: Code
+        id: countrycode
+        type: text
+        required: false
+        rules: []
+    buttons: ["Create/F2 (openAddPopup -> AddCountry)", "Save / Update (popup)", "Home"]
+    messages:
+      - text: "Country Name is Required."
+        when: "Server validation: empty name"
+      - text: "Name should be minimum 3 character length."
+        when: "Server validation: name shorter than 3"
+      - text: "Country name can not contain special character."
+        when: "Server validation: name with ^ ~ ` ! ' \\ #"
+      - text: "Country Code is Required."
+        when: "Server validation: empty code"
+    flows:
+      - "List: CommonService.GetCountry (Country/List)"
+      - "Save: ActionType A (save) / E (update) -> Country save API (dbo.CountryMaster, usp_CountryMasterUpdate)"  # unverified (exact URL)
+    rules:
+      - "Action column (edit/delete) is commented out in the grid, so list rows have no edit/delete"
+
+  # ================================================================ Device payment
+  - name: Payment Device Integration List
+    route: /mstr/device-payment
+    menu: "Digital > Payment Device"  # unverified (which of the two Digital menus maps to which route)
+    purpose: List of payment terminals (POS/QR devices) per branch and platform; create, edit, delete, set primary.
+    fields:
+      - label: Branch
+        id: selectedBranch
+        type: select
+        required: false
+        rules: ["Company/List; caption compCaption 'Company'"]
+      - label: Platform
+        id: platformType
+        type: select
+        required: false
+        rules: ["(change) OnChange reloads GET DevicePayment/GetDeviceList (callType 1 own devices)"]
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+    grid_columns:
+      - label: "Name / User Name / Platform / Device Type / Device ID / User / Primary / Switch / Deactivate"
+        type: grid
+        required: false
+        rules: []
+    buttons: ["Create/F2 (AddPaymentDevice, shown when RoleRightPayment[0].IsAdd == 1)", "Primary / Set Primary", "Switch", "Edit", "Delete", "log"]
+    messages:
+      - text: "Do you want to delete ?"
+        when: "Delete clicked (confirmation, needs RoleRightPayment IsDelete)"
+      - text: "AlertMsg.EditPermission"  # unverified (text not in code-kb)
+        when: "Edit without RoleRightPayment IsEdit"
+    flows:
+      - "Create/Edit popup DevicePaymentIntegration: fields complinkid, PlateformTypeId, DeviceType, TerminalId, Marchantid, MarchantKey, BankAccLedgerLinkkId (bank ledger from Ledger/List), CreationUserlinkid -> POST DevicePayment/Save"
+      - "Delete: ActionType 'e' with isDelete 1 -> POST DevicePayment/Save (dbo.DeviceMaster)"
+    rules:
+      - "Title 'Payment Device Configuration'"
+      - "Rights: RoleRightPayment (IsAdd / IsEdit / IsDelete)"
+
+  - name: Payment Device Switch (Map Payment Device)
+    route: /mstr/device-payment-switch
+    menu: "Digital > Map Payment Device"  # unverified
+    purpose: Same list component in switch mode (isPaymentSwitch) to map or unmap devices to users.
+    fields:
+      - label: Branch
+        id: selectedBranch
+        type: select
+        required: false
+        rules: []
+      - label: User
+        id: user
+        type: select
+        required: false
+        rules: ["GET User/List"]
+    grid_columns:
+      - label: "Name / User Name / Platform / Device Type / Device ID / User / Primary / Switch / Deactivate"
+        type: grid
+        required: false
+        rules: ["List GET DevicePayment/GetDeviceList with callType 4 (mapping list)"]
+    buttons: ["Switch", "Set Primary"]
+    messages: []
+    flows:
+      - "Switch (map/unmap user): POST DevicePayment/DeviceSwitch (dbo.UserDeviceMapping)"
+    rules:
+      - "Rights: RoleRightMapDevice"
+
+  # ================================================================ IMS
+  - name: IMS Report - IQVIA
+    route: /mstr/ims
+    menu: "Data Management > IMS"
+    purpose: Configure and run the IMS (IQVIA) data upload - company code, login, schedule, which sales/SAS companies, OTP-verified settings change, manual upload and file download.
+    fields:
+      - label: CODE
+        id: code
+        type: text
+        required: true
+        rules: ["required, minLength 3, maxLength 10, pattern ^[a-zA-Z0-9_-]+$"]
+      - label: LOGIN ID
+        id: loginId
+        type: text
+        required: true
+        rules: ["required, minLength 4, maxLength 50, no spaces (^\\S+$)"]
+      - label: PASSWORD
+        id: password
+        type: password
+        required: true
+        rules: ["required, minLength 3, maxLength 100; togglePassword shows it"]
+      - label: AUTO GENERATE ON
+        id: autoGenerateOn
+        type: select
+        required: false
+        rules: []
+      - label: REPORT TYPE
+        id: companyType
+        type: select
+        required: false
+        rules: []
+      - label: PURCHASE
+        id: purchase
+        type: select
+        required: false
+        rules: ["Default No"]
+      - label: ZIP CODE
+        id: zipCode
+        type: select
+        required: false
+        rules: ["Default No"]
+      - label: M-FILE
+        id: mFile
+        type: select
+        required: false
+        rules: []
+      - label: "SAS companies / Sales companies"
+        id: "sasCompanies, salesCompanies"
+        type: select
+        required: false
+        rules: ["Value 1 needs at least one agency chosen in the agency popup (onAgencyEyeClick, toggleSelectAll, saveAgencySelection; list GET ImsConfig/IMSAgencyList)"]
+      - label: "FROM DATE / TO DATE"
+        id: "fromDate, toDate"
+        type: date
+        required: false
+        rules: ["Default today"]
+      - label: Auto folder
+        id: autoFolder
+        type: text
+        required: true
+        rules: ["onSelectFolder / onFolderSelected"]
+      - label: dataReminder
+        id: dataReminder
+        type: select
+        required: false
+        rules: []
+    grid_columns:
+      - label: Company Name
+        type: grid
+        required: false
+        rules: ["Agency selection popup"]
+    buttons: ["Dummy Data", "Sync Logs (SyncLogs)", "Manual Upload (ManualSync)", "Download Json", "Download TXT", "Change Setting (onChangeSetting)", "Save Settings (onSave)", "&#8635; refresh", "Verify OTP", "Back"]
+    messages:
+      - text: "Please verify OTP to save settings."
+        when: "Existing user clicks Save without verifying an OTP"
+      - text: "Do you want to change the setup?"
+        when: "Change Setting (confirmation 1)"
+      - text: "Generate OTP for Setup?"
+        when: "Change Setting (confirmation 2)"
+      - text: "Please enter CODE first."
+        when: "Generate OTP with an empty CODE"
+      - text: "IMS Code is required."
+        when: "Save settings with an empty code (service validation)"
+      - text: "Login ID is required."
+        when: "Save settings with an empty login id"
+      - text: "Login ID is too long."
+        when: "Login id longer than 100"
+      - text: "Password is required."
+        when: "Save settings with an empty password"
+      - text: "Password is too long."
+        when: "Password longer than 100"
+      - text: "Selected Empty SAS Agencies"
+        when: "SAS companies = 1 and no SAS agency selected"
+      - text: "Selected Empty Sales Agencies"
+        when: "Sales companies = 1 and no sales agency selected"
+      - text: "Refresh completed."
+        when: "GET ImsConfig/IMSRefresh succeeds"
+    flows:
+      - "Load: GET ImsConfig/IMSGetSettings?code; sync log GET ImsConfig/IMSGetSyncDetails"
+      - "Change Setting -> two confirmations -> POST ImsConfig/IMSGenerateOtp -> OTP modal (6 digits) -> POST ImsConfig/IMSVerifyOtp -> Save Settings POST ImsConfig/IMSSaveSettings (SalesAgencyMappingIMS, SasAgencyMappingIMS)"
+      - "Download TXT / Json: onGenerateZip('TXT' | 'JSONOUTPUT')"
+    rules:
+      - "Page title 'IMS Report - IQVIA : <version>'; Esc and F10 shortcuts"
+      - "OTP gate is client-only: the server SaveSettings has no OTP check"
+      - "OTP: server keeps it 12 hours but returns expiresInSeconds 120; verification stops after 5 attempts"
+      - "Manual sync / refresh limits are client-only localStorage counters: 5 a day, 5 minute cooldown"
+      - "Parent menu 'Data Management' (1655112445215) is not listed on the role screen, so its right cannot be set per role"

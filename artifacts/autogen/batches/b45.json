@@ -1,0 +1,596 @@
+[
+ {
+  "id": "TC_ACC_087",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Sale Return Modify (Increase Amount)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-021): Bill Amount = ₹1,000 / Sale Return = ₹300 → modified to ₹500"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Sale > Return list, search Sale Return SR1, click edit; press F3 if the footer shows \"F3 Modify\"",
+   "Change the item Rate to 500 (return amount ₹500)",
+   "Press Tab on the empty row and save (footer Save / F10); in Mode Of Payment keep refund 0 and click SAVE",
+   "In Bill Adjustment click Modify (F3) if the window is read-only",
+   "In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 500 (type 500 in the Adjusted Amt. cell if a different value is filled)",
+   "Footer shows Adjusted Amount 500 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window",
+   "Close the Print window",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Outstanding (sum of the positive Outstanding rows) = 500",
+   "Advance = 0: no negative (credit) row is listed for the customer",
+   "Grand Total of the Outstanding column = 500",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_ACC_096",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "accounting",
+  "title": "Sale Return Reference Change",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/accounting.yaml",
+  "preconditions": [
+   "Company: QA Garment (case is trade:all; the automated pack runs in the garments company). Destructive: it creates, changes and deletes vouchers, so use a QA company only",
+   "Control Room > Sale Bill Setting \"Mode of Payment Required ?\" = Yes (save opens the Mode Of Payment window; Cash Account 0 = credit bill)",
+   "A NEW customer ledger made only for this case (Master > Ledger, group Sundry Debtors, Balancing Method #ddlBalancingMethod = \"Bill By Bill\", the default for new customers), e.g. QA_OA_<case>_Cust, so the outstanding report shows only this case's documents. Do not use the shared QA_Party_Debtor: its older bills mix into the totals",
+   "A 0% GST item with stock, e.g. QA_Item_Exempt (Tax Category GST Sale-Exempt; the pack uses \"QA Outstanding Exempt Item\"), so Qty 1 x Rate N gives a bill of exactly ₹N",
+   "User has rights to create, modify and delete Sale Bill, Sale Return and Receipt",
+   "Scenario (OA-030): Bill-A = ₹1,000 / Bill-B = ₹800 / Sale Return = ₹300"
+  ],
+  "manual_steps": [
+   "Log in, open company QA Garment and create the new Bill-By-Bill customer for this case",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 1000 (Bill A amount = ₹1,000, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill A",
+   "Open Sale > Bill and press Create/F2",
+   "In Select Party pick the test customer; in the item grid add the 0% GST item, Qty 1, Rate 800 (Bill B amount = ₹800, no tax)",
+   "Press Tab on the first empty grid row, then press End (or the footer Save / F10) to save",
+   "In the \"Mode Of Payment\" window leave the Cash Account amount (first row, #txt-amount-0) at 0 so it is a credit bill, and click SAVE",
+   "If a Bill Adjustment window opens, click Save as proposed; in the Print window (Select Format) click Close. Note the saved Bill No. as Bill B",
+   "Open Sale > Return list, search Sale Return SR1, click edit (F3 if read-only)",
+   "Press Tab on the empty row and save; in Mode Of Payment keep refund 0 and click SAVE",
+   "In Bill Adjustment click Modify (F3); if it opens in the Advance view (Ref No AD..), set Reference Type to \"Agst Ref\" so the bills are listed",
+   "Untick any other bill; click Bill B, press Space and set Adjusted Amt. to 300",
+   "Check Pending Amount is 0, click Save/Update; Close the Print window",
+   "Open Master > Ledger, select the test customer and press F8 (same view as Report > Outstanding Report > Receivable > Ledger Wise, Enter, F7 \"Show All Ledger\", double-click the customer)",
+   "In \"<customer>- Outstanding\" read each row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total"
+  ],
+  "expected": [
+   "Bill A row: Outstanding 1,000 (the return no longer reduces it)",
+   "Bill B row: Outstanding 500 (800 - 300); its Narration names the sale return",
+   "Advance: 0 (no negative / credit row for the customer); Grand Total 1,500",
+   "Nothing outside the test customer's ledger changes"
+  ]
+ },
+ {
+  "id": "TC_GRBI_162",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "'Enter conversion factor at billing' = Yes allows editing the conversion in the bill row",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test; 'Enter conversion factor at billing' (CR 2327) = Yes",
+   "Item with two units PCS and BOX, Conversion 12 (1 BOX = 12 PCS): Master > Item > Create, Unit 1 / Unit 2 = BOX / PCS, Conversion 12, Unit in Decimal = No, then Save (e.g. a new item QA_MU_BOX12)",
+   "Party QA_Party_Debtor"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create; Party QA_Party_Debtor, Enter",
+   "Item cell: pick the PCS / BOX 12 item, Enter",
+   "Move to the conversion cell of the row and change 12 to 10, Enter",
+   "Box cell: 2, Enter; piece cell: 0, Enter",
+   "Read the row quantity",
+   "Esc > Yes to close without saving",
+   "Open Master > Item, open the item and read Conversion, Esc",
+   "Set CR 2327 = No, repeat steps 1-3 and see whether the conversion cell can be edited; put 2327 back"
+  ],
+  "expected": [
+   "Row quantity = 2 x 10 = 20 PCS",
+   "Item master Conversion stays 12",
+   "With 2327 = No the conversion is not editable in the bill row"
+  ]
+ },
+ {
+  "id": "TC_CMAS_184",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Changing the exchange rate inside a bill changes the company-wide rate",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_masters_admin.yaml",
+  "preconditions": [
+   "Company: QA Billing General with Multi Currency = Yes.",
+   "QA_Dollar rate 82 in Exchange Rate; an export QA_ party whose currency is QA_Dollar; item QA_Item_GST12 with stock."
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and pick the QA_Dollar party",
+   "In the bill's currency / exchange-rate window change the rate from 82 to 83 and close it",
+   "Add QA_Item_GST12 qty 1; press End to save",
+   "Open Master > Currency > Exchange Rate and read QA_Dollar",
+   "Make another bill, change the rate to 84 and press Esc in the rate window; check Exchange Rate again"
+  ],
+  "expected": [
+   "Record: Exchange Rate master now shows 83 (KB: a rate edit in a document silently replaces the company's current rate)",
+   "Record whether Esc also saved 84",
+   "Product decision needed on whether this is intended; raise a defect if not"
+  ]
+ },
+ {
+  "id": "TC_GRBI_049",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Disc % pick order and the change-discount popup (Don't Store / Product Special / Agency Discount)",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "Party QA_Party_Debtor with Party wise Special Rate discount 5% for QA_Item_GST12 (Master > Rate Master > Party wise Special Rate)",
+   "Agency (Company) discount 3% and item master discount 2% for the item",
+   "Control Room 'Party Wise Special Discount' = Yes",
+   "DESTRUCTIVE: stores a special discount"
+  ],
+  "manual_steps": [
+   "Press Alt+N (or Sale > Bill > Create): a new Sale Bill opens with Party = Cash Account",
+   "Party Name: Space, pick QA_Party_Debtor, Enter (if the party is not asked set 'Ask Party in Retail Billing' = Ask on Spacebar in gear > Basic Setting)",
+   "Product: QA_Item_GST12, Enter; take the M.R.P lot; Qty 1, Enter; Rate Enter",
+   "Read Disc % (do not change yet)",
+   "Type 7 in Disc % and press Enter",
+   "Read the popup buttons",
+   "Click 'Product Special'",
+   "Close the bill with Esc + Yes; open Party wise Special Rate for QA_Party_Debtor and read the item's discount"
+  ],
+  "expected": [
+   "Disc % 5.00 is prefilled (special rate first, then agency 3, then item 2)",
+   "Changing it opens a popup with 'Don't Store', 'Product Special', 'Agency Discount'",
+   "Product Special stores 7% as the party special discount"
+  ]
+ },
+ {
+  "id": "TC_CSAL_069",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Editing MOP amount after a sale return is adjusted recalculates the balance correctly (MBC-18968)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "Master data: QA_Party_Debtor, item QA_Item_GST12",
+   "A sale bill of 10000 with Mode of Payment (MOP) 5000, and a sale return of 1000 adjusted against that bill"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill, find the 10000 bill and open it in Edit",
+   "Open the Mode of Payment window and change the amount 5000 to 6000",
+   "Close the MOP window with Save, then press F10 to save the bill",
+   "Re-open the bill and read Balance / Due Amount",
+   "Open the party's outstanding (Report > Outstanding or Report > Ledger) for QA_Party_Debtor"
+  ],
+  "expected": [
+   "Balance = 10000 - 6000 - 1000 = 3000.00 on the bill and in the outstanding",
+   "The 1000 return adjustment is still linked; balance is not 4000.00 and not negative"
+  ]
+ },
+ {
+  "id": "TC_GRBI_270",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Editing a bill does not double the earned points (earlier earned points are replaced)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Loyalty Management', select Loyalty Management = Yes (CR 4165), Esc > Save > OK on the refresh message",
+   "Loyalty setup: Bill Amount, Fraction, Rs. 100, Point 1",
+   "QA_Customer_Loyal has 0 points; a saved bill of 500.00 for it (5 points)",
+   "Customer ledger QA_Customer_Loyal (Sundry Debtors) with a 10-digit mobile number (create in Master > Ledger if missing)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill list, select the 500.00 bill and press Enter (edit)",
+   "Change the quantity so the total = 800.00",
+   "Read the points earned",
+   "Press F10",
+   "Open a new bill for QA_Customer_Loyal and read the available points (then Esc without saving)"
+  ],
+  "expected": [
+   "Points earned on the bill = 8",
+   "Customer balance = 8 (not 13)"
+  ]
+ },
+ {
+  "id": "TC_SALE_138",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "GST rate change",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; a non-chemist company is used because chemist turns off the automatic free scheme and the net-scheme value: transaction-flow.md 7ac section 6)",
+   "Item QA_Item_GST12 (GST 12%), Sale Rate 100; Calculation Type in Sale (CR 2354) = Exclusive",
+   "Party QA_Party_Debtor (same state: CGST + SGST)",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)",
+   "Destructive: changes the item GST and saves a bill; set 12% back after"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create, party QA_Party_Debtor",
+   "Add QA_Item_GST12, Qty 10, Enter",
+   "Read Tax Info (CGST 6% / SGST 6%), tax and bill total",
+   "Change the GST of the item to 18% (Master > Item > HSN / tax category, or the tax column of the row if editable)",
+   "Re-enter the row so it takes the new rate",
+   "Read Tax Info and bill total again",
+   "Press F10 to save; reopen the bill (Modify) and read the totals"
+  ],
+  "expected": [
+   "Before: tax 120.00 (6% + 6%), total 1120.00",
+   "After 18%: tax 180.00 (9% + 9%), total 1180.00; Tax Info shows the new %",
+   "Saved bill reopens with the 18% figures; no old 12% value is left"
+  ]
+ },
+ {
+  "id": "TC_GRBI_284",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Loyalty Less In Return = No: a sale return does not change the customer's points",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket trade). QA Billing General can be used the same way (both are trade:grocery / trade:billing).",
+   "Logged in as the Supervisor user (full rights, incl. Sale Bill create/delete and Master create).",
+   "Control Room > Loyalty Management = Yes (Dashboard > Settings > Control Room > Configure, search 'Loyalty', set Yes, Esc > Save > Ok to refresh).",
+   "Control Room > Loyalty Less In Return (CR 4604) = No.",
+   "Loyalty Setup (CRM > Loyalty Management): Bill wise, Fraction Rs 100 = 1 Point; Point Redeem Ledger = the redeem ledger (Loyalty Point Redeem); save the setup.",
+   "Customer ledger QA_Party_Debtor (Sundry Debtors, with a mobile number that belongs to the QA team). A sale bill of 1,000.00 earned 10 points (balance 10)."
+  ],
+  "manual_steps": [
+   "Open Sale > Return and press Alt+N",
+   "Party Name: QA_Party_Debtor",
+   "Load the items of that bill from the last-bill popup",
+   "Set the return value to 400.00",
+   "Look at the bottom of the return screen for a loyalty section",
+   "Press F10 (Save)",
+   "Open a new sale bill for the customer and read 'Total Points Earned' (Esc, no save)"
+  ],
+  "expected": [
+   "No loyalty section is applied on the return",
+   "The customer's balance stays 10"
+  ]
+ },
+ {
+  "id": "TC_CSAL_109",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Modified sale return with 20% bill discount saves (regression MB-31817)",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_sale.yaml",
+  "preconditions": [
+   "Company: QA Billing General (trade:all case; any QA trade company works, QA Billing General is the default).",
+   "Logged in as the Supervisor / super-admin user (full rights) unless a step says otherwise.",
+   "A saved Sale Return for QA_Party1 with item QA_Item_GST12 and no bill discount"
+  ],
+  "manual_steps": [
+   "Open Sale > Return, select the QA_ return and click Edit",
+   "Press Tab to move to the bill discount box",
+   "Type Bill Discount 20 (%) and press Enter",
+   "Press F10 to save",
+   "Re-open the return and read Goods Value, discount, tax and total"
+  ],
+  "expected": [
+   "The return saves without any error (no 'check bill amount' message)",
+   "Credit note value = item value - 20% + tax on the discounted value"
+  ]
+ },
+ {
+  "id": "TC_GRBI_156",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Modify a multi unit sale bill: unit rows are replaced and stock re-adjusted",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'Multi Unit' = Yes (Multi Unit Required In Sale, CR 2303); its Configure button opens 'Multi Unit Billing': No. of unit required (2321) = 2, Stock show in unit = Unit 1, Rate in unit (2353) = as the case says. Note the old values and put them back after the test",
+   "The saved bill of TC_GRBI_155 (17 PCS sold; stock 43 PCS)",
+   "DESTRUCTIVE: saves a bill - delete it afterwards (bill list > row Action > Delete > Yes) and put the settings back"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill (bill list)",
+   "Find the bill from TC_GRBI_155 and click Action > Modify",
+   "On the item row set the box cell to 2 and the piece cell to 0, Enter",
+   "Press F10 to save the change",
+   "Read the item's stock (Master > Item list)",
+   "Open the bill again (Modify) and read the row's unit cells, then Esc"
+  ],
+  "expected": [
+   "Bill quantity = 24 PCS",
+   "Stock = 60 - 24 = 36 PCS (3:0)",
+   "The reopened bill shows only the new split (2 BOX, 0 PCS) - the old 1 + 5 split is gone, no duplicate unit rows"
+  ]
+ },
+ {
+  "id": "TC_GRBI_369",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Modify a saved scheme bill - scheme free quantity is kept and stock is not double counted",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes",
+   "Item 'Tata Salt 1kg' rate 28.00, stock 50 (check with Alt+I Item List)",
+   "Scheme 'Salt 5+1': Scheme Type Item - Free/Discount, Criteria Item = Tata Salt 1kg, Basis >=, From Qty 5, Offer Free (Same Item) 1, valid today, Days All",
+   "A saved bill: Tata Salt 1kg 5 + Free 1; stock 44",
+   "User with rights to create/modify Sales Promotions and to create, modify and delete Sale bills"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Open Sale > Bill (list), open the bill in Modify",
+   "Do not change anything; read Qty and Free of the line",
+   "Press F10 to save; Esc on the print window",
+   "Press Alt+I (Item List), filter 'Tata Salt 1kg' and read the Stock column",
+   "Re-open the bill and read Qty / Free"
+  ],
+  "expected": [
+   "The line still shows Qty 5 + Free 1 after the modify-save",
+   "Stock stays 44 (not 38 - no double counting)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_178",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "POS Billing Unit can be edited only when Multi Unit Required In Sale = Yes",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "Control Room: Multi Unit Required In Sale (2303) = No, then Yes",
+   "Item with two units PCS and BOX, Conversion 12 (1 BOX = 12 PCS): Master > Item > Create, Unit 1 / Unit 2 = BOX / PCS, Conversion 12, Unit in Decimal = No, then Save (e.g. a new item QA_MU_BOX12)",
+   "DESTRUCTIVE: changes Control Room settings - note the old values and put them back afterwards"
+  ],
+  "manual_steps": [
+   "Control Room > Configure > POS? > Configure",
+   "Try to change Billing Unit to Unit-1 / Unit-2 and read the note",
+   "Esc; set 'Multi Unit' = Yes (No. of unit required 2), Save",
+   "Open POS? > Configure, set Billing Unit = Unit-2, Save, refresh",
+   "Open Sale > POS and add the PCS / BOX item",
+   "Read the unit in which the row is billed",
+   "Close POS without saving; put the settings back"
+  ],
+  "expected": [
+   "2303 = No: Billing Unit not editable; note 'Enable multi unit in Sale to edit billing unit'",
+   "2303 = Yes: Billing Unit can be set to Unit-2 and the POS row is billed in that unit"
+  ]
+ },
+ {
+  "id": "TC_GRBI_172",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "POS Billing Unit cannot be edited until Multi Unit Required In Sale = Yes",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room > Configure > search 'POS' > 'POS?' = Yes (CR 4093), Save, refresh the browser; Sale > POS then opens the Point of Sale screen",
+   "Control Room: Multi Unit Required In Sale (2303) = No first (Billing default), then Yes"
+  ],
+  "manual_steps": [
+   "Open Control Room > Configure, search 'POS'",
+   "Click Configure on the 'POS?' row",
+   "Find the 'Billing Unit' row and try to open its dropdown",
+   "Read the note under it",
+   "Close with Esc; set 'Multi Unit' = Yes (Configure: No. of unit required 2), Save",
+   "Open POS? > Configure again and change Billing Unit between Unit-1 and Unit-2",
+   "Esc without saving; put Multi Unit back"
+  ],
+  "expected": [
+   "Multi unit off: Billing Unit is not editable and the note '*Note: Enable multi unit in Sale to edit billing unit.' is shown",
+   "Multi unit on: Unit-1 / Unit-2 can be chosen"
+  ]
+ },
+ {
+  "id": "TC_GRBI_268",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "POS shows points earned and recalculates them after item add, discount edit and customer selection",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Loyalty Management', select Loyalty Management = Yes (CR 4165), Esc > Save > OK on the refresh message",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'POS', select POS? = Yes, Esc > Save > OK on the refresh message",
+   "Loyalty setup: Bill Amount, Fraction, Rs. 100, Point 1, Point Round Off = No",
+   "QA_Customer_Loyal has 40 points",
+   "Items QA_Item_300 (300.00) and QA_Item_200 (200.00), GST 0 %",
+   "Customer ledger QA_Customer_Loyal (Sundry Debtors) with a 10-digit mobile number (create in Master > Ledger if missing)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > POS",
+   "Select customer QA_Customer_Loyal (by mobile)",
+   "Add QA_Item_300 Qty 1; read the points earned",
+   "Add QA_Item_200 Qty 1; read the points earned",
+   "Type 10 in the bill discount % field; read the points earned",
+   "Save the POS bill and read the customer's points"
+  ],
+  "expected": [
+   "After the first item 3.00; after the second 5.00; after 10 % discount (450.00) 4.50",
+   "After save the customer balance is 44.50"
+  ]
+ },
+ {
+  "id": "TC_CHEM_197",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Patient outstanding: bill-wise list per patient with Receive and Change Patient",
+  "trade": [
+   "chemist"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Chemist (business type 5, retail pharmacy). Log in as the admin user (full rights).",
+   "Control Room 'Manage Patient/Customer Wise Outstanding' = Yes; patient QA_PAT_B has 'Manage Outstanding' ticked (Master > Other Master > Patient > Edit).",
+   "Two credit bills for QA_PAT_B: 500 and 300 (unpaid)."
+  ],
+  "manual_steps": [
+   "Open the Patient Wise Outstanding report (Report > Accounts Report > Patient Wise Outstanding)",
+   "Search QA_PAT_B (name or mobile) and note the total outstanding",
+   "Open QA_PAT_B: the bill-wise list opens",
+   "Read columns Date, Bill No., Bill Amount, Received, Balance",
+   "Select the 500 bill and click Receive",
+   "Enter 500, save the receipt",
+   "Read the bill-wise list again",
+   "Click 'Change Patient' and pick another patient"
+  ],
+  "expected": [
+   "Before: bills 500 and 300, total balance 800",
+   "After receiving: 500 bill Balance 0, total balance 300",
+   "Change Patient is disabled on the patient list and enabled on the bill-wise screen; it switches to the chosen patient",
+   "Clicking a Bill No. opens that sale bill"
+  ]
+ },
+ {
+  "id": "TC_CHEM_120",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Pharma: Allow to modify Rate and Discount in Sale = Not Allow locks the rate cell",
+  "trade": [
+   "pharma"
+  ],
+  "file": "testcases/trades/trade_chemist_pharma.yaml",
+  "preconditions": [
+   "Company: QA Pharma Distribution (Pharma distributor, business type 13)",
+   "Settings are changed from the Sale Bill screen: Sale > Bill > Create, click the \"Settings\" button (Sale Bill Setting panel, tabs Basic Setting / Advance Setting), or Control Room > Transaction > Sale > Configure. Note the old value and put it back after the test",
+   "Setting 'Allow to modify Rate and Discount in Sale' = Not Allow (CR 4373; the same-named user role power is under Roles > Sale > Bill > Configure)",
+   "QA_BATCH_ITEM batch QA_B_A; party QA_Party_Debtor",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Sale > Bill > Create; party QA_Party_Debtor",
+   "Add QA_BATCH_ITEM batch QA_B_A, Qty 1",
+   "Move to the Rate cell and type 70",
+   "Move to the Discount cell and type 5",
+   "Read both cells",
+   "Press Esc without saving"
+  ],
+  "expected": [
+   "Rate and discount cannot be changed: the cells are read-only or the typed value is refused",
+   "Rate stays the default billing rate; discount stays 0"
+  ]
+ },
+ {
+  "id": "TC_GRBI_236",
+  "area": "Sale Module",
+  "sub": "Update",
+  "module": "sales",
+  "title": "Ticking Home Delivery fills From = current time and To = one hour later; times are editable",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Home Delivery', select Home Delivery = Yes (CR 4131), Esc > Save > OK on the refresh message",
+   "Control Room: 'Delivery Info in bill by default' (CR 4533) = unchecked",
+   "Sales person ledger QA_Salesman_1 (M.R. / sales person group) exists",
+   "Item QA_Item_Stock10 with stock; party QA_Party_Debtor",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press +",
+   "Party: select QA_Party_Debtor",
+   "M.R. / Sales person: select QA_Salesman_1",
+   "Add QA_Item_Stock10 Qty 1",
+   "Tick the 'Home Delivery' checkbox",
+   "Read the 'Time :' From and To values and compare with the PC clock",
+   "Change To to 12:00 PM",
+   "Press F10 (Save)",
+   "Read the message"
+  ],
+  "expected": [
+   "On ticking, From = current time (e.g. 10:30 AM) and To = one hour later (11:30 AM)",
+   "The To time can be edited to 12:00 PM",
+   "Save shows 'Sale Bill saved successfully' and the bill keeps To = 12:00 PM"
+  ]
+ }
+]

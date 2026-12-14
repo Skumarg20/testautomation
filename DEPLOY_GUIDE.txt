@@ -1,0 +1,85 @@
+TEST STUDIO - DEPLOY GUIDE (server, Docker)
+============================================
+
+The code is in git:  https://github.com/Skumarg20/testautomation.git   (branch: studio-team-release)
+The server runs it from a git checkout:  ~/teststudio   with  ./deploy.sh
+
+Where things live (a deploy never loses them):
+  * Code ............................ ~/teststudio (git)
+  * Secrets (MargBooks login, AI keys) deploy/docker/studio.env   chmod 600, NEVER in git
+  * Users, runs, settings, key ...... Docker volume "data"        (studio.db, *.json, secret.key)
+  * Test cases / locators ........... Docker volumes "testcases" / "locators"  (team-saved tests: testcases/saved)
+  * Backups ......................... Docker volume "backups"     (14 newest kept)
+  The compose project is named "teststudio" in docker-compose.yml, so the volumes are the same whatever the folder.
+
+
+1. EVERY DEPLOY
+---------------
+  cd ~/teststudio
+  ./deploy.sh
+
+  It: pulls the latest code (git pull --ff-only) -> asks if test runs are going on -> backs up -> rebuilds and
+  restarts the container -> waits until it answers -> writes DEPLOYED_COMMIT.
+
+  Options:
+    --sync-cases    also update the built-in test cases (testcases/library, trades, ...) and locators/ that changed in
+                    git. Use it when a commit changed YAML test cases or locators. A file the team changed in the
+                    Studio since the last deploy (e.g. an approved feedback fix) is KEPT and listed - merge it by hand.
+                    testcases/saved (the team's own tests) is never touched.
+    --no-pull       deploy the folder as it is
+    --branch NAME   deploy another branch
+    --yes           no questions (careful: running tests are stopped by the restart)
+    --skip-backup   no backup (not recommended)
+    --help
+
+  Check after a deploy:  https://radar.margbooks.com/testautomation   (sign in, open Run, run one test)
+
+
+2. ROLL BACK
+------------
+  cd ~/teststudio
+  git log --oneline -10                 # pick the commit that worked
+  git checkout <commit>
+  ./deploy.sh --no-pull
+  # back to normal later:  git checkout studio-team-release && ./deploy.sh
+
+  Database restore (only if a version broke the data):
+    docker exec teststudio ls /app/backups                       # dated folders
+    docker compose -f deploy/docker/docker-compose.yml stop
+    docker run --rm -v teststudio_data:/data -v teststudio_backups:/b alpine \
+        cp /b/<YYYY-MM-DD_HHMM>/config/studio.db /data/studio.db
+    docker compose -f deploy/docker/docker-compose.yml start
+
+
+3. ONE-TIME SETUP: turn the current ~/teststudio (copied files, not git) into a git checkout
+-------------------------------------------------------------------------------------------
+  The team's data is in the Docker volumes, so swapping the code folder loses nothing. Keep the old folder until
+  the first deploy from git works.
+
+  cd ~
+  git clone -b studio-team-release https://github.com/Skumarg20/testautomation.git teststudio-git
+      # private repo: use a GitHub token (https://<user>:<token>@github.com/...) or a read-only deploy key
+  cp -p teststudio/deploy/docker/studio.env teststudio-git/deploy/docker/      # the secrets
+  [ -f teststudio/deploy/docker/.env ] && cp -p teststudio/deploy/docker/.env teststudio-git/deploy/docker/
+  [ -f teststudio/DEPLOYED_COMMIT ] && cp teststudio/DEPLOYED_COMMIT teststudio-git/
+  chmod 600 teststudio-git/deploy/docker/studio.env
+  mv teststudio teststudio-old-$(date +%F)
+  mv teststudio-git teststudio
+  cd teststudio && chmod +x deploy.sh && ./deploy.sh
+
+  When all is well:  rm -rf ~/teststudio-old-*
+
+
+4. FIRST INSTALL ON A NEW SERVER
+--------------------------------
+  See ui_studio/DEPLOY.md (Docker section): Caddy snippet, the Caddy network, studio.env. Then  ./deploy.sh
+  (no backup is made the first time - nothing to back up yet).
+
+
+5. GOOD TO KNOW
+---------------
+  * Logs:            docker logs -f --tail 100 teststudio
+  * Backup by hand:  docker exec teststudio python deploy/backup.py
+  * Copy backups off the server too:  docker cp teststudio:/app/backups ./studio-backups
+  * Never commit: deploy/docker/studio.env, .env, config/environments.json, config/studio.db, kb.env.
+  * Developers: work on a branch, open a pull request into studio-team-release; deploy only what is merged there.

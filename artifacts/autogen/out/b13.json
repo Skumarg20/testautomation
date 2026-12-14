@@ -1,0 +1,4536 @@
+{
+ "batch": "b13",
+ "cases": [
+  {
+   "id": "TC_SALE_157",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Calculation Type in Sale #1 = Inclusive",
+     "note": "Sale calculation Inclusive"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "Shortcut Alt+N: new Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party",
+     "note": "Party list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Party_Debtor"
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "note": "Cursor on the first Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_Item_GST12 (the item list opens and filters)"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "t"
+    },
+    {
+     "action": "press",
+     "value": "e"
+    },
+    {
+     "action": "press",
+     "value": "m"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "G"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//div[@row-index=\"0\"]//div[@col-id][normalize-space()=\"QA_Item_GST12\"]",
+     "note": "Item is the first row"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take QA_Item_GST12"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "1",
+     "note": "Qty 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-salePurchaseRate-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter",
+     "note": "Rate 112"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-discount1-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Next line"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-itemLinkID-1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[normalize-space()=\"CGST\"]/following::*[contains(normalize-space(.),\"6.00\")][1]",
+     "note": "CGST 6.00"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[normalize-space()=\"SGST\"]/following::*[contains(normalize-space(.),\"6.00\")][1]",
+     "note": "SGST 6.00"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(normalize-space(.),\"Invoice Value\")][contains(normalize-space(.),\"112.00\")]",
+     "note": "Inclusive: taxable 100.00 + tax 12.00 = invoice 112.00"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_157_inclusive"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Esc Close on the unsaved bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "without saving",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next new bill",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Esc Close the empty bill",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "set_setting",
+     "value": "Calculation Type in Sale #1 = Exclusive",
+     "note": "Sale calculation Exclusive"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "Shortcut Alt+N: new Sale Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Party",
+     "note": "Party list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@col-id][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Pick QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "QA_Party_Debtor"
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "note": "Cursor on the first Product cell"
+    },
+    {
+     "action": "press",
+     "value": "Q",
+     "note": "Type QA_Item_GST12 (the item list opens and filters)"
+    },
+    {
+     "action": "press",
+     "value": "A"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "I"
+    },
+    {
+     "action": "press",
+     "value": "t"
+    },
+    {
+     "action": "press",
+     "value": "e"
+    },
+    {
+     "action": "press",
+     "value": "m"
+    },
+    {
+     "action": "press",
+     "value": "_"
+    },
+    {
+     "action": "press",
+     "value": "G"
+    },
+    {
+     "action": "press",
+     "value": "S"
+    },
+    {
+     "action": "press",
+     "value": "T"
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//div[@row-index=\"0\"]//div[@col-id][normalize-space()=\"QA_Item_GST12\"]",
+     "note": "Item is the first row"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take QA_Item_GST12"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-quantity-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "1",
+     "note": "Qty 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-salePurchaseRate-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter",
+     "note": "Rate 112"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-discount1-0"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Next line"
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-itemLinkID-1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[normalize-space()=\"CGST\"]/following::*[contains(normalize-space(.),\"6.72\")][1]",
+     "note": "CGST 6.72"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[normalize-space()=\"SGST\"]/following::*[contains(normalize-space(.),\"6.72\")][1]",
+     "note": "SGST 6.72"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(normalize-space(.),\"Invoice Value\")][contains(normalize-space(.),\"125.44\")]",
+     "note": "Exclusive: taxable 112.00 + tax 13.44 = invoice 125.44"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_157_exclusive"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Esc Close on the unsaved bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "without saving",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the party list of the next new bill",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Esc Close the empty bill",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_128",
+    "TC_SALE_129"
+   ],
+   "notes": "Inclusive vs Exclusive with QA_Item_GST12 qty 1 rate 112; saved-older-bill part and 'Tax on MRP' option not scripted; runner restores the setting."
+  },
+  {
+   "id": "TC_SALE_125",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "assert_setting",
+     "value": "Lot Rate Calculation = F7 Key"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes",
+     "note": "Free Quantity Required in Sale = Yes"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell of line 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "5"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter",
+     "note": "Qty 5"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-free-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "100",
+     "note": "Sale rate 100"
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "F7",
+     "note": "F7 on the rate opens Lot Rate"
+    },
+    {
+     "action": "wait_text",
+     "value": "Lot Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "select",
+     "target": "#LOTRateinput",
+     "value": "Rate",
+     "note": "Scheme Type Rate"
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "Enter",
+     "note": "Lot 10"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput2",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput2",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput2",
+     "value": "Enter",
+     "note": "+ 1 free"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "#LOTRateinput1",
+     "note": "Lot Rate window closed"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "90.91",
+     "note": "R 10+1: lot rate 100/11 x 10 = 90.91"
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "454.55",
+     "note": "R 10+1, qty 5: 5 x 90.909 = 454.55 (scheme disc 45.45)"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"1\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell of line 2"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-1",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-1",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-1",
+     "value": "5"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-1",
+     "value": "Enter",
+     "note": "Qty 5"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-free-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-salePurchaseRate-1",
+     "value": "F7",
+     "note": "F7 on the rate opens Lot Rate"
+    },
+    {
+     "action": "wait_text",
+     "value": "Lot Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "select",
+     "target": "#LOTRateinput",
+     "value": "Scheme",
+     "note": "Scheme Type Scheme"
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput1",
+     "value": "Enter",
+     "note": "Lot 10"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput2",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput2",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#LOTRateinput2",
+     "value": "Enter",
+     "note": "+ 1 free"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "#LOTRateinput1",
+     "note": "Lot Rate window closed"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"1\"]//div[@col-id=\"DisplayAmount\" and contains(.,\"500.00\")]",
+     "note": "S 10+1, qty 5: row amount 500.00"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_125"
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No",
+     "note": "Free Quantity Required in Sale back to No"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_121",
+    "TC_SALE_105"
+   ],
+   "notes": "Rate (R) and Scheme (S) lot types copied from passing cases; Q and % types not scripted (option labels unknown). Non-GST company keeps amounts exact."
+  },
+  {
+   "id": "TC_SALE_118",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Net Scheme = Yes",
+     "note": "Net Scheme on"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes",
+     "note": "Free Quantity Required in Sale = Yes"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes"
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "Always",
+     "note": "Free Quantity Required in Decimal = Always"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "Always"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell of line 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "3"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter",
+     "note": "Qty 3"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-free-0:focus",
+     "note": "Free column asked after Qty"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-free-0",
+     "value": "1.5",
+     "note": "Free 1.5"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Scheme Allowed",
+     "note": "Net Scheme = Yes: app offers to value the fraction"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"free\" and contains(.,\"1.50\")]"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\") and contains(normalize-space(.),\"Invoice Value\") and contains(.,\"250.00\")]",
+     "note": "Net Scheme Yes: 0.5 fraction valued (50.00): 300 - 50 = 250.00"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_118_yes"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "set_setting",
+     "value": "Net Scheme = No",
+     "note": "Net Scheme off"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell of line 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "3"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter",
+     "note": "Qty 3"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-free-0:focus",
+     "note": "Free column asked after Qty"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-free-0",
+     "value": "1.5",
+     "note": "Free 1.5"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Net Scheme Allowed",
+     "note": "Net Scheme = No: no fraction valuation offered"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[contains(@class,\"bill-value-text\") and contains(.,\"250.00\")]",
+     "note": "No value for the fraction"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_SALE_118_no"
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No",
+     "note": "Free Quantity Required in Sale back to No"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_256",
+    "TC_SALE_105",
+    "TC_SALE_106",
+    "TC_SALE_121"
+   ],
+   "notes": "Uses a manual free 1.5 on qty 3 instead of a master scheme (no scheme item in QA data); Configuration button state not asserted (selector unknown)."
+  },
+  {
+   "id": "TC_CHEM_111",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (also closes Set Transaction Preferences)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "First Barcode cell"
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Bill Settings (gear icon)"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//tabs//ul/li)[last()]",
+     "note": "Advance Setting tab"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "select",
+     "target": "#rateFromMasterBatchDate",
+     "value": "Batchwise",
+     "note": "Rates Pick = Batchwise"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "#rateFromMasterBatchDate >> visible=true",
+     "value": "Batchwise"
+    },
+    {
+     "action": "select",
+     "target": "#DefaultBillingRate",
+     "value": "M.R.P.",
+     "note": "Default Billing Rate = M.R.P."
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "#DefaultBillingRate >> visible=true",
+     "value": "M.R.P."
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Esc Close the empty bill"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (also closes Set Transaction Preferences)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"])[1]",
+     "note": "Barcode cell of line 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter on the empty Barcode cell opens Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@placeholder=\"Search here..\"]",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "xpath=//ngb-modal-window//input[@placeholder=\"Search here..\"]",
+     "note": "Select QA_Item_GST12"
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@placeholder=\"Search here..\"]",
+     "value": "QAB1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"]//div[@col-id=\"batchName\" and normalize-space()=\"QAB1\"]",
+     "inside_modal": true,
+     "note": "Batch QAB1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Select batch QAB1"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"batchLinkID\" and contains(.,\"QAB1\")])[1]"
+    },
+    {
+     "action": "press",
+     "value": "2",
+     "target": "#txt-unitToEnteredValue-0",
+     "note": "Quantity 2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "2"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//*[normalize-space()=\"Discount Info\"])[1]",
+     "note": "Click outside the grid"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"salePurchaseRate\" and contains(.,\"120.00\")])[1]",
+     "note": "Rate = batch QAB1 M.R.P. 120.00"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"DisplayAmount\" and contains(.,\"240.00\")])[1]",
+     "note": "Amount 2 x 120 = 240.00 (tax inclusive)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_111"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Clear the unfinished line"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the bill"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "without saving",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_231"
+   ],
+   "notes": "QA Chemist has no QA_BATCH_ITEM/QA_B_A; uses QA_Item_GST12 batch QAB1 (batch M.R.P. 120 per TC_SALE_231). Bill not saved."
+  },
+  {
+   "id": "TC_CSAL_024",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (also closes Set Transaction Preferences)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "First Barcode cell"
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Bill Settings (gear icon)"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//tabs//ul/li)[last()]",
+     "note": "Advance Setting tab"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes",
+     "note": "Free Quantity Required in Sale = Yes (if offered)",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale >> visible=true",
+     "value": "Yes",
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//button[starts-with(@id,\"btnEsc\")]",
+     "note": "Esc Close the empty bill"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (also closes Set Transaction Preferences)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"])[1]",
+     "note": "Barcode cell of line 1"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter on the empty Barcode cell opens Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@placeholder=\"Search here..\"]",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "QA_Item_GST12"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "target": "xpath=//ngb-modal-window//input[@placeholder=\"Search here..\"]",
+     "note": "Select QA_Item_GST12"
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "xpath=//ngb-modal-window//input[@placeholder=\"Search here..\"]",
+     "value": "QAB1",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"]//div[@col-id=\"batchName\" and normalize-space()=\"QAB1\"]",
+     "inside_modal": true,
+     "note": "Batch QAB1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Select batch QAB1"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"batchLinkID\" and contains(.,\"QAB1\")])[1]"
+    },
+    {
+     "action": "press",
+     "value": "1",
+     "target": "#txt-unitToEnteredValue-0",
+     "note": "Quantity 1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-unitToEnteredValue-0",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"Free\"]",
+     "note": "QA Chemist: no Free column"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "#txt-free-0",
+     "note": "No Free qty box on the row"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_024_chemist"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Clear the unfinished line"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the bill"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "without saving",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes",
+     "note": "Free Quantity Required in Sale = Yes"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell of line 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter",
+     "note": "Qty 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-free-0:focus",
+     "note": "QA Billing General: Free cell asked after Qty"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"Free\"]",
+     "note": "Free column shown"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_024_billing"
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No",
+     "note": "Free Quantity Required in Sale back to No"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_231",
+    "TC_SALE_121",
+    "TC_CHEM_017"
+   ],
+   "notes": "Free qty setting via the bill Settings panel; chemist select is optional (may not be offered). Second use_company switches to QA Billing General. Nothing saved."
+  },
+  {
+   "id": "TC_CHEM_195",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Dashboard first"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Welcome To Marg Books"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+N",
+     "note": "New sale bill (Alt+N)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill No."
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//input[contains(@class,\"mydate\")]",
+     "note": "Bill Date (also closes Set Transaction Preferences)"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Accept date; Cash Account fills in"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account"
+    },
+    {
+     "action": "assert_text",
+     "value": "Party Name",
+     "note": "Header label Party Name"
+    },
+    {
+     "action": "assert_text",
+     "value": "Bill No.",
+     "note": "Header label Bill No."
+    },
+    {
+     "action": "assert_text",
+     "value": "Date",
+     "note": "Header label Date"
+    },
+    {
+     "action": "assert_text",
+     "value": "Patient Mob",
+     "note": "Header label Patient Mob"
+    },
+    {
+     "action": "assert_text",
+     "value": "Patient Name",
+     "note": "Header label Patient Name"
+    },
+    {
+     "action": "assert_text",
+     "value": "Address",
+     "note": "Header label Address"
+    },
+    {
+     "action": "assert_text",
+     "value": "Doctor Mob",
+     "note": "Header label Doctor Mob"
+    },
+    {
+     "action": "assert_text",
+     "value": "Doctor Name",
+     "note": "Header label Doctor Name"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"Product\"]",
+     "note": "Grid column Product"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"Packing\"]",
+     "note": "Grid column Packing"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"Batch\"]",
+     "note": "Grid column Batch"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"Exp. Date\"]",
+     "note": "Grid column Exp. Date"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"M.R.P\"]",
+     "note": "Grid column M.R.P"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][normalize-space()=\"Amount\"]",
+     "note": "Grid column Amount"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[contains(@class,\"ag-header-cell\")][starts-with(normalize-space(),\"Unit\")]",
+     "note": "Unit column(s)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_195"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Clear the unfinished line"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the bill"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "without saving",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_231",
+    "TC_CHEM_017"
+   ],
+   "notes": "Header labels via assert_text (partial text for the Mob./ID labels); grid headers via ag-header-cell xpath as in TC_CHEM_017."
+  },
+  {
+   "id": "TC_CSAL_120",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Counter Sale = Yes",
+     "note": "Counter Sale on"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+A",
+     "note": "Counter Sale (Alt+A)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Counter Sale [Multi Customers]"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-Customer-0",
+     "value": "1",
+     "note": "Cust 1 on the first line",
+     "optional": true
+    },
+    {
+     "action": "press",
+     "target": "#txt-Customer-0",
+     "value": "Enter",
+     "note": "Customer 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter on Barcode opens the item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\" and @col-id=\"Product\" and normalize-space(.)=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take QA_Item_GST12 (qty 1)"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"]//div[@col-id=\"batchName\" and normalize-space()=\"QAB1\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Batch QAB1"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"][.//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST12\")]]//div[@col-id=\"Amount\" and contains(.,\"120.00\")]",
+     "note": "QA Chemist: counter sale rate = M.R.P. 120 (amount 120.00 for qty 1)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_120_chemist"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Back to the dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Leave Counter Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "assert_setting",
+     "value": "Counter Sale = Yes"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+A",
+     "note": "Counter Sale (Alt+A)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Counter Sale [Multi Customers]"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-Customer-0",
+     "value": "1",
+     "note": "Cust 1 on the first line",
+     "optional": true
+    },
+    {
+     "action": "press",
+     "target": "#txt-Customer-0",
+     "value": "Enter",
+     "note": "Customer 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter on Barcode opens the item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\" and @col-id=\"Product\" and normalize-space(.)=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take QA_Item_GST12 (qty 1)"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"][.//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST12\")]]//div[@col-id=\"Amount\" and contains(.,\"100.00\")]",
+     "note": "QA Billing General: counter sale rate = Rate A 100 (amount 100.00)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CSAL_120_billing"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Back to the dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Leave Counter Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_159",
+    "TC_CSAL_114",
+    "TC_CSAL_031",
+    "TC_SALE_231"
+   ],
+   "notes": "Uses QA_Item_GST12 (QA Chemist batch QAB1 MRP 120; QA Billing General rate 100). Counter sale lines stay stored under customer 1 (real-time save); Amount col-id from TC_SALE_159."
+  },
+  {
+   "id": "TC_CHEM_115",
+   "company": "QA Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Counter Sale = Yes",
+     "note": "Counter Sale on"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+A",
+     "note": "Counter Sale (Alt+A)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Counter Sale [Multi Customers]"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-Customer-0",
+     "value": "1",
+     "note": "Cust 1 on the first line",
+     "optional": true
+    },
+    {
+     "action": "press",
+     "target": "#txt-Customer-0",
+     "value": "Enter",
+     "note": "Customer 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter on Barcode opens the item list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\" and @col-id=\"Product\" and normalize-space(.)=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Take QA_Item_GST12 (qty 1)"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "wait_text",
+     "value": "Closing Qty.",
+     "note": "Batch window"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"]//div[@col-id=\"batchName\" and normalize-space()=\"QAB1\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Batch QAB1"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"][.//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST12\")]]//div[@col-id=\"Amount\" and contains(.,\"120.00\")]",
+     "note": "Counter sale line QA_Item_GST12 batch QAB1, amount 120.00"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Leave the empty next line"
+    },
+    {
+     "action": "click_text",
+     "value": "No",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Stay in Counter Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Convert To Bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Conversion"
+    },
+    {
+     "action": "fill",
+     "target": "#fromCustId",
+     "value": "1",
+     "inside_modal": true,
+     "note": "Customer Id 1"
+    },
+    {
+     "action": "click",
+     "target": "#btn-Save",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill 1"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"ledgerName\"]",
+     "value": "Cash Account",
+     "optional": true
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"itemLinkID\" and contains(.,\"QA_Item_GST12\")]][.//div[@col-id=\"batchLinkID\" and contains(.,\"QAB1\")]][.//div[@col-id=\"DisplayAmount\" and contains(.,\"120.00\")]]",
+     "note": "Same item, batch QAB1 and amount 120.00 in the bill"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_115_bill"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the bill"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Format",
+     "note": "Saved: print popup"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+A",
+     "note": "Counter Sale (Alt+A)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Counter Sale [Multi Customers]"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Convert To Bill again"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Conversion"
+    },
+    {
+     "action": "fill",
+     "target": "#fromCustId",
+     "value": "1",
+     "inside_modal": true
+    },
+    {
+     "action": "click",
+     "target": "#btn-Save",
+     "inside_modal": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Customer Id 1 not found!",
+     "note": "Converted entries are not offered again"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CHEM_115"
+    },
+    {
+     "action": "press",
+     "value": "Escape"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Back to the dashboard"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Leave Counter Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_SALE_159",
+    "TC_CSAL_114"
+   ],
+   "notes": "Destructive: saves a bill in QA Chemist. Uses QA_Item_GST12/QAB1 instead of QA_BATCH_ITEM/QA_B_A; row-based assert holds if customer 1 had other lines. 'Customer Id 1 not found!' after conversion is assumed."
+  },
+  {
+   "id": "TC_GRBI_376",
+   "company": "QA Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes",
+     "note": "Free Quantity Required in Sale = Yes"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "Yes"
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "Always",
+     "note": "Free Quantity Required in Decimal = Always"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "Always"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell of line 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter",
+     "note": "Qty 2"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-free-0:focus",
+     "note": "Free column asked after Qty"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-free-0",
+     "value": "0.5",
+     "note": "Free 0.5"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Net Scheme Allowed? Yes (if asked)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"free\" and contains(.,\"0.50\")]",
+     "note": "Always: Free accepts 0.5"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_376_always"
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "If In Master",
+     "note": "Free Quantity Required in Decimal = If In Master"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "If In Master"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Only if an unsaved bill was open"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+n",
+     "note": "New sale bill (Cash Account)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"itemLinkID\"]",
+     "note": "Product cell of line 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-itemLinkID-0",
+     "value": "Space",
+     "note": "Open Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Item_GST12",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\"][normalize-space()=\"QA_Item_GST12\"]",
+     "inside_modal": true
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.3
+    },
+    {
+     "action": "press",
+     "target": "#txt-quantity-0",
+     "value": "Enter",
+     "note": "Qty 2"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-free-0:focus"
+    },
+    {
+     "action": "press",
+     "target": "#txt-free-0",
+     "value": "0"
+    },
+    {
+     "action": "press",
+     "target": "#txt-free-0",
+     "value": "."
+    },
+    {
+     "action": "press",
+     "target": "#txt-free-0",
+     "value": "5"
+    },
+    {
+     "action": "sleep",
+     "value": 0.5
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "#btnNo",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"free\" and contains(.,\"0.50\")]",
+     "note": "Other value: Free is not kept as 0.50 ('.' not accepted for a non-decimal item)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GRBI_376_other"
+    },
+    {
+     "action": "click",
+     "target": "#aControlRoomSetting",
+     "note": "Sale Bill Setting panel"
+    },
+    {
+     "action": "wait_text",
+     "value": "Sale Bill Setting"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "Always",
+     "note": "Put Free Quantity Required in Decimal back to Always"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQuantityRequiredinDecimal",
+     "value": "Always"
+    },
+    {
+     "action": "click_text",
+     "value": "Advance Setting",
+     "inside_modal": true
+    },
+    {
+     "action": "select",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No",
+     "note": "Free Quantity Required in Sale back to No"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_value",
+     "target": "#freeQtyConditionOnSale",
+     "value": "No"
+    },
+    {
+     "action": "click",
+     "target": "button.itemcontrolClose >> visible=true",
+     "note": "Close the settings panel"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "note": "Leave the bill without saving"
+    },
+    {
+     "action": "wait_text",
+     "value": "Transaction data will be loss",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_SALE_256",
+    "TC_SALE_121"
+   ],
+   "notes": "Billing variant of the grocery/billing case with QA_Item_GST12 (no 'Sugar (loose) kg' in QA data). Settings via bill Settings panel, put back at the end."
+  },
+  {
+   "id": "TC_GARM_076",
+   "company": "QA Garment",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA Garment"
+    },
+    {
+     "action": "press",
+     "value": "Alt+h"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_setting",
+     "value": "Discount parameter wise = Yes",
+     "note": "Disc % per variant in the qty window"
+    },
+    {
+     "action": "set_setting",
+     "value": "Allow to modify Rate and Discount in Sale = Allow",
+     "note": "Rate/discount editable in the qty window"
+    },
+    {
+     "action": "open_screen",
+     "target": "sale_bill",
+     "note": "Sale > Bill > + (new bill)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Invoice Value"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "click",
+     "target": "xpath=//div[@row-index=\"0\"]//div[@col-id=\"tmp_barcode\"]",
+     "note": "First Barcode cell"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter on the empty Barcode cell"
+    },
+    {
+     "action": "wait_text",
+     "value": "Select Item"
+    },
+    {
+     "action": "wait_text",
+     "value": "Total no of items"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "fill",
+     "target": "input#searchItems",
+     "value": "QA_Shirt",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//ngb-modal-window//div[@role=\"gridcell\" and @col-id=\"Product\" and normalize-space(.)=\"QA_Shirt\"]"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Variant list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Show All Parameter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"balanceQty\"]][.//div[@col-id=\"paramPredefineConfigLinkid2text\" and normalize-space()=\"Black\"]]//div[@col-id=\"BarCode\"]",
+     "inside_modal": true,
+     "note": "Variant Black"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter opens the qty window"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-qty-0:focus"
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "2"
+    },
+    {
+     "action": "sleep",
+     "value": 0.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-qty-0",
+     "value": "2"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//div[@role=\"row\"][.//div[@col-id=\"balanceQty\"]][.//div[@col-id=\"paramPredefineConfigLinkid2text\" and normalize-space()=\"Red\"]]//div[@col-id=\"BarCode\"]",
+     "inside_modal": true,
+     "note": "Variant Red"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter opens the qty window"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-qty-1:focus"
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "sleep",
+     "value": 0.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-qty-1",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the variant list"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//ngb-modal-window)[1]//div[contains(concat(\" \",@class,\" \"),\" ag-header-cell \")][normalize-space()=\"Disc %\"]",
+     "note": "Disc % column in the qty window"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[1]//div[@row-index=\"0\"]//div[@col-id=\"mrp\"]",
+     "inside_modal": true,
+     "note": "MRP cell"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter moves to Sale Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 0.8
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-saleRate-0:focus"
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "5"
+    },
+    {
+     "action": "press",
+     "value": "0"
+    },
+    {
+     "action": "press",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-saleRate-0",
+     "value": "500"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Next cell: Disc %"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "1"
+    },
+    {
+     "action": "press",
+     "value": "0"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Disc % 10"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[1]//div[@row-index=\"1\"]//div[@col-id=\"mrp\"]",
+     "inside_modal": true,
+     "note": "MRP cell"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Enter moves to Sale Rate"
+    },
+    {
+     "action": "sleep",
+     "value": 0.8
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-saleRate-1:focus"
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "6"
+    },
+    {
+     "action": "press",
+     "value": "0"
+    },
+    {
+     "action": "press",
+     "value": "0"
+    },
+    {
+     "action": "sleep",
+     "value": 0.5
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-saleRate-1",
+     "value": "600"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Next cell: Disc %"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Control+a"
+    },
+    {
+     "action": "press",
+     "value": "0"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Disc % 0"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//ngb-modal-window)[1]//div[@role=\"row\"][.//div[@col-id=\"paramPredefineConfigLinkid2text\" and normalize-space()=\"Black\"]][.//div[@col-id=\"amount\" and contains(.,\"900.00\")]]",
+     "note": "S/Black amount 900.00 (1000 - 10%)"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//ngb-modal-window)[1]//div[@role=\"row\"][.//div[@col-id=\"paramPredefineConfigLinkid2text\" and normalize-space()=\"Red\"]][.//div[@col-id=\"amount\" and contains(.,\"600.00\")]]",
+     "note": "M/Red amount 600.00"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "F10 commits"
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"0\"][.//div[@col-id=\"itemLinkID\" and normalize-space()=\"QA_Shirt\"]][.//div[@col-id=\"DisplayAmount\"][contains(.,\"1,500.00\") or contains(.,\"1500.00\")]]",
+     "note": "QA_Shirt line amount 1500.00"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_GARM_076"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "click_text",
+     "value": "Close",
+     "optional": true,
+     "always": true,
+     "note": "Esc Close the bill without saving"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+h",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_GARM_062",
+    "TC_GARM_077"
+   ],
+   "notes": "Navigation copied; Disc % cell reached by Enter after Sale Rate (its cell id is not in passing cases). Nothing saved; runner restores the rate/discount setting."
+  }
+ ],
+ "skipped": [
+  {
+   "id": "TC_GRBI_337",
+   "reason": "Needs a category scheme (Dairy) and items Amul Butter 100g / Lays 52g with categories - not in QA data; Create Scheme grid not covered by passing cases."
+  },
+  {
+   "id": "TC_SALE_158",
+   "reason": "Needs two cess items (cess % and cess amount) plus the cess setting; no QA data or passing case covers cess entry."
+  },
+  {
+   "id": "TC_SALE_237",
+   "reason": "Needs QA_BATCH_ITEM with item-master deal 10+1 and batch QA_B_A deal 5+1 in QA Chemist (not in QA data); CR 150 Free Deal from never automated."
+  },
+  {
+   "id": "TC_SALE_123",
+   "reason": "Edits the item-master scheme type (Full/Half/1-3/Qtr) - item scheme fields not in any passing case and no scheme item in QA data."
+  },
+  {
+   "id": "TC_CHEM_006",
+   "reason": "Needs a batch carrying a 5+1 scheme in QA Chemist and QA Pharma Distribution - not in QA data."
+  },
+  {
+   "id": "TC_CSAL_156",
+   "reason": "Needs combo-offer scheme QA_Combo (item X qty 2 -> 1 free) - not in QA data."
+  },
+  {
+   "id": "TC_GRBI_341",
+   "reason": "Needs Nestle company scheme 5+2 in BOX and multi-unit Maggi 70g (conv 12) - not in QA data."
+  },
+  {
+   "id": "TC_GRBI_225",
+   "reason": "Needs a zero-rate/zero-MRP item and the Counter Sale tab 'Indicate If Billing Rate Is Zero' option - neither in QA data nor in passing cases."
+  },
+  {
+   "id": "TC_CHEM_114",
+   "reason": "Needs QA_BATCH_ITEM batch QA_B_A with a 5+1 free scheme in QA Chemist - not in QA data."
+  },
+  {
+   "id": "TC_GRBI_169",
+   "reason": "Needs a PCS/BOX multi-unit item with MRP 120 per box of 12 and Multi Unit Billing config - not in QA data."
+  },
+  {
+   "id": "TC_GRBI_170",
+   "reason": "Needs an item with MRP 45.00 / sale rate 42.00 in QA Grocery - not in QA data (grocery MRP-wise items prompt for M.R.P)."
+  },
+  {
+   "id": "TC_GRBI_358",
+   "reason": "Day-of-week dependent (must run on a Sunday and a Monday)."
+  },
+  {
+   "id": "TC_GRBI_135",
+   "reason": "Needs a Unit-in-Decimal item rate 100 GST 0% - not in QA data."
+  },
+  {
+   "id": "TC_GRBI_221",
+   "reason": "Needs an item with MRP 60 / A-Rate 55 and the Counter Sale tab CR 292 setting - not in QA data or passing cases."
+  },
+  {
+   "id": "TC_CSAL_042",
+   "reason": "Needs settings 'Item Discount2' and 'Bill Discount 2' (no set_setting names known from passing cases) plus lumpsum volume discount 2."
+  },
+  {
+   "id": "TC_CHEM_059",
+   "reason": "Needs QA_BATCH_ITEM batch QA_B_EXP previously sold with a free scheme, and CR 190 changes - not in QA data."
+  },
+  {
+   "id": "TC_GRBI_357",
+   "reason": "Time-of-day dependent (07:00-10:00 window)."
+  },
+  {
+   "id": "TC_GRBI_087",
+   "reason": "Needs Revise-MRP data (112 -> 105) plus invoice designer customisation and print preview output - print layout not checkable in the runner."
+  }
+ ]
+}

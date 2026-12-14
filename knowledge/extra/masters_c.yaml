@@ -1,0 +1,843 @@
+area: masters_c
+summary: |
+  Utility, template, data-management and support screens not covered by the other knowledge files:
+  PharmaNxt help screens (/pharmanxt/pnext item-wise details, /pharmanxt/salt-search), the print-template
+  designer (/print-template, /print-template/create-template, /print-template/downloadtemplate), Data Management
+  tools under /setup (Rearrange, Cost Reposting, Design Template, Health Checkup, Split Database, Download From
+  Server) and the Support module (/support/...: company-wise subscription, email inbox, feedback, feedback list,
+  manage / buy / upgrade subscription, email method mapping, backup restore, SMS notification log, support
+  ticket, user log book).
+  Most /setup and /support routes are also reachable as /menu/<x>, /report/<x> and /support/plan/<x> (same
+  component). Many of these screens write to the main (MargErpDBMain) database or to the subscription/billing
+  backend (BSS), so tests must stay read-only unless run in a QA company: Split Database, Cost Reposting,
+  Rearrange, Backup Restore, subscription payment and template Set as Default / Delete all change data.
+  Built from code-kb (static index of newmarg-webangular20 and margbookscoreapi); nothing was checked on screen.
+
+screens:
+  # ---------------------------------------------------------------- PharmaNxt
+  - name: Item Wise Details (PharmaNxt item help)
+    route: /pharmanxt/pnext
+    menu: "no menu row (opened from PharmaNxt search / party details)"  # unverified
+    purpose: "PharmaNxt item help ('Item wise details help (Beta Version !)'): lists items with substitutes and shows salt information (How it Works, Dosage, Side Effect) in a popup."
+    fields: []
+    grid_columns:
+      - label: Item Name
+        id: pharmaGrid
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["ag-grid id pharmaGrid, gridOptions gridOption1, rowData gridData (item-wise-details.component.html:110)"]
+      - label: Strength / Type / Packing / Mrp / Company / HSN Code / GST% / Substitute / Google
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["Further columns exist (system-kb lists 6 more not named)"]
+    buttons:
+      - "Back (backButtonClicked)"
+      - "← Back to party details"
+      - "Salt info (openSaltInfoPopup) / close (closeSaltInfo)"
+    messages: []
+    flows:
+      - "Loads item rows through PharmaNxt APIs: GetSaltDetails_POST, ItemAlternate_POST, ItemParty, SaltSearch"
+      - "Salt info popup headings: How it Works, Dosage, Side Effect"
+    rules:
+      - "Component takes @Input data (also used as a child of SearchItemWindowComponent); opened directly by route it may show no rows"  # unverified
+      - "No Control Room setting or trade check found in code-kb"
+
+  - name: Salt Search (PharmaNxt)
+    route: /pharmanxt/salt-search
+    menu: "no menu row (also opened as a popup by SearchItemWindowComponent.openSaltSearchPopup)"
+    purpose: Search medicines by salt name and see salt details.
+    fields:
+      - label: Find Item
+        id: SearchBox
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules:
+          - "(input) searchKeyDown -> getSaltList(keyword) calls Global.pharmaNext.saltListing (GetSaltSearchByName_POST) and fills the grid"
+    grid_columns:
+      - label: Item Name / Details / Google / Action
+        id: saltSerach
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules:
+          - "ag-grid id saltSerach (ref companyGrid), sorted by Item_Name"
+          - "Row double click (onDoubleClicked) opens the item-wise search (openItemWiseSearch)"
+    buttons: []
+    messages:
+      - text: "not-found-message component"
+        when: "Search returns no rows"  # unverified
+    flows:
+      - "Type in Find Item -> list -> loadSaltDetails(saltId) calls Global.pharmaNext.saltDetails (GetSaltDetails_POST) and shows FurtherInfo, Howitwork, WhoShouldNotTake, dosage, sideEffect, uses"
+    rules:
+      - "loadSaltDetails sends hard-coded LoginID 28433, Licence 1124654, Search_ID 120, Latitude/Longitude of Delhi (salt-search.component.ts:108-120), not the signed-in user's data"
+      - "No Control Room setting or trade check found in code-kb"
+
+  # ---------------------------------------------------------------- Print templates
+  - name: Template Design (Template Customize / Invoice Template)
+    route: /print-template
+    menu: Template Management > Invoice Template
+    purpose: "'Template Customize -' page: choose a document type on the left; the right side (TemplateListingComponent) shows Predefined and Custom print designs for it; Import a .mrg design."
+    fields:
+      - label: Document type list (left)
+        id: templateTypeSelected
+        type: list
+        required: false
+        settings: []
+        trades: []
+        rules:
+          - "Loaded by loadTemplateType(): GET Reports/GetInvoiceReportTypeList {complinkid}; rows DataType 230 relabelled 'Material Issue', 231 'Material Receive'"
+          - "planFilteredTemplate() hides document types whose product feature (Productfeaturesdata) has IsEnable 0"
+      - label: Import
+        id: fileType
+        type: file
+        required: false
+        settings: []
+        trades: []
+        rules:
+          - "Hidden input accept='.mrg'; importList accepts a file only if its name contains '.mrg' (includes, not endsWith)"
+          - "POST Reports/ImportReportTemplate {FileData base64, FileName, ReportType, TemplateType 1, UserLinkId, UserName}"
+      - label: Settings
+        type: button
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    grid_columns: []
+    buttons:
+      - "Import (importInvoice)"
+      - "Settings"
+    messages:
+      - text: "Invalid file format. Only .mrg format supported!"
+        when: "Import of a file whose name does not contain .mrg (AlertMsg.InvalidTemplateFile)"
+    flows:
+      - "Open -> ngOnInit: createForm, loadTemplateType, loadDesign (PrintTemplate/PrintTemplateList), loadGalleryBusinessTypes (StaticData/Company)"
+      - "Pick a document type -> design cards of TemplateListingComponent (see /print-template/create-template)"
+      - "Import .mrg -> Reports/ImportReportTemplate writes ReportTemplate, Customreports, PrintTemplate, ManageAttachMent, AuditTrail"
+    rules:
+      - "Import success check compares data.status == '1' against the envelope object, so the success branch never runs under HTTP-200 Result<T> (doc defect D3)"  # unverified
+      - "Document types shown depend on the product plan features (Productfeaturesdata), not on Control Room"
+
+  - name: Template Listing (design cards)
+    route: /print-template/create-template
+    menu: "no menu row (child of Template Customize)"
+    purpose: Design cards for the selected document type - Predefined Template and Custom Template; preview, customise, set as default, delete, export.
+    fields: []
+    grid_columns: []
+    buttons:
+      - "Show More (showMorePredefineTemplate)"
+      - "Set as Default"
+      - "Settings"
+      - "Customise (pencil: opens the design editor, or Template Studio for studio templates)"
+      - "Delete (deleteTemplate, custom designs only)"
+      - "Export (exportingData, custom designs only)"
+      - "thumbnail click = preview (previewDesign)"
+    messages:
+      - text: "Are you sure you want to delete the selected Record?"
+        when: "Delete icon on a custom design"
+    flows:
+      - "Set as Default: POST PrintTemplate/SaveUpdateprint with the design object, ActionType 'a' if it was predefined else 'e', ispredefine 0, isdefault 1, reporttype = selected DataType, menulinkid / parentMenuLinkId (sale types 1-8,10,211,212 -> 112725066)"
+      - "Delete: GET PrintTemplate/DeleteTemplate (writes dbo.PrintTemplate)"
+      - "Export: POST Reports/ExportReportTemplate (downloads a .mrg)"
+    rules:
+      - "Predefined designs are narrowed by business type (PrintTemplate.businesstype in the main DB)"
+      - "Set as Default on a predefined design creates a company copy (ActionType 'a')"
+
+  - name: Template Design - Download Invoice Design (gallery)
+    route: /print-template/downloadtemplate
+    menu: Template Management > Download Invoice Design
+    purpose: Same TemplateDesignComponent with the 'Invoice Design Gallery' opened behind a service-provider password dialog; download a trade-wise design as .mrg.
+    fields:
+      - label: Please Enter Password
+        id: galleryPassword
+        type: password
+        required: true
+        settings: []
+        trades: []
+        rules:
+          - "Dialog heading 'Only For Service Provider'; Continue runs validateGalleryPassword, Cancel closeGalleryPassword"
+          - "Wrong password sets galleryPasswordError"  # unverified (message text not in code-kb)
+      - label: Search Templates
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["(input) onGallerySearch"]
+      - label: Trade
+        id: galleryTrade
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: ["(change) onGalleryTradeChange; list from StaticData/Company business types"]
+      - label: Paper / Orientation
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: ["onGalleryPaperChange / onGalleryOrientationChange"]
+    grid_columns: []
+    buttons:
+      - "Category filters: All Templates, Pharmacy, GST, Thermal, A4, Premium (setGalleryCategory)"
+      - "Preview (openGalleryPreview)"
+      - "Download (downloadGalleryTemplate)"
+      - "Close / ✕"
+      - "Buy Now (Premium Template dialog)"
+    messages:
+      - text: "Purchase request noted for ..."
+        when: "Buy Now on a premium design (toast; text continues with the template name)"
+    flows:
+      - "Gallery list from GET InvoiceDesignDownload/InvoiceDownload (reads MargErpDBMain.TradeWiseInvoiceDesign)"
+      - "Download saves a .mrg file; to install it the user Imports it on /print-template"
+    rules:
+      - "ispaid is hard-coded 0 when mapping gallery rows, so the Premium path cannot occur with the current mapping"  # unverified (static inference in docs)
+
+  # ---------------------------------------------------------------- Data management (/setup)
+  - name: Cost Reposting
+    route: /setup/costreposting
+    menu: Data Management > Cost Reposting
+    purpose: Re-derive the stored cost of items/batches and of posted sale lines for the current financial year.
+    fields:
+      - label: Cost Reposting Rate
+        type: radio
+        required: true
+        settings: []
+        trades: []
+        rules:
+          - "Chooses batch or item mode (fromBatchOrItem 0 batch / 1 item)"  # unverified (option labels not in code-kb)
+    grid_columns: []
+    buttons: ["Submit", "Back (backPage)"]
+    messages:
+      - text: "Cost RePosting Process Completed successfully"
+        when: "res.status.status == '1' or httpstatuscode '200' after Submit (AlertMsg.CostReposting)"
+    flows:
+      - "Submit -> POST StockOpeningBalance/costReposting?fromBatchOrItem=n -> dbo.sp_repostingCost"
+      - "Batch mode: BatchMaster.costPerPcs = taxable value / (qty + free) from purchase lines; PurchaseChallanBillDetail.cost likewise; SaleChallanBillDetail.cost = BatchMaster.costPerPcs for bills in the financial year"
+      - "Item mode: SaleChallanBillDetail.cost = ItemMaster.cost for bills in the financial year"
+    rules:
+      - "Same component as Rearrange; mode is chosen by URL (reArrange = url == '/setup/rearrange')"
+      - "Rewrites historical cost on posted bills -> changes gross-profit reports; run only in a QA company"
+      - "No failure branch in the component: a failed call shows nothing from this screen"
+
+  - name: Rearrange (series renumbering)
+    route: /setup/rearrange
+    menu: Data Management > Rearrange
+    purpose: Renumber the document numbers of a voucher type / series, or the patient, item or barcode codes.
+    fields:
+      - label: Accounting Transaction
+        id: datatype
+        type: select
+        required: true
+        settings: []
+        trades: []
+        rules:
+          - "List from Reports/GetInvoiceReportTypeList filtered DataType >= 51"
+          - "Special data types: 235 patient code, 236 item code, 237 barcode (show Patient / Item / Barcode Series and hide Multi-Series)"
+          - "Receipt / Payment single entry send datatype1 from the list row (DataType1)"
+      - label: Multi-Series
+        id: multiserieslinkid
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: ["Hidden for data types 235/236/237; series from common/seriesObj"]
+      - label: Patient Series
+        id: patientSeries
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["Shown for data type 235 (isPatientCodeRequired 1)"]
+      - label: Item Series
+        id: itemSeries
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["Shown for data type 236 (isItemCodeRequired 1)"]
+      - label: Barcode Series
+        id: barcodeSeries
+        type: number
+        required: false
+        settings: []
+        trades: []
+        rules: ["Shown for data type 237; default from item/GetBarCode (dbo.GetBarcode)"]
+    grid_columns: []
+    buttons: ["Submit", "Back (backPage)"]
+    messages:
+      - text: "Series generated successfully"
+        when: "httpstatuscode == '202' after Submit"
+      - text: "Rearrange Process Completed successfully"
+        when: "res.status.status == '1' or httpstatuscode '200' after Submit (AlertMsg.ReArrange)"
+    flows:
+      - "Submit -> POST Common/RearrangeVoucherSeries {complinkid, datatype, datatype1, multiserieslinkid, isPatientCodeRequired, isItemCodeRequired, isBarcode...} (touches MultiSeries, Voucher, PatientMaster, ItemMaster, BatchMaster)"  # unverified (endpoint matched by name; client URL constant not seen)
+    rules:
+      - "On failure the API returns a bare ResultStatus; the screen shows nothing (no failure branch)"
+      - "Reads ControlRoomService (barcode mode, Control Room 103 'Barcode Required')"  # unverified
+      - "Renumbers saved documents; run only in a QA company"
+
+  - name: Design Template
+    route: /setup/designtemplate
+    menu: "no menu row; reached from Manage Template goToDesign (navigate ['/setup/designtemplate'])"
+    purpose: Shell page (isFromUtility = 1) for the invoice design editor from Template Management > Invoice Design.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows:
+      - "Constructor/ngOnInit only; template design.template.component.html content not in code-kb"  # unverified
+    rules:
+      - "Injects ControlRoomService and MrgHttpService but no API call is indexed for it"
+
+  - name: Health Checkup
+    route: /setup/healthcheckup
+    menu: "no menu row matched"
+    purpose: "Health checkup screen; its template (health-checkup.component.html) carries a Stock Transfer layout"
+    fields:
+      - label: Date
+        type: date
+        required: false
+        settings: []
+        trades: []
+        rules: ["marg-mat-datepicker; onDateKeyUp / onDateBlur"]
+      - label: Invoice No. / From Store / To Store / Stock Type / Ledger
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["Labels in the template; form healthCheckUpForm"]  # unverified (purpose of each field not in code-kb)
+    grid_columns:
+      - label: S.No. / Product / Batch / Exp. / Qty. / Unit / Rate / Amt. / Additional Details / Amount
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    buttons: ["Back", "F10 Save", "Esc Close"]
+    messages: []
+    flows:
+      - "No API call indexed for this component (system-kb: API calls -)"
+    rules:
+      - "Looks like an unfinished copy of the Stock Transfer screen; nothing is saved"  # unverified
+
+  - name: Split Database
+    route: /setup/splitdatabase
+    menu: "no menu row matched (also /splitdatabase)"
+    purpose: "Wizard 'Split database -->' that starts a new book (database) from a split date, carrying forward opening balances, bills, stock and items."
+    fields:
+      - label: Organisation to split
+        id: orgIndex
+        type: select
+        required: true
+        settings: []
+        trades: []
+        rules: ["Step 1 'Organisation'; company list from Company/list; onOrgChange"]
+      - label: Choose the date your new book should start
+        id: date
+        type: date
+        required: true
+        settings: []
+        trades: []
+        rules:
+          - "Step 2 'Split date'; buttons 'Use recommended · 1 Sep 2025', Current year / Previous year / Last 2 years (setPeriod)"
+          - "Financial years from Company/GetFinancialYears"
+      - label: What moves into the new database
+        id: splitDataModel.SplitOptions
+        type: checkbox
+        required: false
+        settings: []
+        trades: []
+        rules: ["Step 3 'Options': OpeningBalances, BillByBillOutstandings, StockAndItemMasters (toggleCarry); 'Batch clean-up'"]
+      - label: Review & confirm
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["Step 4 'Review'"]
+    grid_columns: []
+    buttons:
+      - "Next / Back / Cancel"
+      - "Split (runSplit)"
+      - "Split another company (reset)"
+      - "Open new database → (openNew)"
+      - "✕ (onClose)"
+    messages:
+      - text: "Pls. Re-login"
+        when: "Util/CheckSplitData returns status 1 (split finished)"
+      - text: "res.error.message from the server"
+        when: "Util/CheckSplitData returns status 3 (split failed); wizard goes back to step 1"
+    flows:
+      - "runSplit -> Reports/TrialBalanceReport, then POST Util/SplitData; progress 'Creating your new database…' with steps Backing up the source database / Carrying forward opening balances & bills / Copying stock, items & history / Finalising the new database"
+      - "Polls GET Util/CheckSplitData {utilLinkid, emailId} until status 1 or 3; success heading 'New database is ready'"
+    rules:
+      - "Component holds demo constants (fixed FY 2025-26 dates, sample organisation names, used counts) in code"
+      - "Creates a new database; never run outside a QA company"
+
+  - name: Download From Server (Transaction Download List)
+    route: /setup/TransactionDownload
+    menu: Data Management > Download From Server
+    purpose: "List bills received from other parties / imported PDFs ('Download From Server') and turn them into purchase or order entries."
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["externalFilterChanged filters the grid"]
+      - label: Type
+        id: typeValue
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: ["transTypeChange: value '1' -> transType 'sale', otherwise 'Order'; reloads the list"]
+      - label: Select file to Upload
+        id: ImportFile
+        type: file
+        required: false
+        settings: []
+        trades: []
+        rules: ["PDF bill import -> BillDataImport/FractoOCRProcessNew"]
+    grid_columns:
+      - label: Bill No. / Bill Date / Bill Type / Source / Party Name / Bill Amt / Balance / Action
+        id: transactionDownloadGrid
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["sorted by partyBillNo"]
+    buttons: ["Select file to Upload", "Create (createNew)", "Export (exportDataList)", "Esc (manageEsc)"]
+    messages: []
+    flows:
+      - "List: BillDataImport/listall, ErpToErpOrder/GetErp2ErpRegistration, Ledger/GetLedgerTranMultiList"
+      - "Delete an imported row: BillDataImport/DeletePdfImpdata"
+    rules:
+      - "Rights from RoleRight (CommonRights)"  # unverified
+      - "Reads ControlRoomService"  # unverified (which settings not in code-kb)
+
+  # ---------------------------------------------------------------- Support
+  - name: Company Wise Subscription
+    route: /support/CompanyWiseSubscription
+    menu: "no menu row matched"
+    purpose: List the subscription licence of each organisation and map companies to the licence.
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["externalFilterChanged"]
+    grid_columns:
+      - label: Code
+        id: companywiseGrid
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["Columns: Code, Organization Name, Branch Code, Create Date, First Payment Date, Last Payment Date, Valid Start, ..."]
+    buttons:
+      - "Company Wise Subscription (CompanywiseSubscription) opens popup 'Select  Company Wise Subscription ' (AddCompanywiseSubscription)"
+    messages: []
+    flows:
+      - "List: ProductPayment/GetCompanyLicenses (MargErpDBMain.CompanyLicenseDetails)"
+      - "Popup grid Company List / Code / Status, button Auto (SaveCompanyMappingAuto) -> ProductPayment/GetLicensesUserMapping, POST ProductPayment/SaveProductCompanyUserMapping; on close with data 1 the list reloads"
+    rules: []
+
+  - name: Email (Email List / inbox)
+    route: /support/email
+    menu: Email
+    purpose: "'Email List' inbox of purchase-import mails; open, delete, reload."
+    fields:
+      - label: Filter
+        id: SearchBox
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["externalFilterChanged; date filter with Apply (onDateKeyUp)"]
+    grid_columns:
+      - label: Date / Sender / Subject / Action
+        id: emailGrid
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["Headers translated (dashboardEmail.Date/Sender/Subject/Action); Action allows open and delete, not edit"]
+    buttons: ["Reload Inbox (reloadEmail)", "Apply", "Setting (goToSetting)"]
+    messages: []
+    flows:
+      - "List: BillPurchase/PurchaseImportEmail; delete: POST Template/DeleteEmail (updates dbo.PurchaseImportEmail)"
+      - "When no email configuration is found (isConfigurationFound false) the screen offers to go to the email setting"  # unverified
+    rules:
+      - "Route guard Authgaurd"
+
+  - name: Feedback
+    route: /support/feedback
+    menu: "no menu row (also opened as a modal from the dashboard)"
+    purpose: Send feedback to Marg (user) or reply to a feedback (admin).
+    fields:
+      - label: Subject
+        id: Subject
+        type: text
+        required: true
+        settings: []
+        trades: []
+        rules: []  # unverified (validators not in code-kb)
+      - label: Description
+        id: Description
+        type: textarea
+        required: true
+        settings: []
+        trades: []
+        rules: []  # unverified
+      - label: Reply
+        id: reply
+        type: textarea
+        required: false
+        settings: []
+        trades: []
+        rules: ["Admin only: Description = reply, Parentlinkid = the feedback's linkid, Status 1"]
+    grid_columns: []
+    buttons: ["Submit (buttonEvent)", "Home"]
+    messages:
+      - text: "Feedback submitted successfully !"
+        when: "Feedback/SaveData returns status 1"
+    flows:
+      - "Submit -> POST Feedback/SaveData (MargErpDBMain.feedback); replies loaded by GET Feedback/List"
+    rules: []
+
+  - name: Feedback List
+    route: /support/feedback-list
+    menu: "no menu row matched"
+    purpose: List of the user's feedback with status.
+    fields: []
+    grid_columns:
+      - label: S. No. / Subject / Description / Attachment / Rating / Created Date / No. of Days / Status
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    buttons: ["Home"]
+    messages: []
+    flows:
+      - "Data from Feedback/List"  # unverified (system-kb lists no API for this component)
+    rules: []
+
+  - name: Manage Subscription
+    route: /support/managesubscription
+    menu: "no menu row matched"
+    purpose: "'My Current Plan': plan details, usage charts (branches, e-way bill, e-invoice, GST verification, SMS, email, WhatsApp), payment history and invoices."
+    fields:
+      - label: Switch (monthly / yearly)
+        id: Switch
+        type: checkbox
+        required: false
+        settings: []
+        trades: []
+        rules: ["SwitchToYearly"]
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    grid_columns:
+      - label: Name / Amount (₹) / Date / Activity / Action
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["Action downloads the invoice: RegisterUser/invoiceDowload"]
+    buttons: ["Manage Plan", "Download Invoice", "Cancel", "Proceed", "upgrade", "history (historySelect)"]
+    messages: []
+    flows:
+      - "Load: ProductPayment/GetProductPaymentHistoryByUserId, ProductPayment/GetAllData, Item/upgradePlanCheckItem, User/List, Item/getBranchTableCountItem, RegisterUser/GetSmsHistoryByuserID, RegisterUser/GetEmailHistoryByuserID, MargBookBSS/MargBooksEwayEinvoicecount, Item/getTransactionDataItem"
+      - "Download Invoice -> MargBookBSS/DownloadInvoice"
+    rules: []
+
+  - name: Email Method Mapping
+    route: /support/mapping
+    menu: "no menu row matched (also /admin/support/mapping)"
+    purpose: "'Method Mapping List -->': map a sender email id to an import method for purchase-import mails."
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    grid_columns:
+      - label: Sender Email Id / Method / Action / Email Content
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    buttons: ["Add (openAddPopup -> AddMappingComponent: Sender Id, Method)", "tabs (clickTab)"]
+    messages: []
+    flows:
+      - "List: Template/ListMethod; save: POST Template/SaveMethod (MargErpDBMain.MethodMapping); method list MargExcelDataImport/GetMethodList"
+    rules:
+      - "Route guards AdminGuard (admin route) and Authgaurd"
+
+  - name: Backup Restore (Restore)
+    route: /support/restore
+    menu: "no menu row matched (same component serves /support/backup)"
+    purpose: Restore a company from a .mbk backup file (and, on /support/backup, take or schedule backups).
+    fields:
+      - label: Upload backup
+        id: uploadBackup
+        type: file
+        required: true
+        settings: []
+        trades: []
+        rules: ["Only files ending in .mbk are accepted"]
+      - label: Auto Backup / Backup Days / Destination / File name
+        id: AutoBackup
+        type: checkbox
+        required: false
+        settings: []
+        trades: []
+        rules: ["Backup side of the form (AutoBackup, BackupDays, DestinationCheckbox, destination, filename)"]
+      - label: Server IP / Port / User name / Password
+        id: serverIp
+        type: text
+        required: false
+        settings: []
+        trades: []
+        rules: ["Form controls serverIp, port, username, password"]  # unverified (when shown)
+    grid_columns:
+      - label: Backup list
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["rowClicked onDoubleClicked"]  # unverified (columns not in code-kb)
+    buttons: ["Browse (openFileDialog)", "Restore (_handlerReaderLoaded)"]
+    messages:
+      - text: "Invalid image format. Only .mbk format supported."
+        when: "Chosen file does not end in .mbk"
+      - text: "Global.serverError"
+        when: "LoadBackup answers 'Folder guid is required.' / 'AdminUserLinkID is required.' / 'DBInfolinkid is required.'"
+      - text: "AlertMsg.InvalidPSFile"
+        when: "LoadBackup answers 'Invalid backup file.'"  # unverified (constant text not in code-kb)
+    flows:
+      - "Restore: Global.BackupeExe.LoadBackup {BackupFilePath} -> Status 1 gives UploadDataFolderGUID -> startRestore() -> LocalBackupResotre/RestoreBackup (writes CompanyMaster, UserCompanyMapping, UserMaster, UserPowerCompanyWise)"  # unverified (startRestore URL)
+    rules:
+      - "Uses Electronservice: backup/restore runs through the desktop (exe) build"  # unverified
+      - "Overwrites company data; never run on a shared login"
+
+  - name: SMS Notification
+    route: /support/sms-notification
+    menu: Management Report > Sms Notification
+    purpose: "'SMS Notification' log of SMS sent by the user."
+    fields: []
+    grid_columns:
+      - label: Show Use Date / Mobile No / Module Name / Message / No of SMS
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    buttons: ["Back (backPage)", "Export PDF", "Export Excel", "Print PDF"]
+    messages: []
+    flows:
+      - "Data: RegisterUser/GetSmsHistoryByuserID (dbo.UsedSMSDetail)"
+    rules: []
+
+  - name: Subscription (buy plan)
+    route: /support/subscription
+    menu: "no menu row matched (also /subscription)"
+    purpose: "'Select a plan that suits to your business.': choose plan, tenure, users, GSTINs, organisations, add-ons, billing details, promo code and pay."
+    fields:
+      - label: YEARLY / MONTHLY
+        id: switcher
+        type: radio
+        required: false
+        settings: []
+        trades: []
+        rules: ["IsSwitch / monthchange"]
+      - label: No. of users / GSTIN / organisations
+        id: noOfUser
+        type: number
+        required: false
+        settings: []
+        trades: []
+        rules: ["noOfUser, noOfGstin, noOfOrg; + / - buttons Add, Sub, AddOrg, SubOrg"]
+      - label: Company Name / Email / Mobile No. / Country / State / City / Pincode
+        id: billingForm
+        type: text
+        required: true
+        settings: []
+        trades: []
+        rules:
+          - "billingForm with CustomTypeValidator; CheckValidEMAIl on keydown"
+          - "Country/List, State/List"
+    grid_columns:
+      - label: Item / Unit Price / Plan Duration / Amount / Add-On Total / No. of Units / Discount @ %
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["Promo discount and special discount rows"]
+    buttons: ["Plan Comparision", "Copy Url (copyPartnerPayUrl)", "Payment (checkout)", "Apply / Applied (applypromoCode)", "change plan"]
+    messages: []
+    flows:
+      - "Plans: ProductPayment/getAllPlanDetails, ProductPayment/GetAllData; partners PharmaNxt/getPartnersDetails"
+      - "Checkout: MargBookBSS/SaveTempProductPaymentBss, ProductPayment/SaveTempProductPayment, MargBookBSS/SaveUserActivity; promo MargBookBSS/GetCouponBss"
+    rules:
+      - "Starts a real payment; tests must stop before Payment"
+
+  - name: Support Ticket
+    route: /support/support-ticket
+    menu: "no menu row matched"
+    purpose: Raise, update and close support tickets with Marg.
+    fields:
+      - label: Problem Type
+        id: ProblemType_id
+        type: select
+        required: true
+        settings: []
+        trades: []
+        rules: ["Static data from MargSupport/MargSupportStaticData; subjectChange"]
+      - label: Description
+        id: Description
+        type: textarea
+        required: true
+        settings: []
+        trades: []
+        rules: ["Empty Description -> submit returns without saving; showSuggestions on keyup (ticketDesc)"]
+      - label: Attachment
+        id: ImageName
+        type: file
+        required: false
+        settings: []
+        trades: []
+        rules: ["uploadImage"]
+      - label: message
+        id: message
+        type: textarea
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    grid_columns:
+      - label: S.No. / Ticket ID / Main Disposition / Sub Disposition / ProblemType / Description / Attachment / Status / Action
+        id: supportTicket
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    buttons: ["Create Ticket", "Create/F2", "Remote Support", "Save", "Save & Exit", "Update", "Update & Exit", "Close Ticket"]
+    messages:
+      - text: "AlertMsg.NoInternent"
+        when: "Save with no internet connection"  # unverified (constant text not in code-kb)
+      - text: "AlertMsg.saveRecord"
+        when: "Ticket saved with Save (Save & Exit goes to /dashboard)"  # unverified (constant text not in code-kb)
+    flows:
+      - "Save: POST MargSupport/Save; list: MargSupport/MargPrtnerSupprtDetail; delete: MargSupport/MBSupportDeleteRecord"
+    rules:
+      - "Route guard Authgaurd; form validated by commonservice.IsValidForm"
+      - "Creates a real ticket at Marg support; do not save in tests"
+
+  - name: Upgrade Subscription
+    route: /support/upgradesubscription
+    menu: "no menu row (reached from Manage Subscription upgrade)"
+    purpose: Add credits, organisations, SMS, email, users, GSTINs, invoices, ledgers, items and add-on modules to the current plan and pay.
+    fields:
+      - label: Switch (monthly / yearly)
+        id: Switch
+        type: checkbox
+        required: false
+        settings: []
+        trades: []
+        rules: ["SwitchToYearly"]
+      - label: Credits / Organisation / SMS / Email / User / GSTIN / Invoice / Ledger / Item counts
+        type: number
+        required: false
+        settings: []
+        trades: []
+        rules: ["defautCreditesChange, defautOrganisationChange, defautSMSChange, defautEmailChange, defautUserChange, defautGstinChange, defautInvoiceChange, defautLedgerChange, defautItemChange"]
+      - label: Add-ons (Designer, Barcode Design, E-commerce, Swiggy, WhatsApp payment, Business Website, CRM, Report Designer, Loyalty, PayRoll)
+        type: checkbox
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    grid_columns: []
+    buttons: ["upgrade", "Make payment (Makepayment)", "Apply promo code", "Cancel", "Close"]
+    messages: []
+    flows:
+      - "Load: ProductPayment/GetProductPaymentHistoryByUserId, ProductPayment/GetAllData"
+      - "Pay: POST ProductPayment/EncryptAESWeb or ProductPayment/getstripeURL; promo MargBookBSS/GetCouponBss"
+    rules:
+      - "Starts a real payment; tests must stop before Make payment"
+
+  - name: User Activity (Log Book)
+    route: /support/user-activity
+    menu: Accounts _Report > Misc. Report > User Log Book
+    purpose: "'Log Book' of user activity: counts and records of entries, modifications, cancels and deletes by user and voucher."
+    fields:
+      - label: Period
+        id: period
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: ["Today / this week / this month / yesterday / last week / last month / Custom (CustomDate) + Apply"]
+      - label: Log Type
+        id: logType
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: []
+      - label: User
+        id: userlinkid
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: ["User/List"]
+      - label: Activity Type
+        id: activityType
+        type: select
+        required: false
+        settings: []
+        trades: []
+        rules: []
+    grid_columns:
+      - label: Activity / Count / S.No. / Voucher / Entry / Modify / Cancel / Delete / Time / Bill Date
+        type: grid
+        required: false
+        settings: []
+        trades: []
+        rules: ["More columns exist (system-kb lists 28 more)"]
+    buttons: ["Apply", "Correct My Logbook Data (correctMyData)", "All ( )", "Created ( )", "Modified ( )", "Deleted ( )", "Back"]
+    messages: []
+    flows:
+      - "List: POST Logging/UserActivityList (proc dbo.UserActivityList); detail: GET Logging/UserActivityRecordsByID; device log DevicePayment/GetDevicePaymentMasterLog"
+    rules: []
+
+rules:
+  - "/setup/* screens are also routed as /menu/* and /report/*; /support/* as /support/plan/*"
+  - "No Control Room setting or trade (business type) check was found in code-kb for these screens except the business-type filter of predefined print designs and the product-feature filter of template document types"
+
+sources:
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/{pharmanxt,templatedesigns,margsetup,health-checkup,splitdatabase,transaction,app-subscription,emailsetup,app-layout,report,admin}.md (5. Screens)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/template-modules/template-and-template-designs.md sections 4, 4.3, 4.4, 4.5, 5.4"
+  - "codekb:md:newmarg-webangular20:.claude/docs/marg-setup-module/multi-editing-rearrange-nonworking.md section 7"
+  - "codekb:code:newmarg-webangular20 salt-search.component.ts#loadSaltDetails; template-design.component.ts; rearrange.component.ts#submit; split-database.component.ts#CheckSplitData, runSplit; transactiondownload.component.ts#transTypeChange; companywisesubscription.component.ts#columnDefs, CompanywiseSubscription; email.component.ts#columnDefs; feedback.component.ts#submitFeedback; backup-restore.component.ts#upload, _handlerReaderLoaded; support-ticket.component.ts#submitTicket"
+  - "codekb:api:margbookscoreapi Common/RearrangeVoucherSeries, StockOpeningBalance/costReposting, Reports/ImportReportTemplate, LocalBackupResotre/RestoreBackup"

@@ -1,0 +1,951 @@
+[
+ {
+  "id": "TC_GRBI_166",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Rate In Unit in Purchase = Unit2: box purchase rate 480 with conversion 12 gives 40 per piece",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket / Grocery trade); the Billing cases behave the same in QA Billing General",
+   "Logged in as the Supervisor / admin user (full rights to Control Room, Master > Item, Sale and Purchase)",
+   "Control Room: 4317 = Yes, 4318 = 2; 'Rate In Unit in Purchase?' (4319) = Unit2 (1)",
+   "Item with two units PCS and BOX, Conversion 12 (1 BOX = 12 PCS): Master > Item > Create, Unit 1 / Unit 2 = BOX / PCS, Conversion 12, Unit in Decimal = No, then Save (e.g. a new item QA_MU_BOX12); purchase rate 480.00 (per BOX)",
+   "Supplier QA_Supplier_Reg"
+  ],
+  "manual_steps": [
+   "Open Purchase > Bill > Create; pick QA_Supplier_Reg, Enter",
+   "Invoice No.: QA-GRBI-166, Enter",
+   "Item cell: pick the PCS / BOX item, Enter",
+   "Enter 24 pieces (box cell 2 and piece cell 0)",
+   "Read the Rate and the line Amount",
+   "Esc > Yes to close without saving"
+  ],
+  "expected": [
+   "Rate = 480 / 12 = 40.00 per PCS",
+   "Amount = 24 x 40.00 = 960.00",
+   "Nothing is saved (close with Esc and answer Yes to the close question)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_076",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Rate-B..Rate-H fields are hidden in the purchase batch window when disabled",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (Supermarket / Grocery, business type 17) (or QA Billing General (Billing [General], business type 3))",
+   "Control Room > Rate-B..Rate-H (CR 18, 19, 95-99) = No (default)",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "Open Purchase > Bill (Alt+P), party QA_Supplier_Reg",
+   "Product: QA_Item_GST12, Enter to open the batch window",
+   "Read the list of sale-rate fields in the batch window",
+   "Esc and exit without saving",
+   "Control Room: set Rate-D = Yes, Save",
+   "Repeat the purchase batch window steps"
+  ],
+  "expected": [
+   "With all Rate-B..H = No only M.R.P and Rate A (sale rate) are shown",
+   "After Rate-D = Yes a Rate-D field appears; Rate B, C, E..H stay hidden",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_PUR_062",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Return amount equals the supplier ledger debit equals the GST report reduction",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Purchase and Accounting rights).",
+   "Company: QA Billing General (any trade works; the case is tagged trade:all).",
+   "Masters: supplier ledger QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 with stock in Main Store.",
+   "Note the supplier balance of QA_Supplier_Reg (Report > Ledger) and this month's purchase / input GST totals (GST report, e.g. GSTR-3B ITC section) before you start."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return. The 'Purchase Return debit Note List' opens (filter: Today)",
+   "Click Create/F2. The 'Select Party' window opens by itself",
+   "Type QA_Supplier_Reg in the search box and pick it with Enter",
+   "Check the header: Party Name = QA_Supplier_Reg, Entry Date = today, Dr. Note shows the next number (e.g. DN00001); note the Dr. Note number",
+   "In the bill-details window set Return of bill = Manual",
+   "Click the Product cell of row 1; in 'Select Item' type QA_Item_GST12 in Search and click the row",
+   "Type Quantity 2, press Enter, type Rate 100, press Enter",
+   "Note Bill Value (expected 224.00 = 200 + 12% GST 24.00)",
+   "Press End (focus goes to Bill Value), press End again",
+   "In the 'Mode Of Payment' window click SAVE",
+   "Open the supplier ledger of QA_Supplier_Reg for today",
+   "Open the GST report for this month (GSTR-3B / purchase register) and look at input tax",
+   "Open Purchase > Return list and read the Amount of the row"
+  ],
+  "expected": [
+   "Return amount (224.00) = debit in the supplier ledger (224.00) = reduction in the GST report (taxable 200.00 + tax 24.00)",
+   "No difference of even 0.01 between the three"
+  ]
+ },
+ {
+  "id": "TC_CPUR_131",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Return of Bills = Single picks the supplier's last bill number and its amount automatically",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General (case is trade:all; any QA test company works). Log in as the admin / Supervisor user.",
+   "Master data: supplier QA_Supplier (registered, GSTIN) and item QA_Item_GST12 (GST 12%) exist.",
+   "Data: two purchase bills of QA_Supplier (older first, then a later one); note the last bill number and amount."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return; the 'Purchase Return Debit Note List' opens; click Create",
+   "Bill Date: today",
+   "Select party QA_Supplier",
+   "In Debit Note type a number and press Enter; the 'Bill Details' window opens",
+   "Return of Bills: Single",
+   "Read Bill No., Date and Amount",
+   "Click Ok and look at the items listed",
+   "Esc without saving"
+  ],
+  "expected": [
+   "Bill No. defaults to the last purchase bill of QA_Supplier",
+   "Date and Amount show that bill's date and amount",
+   "After Ok the items of that bill are listed to tick"
+  ]
+ },
+ {
+  "id": "TC_PUR_042",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Return total reconciles across the return, the supplier ledger and the purchase/GST report",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/purchase.yaml",
+  "preconditions": [
+   "Log in as an admin user (full Purchase and Accounting rights).",
+   "Company: QA Billing General (any trade works; the case is tagged trade:all).",
+   "Masters: supplier ledger QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 with stock in Main Store.",
+   "Note the supplier balance of QA_Supplier_Reg (Report > Ledger) and this month's purchase / input GST totals (GST report, e.g. GSTR-3B ITC section) before you start."
+  ],
+  "manual_steps": [
+   "Open Purchase > Return. The 'Purchase Return debit Note List' opens (filter: Today)",
+   "Click Create/F2. The 'Select Party' window opens by itself",
+   "Type QA_Supplier_Reg in the search box and pick it with Enter",
+   "Check the header: Party Name = QA_Supplier_Reg, Entry Date = today, Dr. Note shows the next number (e.g. DN00001); note the Dr. Note number",
+   "In the bill-details window set Return of bill = Manual",
+   "Click the Product cell of row 1; in 'Select Item' type QA_Item_GST12 in Search and click the row",
+   "Type Quantity 2, press Enter, type Rate 100, press Enter",
+   "Note Bill Value (expected 224.00 = 200 + 12% GST 24.00)",
+   "Press End (focus goes to Bill Value), press End again",
+   "In the 'Mode Of Payment' window click SAVE",
+   "Open the supplier ledger of QA_Supplier_Reg for today",
+   "Open the GST report for this month (GSTR-3B / purchase register) and look at input tax",
+   "Open Purchase > Return list and read the Amount of the row"
+  ],
+  "expected": [
+   "Return list Amount = 224.00",
+   "Supplier ledger shows a debit entry of 224.00 for the Dr. Note on today's date; balance payable falls by 224.00",
+   "Purchase taxable value falls by 200.00 and input tax (CGST 12.00 + SGST 12.00) by 24.00 in the GST report",
+   "All three figures agree"
+  ]
+ },
+ {
+  "id": "TC_CPUR_218",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Supplier outstanding of a partly paid purchase bill equals bill amount minus amount paid",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: QA Billing General",
+   "Control Room 'Mode of Payment required in Purchase' (select#ddl4321) = Yes",
+   "Supplier QA_Supplier_Reg (credit, not a cash party)",
+   "Destructive"
+  ],
+  "manual_steps": [
+   "On the Dashboard click the Settings icon; at 'Control Room' click 'Configure'",
+   "In the Control Room search box type 'Mode of Payment required in Purchase'",
+   "Set 'Mode of Payment required in Purchase' = Yes",
+   "Press Esc; at 'Save Changes ?' click 'Save'; at the 'page needs to refresh' alert click 'Ok'",
+   "Open Purchase > Bill; supplier QA_Supplier_Reg; items for total 2,000",
+   "Save (F10); in Mode of Payment enter Cash 500; confirm",
+   "Open the supplier's outstanding (F8 Outstanding / outstanding payable report)",
+   "Find the bill row"
+  ],
+  "expected": [
+   "Bill row: amount 2,000, paid 500, balance 1,500",
+   "Only one outstanding row for the bill"
+  ]
+ },
+ {
+  "id": "TC_CPUR_067",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "TDS 194Q prompt appears when the supplier crosses the purchase limit",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/trades/common_purchase_stock.yaml",
+  "preconditions": [
+   "Company: any QA test company, e.g. QA Billing General (QA Chemist / QA Grocery also fine); the case is common to all trades",
+   "Control Room: Enable TDS = Yes; TDS configuration filled with a Party Purchase Limit (e.g. 50,00,000)",
+   "Master data: purchase ledger mapped to nature of deduction 194Q; supplier QA_Supplier_Reg resident with PAN",
+   "Data: supplier's earlier purchases this FY plus this bill cross the Party Purchase Limit"
+  ],
+  "manual_steps": [
+   "Log in and open the QA company",
+   "Press Alt+P (or Purchase > Bill, then Create / F2) to open a new Purchase Bill",
+   "In the Select Party list pick QA_Supplier_Reg and press Enter",
+   "In 'How would you like to create your purchase bill?' click 'Start Manual Entry'",
+   "In Invoice No. type a new supplier invoice no. (e.g. QA-2411-01) and press Enter; press Enter again to keep Invoice Date = today",
+   "On line 1 in Item type QA_Item_GST12 and press Enter to pick it from the Select Item list",
+   "Enter Qty / Rate so this bill takes the supplier above the Party Purchase Limit",
+   "Press F10 to save and read the message",
+   "Click Yes and finish the save",
+   "Open the bill and the supplier ledger (Report > Ledger) and look at the TDS line",
+   "Create a second bill the same way and click Cancel on the message"
+  ],
+  "expected": [
+   "Message 'TDS need to deduct on this transaction, do you want to deduct it?' with Yes / Cancel",
+   "Yes: a 'TDS on Purchase' line is added (0.1% with PAN) and the supplier payable falls by the TDS amount",
+   "Cancel: the bill saves without TDS"
+  ]
+ },
+ {
+  "id": "TC_GRBI_017",
+  "area": "Calculation",
+  "sub": "Purchase",
+  "module": "purchase",
+  "title": "Zero purchase rate asks 'Do you want to continue with 0 Rate?'",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (business type Supermarket/Grocery) - the company used by the automated grocery cases",
+   "Supplier QA_Supplier_Reg (registered, same state) and item QA_Item_GST12 (GST 12%, P.Rate 80.00, M.R.P 120.00, Rate-A 100.00) exist",
+   "User: admin, or a role with Add / Modify rights on Purchase Bill / Sale Bill and access to Control Room",
+   "Zero-rate indication on: CR 75 'Indicate when enter rate 0 while billing' = Y (default); in the Control Room scan the closest row is 'Indicate if Billing Rate is Zero' = Indicate On Item"
+  ],
+  "manual_steps": [
+   "Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens",
+   "Pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'",
+   "Invoice No. QA-G17, Enter, Enter",
+   "Product QA_Item_GST12, Enter; M.R.P Enter",
+   "Qty = 5, Enter; Free Enter",
+   "Rate: select all, type 0, Enter",
+   "Press Enter on the discount column(s)",
+   "Read the confirmation; click No",
+   "Check where the cursor is",
+   "Close with Esc + Yes (no save)"
+  ],
+  "expected": [
+   "After the discount column a confirmation asks to continue with 0 rate (case text 'Do you want to continue with 0 Rate?'; the sale bill shows 'Are you sure you want to go with 0 rate?')",
+   "No returns the cursor to Rate",
+   "Nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_SALE_115",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "After Applying Multiple Discounts(Special Dis-Party Wise Agency Dis-Agency Wise Dis-Item Wise Dis).Check Final Discount calculated",
+  "trade": [
+   "all"
+  ],
+  "file": "testcases/library/sales.yaml",
+  "preconditions": [
+   "Company: QA Billing General (any trade works; a non-chemist company is used because chemist turns off the automatic free scheme and the net-scheme value: transaction-flow.md 7ac section 6)",
+   "Party QA_Party_Debtor with a party-wise special discount (e.g. 2%) in Master > Ledger",
+   "Agency QA_Agency with agency-wise discount 3%; item QA_Item_GST12 in QA_Agency with item discount 5%; Sale Rate 100",
+   "Note the Control Room discount settings for sale",
+   "User with rights to Sale > Bill (Add / Modify) and to change Sale Bill settings (Control Room)"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill > Create, party QA_Party_Debtor",
+   "Add QA_Item_GST12, Qty 10, Enter",
+   "Read the discount columns of the row (Disc. 1 / Disc. 2 / special) and which % each has",
+   "Read Total Item Disc. in the Discount Info panel",
+   "On paper: amount 1000, apply each % in the screen order, each on what is left after the previous",
+   "Compare the screen's discount total, taxable value and tax with your figures",
+   "Press Esc and close without saving"
+  ],
+  "expected": [
+   "Special-party 2%, agency 3% and item 5% discounts are picked automatically for the row",
+   "Discounts are chained, not added: Disc. 2 on (amount - Disc. 1); total discount equals the paper figure",
+   "Tax is on the amount after all discounts; bill total = taxable + tax"
+  ]
+ },
+ {
+  "id": "TC_GRBI_363",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Barcode/Parameter wise discount applies to the selected barcode only",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > Parameters wise Inventory (CR 4202) = Yes; barcode required",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Item with two parameter barcodes (BC1, BC2) and stock on each",
+   "Party QA_Party_Debtor exists"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Open Master > Sales Promotions (the 'Scheme Management' list opens)",
+   "Press F2 (Create): the 'Create Scheme' window opens",
+   "Scheme Name: type 'BC1 10%'",
+   "Scheme Type: select 'Barcode/Parameter wise Discount'",
+   "Criteria: select 'Barcode'",
+   "Applicability row: From Date = today, To Date = today, From Time 12:00 am, To Time 11:59 pm, Days: All (Enter after each cell)",
+   "Click Go to Grid: the 'Scheme Item-Wise' list opens",
+   "Multi Group: choose the item's group",
+   "Tick barcode BC1 only",
+   "Offer: Discount %; value 10",
+   "Press F10 to save the scheme; it is listed as Active in Scheme Management",
+   "Alt+N new Sale Bill; Party QA_Party_Debtor",
+   "Product cell: scan / type BC1, Qty 1, Enter",
+   "Next line: scan BC2, Qty 1, Enter",
+   "Click Load Scheme; read Disc % of both lines; Esc"
+  ],
+  "expected": [
+   "BC1 line: Disc % 10",
+   "BC2 line: Disc % 0"
+  ]
+ },
+ {
+  "id": "TC_GRBI_372",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Batch / item-master scheme free is auto picked in Sale Bill for Grocery but not for Chemist",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Companies QA Grocery and QA Chemist",
+   "Control Room > search 'Free Quantity Required in Sale' (select#ddl3019, CR 188) = Yes in both",
+   "Item with item-master Scheme 5 + Free 1 in both companies (Tata Salt 1kg / a QA chemist item)",
+   "Party QA_Party_Debtor exists"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Tata Salt 1kg', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Do not type Free; press Enter to the next cell and read Free",
+   "Esc - discard",
+   "Switch to QA Chemist; repeat with the chemist item Qty 5; read Free; Esc"
+  ],
+  "expected": [
+   "QA Grocery: Free 1 is filled automatically",
+   "QA Chemist: Free stays 0 (no automatic free)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_373",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Batch scheme free is not auto picked when Free Quantity Required in Sale = No",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Billing General (or QA Grocery)",
+   "Control Room > Free Quantity Required in Sale (select#ddl3019) = No",
+   "Item 'Tata Salt 1kg' with item-master Scheme 5 + Free 1",
+   "Party QA_Party_Debtor exists"
+  ],
+  "manual_steps": [
+   "Log in and open QA Billing General",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Tata Salt 1kg', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Press Enter to the next cell and read Free",
+   "Esc - discard; put the setting back as found"
+  ],
+  "expected": [
+   "Free stays 0 - nothing picked automatically"
+  ]
+ },
+ {
+  "id": "TC_GRBI_349",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill Quantity scheme gives discount by total bill quantity slab",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Bill Quantity - Free/Discount scheme: slabs 5-10 Discount 25%, 11-20 Discounted Amount 1200, 21+ Free Qty 1."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add 3 different grocery items totalling 8 pieces, value 800.00",
+   "Read the bill discount (note if it applied without Load Scheme)",
+   "Click Load Scheme and the green Action button",
+   "Read the bill discount",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "8 pieces -> 25% discount = 200.00 on 800.00",
+   "Record whether it applied automatically or only after Load Scheme"
+  ]
+ },
+ {
+  "id": "TC_GRBI_344",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill Value 15% discount - GST is charged on the value after the scheme discount",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Item 'Dry Fruit Pack' rate 2000.00, GST 5% exclusive.",
+   "Active scheme 'Bill 1500 Flat 15'."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add Dry Fruit Pack, Qty 1, press Enter",
+   "Click Load Scheme, click the green Action button on 'Bill 1500 Flat 15'",
+   "Read Taxable value, GST and Invoice value in the footer",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "Taxable 1700.00, GST 85.00, invoice value 1785.00",
+   "GST is not charged on 2000.00 (100.00 would be wrong)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_345",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill Value below the first slab - Load Scheme shows no applicable scheme",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Active scheme 'Bill 1500 Flat 15'."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add items worth 1499.00",
+   "Click Load Scheme",
+   "Look at the Applicable Scheme window",
+   "Close the window and read the bill discount"
+  ],
+  "expected": [
+   "'Bill 1500 Flat 15' is not marked applicable (no green check)",
+   "No bill discount is given; the bill value stays 1499.00 (plus tax)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_348",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill Value multi-slab picks the slab that matches the bill value",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Bill Value scheme with slabs 500-1000 Discount 20%, 1001-5000 Discounted Amount 1200, 5001+ Free Item 1."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add items worth 1000.00, click Load Scheme, apply with the green Action button, read the discount, discard",
+   "New bill worth 1001.00: Load Scheme, apply, read the discount, discard",
+   "New bill worth 6000.00: Load Scheme, apply, read the grid",
+   "Press Esc and discard"
+  ],
+  "expected": [
+   "1000.00 -> 20% = 200.00 (net 800.00)",
+   "1001.00 -> the Rs 1200 slab applies; record how a discount larger than the bill is handled",
+   "6000.00 -> a free item line is added"
+  ]
+ },
+ {
+  "id": "TC_GRBI_342",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill Value scheme is not applied automatically; Load Scheme is needed",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Active scheme 'Bill 1500 Flat 15' (Bill Value - Free/Discount, '<>' From 1500 To 2500, Discount % 15).",
+   "Grocery items with rates adding up to 2000.00."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add items until the bill value is 2000.00",
+   "Do not click Load Scheme",
+   "Look at the bill discount / footer totals"
+  ],
+  "expected": [
+   "No bill-value discount is applied; the bill value stays 2000.00 (plus tax)",
+   "The discount appears only after Load Scheme is used"
+  ]
+ },
+ {
+  "id": "TC_GRBI_343",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill Value slab 1500-2500 gives 15% after Load Scheme and green action",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Active scheme 'Bill 1500 Flat 15'.",
+   "Grocery items worth 2000.00, GST exclusive, no other discount."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add items worth 2000.00",
+   "Click Load Scheme",
+   "In the Applicable Scheme window click the green Action (check) button of 'Bill 1500 Flat 15'",
+   "Read the bill discount in the footer",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "The Applicable Scheme window shows the scheme with a green check",
+   "Bill discount 15% = 300.00 (2000.00 -> 1700.00 before tax)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_347",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill Value slab Discounted Amount reduces the bill by the fixed rupees",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (grocery / billing trade), logged in as a user with rights to Master > Sales Promotions (create / modify / delete) and Sale > Bill.",
+   "Control Room > Sales Promotions (field 4161, select#ddl4161) = Yes, so the Master > Sales Promotions menu and the Load Scheme button are available.",
+   "Control Room > Free Quantity Required in Sale (field 3019) = Yes, so the sale bill grid shows the Free column.",
+   "Scheme 'Bill 2500 Rs200' (Bill Value, From 2500 To 5000, Discounted Amount 200)."
+  ],
+  "manual_steps": [
+   "Log in and open QA Grocery",
+   "Open Sale > Bill and click Create (new sale bill)",
+   "Party: select Cash",
+   "Add items worth 3000.00",
+   "Click Load Scheme",
+   "Click the green Action button on 'Bill 2500 Rs200'",
+   "Read the bill discount",
+   "Press F10 / End to save"
+  ],
+  "expected": [
+   "Bill discount 200.00 is applied (3000.00 -> 2800.00 before tax)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_393",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill discount is asked in grocery sale bill by default (saleBillDiscount = Yes)",
+  "trade": [
+   "grocery"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (business type 17).",
+   "Setting: Control Room (Settings icon > Control Room > Configure, search 'Discount') > 'Ask Bill Discount & Item Discount on Sale Billing' > Configure: 'Bill Discount' ticked (grocery default, setting 207 saleBillDiscount = T). Do not change it.",
+   "Master data: item QA_Item_GST12 with stock; customer QA_Party_Debtor.",
+   "User has Sale Bill create rights."
+  ],
+  "manual_steps": [
+   "Log in and open the QA Grocery company",
+   "Optional check: Settings icon > Control Room > Configure, search 'Discount', open 'Ask Bill Discount & Item Discount on Sale Billing' > Configure and read that 'Bill Discount' is ticked; press Esc",
+   "Open Sale > Bill and click Create",
+   "In Party Name pick QA_Party_Debtor",
+   "Add QA_Item_GST12, Qty 2, and press Enter to finish the line",
+   "Note the bill amount shown in the footer",
+   "Move to the footer and find the 'Bill Disc.' field",
+   "Type 10 in the Bill Disc. % field and press Tab",
+   "Read the bill discount amount and the net bill amount again",
+   "Press Esc and choose No so the bill is not saved"
+  ],
+  "expected": [
+   "The footer shows an editable 'Bill Disc.' % field (input id starting txtbillDiscountPercentage) with the default setting",
+   "After typing 10 the bill discount amount is 10% of the goods value and the net invoice value drops by that amount",
+   "No error message is shown; nothing is saved"
+  ]
+ },
+ {
+  "id": "TC_GRBI_262",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill wise Fraction Rs 100 = 1 point: Rs 250 bill earns 2.5 points, or 3 with Point Round Off = Auto",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Loyalty Management', select Loyalty Management = Yes (CR 4165), Esc > Save > OK on the refresh message",
+   "Loyalty setup: Point Apply on = Bill Amount, Fraction, Rs. 100, Point 1, Point Round Off = No (later Auto)",
+   "Item QA_Item_GST0 rate 250.00, GST 0 %; QA_Customer_Loyal has 0 points",
+   "Customer ledger QA_Customer_Loyal (Sundry Debtors) with a 10-digit mobile number (create in Master > Ledger if missing)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (new bill)",
+   "Party: select QA_Customer_Loyal and press Enter",
+   "Add QA_Item_GST0 Qty 1 (total 250.00)",
+   "Read the loyalty points earned shown on the bill",
+   "Press F10 (Save)",
+   "Set Point Round Off = Auto in CRM > Loyalty Management and press F10",
+   "Create the same bill again, read the points earned, press F10"
+  ],
+  "expected": [
+   "Round Off No: points earned 2.50; customer balance becomes 2.50 after save",
+   "Round Off Auto: points earned 3"
+  ]
+ },
+ {
+  "id": "TC_GRBI_263",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill wise Fraction: a bill below the Rs. rate (Rs 99 with Rs 100 = 1 point) earns no points",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Loyalty Management', select Loyalty Management = Yes (CR 4165), Esc > Save > OK on the refresh message",
+   "Loyalty setup: Bill Amount, Fraction, Rs. 100, Point 1",
+   "Item QA_Item_GST0 (GST 0 %)",
+   "Customer ledger QA_Customer_Loyal (Sundry Debtors) with a 10-digit mobile number (create in Master > Ledger if missing)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (new bill)",
+   "Party: select QA_Customer_Loyal and press Enter",
+   "Add QA_Item_GST0 with rate so the total = 99.00",
+   "Read the points earned; press F10",
+   "New bill for the same customer with total 100.00",
+   "Read the points earned; press F10"
+  ],
+  "expected": [
+   "Bill 99.00: 0 points; customer balance unchanged",
+   "Bill 100.00: 1 point"
+  ]
+ },
+ {
+  "id": "TC_GRBI_264",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Bill wise Range of Amount: Rs 750 bill in band 501-1000 earns that band's points",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA Grocery (Supermarket, business type 17); QA Billing General (business type 3) also works",
+   "Control Room: Dashboard Settings (gear icon) > Control Room > Configure, search 'Loyalty Management', select Loyalty Management = Yes (CR 4165), Esc > Save > OK on the refresh message",
+   "Loyalty setup: Bill Amount, Range of Amount: 0-500 = 5 points, 501-1000 = 12 points",
+   "Customer ledger QA_Customer_Loyal (Sundry Debtors) with a 10-digit mobile number (create in Master > Ledger if missing)",
+   "User: super admin / Admin role with Sale, CRM and Control Room rights"
+  ],
+  "manual_steps": [
+   "Open Sale > Bill and press + (new bill)",
+   "Party: select QA_Customer_Loyal and press Enter",
+   "Add items for total 750.00",
+   "Read the points earned; press F10",
+   "New bill with total 400.00; read the points earned; press F10"
+  ],
+  "expected": [
+   "750.00 earns 12 points",
+   "400.00 earns 5 points"
+  ]
+ },
+ {
+  "id": "TC_GRBI_355",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Buy X Get Y Free does not count items of another company",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Items (Company 'Haldiram', create in Master > Item if missing): Bhujia 200g rate 60.00, Navratan 200g rate 55.00, Moong Dal 200g rate 50.00, each with stock >= 50",
+   "Scheme 'Haldiram BXGY' (Buy X Get Y Free, Criteria Company = Haldiram, Basis >=, No of Item 6, Free 1, Offer Type Cheapest) - create it as in TC_GRBI_352 if it does not exist",
+   "Party QA_Party_Debtor exists",
+   "User with rights to create/modify Sales Promotions and to create, modify and delete Sale bills",
+   "Item 'Bikano Bhujia' of company Bikano, rate 60.00, stock >= 10"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Bhujia 200g', Enter; Qty: type 2, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Navratan 200g', Enter; Qty: type 2, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Moong Dal 200g', Enter; Qty: type 1, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Bikano Bhujia', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Click Load Scheme: the 'Applicable Scheme' window lists the scheme; the green tick shows the applied scheme; click Apply / close",
+   "Read Free on every line",
+   "Esc - discard the bill"
+  ],
+  "expected": [
+   "Load Scheme shows no applied scheme (no green tick): only 5 Haldiram pieces qualify",
+   "Free = 0 on all lines, including Bikano Bhujia",
+   "Bill value = 2x60 + 2x55 + 1x50 + 5x60 = 580.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_352",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Buy X Get Y Free on Company - cheapest item becomes free (10 qty -> 1 free)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Items (Company 'Haldiram', create in Master > Item if missing): Bhujia 200g rate 60.00, Navratan 200g rate 55.00, Moong Dal 200g rate 50.00, each with stock >= 50",
+   "Scheme 'Haldiram BXGY' (Buy X Get Y Free, Criteria Company = Haldiram, Basis >=, No of Item 6, Free 1, Offer Type Cheapest) - create it as in TC_GRBI_352 if it does not exist",
+   "Party QA_Party_Debtor exists",
+   "User with rights to create/modify Sales Promotions and to create, modify and delete Sale bills"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Open Master > Sales Promotions (the 'Scheme Management' list opens)",
+   "Press F2 (Create): the 'Create Scheme' window opens",
+   "Scheme Name: type 'Haldiram BXGY'",
+   "Scheme Type: select 'Buy X Get Y Free'",
+   "Criteria: select 'Company'",
+   "Applicability row: From Date = today, To Date = today, From Time 12:00 am, To Time 11:59 pm, Days: All (Enter after each cell)",
+   "Click Go to Grid: the 'Scheme Item-Wise' list opens",
+   "Tick company 'Haldiram'",
+   "Basis: >=; No of Item: 6; Free Qty: 1",
+   "Offer Type: Cheapest",
+   "Press F10 to save the scheme; it is listed as Active in Scheme Management",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Bhujia 200g', Enter; Qty: type 3, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Navratan 200g', Enter; Qty: type 2, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Moong Dal 200g', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Click Load Scheme: the 'Applicable Scheme' window lists the scheme; the green tick shows the applied scheme; click Apply / close",
+   "Read Qty and Free of the Moong Dal 200g line and the Invoice Value",
+   "Esc - discard the bill (or F10 to keep it)"
+  ],
+  "expected": [
+   "Total qualifying qty = 10; Load Scheme lists 'Haldiram BXGY' with the green tick",
+   "Moong Dal 200g (cheapest, 50.00) line becomes Qty 4 + Free 1; Bhujia stays 3, Navratan stays 2, both with Free 0",
+   "Bill value = 3 x 60 + 2 x 55 + 4 x 50 = 490.00 (before tax)"
+  ]
+ },
+ {
+  "id": "TC_GRBI_353",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Buy X Get Y Free with '>=' raises free quantity as total quantity grows (12 -> 2, 24 -> 4)",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Items (Company 'Haldiram', create in Master > Item if missing): Bhujia 200g rate 60.00, Navratan 200g rate 55.00, Moong Dal 200g rate 50.00, each with stock >= 50",
+   "Scheme 'Haldiram BXGY' (Buy X Get Y Free, Criteria Company = Haldiram, Basis >=, No of Item 6, Free 1, Offer Type Cheapest) - create it as in TC_GRBI_352 if it does not exist",
+   "Party QA_Party_Debtor exists",
+   "User with rights to create/modify Sales Promotions and to create, modify and delete Sale bills"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Bhujia 200g', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Navratan 200g', Enter; Qty: type 3, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Moong Dal 200g', Enter; Qty: type 4, Enter (move through Free / Rate to the next line)",
+   "Click Load Scheme: the 'Applicable Scheme' window lists the scheme; the green tick shows the applied scheme; click Apply / close",
+   "Read Free of the Moong Dal line (total 12)",
+   "Change Bhujia Qty to 10, Navratan to 6, Moong Dal to 8 (total 24); press Enter",
+   "Click Load Scheme again and read Free of Moong Dal",
+   "Press Esc and discard the bill (do not save)"
+  ],
+  "expected": [
+   "Total 12: the cheapest item (Moong Dal 200g) shows Free 2 automatically",
+   "Total 24: Free updates to 4 on Moong Dal 200g without editing the scheme",
+   "Green tick on 'Haldiram BXGY' in Load Scheme"
+  ]
+ },
+ {
+  "id": "TC_GRBI_354",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "Buy X Get Y Free with Costly offer type frees the highest priced item",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company QA Grocery (business type Supermarket/Grocery)",
+   "Control Room > search 'Sales Promotions' (select#ddl4161) = Yes (Master > Sales Promotions and the Load Scheme button need it)",
+   "Items (Company 'Haldiram', create in Master > Item if missing): Bhujia 200g rate 60.00, Navratan 200g rate 55.00, Moong Dal 200g rate 50.00, each with stock >= 50",
+   "Scheme 'Haldiram BXGY' (Buy X Get Y Free, Criteria Company = Haldiram, Basis >=, No of Item 6, Free 1, Offer Type Costly) - create it as in TC_GRBI_352 if it does not exist",
+   "Party QA_Party_Debtor exists",
+   "User with rights to create/modify Sales Promotions and to create, modify and delete Sale bills"
+  ],
+  "manual_steps": [
+   "Log in and open the company QA Grocery",
+   "Master > Sales Promotions: create 'Haldiram BXGY Costly' as in TC_GRBI_352 but Offer Type = Costly; F10 (make the Cheapest one inactive)",
+   "Press Alt+N (or Sale > Bill > Create) to open a new Sale Bill; close the Set Transaction Preferences popup if shown",
+   "Party: select QA_Party_Debtor and press Enter (cursor moves to the first Product cell)",
+   "Product: press Space, pick 'Bhujia 200g', Enter; Qty: type 3, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Navratan 200g', Enter; Qty: type 2, Enter (move through Free / Rate to the next line)",
+   "Product: press Space, pick 'Moong Dal 200g', Enter; Qty: type 5, Enter (move through Free / Rate to the next line)",
+   "Click Load Scheme: the 'Applicable Scheme' window lists the scheme; the green tick shows the applied scheme; click Apply / close",
+   "Read Qty and Free on each line; Esc - discard"
+  ],
+  "expected": [
+   "Bhujia 200g (highest rate 60.00) line gets the free quantity (Qty 2 + Free 1)",
+   "Moong Dal and Navratan get Free 0",
+   "Bill value = 2 x 60 + 2 x 55 + 5 x 50 = 480.00"
+  ]
+ },
+ {
+  "id": "TC_GRBI_060",
+  "area": "Calculation",
+  "sub": "Sale",
+  "module": "sales",
+  "title": "CR 163 = Yes indicates a row whose sale rate is below purchase rate or above M.R.P",
+  "trade": [
+   "grocery",
+   "billing"
+  ],
+  "file": "testcases/trades/trade_grocery_billing.yaml",
+  "preconditions": [
+   "Company: QA GST Grocery (Supermarket / Grocery, business type 17) (repeat in QA Billing General (Billing [General], business type 3))",
+   "Control Room > 'Indicate if (Sales Rates < Purchase Rates) or (Sales Rate > MRP)' (CR 163) = Yes",
+   "Control Room CR 4124 = 3 (as in the case data)",
+   "Item QA_Item_GST12 purchased with P.Rate 40.00 and M.R.P 50.00 (stock at least 2)",
+   "User: admin / owner with rights to Control Room, masters and Sale"
+  ],
+  "manual_steps": [
+   "Log in and open the company",
+   "On the Dashboard click the Settings (gear) icon; in the 'Dashboard Setting' window, on the 'Control Room' card click 'Configure'",
+   "Search 'Indicate if' and set the row to Yes; Save; close Control Room",
+   "Open Sale > Bill and press Alt+N (new sale bill)",
+   "Party Name: pick QA_Party_Debtor (or Cash Account) and press Enter until the cursor reaches the first product cell",
+   "Row 1: Product QA_Item_GST12, take the M.R.P 50 lot, Qty 1, Rate 35.00 (below P.Rate 40), Enter",
+   "Row 2: Product QA_Item_GST12, take the M.R.P 50 lot, Qty 1, Rate 55.00 (above M.R.P 50), Enter",
+   "Look at both rows (row colour, an alert or a pop-up) and note the indication",
+   "Close the bill with Esc and answer Yes to exit without saving",
+   "Set CR 163 = No and repeat the two rows"
+  ],
+  "expected": [
+   "With CR 163 = Yes both rows are flagged (note the kind of indication: row colour / alert text)",
+   "A row with Rate between 40 and 50 is not flagged",
+   "With CR 163 = No neither row is flagged",
+   "No bill is saved"
+  ]
+ }
+]

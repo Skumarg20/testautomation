@@ -1,0 +1,221 @@
+"""
+The test companies, one per trade, and the guard that keeps writes inside them.
+
+Every company here was created for testing by this project (2026-11-18) on the user's approval. Saves,
+deletes and Control Room changes are allowed ONLY when the header shows one of these companies; the user's
+real companies stay read-only even when "Allow writes" is on.
+"""
+from __future__ import annotations
+
+from framework import timing as _timing
+import json
+import os
+import re
+import time
+from pathlib import Path
+
+from config.settings import settings
+
+# business type id -> (trade, test company)
+TRADES: dict[int, tuple[str, str]] = {
+    5: ("chemist", "QA Chemist"),
+    13: ("pharma", "QA Pharma Distribution"),
+    3: ("billing", "QA Billing General"),
+    17: ("grocery", "QA Grocery"),
+    8: ("garment", "QA Garment"),
+    12: ("mobile", "QA Mobile Trade"),
+    19: ("computer", "QA Computer Hardware"),
+    2: ("automobile", "QA Automobile"),
+}
+BY_TRADE = {t: c for t, c in TRADES.values()}
+# GST-registered twins (UP, GSTIN given by the user on 2026-11-18): the companies above are GST Unregistered
+# (locked), so tax is always 0 there; GST cases run in these.
+GST_BY_TRADE = {t: c.replace("QA ", "QA GST ", 1) for t, c in BY_TRADE.items()}
+TEST_COMPANIES = set(BY_TRADE.values()) | set(GST_BY_TRADE.values())
+
+
+# Companies a QA added by typing their name on the Record screen (decided by the owner on 2026-12-08: anyone may add
+# one, and tests may then save and delete data in it). Kept next to the Studio database, so the server keeps them
+# across deploys and the run worker (its own process) reads the same list.
+def extra_file() -> Path:
+    if os.environ.get("STUDIO_EXTRA_COMPANIES"):
+        return Path(os.environ["STUDIO_EXTRA_COMPANIES"])
+    if os.environ.get("STUDIO_DB"):
+        return Path(os.environ["STUDIO_DB"]).parent / "extra_companies.json"
+    return Path(__file__).resolve().parent.parent / "config" / "extra_companies.json"
+
+
+_extra_cache: dict = {"sig": None, "items": []}
+_extra_lock = __import__("threading").Lock()     # two QAs adding at once must not lose one of them
+
+
+def extra_companies() -> list[dict]:
+    """[{name, by, at}] added on the Record screen; [] when none (or the file cannot be read)."""
+    f = extra_file()
+    try:
+        st = f.stat()
+    except OSError:
+        return []
+    sig = (str(f), st.st_mtime_ns, st.st_size)
+    if _extra_cache["sig"] != sig:
+        try:
+            items = json.loads(f.read_text(encoding="utf-8"))
+            items = [i for i in items if isinstance(i, dict) and str(i.get("name") or "").strip()]
+        except (OSError, ValueError):
+            items = []
+        _extra_cache.update(sig=sig, items=items)
+    return list(_extra_cache["items"])
+
+
+def all_test_companies() -> set[str]:
+    return set(TEST_COMPANIES) | {str(i["name"]).strip() for i in extra_companies()}
+
+
+def add_extra_company(name: str, by: str = "") -> tuple[str, bool]:
+    """Add a company typed by a QA. Returns (the name as kept, True when it is new). A name that differs only in
+    upper / lower case or spaces from one in the list is that one (MargBooks matches the exact name)."""
+    name = " ".join(str(name or "").split())
+    if not 2 <= len(name) <= 80 or re.search(r"[\x00-\x1f<>]", name):
+        raise ValueError("Type the company name as MargBooks shows it in the company list (2 to 80 characters).")
+    with _extra_lock:
+        return _add_locked(name, by)
+
+
+def _add_locked(name: str, by: str) -> tuple[str, bool]:
+    for have in sorted(all_test_companies()):
+        if have.lower() == name.lower():
+            return have, False
+    f = extra_file()
+    items = extra_companies() + [{"name": name, "by": by or "", "at": time.strftime("%d-%b-%Y %H:%M")}]
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, f)
+    return name, True
+
+
+class NotATestCompany(RuntimeError):
+    """A write was about to happen in a company that is not one of the QA test companies."""
+
+
+def current(page) -> str:
+    """Company name shown in the app header ('' when no company is open)."""
+    try:
+        txt = page.locator("#dropdownMenuLink, #txtheadercompname").first.inner_text(timeout=4000)
+    except Exception:  # noqa: BLE001
+        return ""
+    name = " ".join(str(txt).split())
+    m = re.match(r"(.+?)\s*\([^()]*\)\s*Books\b", name)        # "QA Chemist (QACH) Books From ..."
+    return (m.group(1) if m else name).strip()
+
+
+def is_test_company(name: str) -> bool:
+    return name.strip() in all_test_companies()
+
+
+def require_test_company(page, what: str = "write") -> str:
+    name = current(page)
+    for _ in range(5):                      # the header is briefly empty while a screen loads: look again
+        if name:
+            break
+        page.wait_for_timeout(1500)
+        name = current(page)
+    if not is_test_company(name):
+        raise NotATestCompany(
+            f"Refused to {what}: the open company is {name or '(none)'!r}, not a QA test company "
+            f"({', '.join(sorted(all_test_companies()))}). Real companies are read-only.")
+    return name
+
+
+class WrongCompanyOpened(RuntimeError):
+    """The app opened another company than the one double-clicked (the list moved under the click)."""
+
+
+@_timing.timed("company")
+def switch(page, name: str, force: bool = False) -> None:
+    """Open company `name` from the company list (exact, trimmed match) and check the header.
+    force: open it again even when it is the one open (the app then loads its settings afresh from the server).
+    If the app opens another company (the list moved under the click: a group's branches showed above it), it is
+    opened once more; a second wrong one fails, so a test never goes on in the wrong company."""
+    name = BY_TRADE.get(name.strip().lower(), name.strip())
+    if current(page) == name and not force:
+        return
+    try:
+        _open_from_list(page, name)
+    except WrongCompanyOpened:
+        _open_from_list(page, name)
+
+
+def _open_from_list(page, name: str) -> None:
+    before = current(page)
+    page.goto(settings.BASE_URL + "/user-company", wait_until="domcontentloaded")
+    cells = page.locator('[role=row] [col-id="compname"]')
+    cells.first.wait_for(timeout=90000)
+    # the grid fills its first rows: go on once the row count stops changing (at most the 700 ms waited before;
+    # scrolling before the rows are there could jump past the company)
+    last, t_end = -1, time.time() + 0.7
+    while time.time() < t_end:
+        n = cells.count()
+        if n == last and n > 0:
+            break
+        last = n
+        page.wait_for_timeout(150)
+    # Narrow the list with its search box: the company is then near the top, no scrolling (scrolling makes the
+    # grid redraw its rows, and a row found while scrolling can be gone or moved at the click).
+    try:
+        box = page.locator('input[placeholder^="Search here"]').first
+        if box.is_visible(timeout=3000):
+            box.fill(name)
+            t_s = time.time()
+            while time.time() - t_s < 8:                  # until the list shows the name (a filtered grid)
+                page.wait_for_timeout(200)
+                if any(" ".join(t.split()) == name for t in cells.all_inner_texts()):
+                    break
+    except Exception:  # noqa: BLE001  (no search box: the scroll below finds it as before)
+        pass
+    # The company list is an ag-Grid: only the rows in view exist in the page, so scroll until the name shows.
+    hits, texts = [], []
+    for _ in range(40):
+        texts = [" ".join(t.split()) for t in cells.all_inner_texts()]
+        hits = [i for i, t in enumerate(texts) if t == name]
+        if hits:
+            break
+        try:
+            page.locator(".ag-body-viewport, .ag-center-cols-viewport").first.evaluate("e => e.scrollBy(0, 250)")
+        except Exception:  # noqa: BLE001
+            page.mouse.wheel(0, 250)
+        page.wait_for_timeout(350)
+    if len(hits) != 1:
+        raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
+    # Click the very cell that shows the name, checked just before the click: rows can move between reading the
+    # list and the click (a group's branch rows show above it), and a place in the list then points at another
+    # company. A held element moves with its row; its text is read again right before the double-click.
+    clicked = False
+    for _ in range(10):
+        texts = [" ".join(t.split()) for t in cells.all_inner_texts()]
+        hits = [i for i, t in enumerate(texts) if t == name]
+        if len(hits) > 1:
+            raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
+        if hits:
+            h = cells.nth(hits[0]).element_handle(timeout=3000)
+            if h and " ".join((h.inner_text() or "").split()) == name:
+                h.dblclick()
+                clicked = True
+                break
+        page.wait_for_timeout(200)                        # the grid was redrawing: read it again
+    if not clicked:
+        raise RuntimeError(f"{name!r} was not in the company list at the click")
+    page.wait_for_url(re.compile(r"/dashboard"), timeout=120000)
+    got = ""
+    t_sw = time.time()
+    while time.time() - t_sw < 60:                        # the header fills in late on a slow server (up to 60 s)
+        page.wait_for_timeout(250)                        # looked every 1 s before; the same 60 s at most
+        got = current(page)
+        if got == name or (got and got != before and time.time() - t_sw > 3):   # another company really opened
+            break
+        if got and time.time() - t_sw > 9:                # an old header from before the switch: look again a while
+            break
+    if got != name:
+        if got and got != before:
+            raise WrongCompanyOpened(f"the app opened {got!r} instead of {name!r}")
+        raise RuntimeError(f"header shows {got!r} after switching to {name!r}")

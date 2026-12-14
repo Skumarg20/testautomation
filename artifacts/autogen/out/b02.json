@@ -1,0 +1,5622 @@
+{
+ "batch": "b02",
+ "cases": [
+  {
+   "id": "TC_ACC_043",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Journal\"]",
+     "note": "Accounting Trans. > Journal"
+    },
+    {
+     "action": "wait_text",
+     "value": "Journal Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Journal Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "input[id^=\"txtEntryDate\"]",
+     "value": "{today}",
+     "note": "Date today"
+    },
+    {
+     "action": "press",
+     "target": "input[id^=\"txtEntryDate\"]",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Cash Account",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Cash Account\"]",
+     "inside_modal": true,
+     "note": "Ledger Cash Account"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"creditOrDebit\"])[1]",
+     "note": "Cr./Dr. of row 1"
+    },
+    {
+     "action": "press",
+     "value": "C",
+     "note": "Set row 1 to Cr"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"crAmount\"])[1]",
+     "note": "Credit amount of row 1"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-crAmount-0",
+     "value": "100"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-crAmount-0",
+     "value": "100"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close the row-2 ledger list, leave row 2 empty"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save with only one side"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Yellow warning toast: no debit account"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_043"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Journal Voucher Saved Successfully"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Journal nav/ledger pick from debit-note voucher; Cr/Dr toggle by typing C is guessed; warning asserted by notifier warning class"
+  },
+  {
+   "id": "TC_ACC_049",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Additional Charges On Free Items",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Additional Charges On Free Items\"]",
+     "inside_modal": true,
+     "note": "Ledger Additional Charges On Free Items"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-entryDate-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-entryDate-0",
+     "value": "01-01-2025",
+     "note": "Date before the open FY"
+    },
+    {
+     "action": "press",
+     "target": "#txt-entryDate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"ledgerLinkID\"])[1]",
+     "note": "Focus leaves the date"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Yellow warning toast for the date"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_049"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Try to save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Payment Voucher Saved Successfully",
+     "note": "Nothing is saved"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Receipt-style single entry from TC_CSAL_143; entry date cell id #txt-entryDate-0 guessed from grid column id"
+  },
+  {
+   "id": "TC_ACC_047",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Additional Charges On Free Items",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Additional Charges On Free Items\"]",
+     "inside_modal": true,
+     "note": "Ledger Additional Charges On Free Items"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "10000"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "10000"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close a ledger/adjustment window if it opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//textarea)[1]",
+     "value": "Payment with short amount",
+     "note": "Narration"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Save\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Save window if shown"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close print window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "note": "This Week"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][contains(.,\"Additional Charges On Free Items\")][contains(.,\"10,000.00\") or contains(.,\"10000.00\") or contains(.,\"10,500.00\") or contains(.,\"10500.00\")]",
+     "note": "Voucher kept and listed under This Week"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_047"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Short amount column = #txt-crAmount-0 (as in TC_CSAL_143). Short limit 4067/4068 default 10 Rs may block 500. Ledger balance (+/-10500) not read: no passing selector for ledger balance"
+  },
+  {
+   "id": "TC_ACC_050",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Additional Charges On Free Items",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Additional Charges On Free Items\"]",
+     "inside_modal": true,
+     "note": "Ledger Additional Charges On Free Items"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Yellow warning toast: amount must be at least 1"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_050"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Try to save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Payment Voucher Saved Successfully",
+     "note": "Nothing is saved"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Flow from TC_CSAL_143; warning asserted via notifier warning class"
+  },
+  {
+   "id": "TC_ACC_048",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the picker without choosing"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save with no account"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Yellow warning toast: account missing"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_048"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Payment Voucher Saved Successfully"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Flow from TC_CSAL_143; amount not typed because the cell needs an account first"
+  },
+  {
+   "id": "TC_ACC_054",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Receipt\"]",
+     "note": "Accounting Trans. > Receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Additional Charges On Free Items",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Additional Charges On Free Items\"]",
+     "inside_modal": true,
+     "note": "Ledger Additional Charges On Free Items"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-entryDate-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-entryDate-0",
+     "value": "01-01-2025",
+     "note": "Date before the open FY"
+    },
+    {
+     "action": "press",
+     "target": "#txt-entryDate-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"ledgerLinkID\"])[1]",
+     "note": "Focus leaves the date"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Yellow warning toast for the date"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_054"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Try to save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Receipt Voucher Saved Successfully",
+     "note": "Nothing is saved"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Receipt-style single entry from TC_CSAL_143; entry date cell id #txt-entryDate-0 guessed from grid column id"
+  },
+  {
+   "id": "TC_ACC_052",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Receipt\"]",
+     "note": "Accounting Trans. > Receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Additional Charges On Free Items",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Additional Charges On Free Items\"]",
+     "inside_modal": true,
+     "note": "Ledger Additional Charges On Free Items"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "10000"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "10000"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Close a ledger/adjustment window if it opens"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//textarea)[1]",
+     "value": "Receipt with short amount",
+     "note": "Narration"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Save\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Save window if shown"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close print window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Receipt\"]",
+     "note": "Accounting Trans. > Receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "note": "This Week"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][contains(.,\"Additional Charges On Free Items\")][contains(.,\"10,000.00\") or contains(.,\"10000.00\") or contains(.,\"10,500.00\") or contains(.,\"10500.00\")]",
+     "note": "Voucher kept and listed under This Week"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_052"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Short amount column = #txt-crAmount-0 (as in TC_CSAL_143). Short limit 4067/4068 default 10 Rs may block 500. Ledger balance (+/-10500) not read: no passing selector for ledger balance"
+  },
+  {
+   "id": "TC_ACC_055",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Receipt\"]",
+     "note": "Accounting Trans. > Receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Additional Charges On Free Items",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Additional Charges On Free Items\"]",
+     "inside_modal": true,
+     "note": "Ledger Additional Charges On Free Items"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "0"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Yellow warning toast: amount must be at least 1"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_055"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Try to save"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Receipt Voucher Saved Successfully",
+     "note": "Nothing is saved"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Flow from TC_CSAL_143; warning asserted via notifier warning class"
+  },
+  {
+   "id": "TC_ACC_053",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Receipt\"]",
+     "note": "Accounting Trans. > Receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "note": "Close the picker without choosing"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save with no account"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Yellow warning toast: account missing"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_053"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Flow from TC_CSAL_143; amount not typed because the cell needs an account first"
+  },
+  {
+   "id": "TC_ACC_001",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Contra\"]",
+     "note": "Accounting Trans. > Contra"
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "input[id^=\"txtEntryDate\"]",
+     "value": "{today}",
+     "note": "Date today"
+    },
+    {
+     "action": "press",
+     "target": "input[id^=\"txtEntryDate\"]",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Cash_Contra",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Cash_Contra\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Cash_Contra"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"crAmount\"])[1]",
+     "note": "Credit of row 1 (Cr)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Bank_Contra",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Bank_Contra\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Bank_Contra"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"1\"]//div[@col-id=\"drAmount\" and contains(.,\"500.00\")]",
+     "note": "Row 2 Dr 500.00"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"1\"]//div[@col-id=\"insno\"])[1]",
+     "optional": true,
+     "note": "Inst. No"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-insno-1",
+     "value": "123456"
+    },
+    {
+     "action": "press",
+     "target": "#txt-insno-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"No\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Create cheque book? No"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//textarea)[1]",
+     "value": "QA cash deposit into QA_Bank_Contra 001",
+     "optional": true
+    },
+    {
+     "action": "assert_text",
+     "value": "500.00",
+     "note": "Footer Dr/Cr totals 500.00"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully",
+     "note": "Contra Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close print window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Contra\"]",
+     "note": "Accounting Trans. > Contra"
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Cash_Contra\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"500.00\")]][contains(.,\"123456\")]",
+     "note": "Listed: QA_Cash_Contra, Cheque 123456, 500.00"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_001"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Contra\"]",
+     "note": "Accounting Trans. > Contra",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Cash_Contra\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"500.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Double-entry flow from TC_PUR_044 debit note; needs ledgers QA_Cash_Contra/QA_Bank_Contra; insno id guessed; test voucher deleted after"
+  },
+  {
+   "id": "TC_ACC_002",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Contra\"]",
+     "note": "Accounting Trans. > Contra"
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_value",
+     "target": "input[id^=\"txtEntryDate\"]",
+     "value": "{today}",
+     "note": "Date today"
+    },
+    {
+     "action": "press",
+     "target": "input[id^=\"txtEntryDate\"]",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Cash_Contra",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Cash_Contra\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Cash_Contra"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"crAmount\"])[1]",
+     "note": "Credit of row 1 (Cr)"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-crAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Bank_Contra",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Bank_Contra\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Bank_Contra"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"1\"]//div[@col-id=\"drAmount\" and contains(.,\"500.00\")]",
+     "note": "Row 2 Dr 500.00"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"1\"]//div[@col-id=\"insno\"])[1]",
+     "optional": true,
+     "note": "Inst. No"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-insno-1",
+     "value": "123456"
+    },
+    {
+     "action": "press",
+     "target": "#txt-insno-1",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"No\"]",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Create cheque book? No"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//textarea)[1]",
+     "value": "QA cash deposit into QA_Bank_Contra 002",
+     "optional": true
+    },
+    {
+     "action": "assert_text",
+     "value": "500.00",
+     "note": "Footer Dr/Cr totals 500.00"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Saved Successfully",
+     "note": "Contra Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true,
+     "note": "Close print window"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Contra\"]",
+     "note": "Accounting Trans. > Contra"
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Cash_Contra\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"500.00\")]][contains(.,\"123456\")]",
+     "note": "Listed: QA_Cash_Contra, Cheque 123456, 500.00"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_ACC_002"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Cash_Contra\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"500.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]"
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Bank_Contra",
+     "note": "Bank ledger is the Dr side"
+    },
+    {
+     "action": "assert_text",
+     "value": "500.00"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Contra\"]",
+     "note": "Accounting Trans. > Contra",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Contra Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Cash_Contra\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"500.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Ledger report balances not read (no passing selector for Report > Ledger balance); verifies the saved voucher has both sides 500"
+  },
+  {
+   "id": "TC_CACC_162",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Exp_BankCharges",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Exp_BankCharges\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Exp_BankCharges"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "1162"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "1162"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save again at once (double save)"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtToday\"]",
+     "optional": true,
+     "note": "Today"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"1,162.00\")]] | //div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"1162.00\")]])[1]",
+     "note": "One voucher"
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"1,162.00\")]] | //div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"1162.00\")]])[2]",
+     "note": "No duplicate voucher"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_162"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"162.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Uses Cash mode (bank mode/NEFT picker not in passing cases) and amount 1162 to be unique; Day Book check left out"
+  },
+  {
+   "id": "TC_CACC_221",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"drAmount\"])[1]",
+     "optional": true,
+     "note": "Amount before account"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "#txt-drAmount-0",
+     "note": "Amount not editable before an account"
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Party_Debtor",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"crAmount\"])[1]",
+     "optional": true,
+     "note": "Short Amount before main amount"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_not_visible",
+     "target": "#txt-crAmount-0",
+     "note": "Short Amount not editable yet"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "500"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-crAmount-0",
+     "value": "10"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-crAmount-0",
+     "value": "10",
+     "note": "Short Amount accepts 10"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_221"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Alt+r receipt from TC_CSAL_143; non-editable check = no cell editor input visible"
+  },
+  {
+   "id": "TC_CACC_116",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "set_setting",
+     "value": "Is Narration Mandatory in Accounting Transaction ? = No"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Exp_Txn",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Exp_Txn\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Exp_Txn"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "100"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "100"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save with empty narration"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher Saved Successfully"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Narration is mandatory"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_Txn\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"100.00\")]]",
+     "note": "Listed with 100.00"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_116"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_Txn\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"100.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Needs ledger QA_Exp_Txn; setting via set_setting (runner restores); voucher deleted after"
+  },
+  {
+   "id": "TC_CACC_115",
+   "company": "QA GST Chemist",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Chemist"
+    },
+    {
+     "action": "set_setting",
+     "value": "Is Narration Mandatory in Accounting Transaction ? = Yes"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Supplier_Reg",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Supplier_Reg\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Supplier_Reg"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "10"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "10"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//textarea)[1]",
+     "value": "   ",
+     "note": "Narration only spaces"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save"
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//*[contains(@class,\"notifier__notification--warning\")]",
+     "note": "Narration warning"
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Payment Voucher Saved Successfully"
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//textarea)[1]",
+     "value": "QA narration 115"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save again"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_115"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Supplier_Reg\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"10.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Narration box = first textarea (guessed); QA_Supplier_Reg must exist; voucher deleted after"
+  },
+  {
+   "id": "TC_CACC_097",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Payment\"]",
+     "note": "Accounting Trans. > Payment"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Payment Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Space",
+     "note": "Payment Mode list"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "wait_text",
+     "value": "Cash Account",
+     "note": "Cash Account listed"
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Bank_1",
+     "note": "Bank ledger listed"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_097_modes"
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Bank_1\"]",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Choose the bank ledger"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_text",
+     "value": "QA_Bank_1",
+     "note": "Chosen ledger in Payment Mode"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Mode list shape guessed; bank ledger name QA_Bank_1 from CACC_162 preconditions"
+  },
+  {
+   "id": "TC_CACC_101",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Party_OnAcc",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Party_OnAcc\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Party_OnAcc"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "400"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "400"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "assert_no_text",
+     "value": "Bill Adjustment",
+     "note": "No Bill Adjustment window"
+    },
+    {
+     "action": "press",
+     "value": "End",
+     "note": "Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_101"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Receipt\"]",
+     "note": "Accounting Trans. > Receipt",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Party_OnAcc\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"400.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Needs QA_Party_OnAcc (On Account); balance 1000->600 not read; receipt deleted after"
+  },
+  {
+   "id": "TC_CACC_098",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "Alt+R"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_098"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Create/F2",
+     "optional": true,
+     "note": "Create if the list is shown"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Receipt Mode takes input"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "assert_visible",
+     "target": "#txt-ledgerLinkID-0",
+     "note": "New empty receipt ready"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143"
+   ],
+   "notes": "TC_CSAL_143 shows Alt+r opens a new receipt; 'Receipt Voucher List' title asserted loosely as 'Receipt Voucher'"
+  },
+  {
+   "id": "TC_CACC_104",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+r",
+     "note": "New receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 4
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Mode: Cash Account (default)"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "press",
+     "target": "#txt-ledgerLinkID-0",
+     "value": "Space",
+     "note": "Open the ledger list"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Party_Debtor",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Party_Debtor\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Party_Debtor"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "800"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "800"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "target": "#txt-crAmount-0",
+     "value": "Enter",
+     "note": "Short amount 0"
+    },
+    {
+     "action": "wait_text",
+     "value": "Bill Adjustment"
+    },
+    {
+     "action": "sleep",
+     "value": 1.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window//div[@role=\"row\"][contains(.,\"500.00\")]//span[contains(@class,\"checkbox\")])[1]",
+     "inside_modal": true,
+     "note": "Adjust the 500 bill"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the adjustment"
+    },
+    {
+     "action": "wait_text",
+     "value": "300 Amount will be transfered into Advance"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_104_prompt"
+    },
+    {
+     "action": "click",
+     "target": "xpath=//ngb-modal-window//button[normalize-space()=\"Yes\" or normalize-space()=\"Proceed\"]",
+     "inside_modal": true,
+     "note": "Proceed"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save the receipt"
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher Saved Successfully"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Receipt\"]",
+     "note": "Accounting Trans. > Receipt",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Receipt Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Party_Debtor\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"800.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "medium",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Bill Adjustment from TC_CSAL_143; needs a 500 pending bill for QA_Party_Debtor; outstanding F8 view not checked; receipt deleted after"
+  },
+  {
+   "id": "TC_CACC_216",
+   "company": "QA GST Billing General",
+   "steps": [
+    {
+     "action": "use_company",
+     "value": "QA GST Billing General"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Journal\"]",
+     "note": "Accounting Trans. > Journal"
+    },
+    {
+     "action": "wait_text",
+     "value": "Journal Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "F2",
+     "note": "Create"
+    },
+    {
+     "action": "wait_text",
+     "value": "Journal Voucher"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "[formcontrolname=\"voucherNo\"]",
+     "note": "Voucher No."
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"voucherNo\"]",
+     "value": "Control+A"
+    },
+    {
+     "action": "press",
+     "target": "[formcontrolname=\"voucherNo\"]",
+     "value": "Backspace"
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true,
+     "note": "Dismiss a number prompt"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "assert_value",
+     "target": "[formcontrolname=\"voucherNo\"]",
+     "value": "",
+     "note": "Voucher No. blank"
+    },
+    {
+     "action": "click",
+     "target": "input[id^=\"txtEntryDate\"]"
+    },
+    {
+     "action": "press",
+     "target": "input[id^=\"txtEntryDate\"]",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "QA_Exp_BankCharges",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"QA_Exp_BankCharges\"]",
+     "inside_modal": true,
+     "note": "Ledger QA_Exp_BankCharges"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@row-index=\"0\"]//div[@col-id=\"drAmount\"])[1]"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Control+A"
+    },
+    {
+     "action": "fill",
+     "target": "#txt-drAmount-0",
+     "value": "150"
+    },
+    {
+     "action": "assert_value",
+     "target": "#txt-drAmount-0",
+     "value": "150"
+    },
+    {
+     "action": "press",
+     "target": "#txt-drAmount-0",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "wait_text",
+     "value": "Ledger Master"
+    },
+    {
+     "action": "sleep",
+     "value": 1
+    },
+    {
+     "action": "fill",
+     "target": "xpath=(//ngb-modal-window)[last()]//input[@id=\"SearchBox\"]",
+     "value": "Cash",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 2.5
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//ngb-modal-window)[last()]//div[@role=\"gridcell\"][normalize-space()=\"Cash\"]",
+     "inside_modal": true,
+     "note": "Ledger Cash"
+    },
+    {
+     "action": "press",
+     "value": "Enter"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@row-index=\"1\"]//div[@col-id=\"crAmount\" and contains(.,\"150.00\")]",
+     "note": "Cr Cash 150.00"
+    },
+    {
+     "action": "press",
+     "value": "F10",
+     "note": "Save"
+    },
+    {
+     "action": "wait_text",
+     "value": "Format",
+     "note": "Saved - print popup (save does not fail)"
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "inside_modal": true
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "press",
+     "value": "Escape",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Close",
+     "optional": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H"
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)"
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans."
+    },
+    {
+     "action": "sleep",
+     "value": 2
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Journal\"]",
+     "note": "Accounting Trans. > Journal"
+    },
+    {
+     "action": "wait_text",
+     "value": "Journal Voucher List"
+    },
+    {
+     "action": "sleep",
+     "value": 3
+    },
+    {
+     "action": "assert_visible",
+     "target": "xpath=//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"150.00\")]]",
+     "note": "Journal listed"
+    },
+    {
+     "action": "read_value",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"150.00\")]])[1]//div[@col-id=\"voucherNo\"]",
+     "save_as": "jv",
+     "note": "Stored voucher no. (blank or minted)"
+    },
+    {
+     "action": "screenshot",
+     "value": "TC_CACC_216"
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-3-\")]",
+     "note": "Side menu: Purchase (folds other groups)",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[contains(@class,\"dropdown-toggle\") and starts-with(@href,\"#menu-4-\")][contains(normalize-space(.),\"Accounting Trans\")]",
+     "note": "Side menu: Accounting Trans.",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//a[starts-with(@id,\"menu-4-\") and @title=\"Journal\"]",
+     "note": "Accounting Trans. > Journal",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Journal Voucher List",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=//*[@id=\"txtthisweek\"]",
+     "optional": true,
+     "note": "This Week",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 3,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "xpath=(//div[@role=\"row\"][.//div[@col-id=\"tmp_ledgername\" and normalize-space(.)=\"QA_Exp_BankCharges\"]][.//div[@col-id=\"tmp_amount\" and contains(.,\"150.00\")]])[1]//div[@col-id=\"tmp_ledgername\"]",
+     "note": "Focus the test voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 1,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Enter",
+     "note": "Open the voucher",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "role=button:Del Delete",
+     "note": "Delete",
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Are you sure you want to delete the selected Record?",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 4,
+     "always": true
+    },
+    {
+     "action": "press",
+     "value": "Alt+H",
+     "always": true
+    },
+    {
+     "action": "click",
+     "target": "#btnYes",
+     "inside_modal": true,
+     "optional": true,
+     "always": true
+    },
+    {
+     "action": "wait_text",
+     "value": "Net Sale",
+     "always": true
+    },
+    {
+     "action": "sleep",
+     "value": 2,
+     "always": true
+    }
+   ],
+   "confidence": "low",
+   "copied_from": [
+    "TC_CSAL_143",
+    "TC_PUR_044"
+   ],
+   "notes": "Records the stored number in {ctx.jv}; voucherNo formcontrol from knowledge; journal deleted after"
+  }
+ ],
+ "skipped": [
+  {
+   "id": "TC_CACC_194",
+   "reason": "Needs company-wide Daily Cashbook (irreversible day approval), a separate operator login with User Cash Map; cannot run safely in a shared QA company"
+  },
+  {
+   "id": "TC_COTH_065",
+   "reason": "Needs QA_Staff_A with month attendance and advance (payroll data not creatable from passing cases) and a print preview"
+  },
+  {
+   "id": "TC_CACC_259",
+   "reason": "Needs a non-super-admin login with back-date right blocked (User Power 54); the shared run login is the admin"
+  },
+  {
+   "id": "TC_CACC_156",
+   "reason": "Price-difference credit note from a sale bill: no passing case or knowledge of that screen flow/batch popup; needs a prior sale bill of QA_Item_GST12"
+  },
+  {
+   "id": "TC_ACC_133",
+   "reason": "Needs a fresh customer ledger and exempt item created per run, receipt modify/un-adjust and the Master > Ledger F8 bill-wise outstanding grid; no passing case covers ledger creation or that grid"
+  },
+  {
+   "id": "TC_ACC_140",
+   "reason": "Needs a fresh customer ledger and exempt item created per run, receipt modify/un-adjust and the Master > Ledger F8 bill-wise outstanding grid; no passing case covers ledger creation or that grid"
+  },
+  {
+   "id": "TC_ACC_138",
+   "reason": "Needs a fresh customer ledger and exempt item created per run, receipt modify/un-adjust and the Master > Ledger F8 bill-wise outstanding grid; no passing case covers ledger creation or that grid"
+  },
+  {
+   "id": "TC_ACC_152",
+   "reason": "Needs a fresh customer ledger and exempt item created per run, receipt modify/un-adjust and the Master > Ledger F8 bill-wise outstanding grid; no passing case covers ledger creation or that grid"
+  }
+ ]
+}

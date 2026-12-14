@@ -20,6 +20,24 @@ Write (plain words)  ────────┘   (Write: lines -> Generate cod
 4. **Learn app** (test company only: tick *This is a test company* in Settings first) → *Start learning*.
    Until this has run once, app memory is whatever the crawler already saved in `locators/locators_registry.json`.
 
+## Recorded scripts run as recorded (12-Dec-2026)
+
+- **Replay and Run of a recorded test** run the recorded `.spec.ts` itself in Playwright (`direct.py` builds
+  `pw/studio_runs/*.spec.ts` with `pw/lib/studioDirect.ts`, config `pw/studio.config.ts`). Only changes: imports,
+  the recorded login is taken out (the runner signs in), gotos go to the QA's server, `{now}`-style values are
+  filled in, and `await __step(page, <line>);` is put in front of each action ON THE SAME LINE (live steps, the
+  failing line). No steps are added and no party/item is chosen by the Studio. Written tests and login tests keep
+  the Studio's own runner (`executor._mixed_player` sends each test to its runner).
+- **No fix by itself**: a failed recorded replay stops at once with *✦ Fix with AI* (optional note; the AI may only
+  change how the field is found, `executor._check_direct`), *Try replay again* (with the edited script) and
+  *💾 Save as it is – fix later* (tag Needs fix).
+- **Each QA's own MargBooks server**: Settings > My MargBooks login > *MargBooks URL* (`users.mb_url`). Runs,
+  replays, Record > prepare and Verify use it (`STUDIO_RUN_URL` for the Python and Playwright runners).
+- **Record > company**: *Load my companies* signs in with the QA's login and lists every company it can open
+  (`pw/studio_tools/companies.spec.ts`); *+ New company in MargBooks* opens Create Company with the name and business
+  type filled in, the QA completes and saves it there, and it joins the QA test companies
+  (`pw/studio_tools/createCompany.spec.ts`, `companies.py`).
+
 ## Where things are
 
 | File | Job |
@@ -43,6 +61,8 @@ Tests: `tests/unit/test_studio.py` (43, no browser), `tests/browser/test_studio_
 |---|---|
 | Home: 4 start cards, KPIs, app-memory line, env pill | `app.html`; `GET /api/state` (`get_state`) |
 | Record: start URL, *reuse saved login*, **Record automation case**, live action feed, **Stop**, editable code | `recorder.py`; `/api/record/start`, `/feed`, `/stop` |
+| Feedback: *Report a problem* on the Run fail box, Reports drawer, a test case, a failed replay, a Verify suggestion, a ✗ line in Write, the login cards, and the global Feedback screen (admin: status + reply; QA: own). Live feedback on a test = ⚠ known issue | `feedback.py`; `/api/feedback`, `/api/feedback/update` (admin), `/api/feedback/known` |
+| Login tests: tick *This test checks the login screen* (Record or Paste). The recorded login steps stay (wrong password, unknown user...); the script gets a `// studio: login test` line; the run starts with `sign_out` (this browser only) and the login page. A known password / user id becomes `process.env.MB_PASS!` / `MB_USER!` (`{{config_password}}` / `{{config_user}}` at run time). Saved with tags `login-test`, `breaks_session` | `script.is_login_test`, `recorder.redact_login_test`, step `sign_out` |
 | Verify script, Confirm change / Skip / Confirm all | `verify.py`; `/api/verify`, `/api/verify/apply` |
 | Replay, attempt counter, error box, **AI fix**, Try again, Bug pack | `executor.py` (`start_replay`, `ai_fix`, `diagnose`); `/api/replay`, `/status`, `/retry` |
 | Save form (Module*, Priority, Test case*, Description, Written by*) | `tests.save`; `/api/save` → `testcases/saved/TC_nnn.yaml` + `<out dir>/<module>/tc-nnn-<slug>.spec.ts` |
