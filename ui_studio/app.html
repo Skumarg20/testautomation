@@ -1611,7 +1611,7 @@ function doDiscard() {
 
 /* --- record --- */
 async function startRec() {
-  const u = ($('#rStart')?.value || '').trim() || defaultStart();
+  let u = ($('#rStart')?.value || '').trim() || defaultStart();   // let: a signed-in start opens on the dashboard (r.start_url)
   if (!/^https?:\/\/\S+\.\S+/.test(u)) { toast('Enter a valid start URL, e.g. ' + (defaultStart() || 'https://books6.margbooks.com/login')); $('#rStart')?.focus(); return; }
   if ((ST.qa_companies || []).length && $('#rCompany') && !recCoValue() && !$('#rLoginTest')?.checked) {
     toast('Choose the QA company you will record in first: tests may save data only in a QA company.'); $('#rCompany').focus(); return;
