@@ -293,6 +293,8 @@ def r_position(code: str, ctx: dict):
     for i, ln in enumerate(lines):
         if not ln.strip().startswith("await") or not POS.search(ln):
             continue
+        if dyn_id_fix(ln) != ln and not POS.search(dyn_id_fix(ln)):
+            continue                     # only a made-up id number: r_dynamic_id fixes it by itself
         scr = _screen_of(lines, i, M)
         field_ = None
         # A comment written by the Write screen names the field, so the mapping is exact and free.
@@ -432,6 +434,72 @@ def r_assert(code: str, ctx: dict):
                    [lines[last_save], neu], apply, tokens=tok, manual=manual)
 
 
+# An id that ends in a number the app makes up anew on every screen (#txtRemark68, #close-83, #voucherGrid-86):
+# it matched while recording and is gone on the next run. A row index (#txt-crAmount-0) is one digit and stays.
+_DYN_ID = re.compile(r"""locator\((['"])#([A-Za-z][A-Za-z_]*?[A-Za-z_-])(\d{2,})\1\)""")
+
+
+# a library's own counter (every Angular Material input is mat-input-N): its start names no field, so it stays for
+# r_position (found by its label instead)
+_GENERIC_ID = ("mat-", "cdk-", "ngb-", "ag-", "ui-id-", "input-", "id-")
+
+
+def _dyn(m) -> bool:
+    return not m.group(2).lower().startswith(_GENERIC_ID)
+
+
+def dyn_id_fix(line: str) -> str:
+    """#txtRemark68 -> [id^="txtRemark"]; a line without such an id comes back as it is."""
+    return _DYN_ID.sub(lambda m: f"locator('[id^=\"{m.group(2)}\"]')" if _dyn(m) else m.group(0), line)
+
+
+def r_dynamic_id(code: str, ctx: dict):
+    lines = code.split("\n")
+    hit = [ln for ln in lines if ln.strip().startswith("await") and dyn_id_fix(ln) != ln]
+    if not hit:
+        return None
+    ids = sorted({"#" + m.group(2) + m.group(3) for ln in hit for m in _DYN_ID.finditer(ln) if _dyn(m)})
+    return Finding("dynid", "Must fix", "Local check", "A field is found by a number that changes every time",
+                   f"{', '.join(ids[:4])}: MargBooks gives these boxes a new number each time the screen opens, so "
+                   "the next run does not find them. The fix finds them by the start of the id, without the number.",
+                   hit, [dyn_id_fix(ln) for ln in hit],
+                   lambda c: "\n".join(dyn_id_fix(ln) if ln.strip().startswith("await") else ln for ln in c.split("\n")))
+
+
+_NL_FILL = re.compile(r"""\.fill\((['"])(?:\\n|\\r\\n|\n)+\1\)""")
+
+
+def r_enter_fill(code: str, ctx: dict):
+    """Codegen writes Enter pressed in a text box as .fill('\n'): on replay that only puts a new line in the box,
+    the key is not pressed, so what Enter opened (the next field, a list) never opens."""
+    lines = code.split("\n")
+    hit = [ln for ln in lines if _NL_FILL.search(ln)]
+    if not hit:
+        return None
+    fix = lambda ln: _NL_FILL.sub(".press('Enter')", ln)  # noqa: E731
+    return Finding("enterfill", "Must fix", "Local check", "Enter was recorded as typing a new line",
+                   "You pressed Enter in this box. Codegen wrote it as fill('\\n'), which on replay only types a new "
+                   "line and does not press the key. The fix presses Enter, as you did.", hit, [fix(ln) for ln in hit],
+                   lambda c: "\n".join(fix(ln) for ln in c.split("\n")))
+
+
+_STRAY = re.compile(r"""^\s*await page\.getByRole\((['"])(dialog|document|main|region|presentation)\1\)\.click\(\);\s*$""")
+
+
+def r_stray_click(code: str, ctx: dict):
+    """A click on a whole popup / page area (no button, no field): a click on its empty part while recording. On
+    replay Playwright clicks its middle, which may be a row of a list (it chose another account)."""
+    lines = code.split("\n")
+    hit = [ln for ln in lines if _STRAY.match(ln)]
+    if not hit:
+        return None
+    return Finding("stray", "Should fix", "Local check", "A click on a whole popup, not on a button or field",
+                   "This click was on an empty part of a popup. On replay it lands in the middle of the popup, which "
+                   "can choose a row there (another account). The fix removes it; if the popup must close, "
+                   "replay shows it.", hit, [],
+                   lambda c: "\n".join(ln for ln in c.split("\n") if not _STRAY.match(ln)))
+
+
 _PY = re.compile(r"^\s*(from playwright|import playwright|def \w+\(|with sync_playwright|"
                  r"(?:page|browser|context)\.\w+\(.*\)\s*$)", re.M)
 
@@ -477,8 +545,21 @@ def r_new_mobile(code: str, ctx: dict):
                    old, neu, apply)
 
 
+def r_learned(code: str, ctx: dict):
+    """Fixes the Script Fixer agent learned from earlier failures (fixer.py) that keep working (2+ wins, score
+    0.75+): used before any replay, so an issue fixed once does not come back."""
+    from ui_studio import fixer
+    old, neu, fixed = fixer.verify_fixes(code)
+    if not old:
+        return None
+    return Finding("learned", "Should fix", "Learned fix", "A problem the Script Fixer fixed before",
+                   "The Script Fixer fixed this same kind of line in an earlier test, and that fix kept passing. "
+                   "Using it now saves a failed replay.", old, neu,
+                   lambda c: fixer.verify_fixes(c)[2])
+
+
 RULES = [r_not_playwright, r_login, r_host, r_wait, r_company, r_position, r_new_mobile, r_dup, r_date, r_name,
-         r_assert]
+         r_assert, r_dynamic_id, r_enter_fill, r_stray_click, r_learned]
 
 
 def run(code: str, src: str = "record", case_id: str = "") -> dict:

@@ -1320,6 +1320,36 @@ function quickFixes() {
     out.push({ id: 'msg', label: `Use the app's message “${ok}”`, why: `The test checks for “${exp[1]}”, but MargBooks showed “${ok}”.`,
       apply: code => { const ls = code.split('\n'); ls[at] = ls[at].replace(`getByText('${exp[1]}')`, `getByText('${ok.replace(/'/g, "\'")}')`); return ls.join('\n'); } });
   }
+  return out.concat(at >= 0 ? scriptQuickFixes(lines, at, String(rec.err.err || '')) : []);
+}
+/* an id with a number MargBooks makes up anew on every screen (#txtRemark68, #voucherGrid-86) -> by its start */
+const dynIdFix = s => s.replace(/locator\((['"])#([A-Za-z][A-Za-z_]*?[A-Za-z_-])(\d{2,})\1\)/g, (m0, q, pre) => /^(mat-|cdk-|ngb-|ag-|ui-id-|input-|id-)/i.test(pre) ? m0 : `locator('[id^="${pre}"]')`);
+/* Fixes read from the failure itself, no AI: Playwright names every element a step matched ("aka ..."), a made-up id
+   number, a click on a whole popup. */
+function scriptQuickFixes(lines, at, err) {
+  const out = [], line = lines[at];
+  const set = txt => code => { const ls = code.split('\n'); ls[at] = txt; return ls.join('\n'); };
+  const sm = err.match(/strict mode violation: (.+?) resolved to (\d+) elements/);
+  if (sm && line.includes(sm[1])) {
+    const alts = [...err.matchAll(/^\s*(\d+)\) (<[^\n]*?>)(?:…<\/\w+>)? aka (.+)$/gm)].slice(0, 4);
+    alts.forEach(a => {
+      const loc = dynIdFix(a[3].trim()), txt = line.replace(sm[1], loc);
+      if (txt === line) return;
+      const tag = a[2].replace(/\s(?:_ngcontent|class|style|tabindex|comp-id)[^ >]*/g, '').slice(0, 110);
+      out.push({ id: 'pick' + a[1], label: `Use match ${a[1]}: ${loc.length > 70 ? loc.slice(0, 70) + '…' : loc}`,
+        why: `The step matched ${sm[2]} places. Match ${a[1]} is ${tag}. Choose the one you used while recording.`, apply: set(txt) });
+    });
+  }
+  const fixed = dynIdFix(line);
+  if (fixed !== line && /Timeout|not found|waiting for/i.test(err)) {
+    out.push({ id: 'dynid', label: 'Find the field without its changing number', why: 'The id ends in a number MargBooks makes up anew each time the screen opens, so it is not there on this run. The fix finds the field by the start of its id.', apply: set(fixed) });
+  }
+  if (/\.fill\((['"])(\\n)+\1\)/.test(line)) {
+    out.push({ id: 'enter', label: 'Press Enter here (as recorded)', why: 'Codegen wrote the Enter you pressed as typing a new line, which does not press the key on replay.', apply: set(line.replace(/\.fill\((['"])(\\n)+\1\)/, ".press('Enter')")) });
+  }
+  if (/^\s*await page\.getByRole\((['"])(dialog|document|main|region|presentation)\1\)\.click\(\);\s*$/.test(line)) {
+    out.push({ id: 'stray', label: 'Remove this click on the popup', why: 'This was a click on an empty part of a popup while recording; it is not needed.', apply: code => { const ls = code.split('\n'); ls.splice(at, 1); return ls.join('\n'); } });
+  }
   return out;
 }
 /* the QA test company a test runs in: a '// studio: company NAME' line in the script (the runner opens it first) */
@@ -1594,10 +1624,11 @@ async function startRec() {
     finally { clearInterval(tk); }
   }
   try { r = await api('api/record/start', { url: u, reuse_login: reuse, login_test: loginTest }); } catch (e) { toast(e.message); const btn = $('#btnRec'); if (btn) { btn.disabled = false; btn.textContent = '● Record automation case'; } return; }
+  if (r.start_url) u = r.start_url;            // signed in already: it opens on the dashboard, no login screen
   resetRec('record'); rec.startUrl = u; rec.session = r.session; rec.stage = 'recording'; rec.t0 = Date.now();
   setCode(''); renderRecord();
   if (r.screen) { rec.screen = true; showScreen(r.session); toast('Recording started – the browser is open below. Click inside it to use it.'); }
-  else toast('Codegen started – a Chromium window opened at ' + u);
+  else toast((r.signed_in ? 'Signed in already – ' : '') + 'Codegen started – a Chromium window opened at ' + u);
   const mine = rec;
   rec.clock = setInterval(() => { const s = Math.floor((Date.now() - mine.t0) / 1000), c = $('#recClock'); if (c) c.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
   rec.stopPoll = poller(async () => {
@@ -1691,7 +1722,7 @@ async function applyFindings(ids) {
 
 /* --- replay with AI auto-fix (the agent loops; the UI follows the job) --- */
 async function startReplay(retry) {
-  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.undoneShown = false; rec.saveFailed = false; rec.saveEarly = false; rec.steps = []; rec.attempt = 1; renderRecord();
+  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.undoneShown = false; rec.saveFailed = false; rec.saveEarly = false; rec.fx = null; rec.steps = []; rec.attempt = 1; renderRecord();
   const mine = rec; let r;
   try {
     r = retry && mine.job ? await api('api/replay/retry', { job: mine.job, code: mine.code }).catch(e => {
@@ -1733,13 +1764,64 @@ function aiHintHtml() {
   if (dir) return `<div class="aihint" style="margin-top:10px;padding:10px;border:1px solid var(--ai, #7c5cff);border-radius:8px;background:rgba(124,92,255,.05)">
     <label class="f" for="aiHint" style="margin:0 0 4px"><b>✦ Fix with AI</b> <span class="hint">Your script ran exactly as recorded and stopped at the red line. The AI changes only that line (how the field is found), never what it types or checks. A note helps (optional).</span></label>
     <textarea id="aiHint" class="inp" rows="2" style="width:100%;resize:vertical" placeholder="Optional, e.g. A Batch window opens here: press Enter first.">${esc(rec.hint || '')}</textarea>
-    <div class="row" style="margin-top:6px;gap:8px"><button class="btn p" id="btnAiHint" ${rec.hintBusy ? 'disabled' : ''}>${rec.hintBusy ? 'AI is fixing…' : '✦ Fix with AI'}</button>
-    <span class="hint" id="aiHintMsg">${esc(rec.hintMsg || 'Nothing changes by itself: the AI runs only when you press the button, and the replay then runs again with the changed line marked.')}</span></div></div>`;
+    <div class="row" style="margin-top:6px;gap:8px"><button class="btn p" id="btnFixer" ${rec.fx && rec.fx.state === 'running' ? 'disabled' : ''}>${rec.fx && rec.fx.state === 'running' ? '🤖 Script Fixer is working…' : '🤖 Fix with Script Fixer agent'}</button>
+    <span class="hint" id="aiHintMsg">${esc(rec.hintMsg || 'The agent first tries the fixes it learned before (free), then Claude looks at the screenshot, changes the script and replays until it passes. You accept the change before it is kept.')}</span></div>${fixerHtml()}</div>`;
   return `<div class="aihint" style="margin-top:10px;padding:10px;border:1px solid var(--ai, #7c5cff);border-radius:8px;background:rgba(124,92,255,.05)">
     <label class="f" for="aiHint" style="margin:0 0 4px"><b>✦ Tell the AI what to fix</b> <span class="hint">You watched the replay: say what the app needs at this step, in your words.</span></label>
     <textarea id="aiHint" class="inp" rows="3" style="width:100%;resize:vertical" placeholder="e.g. After the item, a Batch window opens: press Enter to take the first batch, then type the quantity.&#10;e.g. Wait for the party list to load before pressing Enter.&#10;e.g. The Save button is F10, not a click on Print.">${esc(rec.hint || '')}</textarea>
     <div class="row" style="margin-top:6px;gap:8px"><button class="btn p" id="btnAiHint" ${rec.hintBusy ? 'disabled' : ''}>${rec.hintBusy ? 'AI is fixing…' : '✦ Fix with AI using my note'}</button>
     <span class="hint" id="aiHintMsg">${esc(rec.hintMsg || 'The AI also reads what the MargBooks code says about this screen and its fields. The changed line is marked in the script; the replay then runs again.')}</span></div></div>`;
+}
+/* ---------- Script Fixer agent (fixer.py): learned fixes, then Claude replays until it passes; QA accepts ---------- */
+function fixerHtml() {
+  const f = rec.fx; if (!f) return '';
+  const icon = { start: '▶', learned: '🧠', agent: '🤖', tool: '🔎', edit: '✏️', reject: '⛔', replay: '⏵', fail: '✗', pass: '✓', done: '✓', stop: '■', error: '⚠', qa: '👤' };
+  const log = (f.log || []).map(x => `<div style="padding:3px 0;border-bottom:1px dashed var(--line,#ddd)"><span class="hint">${x.t}s</span> ${icon[x.kind] || '·'} <span style="white-space:pre-wrap">${esc(x.text)}</span></div>`).join('');
+  const st = { running: 'Working…', passed: 'Replay passed ✓', gave_up: 'Could not fix it', stopped: 'Stopped', error: 'Error' }[f.state] || f.state;
+  const diff = f.diff ? `<pre style="max-height:240px;overflow:auto;background:var(--bg2,#f6f6f9);padding:8px;border-radius:6px;font-size:12px">${f.diff.split(String.fromCharCode(10)).map(l => `<span style="color:${l[0] === '+' && l[1] !== '+' ? '#1e7e34' : l[0] === '-' && l[1] !== '-' ? '#c0392b' : 'inherit'}">${esc(l)}</span>`).join(String.fromCharCode(10))}</pre>` : '';
+  const btns = f.state === 'running' ? `<button class="btn" id="btnFixerStop">■ Stop</button>`
+    : f.state === 'passed' && !f.feedback ? `<button class="btn p" id="btnFixerOk">✓ Accept fix</button> <button class="btn" id="btnFixerNo">✗ Reject</button>` : '';
+  return `<div id="fixerBox" style="margin-top:10px;padding:8px;border:1px solid var(--line,#ddd);border-radius:8px">
+    <div class="row" style="gap:8px;align-items:center"><b>🤖 Script Fixer</b> <span class="pill">${esc(st)}</span>
+    <span class="hint">replays ${f.replays || 0} · tokens ${((f.tokens || {}).in || 0) + ((f.tokens || {}).out || 0)}${(f.learned || []).length ? ' · learned ' + f.learned.length : ''}</span></div>
+    ${f.why ? `<p class="hint" style="margin:6px 0">${esc(f.why)}</p>` : ''}
+    ${fixerScreen(f)}
+    <div id="fixerLog" style="max-height:260px;overflow:auto;font-size:12.5px;margin-top:6px">${log}</div>${diff}
+    <div class="row" style="gap:8px;margin-top:6px">${btns}</div></div>`;
+}
+/* the agent's replay inside the page: the live screen above (server), else its newest step screenshot */
+function fixerScreen(f) {
+  if (f.screen) return '<p class="hint" style="margin:6px 0">● Watch the agent\'s replay on the live screen above.</p>';
+  if (!f.shot_n || !rec.job) return f.state === 'running' && /Replay \d+: running/.test(((f.log || []).slice(-1)[0] || {}).text || '') ? '<div class="rscreen empty"><span class="spin"></span>Opening the browser and signing in… the screen shows here after the first step.</div>' : '';
+  const src = `api/run/shot?id=${enc(rec.job)}&n=${f.shot_n}`, now = (f.steps || []).find(x => x.status === 'doing');
+  return `<div class="rscreen" style="margin-top:6px"><div class="rs-head"><b>${f.state === 'running' ? 'Agent replay' : 'Last replay screen'}</b>${f.state === 'running' ? '<span class="recl">● LIVE</span>' : ''}<span class="grow"></span>${now ? `<span class="hint">${esc(now.text)}</span>` : ''}<a href="${src}" target="_blank" rel="noopener" class="hint">Open large</a></div><a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Screenshot of the agent's replay"></a></div>`;
+}
+async function fixerStart() {
+  const mine = rec; if (!mine.job) { toast('Replay the test first.'); return; }
+  let r; try { r = await api('api/fixer/start', { job: mine.job, code: $('#code').value, hint: ($('#aiHint')?.value || '').trim() }); }
+  catch (e) { mine.hintMsg = e.message; renderRecord(); return; }
+  mine.fx = { id: r.run, state: 'running', log: [] }; renderRecord(); fixerPoll(mine);
+}
+function fixerPoll(mine) {
+  let last = '';
+  const t = setInterval(async () => {
+    if (rec !== mine || !mine.fx) { clearInterval(t); return; }
+    let d; try { d = await api('api/fixer/status?run=' + encodeURIComponent(mine.fx.id)); } catch (e) { return; }
+    const sig = JSON.stringify([d.state, (d.log || []).length, d.feedback, d.shot_n, d.screen]);
+    mine.fx = d;
+    if (d.screen && !mine.fxLive) { mine.fxLive = true; showScreen(mine.job, 'api/replay/screen?job=', 'Live: the Script Fixer is replaying your script in MargBooks (watch only).'); }
+    else if (!d.screen && mine.fxLive) { mine.fxLive = false; hideScreen(); }
+    if (sig !== last) { last = sig; renderRecord(); const L = $('#fixerLog'); if (L) L.scrollTop = L.scrollHeight; }
+    if (d.state !== 'running') { clearInterval(t); if (mine.fxLive) { mine.fxLive = false; hideScreen(); } }
+  }, 1500);
+}
+async function fixerFeedback(ok) {
+  const mine = rec, f = mine.fx; if (!f) return;
+  let r; try { r = await api('api/fixer/feedback', { run: f.id, accepted: ok }); } catch (e) { toast(e.message); return; }
+  f.feedback = ok ? 'accepted' : 'rejected';
+  if (ok) { setCode(r.code); mine.stage = 'passed'; mine.err = null; toast('Fix accepted: the replay passed with it. Save the test.'); }
+  else toast('Fix rejected: the agent will not use what it learned from it.');
+  renderRecord();
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'aiHint' && typeof rec !== 'undefined') rec.hint = e.target.value; });   // kept while the screen redraws
 async function fixWithHint() {
@@ -2677,6 +2759,10 @@ function boot() {
         [{ label: 'Go back' }, { label: 'Replay anyway', cls: data.length ? '' : 'g', fn: () => setTimeout(go, 0) }]); else go(); }
     else if (id === 'btnRetry') startReplay(true);
     else if (id === 'btnAiHint') fixWithHint();
+    else if (id === 'btnFixer') fixerStart();
+    else if (id === 'btnFixerStop') { if (rec.fx) api('api/fixer/stop', { run: rec.fx.id }).catch(() => { }); }
+    else if (id === 'btnFixerOk') fixerFeedback(true);
+    else if (id === 'btnFixerNo') fixerFeedback(false);
     else if (id === 'btnAddCo') useRecCompany(($('#rCompany') || {}).value || '');
     else if (id === 'btnMyCo') loadMyCompanies(true);
     else if (id === 'btnNewCo') newCompanyModal();

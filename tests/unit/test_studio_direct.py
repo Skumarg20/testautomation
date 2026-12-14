@@ -108,3 +108,40 @@ def test_a_reviewed_case_whose_script_passed_runs_that_script():
                 {**ok, "playwright": {"spec": "pw/tests/../../x.spec.ts", "result": "passed"}}):
         assert tests.passed_spec(SimpleNamespace(id="TC_ACC_024", verification=bad)) == ""
     assert executor._mixed_player.__code__.co_consts is not None
+
+
+def test_recording_starts_signed_in_on_the_dashboard_and_drops_login_box_lines(tmp_path, monkeypatch):
+    from framework import session_store
+    from ui_studio import mode, recorder, server
+    st = tmp_path / "state.json"
+    st.write_text("{}")
+    monkeypatch.setattr(mode, "SERVER", True)
+    monkeypatch.setattr(server, "_owner", lambda: {"mb_user": "qa@x.in", "mb_url": "https://books9.margbooks.com"})
+    monkeypatch.setattr(session_store, "load", lambda u, h: str(st) if (u, h) == ("qa@x.in", "https://books9.margbooks.com") else None)
+    assert server._signed_in_start({"url": "https://books9.margbooks.com/login"}) == ("https://books9.margbooks.com/dashboard", str(st))
+    assert server._signed_in_start({"url": "https://books9.margbooks.com/login", "login_test": True}) == ("https://books9.margbooks.com/login", None)
+    argv = recorder.build_command("https://books9.margbooks.com/dashboard", tmp_path / "o.spec.ts", False, str(st))
+    assert f"--load-storage={st}" in argv
+    code = ("import { test, expect } from '@playwright/test';\nimport { login } from '../helpers/mb';\n\n"
+            "test('t', async ({ page }) => {\n  await login(page);   // reads MB_USER / MB_PASS\n"
+            "  await page.locator('#password').press('Enter');\n"
+            "  await page.getByRole('link', { name: 'Receipt' }).click();\n});")
+    out = recorder.redact(code)
+    assert "#password" not in out and "getByRole('link', { name: 'Receipt' })" in out
+
+
+def test_verify_fixes_what_breaks_a_recorded_script_on_replay():
+    from ui_studio import verify
+    code = ("import { test, expect } from '@playwright/test';\n\ntest('Receipt save', async ({ page }) => {\n"
+            "  await page.locator('#txtRemark68').fill('\\n');\n"
+            "  await page.getByRole('dialog').click();\n"
+            "  await page.locator('#close-83').click();\n"
+            "  await page.locator('#txt-crAmount-0').fill('5');\n"
+            "  await page.locator('#mat-input-12').fill('y');\n});")
+    found = {f["id"]: f for f in verify.run(code)["findings"]}
+    assert {"dynid", "enterfill", "stray"} <= set(found)
+    out = verify.apply(code, ["dynid", "enterfill", "stray"])
+    assert "await page.locator('[id^=\"txtRemark\"]').press('Enter');" in out
+    assert "getByRole('dialog').click()" not in out
+    assert "locator('[id^=\"close-\"]')" in out
+    assert "#txt-crAmount-0" in out and "#mat-input-12" in out           # a row index / a library id stay

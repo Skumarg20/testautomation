@@ -111,3 +111,23 @@ runs them, and Save writes BOTH `testcases/saved/<id>.yaml` and `<tests dir>/<mo
   per e-mail in 10 minutes, 5 per address in an hour.
 - `POST /api/mail` (admin) `{host, port, security: starttls|ssl|none, user, password?, sender, studio_url}`;
   `POST /api/mail/test` (admin) `{to?}` sends a test mail (default: the admin). The mail password is stored encrypted.
+
+## Script Fixer agent (fixer.py)
+
+A recorded script failed on replay. The agent fixes it end to end and learns from every fix.
+
+| Method | Path | Body / query | Returns |
+|---|---|---|---|
+| POST | `/api/fixer/start` | `{job, code?, hint?}` (a failed replay) | `{run}` |
+| GET | `/api/fixer/status` | `?run=` | `{state: running/passed/gave_up/stopped/error, log[], code, diff, edits, replays, tokens, learned[], why}` |
+| POST | `/api/fixer/stop` | `{run}` | `{ok}` |
+| POST | `/api/fixer/feedback` | `{run, accepted}` (only when passed) | `{ok, code}`. Accept: the replay job gets the fixed code and counts as passed. |
+| GET | `/api/fixer/patterns` | | `{patterns[]}`: learned fixes with wins, losses, score, retired |
+
+Order of work:
+1. Learned patterns (table `fix_patterns`). They cost nothing. The agent picks one by Thompson sampling on wins and losses, and it gets a win when the replay gets past the line.
+2. Claude (`FIXER_MODEL`, default `claude-opus-5-5`). It works in a tool loop: look_at_screen (screenshot + elements), read_script, app_knowledge, edit_script (with guard rails), run_replay, give_up.
+3. When the replay passes, every change becomes a pattern with one win. Accept adds 1 win; Reject adds 2 losses. A pattern with 3+ losses and a score under 0.3 is retired.
+4. Verify rule `learned` uses patterns with 2+ wins and a score of 0.75+ before any replay.
+
+Limits: `FIXER_MAX_REPLAYS` (8) and `FIXER_MAX_TURNS` (40) per run. There is no monthly token limit: tokens are logged as feature `fixer` and are not counted against `token_limit`.

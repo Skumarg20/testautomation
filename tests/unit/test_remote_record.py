@@ -156,7 +156,7 @@ def test_record_starts_on_a_server_screen_when_remote_record_is_on(srv, monkeypa
     monkeypatch.setattr(remote_screen, "available", lambda: True)
     monkeypatch.setattr(remote_screen, "open_screen", lambda owner: opened.append(owner) or {"env": {}, "port": 1})
     monkeypatch.setattr(remote_screen, "close_screen", lambda scr: closed.append(scr))
-    monkeypatch.setattr(recorder, "start", lambda url, reuse, login, screen=None, owner="": started.update(
+    monkeypatch.setattr(recorder, "start", lambda url, reuse, login, screen=None, owner="", signed_in=None: started.update(
         screen=screen, owner=owner) or {"session": "abc", "command": "x"})
     op, _ = _login(base, "qa1@qa.test")
     assert _call(op, base, "/api/auth/state")[1]["remote_record"] is True

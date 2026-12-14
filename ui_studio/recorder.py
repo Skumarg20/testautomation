@@ -25,7 +25,7 @@ ALLOWED = {"python", "python.exe", "py", "py.exe", "npx", "npx.cmd", "playwright
 TMP = ROOT / "artifacts" / "studio" / "recordings"
 
 
-def build_command(url: str, out: Path, reuse_login: bool) -> list[str]:
+def build_command(url: str, out: Path, reuse_login: bool, state_file: str | None = None) -> list[str]:
     if not re.match(r"^https?://[^\s]+$", url or ""):
         raise ValueError("Start URL must start with http:// or https://")
     argv = shlex.split(state.load_settings()["codegen_cmd"], posix=(os.name != "nt"))
@@ -44,7 +44,9 @@ def build_command(url: str, out: Path, reuse_login: bool) -> list[str]:
             del argv[j:j + 2]
     argv[i + 1:i + 1] = [url]
     argv += ["-o", str(out)]
-    if reuse_login:
+    if state_file:                 # signed in already (the company opening before the recording): no login screen
+        argv += [f"--load-storage={state_file}"]
+    elif reuse_login:
         if not settings.STORAGE_STATE.exists():
             raise ValueError("No saved login yet. Put USE_SAVED_SESSION=true in .env, press Test login in Settings "
                              "once, then tick this again. Or untick it and record the login too.")
@@ -62,14 +64,14 @@ def friendly(msg: str) -> str:
 
 
 def start(url: str, reuse_login: bool = False, login_test: bool = False, screen: dict | None = None,
-          owner: str = "") -> dict:
+          owner: str = "", signed_in: str | None = None) -> dict:
     """screen: a server-side screen (remote_screen.open_screen) the QA sees in the Studio page; None = this PC's."""
     if login_test and reuse_login:
         raise ValueError("A login test starts signed out: untick “reuse the saved login session”.")
     sid = uuid.uuid4().hex[:8]
     TMP.mkdir(parents=True, exist_ok=True)
     out = TMP / f"rec_{sid}.spec.ts"
-    argv = build_command(url, out, reuse_login)
+    argv = build_command(url, out, reuse_login and not signed_in, None if login_test else signed_in)
     proc = subprocess.Popen(argv, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             env=screen["env"] if screen else None,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -77,7 +79,8 @@ def start(url: str, reuse_login: bool = False, login_test: bool = False, screen:
          "login_test": bool(login_test), "screen": screen, "owner": owner}
     SESSIONS[sid] = s
     threading.Thread(target=_drain, args=(s,), daemon=True).start()
-    return {"session": sid, "command": " ".join(shlex.quote(a) if " " in a else a for a in argv)}
+    return {"session": sid, "start_url": url, "signed_in": bool(signed_in and not login_test),
+            "command": " ".join(shlex.quote(a) if " " in a else a for a in argv)}
 
 
 def _drain(s: dict):
