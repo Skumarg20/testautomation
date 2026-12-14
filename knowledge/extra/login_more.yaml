@@ -1,0 +1,548 @@
+area: login_more
+summary: |
+  Public and sign-in-adjacent routes of the main Angular app (newmarg-webangular20) and the sign-in app (margweblogin)
+  that login.yaml does not cover: the authenticated app shell (HomeLayoutComponent at '' behind Authgaurd), the
+  organisation list (UserMappedCompany, lazy usermapped.module, reached as /user-company), the marketing pages
+  (/about-us, /contact-us, /features, /downloads, /pricing, /term), the offline-to-online Data Sync sign-in (/datasync),
+  the empty /dbsetting page, the e-mail OAuth callbacks (/googlecallback, /outlookcallback, /yahoocallback), the invoice
+  preview link (/preview), the subscription purchase screen (/subscription), the payment result page (/txnstatus),
+  the e-mail verification link (/verify) and the margweblogin "Create a strong password" screen (/new-password, /new-password/:type).
+  None of these screens has a Control Room setting or a business-type (trade) check of its own; the app shell and
+  /verify load the Control Room (ControlRoomService.setControlRoomInfo -> Company/UpdateCompanyProfileAndUser,
+  StaticData/ItemControlRoom) for the whole app. Marketing pages have no form and no server call; their only action is
+  Signup (go to registration).
+  Route line numbers differ by one between code-kb sources (screen cards vs blast-radius docs); both are cited as given.
+
+screens:
+  # ---------------------------------------------------------------- App shell
+  - name: App shell (HomeLayoutComponent)
+    route: "/ (app-routing.module.ts:51, canActivate Authgaurd) - HomeLayoutComponent, src/app/Layout/homelayout.component.ts (selector master-layout); every signed-in route is a child of it"
+    menu: "none (wraps every screen after sign-in: left menu, header, notifications, profile menu)"
+    purpose: Signed-in frame of MargBooks - menu, menu search, favourites, branch switch, financial year, theme, notifications, help, Control Room, feedback, logout, subscription renew.
+    fields:
+      - label: Menu search
+        id: SearchMenu / typeahead (inputTypeHead, typeHeadChange)
+        type: autocomplete
+        required: false
+        rules: ["Menu comes from GET UserConfiguration/RoleMenuData (MenuData) - only menus the role may see"]
+        settings: []
+        trades: []
+      - label: Branch search / branch list
+        id: searchbranch, checkedBranch
+        type: checkbox
+        required: false
+        rules: ["Branch list from GET company/list (getCompanyList); Switchbranch -> switchbranch -> ControlRoomService.setControlRoomInfo (POST Company/UpdateCompanyProfileAndUser, GET StaticData/ItemControlRoom)"]
+        settings: []
+        trades: []
+      - label: Financial year
+        id: changeFinacialYear
+        type: select
+        required: false
+        rules: ["Years from GET Company/GetFinancialYears (getFinancialYearData)"]
+        settings: []
+        trades: []
+      - label: Theme
+        id: themechange
+        type: select
+        required: false
+        rules: ["Theme kept in the 'theme' cookie"]  # unverified (cookie name seen in DbconnectionSetting / UserMappedCompany ngOnInit)
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons:
+      - "Subscription / Renew Now (isOnline, renewNow)"
+      - "Home (navigateOnHome)"
+      - "Switch branch (Switchbranch)"
+      - "Favourite menu add / remove (favouritemenu, removeFavorite -> POST FavorteMenu/Save)"
+      - "Logout (LogoutUser)"
+      - "Feedback (openFeedback)"
+      - "Edit User (EditUser) / Edit Company (EditCompany)"
+      - "Help (openHelpPanel), video (showEmbedVideoPopup)"
+      - "Control Room (openControlRoomSetting)"
+      - "Notifications: read, mark as read, delete, view all, mark all as read, delete all"
+      - "Shortcut setting (openShortcutSetting), Recent history (openRecentHistory)"
+    messages:
+      - text: "Licence information Not Found"
+        when: "Authgaurd.canActivate in the desktop (Electron) build when localStorage validateFile is '0'"
+      - text: "Subscription Button Click"
+        when: "isOnline writes a user activity (modulename 'Home Layout', dataType 92) via MargBookBSS/SaveUserActivity - activity text, not shown on screen"
+    flows:
+      - "Open any signed-in URL -> Authgaurd.canActivate (authgaurd.component.ts:147-326) checks the stored login; partner/BSS subscription URLs /support/subscription, /support/managesubscription, /support/CompanyWiseSubscription are handled specially"
+      - "On load: RoleMenuData, GetFinancialYears, Company/GetHOControlRoom, TempBillHold/List (held sale bills), Notification/NotificationList, StaticData/NotificationTypeData, LoginUser/UpdateCompanylastlogindate, ProductPayment/GetAllData + User/getReferralCode (paymentdetails), LoginUser/RegisterDevice (fcmRegister)"
+      - "Theme / model change -> POST Profiler/Save (modelChange)"
+      - "Desktop build: Electron/GetLicenceNo, Util/GetversionElectron, ProductPayment/GetProductPaymentHistoryByUserId"
+    rules:
+      - "Signed-out users never see the shell: Authgaurd blocks the route"  # unverified (redirect target not read)
+      - "Menu entries are filtered by role rights (RoleMenuData)"
+
+  # ---------------------------------------------------------------- Organisation list
+  - name: User mapped company list (Organisation List)
+    route: "'' inside lazy usermapped.module (Modules/usermapped.module.ts:11) - full URL /user-company; UserMappedCompany, src/app/Login/usermappedcompany.component.ts (selector mapped-company-master)"
+    menu: "Profile menu > Switch (#switchOnly) -> /user-company (seen live, login.yaml)"
+    purpose: Shows the companies (organisations) mapped to the signed-in user so they can pick one; hosts CompanyMasterComponent (<Company-master>).
+    fields: []
+    grid_columns: []
+    buttons:
+      - "Help"
+      - "Logout (LogoutUser)"
+    messages:
+      - text: "Organisation List"
+        when: "page title seen live (login.yaml)"
+    flows:
+      - "Pick a company (child CompanyMasterComponent) -> redirectTodashboard -> ControlRoomService.setControlRoomInfo (POST Company/UpdateCompanyProfileAndUser, GET StaticData/ItemControlRoom) -> dashboard"
+      - "CompanyMasterComponent.checkPaymentInformation -> GET ProductPayment/GetAllData (plan / payment check)"
+      - "Logout -> commonService.logoutdata(SessionId), clear localStorage, navigate /login"
+    rules:
+      - "Theme comes from the 'theme' cookie (default '0')"
+
+  # ---------------------------------------------------------------- Marketing pages
+  - name: About Us
+    route: "/about-us (app-routing.module.ts:183) - MrgAboutUsComponent, src/app/Login/mrg-about-us.component.ts"
+    menu: "Footer (Information) > About Us"
+    purpose: Static marketing page with header and footer.
+    fields: []
+    grid_columns: []
+    buttons: ["Signup"]
+    messages: []
+    flows:
+      - "Signup -> /registration"  # unverified (handler name Signup; DownloadsComponent.Signup navigates to /registration)
+    rules: ["No form, no API call"]
+
+  - name: Contact Us
+    route: "/contact-us (app-routing.module.ts:185) - MrgContactUsComponent, src/app/Login/mrg-contact-us.component.ts"
+    menu: "Footer (Information) > Contact Us"
+    purpose: Static contact page (support and demo contacts).
+    fields: []
+    grid_columns: []
+    buttons: ["Signup"]
+    messages:
+      - text: "Contact Us"
+        when: heading
+      - text: "Apps Support"
+        when: heading
+      - text: "For Demo"
+        when: heading
+      - text: "Marg ERP Ltd."
+        when: heading (14 more headings not listed in code-kb)
+    flows:
+      - "Signup -> /registration"  # unverified
+    rules: ["No form, no API call"]
+
+  - name: Features
+    route: "/features (app-routing.module.ts:179) - FeaturesComponent, src/app/Home/features.component.ts (selector app-features)"
+    menu: "Public header"  # unverified
+    purpose: Static list of product features.
+    fields: []
+    grid_columns: []
+    buttons: ["Signup"]
+    messages:
+      - text: "Features"
+        when: heading
+      - text: "Data Backup & Secure Authentication"
+        when: heading
+      - text: "Barcode Management"
+        when: heading
+      - text: "GST Invoice/ Retail Invoice"
+        when: heading (15 more headings not listed in code-kb)
+    flows:
+      - "Signup -> /registration"  # unverified
+    rules: ["No form, no API call"]
+
+  - name: Downloads
+    route: "/downloads (app-routing.module.ts:180) - DownloadsComponent, src/app/Home/downloads.component.ts (selector app-downloads)"
+    menu: "Public header"  # unverified
+    purpose: Static downloads page (header + footer).
+    fields: []
+    grid_columns: []
+    buttons: ["Signup"]  # unverified (Signup exists in the class; template binding not listed in code-kb)
+    messages: []
+    flows:
+      - "Signup -> this._router.navigate(['/registration'])"
+    rules: ["No form, no API call"]
+
+  - name: Pricing
+    route: "/pricing (app-routing.module.ts:178) - MrgPricingComponent, src/app/Login/mrg-pricing.component.ts"
+    menu: "Public header"  # unverified
+    purpose: Shows the plans and prices loaded from the server; Signup / subscribe.
+    fields: []
+    grid_columns: []
+    buttons: ["Signup", "subscribe"]
+    messages:
+      - text: "Best suitable pricing plans for every business"
+        when: heading
+      - text: "per organization/month billed annually"
+        when: price caption
+    flows:
+      - "ngOnInit -> helperService.clearLocalStorage(), loadPackage -> GET ProductPayment/GetAllData"
+      - "setPackageDetails joins productMasters with productPrices and productPlanDetails; the annual discount comes from productPlans where productplannum = 12 (defaultPlanInMonth): discountAddonGSTINAndPlan and discountAddonUser"
+      - "routerLink /registration"
+    rules:
+      - "Opening /pricing clears localStorage (signs the browser out of the app)"
+
+  - name: Terms And Condition
+    route: "/term (app-routing.module.ts:190/191) - TermsAndConditon (Registration/termsandcondition.ts, selector app-terms)"
+    menu: "Footer > Term & Conditions; also opened as a modal from sign-up"
+    purpose: Static terms and conditions text.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages:
+      - text: "Terms & Condition"
+        when: heading
+      - text: "A. GENERAL TERMS"
+        when: section heading
+      - text: "1. AGREEMENT"
+        when: section heading
+      - text: "2. YOUR RIGHTS TO USE THE SERVICES"
+        when: section heading (14 more not listed)
+    flows: ["Used as a routed page and as a modal (NgbActiveModal injected)"]
+    rules: ["No form, no API call"]
+
+  # ---------------------------------------------------------------- Data Sync sign-in
+  - name: Data Sync
+    route: "/datasync (app-routing.module.ts:194/195) - DataSyncComponent, src/app/DataSync/data-sync.component.ts (selector app-data-sync)"
+    menu: "Public header > dataSync (HeaderComponent handler dataSync)"
+    purpose: Sign-in for moving offline Marg data online (offline -> online data migration, O2DM); validates user id, password and branch code, then OTP.
+    fields:
+      - label: User id (e-mail / mobile)
+        id: userid
+        type: text
+        required: true  # unverified
+        rules: ["emailInput on input; sent as model.emailid"]
+        settings: []
+        trades: []
+      - label: Password
+        id: password
+        type: password
+        required: true  # unverified
+        rules: ["show/hide eye (showPassword); pwdKeyDown handles keys"]
+        settings: []
+        trades: []
+      - label: Branch code
+        id: branchcode
+        type: text
+        required: false  # unverified
+        rules: ["sent as model.branchcode"]
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons: ["Submit (onSubmit)"]  # unverified caption
+    messages:
+      - text: "<res.message from the server>"
+        when: "UservalidateforO2DM returns statusCode other than 200 - shown as a Warning; the button is enabled again"
+    flows:
+      - "Submit -> button disabled -> GET v1.1/OfflineOnline/UservalidateforO2DM (Global.dataSync.DataSyncBaseUrl) with emailid, paswwrod, branchcode (doctype 4 when opened from another component) -> statusCode 200 -> sendOtp()"
+      - "Server touches UserDBInfo, UserMaster, CompanyMaster, ItemMaster, SaleChallanBill, PurchaseChallanBill, DataMigrationJob (inferred)"
+    rules:
+      - "The model field name is 'paswwrod' (spelling as in code)"
+      - "After migration, DataSync Details is under Other Tools > DataSync Details (/other/datasyncreport)"
+
+  # ---------------------------------------------------------------- DB setting
+  - name: Dbconnection Setting
+    route: "/dbsetting (app-routing.module.ts:175) - DbconnectionSetting, src/app/Login/dbconnection.setting.ts (template dbconnection.setting.html)"
+    menu: none
+    purpose: Database connection setting page; in the current code it only applies the theme and its button handler is empty.
+    fields: []
+    grid_columns: []
+    buttons: ["marg-button (clickEvent buttonEvent - empty handler)"]
+    messages: []
+    flows: ["ngOnInit -> theme from the 'theme' cookie (default '0'); buttonEvent(event) does nothing"]
+    rules: ["No form controls, no API call - nothing to save"]
+
+  # ---------------------------------------------------------------- Email OAuth callbacks
+  - name: Email Call Back (Google)
+    route: "/googlecallback (app-routing.module.ts:195/196) - EmailCallBack, src/app/UtililityComponent/ControlRoom/EmailIntegration/emailCallBack.ts (selector app-emailCallBack)"
+    menu: "none - redirect target of Control Room > Email Integration (provider Gmail)"
+    purpose: OAuth return page for Gmail e-mail integration; exchanges the code and goes back to Control Room.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows:
+      - "Control Room e-mail integration -> EmailIntegrationService.loginWithGmail -> Google consent (redirect_uri angularBaseUrl + 'googlecallback', scope https://mail.google.com, offline access)"
+      - "Return -> ngOnInit reads query params code and provider -> _emailService.GetToken(code) -> navigate mstr/margsetup-controlroom/2"
+    rules:
+      - "Empty template (<span></span>) - nothing to see"
+      - "Stores tokens for dbo.EmailIntegration (documented)"  # unverified
+
+  - name: Email Call Back (Outlook)
+    route: "/outlookcallback (app-routing.module.ts:197/198) - EmailCallBack"
+    menu: "none - redirect target of Control Room > Email Integration (provider Outlook)"
+    purpose: OAuth return page for Outlook e-mail integration.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows:
+      - "loginWithGmail with emailProviderType Outlook -> login.microsoftonline.com authorize (scope offline_access Mail.Send User.Read, redirect_uri angularBaseUrl + 'outlookcallback')"
+      - "Return -> GetToken(code) -> navigate mstr/margsetup-controlroom/2"
+    rules: ["Same component and behaviour as /googlecallback"]
+
+  - name: Email Call Back (Yahoo)
+    route: "/yahoocallback (app-routing.module.ts:196/197) - EmailCallBack"
+    menu: "none - redirect target of Control Room > Email Integration (provider Yahoo)"
+    purpose: OAuth return page for Yahoo e-mail integration.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows:
+      - "loginWithGmail with emailProviderType Yahoo -> api.login.yahoo.com request_auth (redirect_uri angularBaseUrl + 'yahoocallback')"
+      - "Return -> GetToken(code) -> navigate mstr/margsetup-controlroom/2"
+    rules: ["Same component and behaviour as /googlecallback"]
+
+  # ---------------------------------------------------------------- Invoice preview link
+  - name: Preview (shared invoice link)
+    route: "/preview (app-routing.module.ts:192/193) - PreviewComponent, src/app/Component/Shared/preview.component.ts (selector Preview)"
+    menu: "none - link sent to a party (invoice share / pay link)"
+    purpose: Opens the PDF of a shared bill from query parameters and can send the payer to MargPay.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows:
+      - "Query params bn, tt, sf (+ db, comp, us when not signed in) -> getInvoicePrintData -> POST PrintTemplate/PrintTemplateExport -> PDF blob shown"
+      - "Pay -> redirectToMargPay(email, mobileNo, invoiceAmount, returnUrl, BillLinkId, ledgerLinkId) -> POST ProductPayment/EncryptAESWeb (orderno from generatenumber) -> MargPay"
+      - "Server reads Usp_GetAdjustedData, Usp_GetAdjustedVouchers, usp_MultiunitBatch (observed)"
+    rules:
+      - "Empty template; the page is the PDF"
+      - "Without bn/tt/sf nothing is loaded"  # unverified (third branch of the param check not read)
+
+  # ---------------------------------------------------------------- Subscription
+  - name: Subscription (buy / upgrade plan)
+    route: "/subscription (app-routing.module.ts:181) and /support/subscription, /support/plan/subscription (Modules/support.module.ts:63) - SubscriptionComponent, src/app/subscription/subscription.component.ts (selector app-subscription)"
+    menu: "Header > Subscription / Renew Now (HomeLayoutComponent isOnline / renewNow)"  # unverified
+    purpose: Choose plan, tenure, users, GSTINs and organisations, fill billing details, apply promo code and check out.
+    fields:
+      - label: Tenure
+        id: tenureChange / tenureChangeNew / tenureChangeManageSubscription / tenureChangeManageSubscriptionUpgrade
+        type: select
+        required: true  # unverified
+        rules: ["Changing tenure recalculates the price"]  # unverified
+        settings: []
+        trades: []
+      - label: Users
+        id: defautUserChange (Sub / Add buttons)
+        type: number
+        required: false
+        rules: ["- / + buttons change the user count"]
+        settings: []
+        trades: []
+      - label: GSTIN
+        id: defautGstinChange
+        type: number
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Organisations
+        id: defautOrgChange (SubOrg / AddOrg buttons)
+        type: number
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Billing details (billingForm) - e-mail, country, state, partner
+        id: billingForm (CheckValidEMAIl on keydown, typeHeadChange, focusoutEvent)
+        type: form
+        required: true  # unverified
+        rules: ["Country from GET Country/List, State from GET State/List, partner from GET PharmaNxt/getPartnersDetails"]
+        settings: []
+        trades: []
+      - label: Promo code
+        id: applypromoCode
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons:
+      - "Monthly / annual switch (IsSwitch, monthchange)"
+      - "Proceed to billing (proceedBilling)"
+      - "Contact (openContactPopup)"
+      - "Copy partner pay URL (copyPartnerPayUrl)"
+      - "Apply promo code (applypromoCode)"
+      - "Checkout (checkout)"
+      - "Change plan (changeplan)"
+    messages: []
+    flows:
+      - "Load -> GET ProductPayment/GetAllData (paymentdetails), GET ProductPayment/getAllPlanDetails"
+      - "Upgrade cost -> CommonService.getSingleTransactionhistory -> GET MargBookBSS/SingleHistory"
+      - "Checkout -> CommonService.IntigratewithBSS -> POST MargBookBSS/SaveTempProductPaymentBss and POST ProductPayment/SaveTempProductPayment; SaveUserActivity -> payment gateway -> back to /txnstatus"
+    rules:
+      - "subscription.component.ts is listed as a fragile file (git history doc)"
+      - "Authgaurd treats /support/subscription as the partner base URL"
+
+  # ---------------------------------------------------------------- Payment status
+  - name: Payment Status
+    route: "/txnstatus (app-routing.module.ts:187/188) - PaymentStausComponent, src/app/Home/pStatus.component.ts (selector payment-status, inline template)"
+    menu: "none - return page of the payment gateway"
+    purpose: Shows the result of a subscription, add-on or bill payment and completes the follow-up work.
+    fields:
+      - label: Status
+        id: status
+        type: label
+        required: false
+        rules: ["default 'Success'"]
+        settings: []
+        trades: []
+      - label: Amount
+        id: amount
+        type: label
+        required: false
+        rules: ["currency sign ₹, code INR unless international"]
+        settings: []
+        trades: []
+      - label: Order Id
+        id: orderId
+        type: label
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Date & Time
+        id: dateTime
+        type: label
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Mode
+        id: pMode
+        type: label
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Bank Name
+        id: bankName
+        type: label
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons: ["link to /dashboard"]
+    messages:
+      - text: "Thanks for your order ! &nbsp; You'r payment of is completed."
+        when: "payment succeeded (template text; amount is inserted)"
+      - text: "Copy of confirmation has been send to your mail."
+        when: payment succeeded
+      - text: "Oops something went wrong ! &nbsp; You'r payment of is failed."
+        when: payment failed
+    flows:
+      - "ngOnInit reads query params and localStorage storedData / BillLinkId / addonstoredData to know what was paid"
+      - "Subscription -> GET MargBookBSS/ProductPaymentWeb (sendMail)"
+      - "Bill payment (BillLinkId) -> POST BillSales/billPayment (updateLedger)"
+      - "Add-on -> GET RegisterUser/AddOnPayment (addonsave)"
+      - "databaseActivity -> POST VMToAzure/DataMoveVMToAzure"
+    rules: ["timeleft 180 s countdown on the page"]  # unverified (purpose of the timer not read)
+
+  # ---------------------------------------------------------------- Email verify
+  - name: Email Verification
+    route: "/verify (app-routing.module.ts:177) - VerifyComponent, src/app/Registration/verify.component.ts (selector verify)"
+    menu: "none - link in the verification / e-mail preference mail"
+    purpose: Verifies a new user's e-mail (then auto-login) or an e-mail preference address.
+    fields: []
+    grid_columns: []
+    buttons: ["Resend mail (resendMail)"]
+    messages:
+      - text: "Email Verification"
+        when: heading / modal title
+      - text: "Please verify your email"
+        when: heading
+      - text: "Email sent successfully"
+        when: after resend
+      - text: "Email Verified Successfully"
+        when: "Template/VerifiedEmailPreference returns status 1"
+      - text: "Invalid Email"
+        when: "Template/VerifiedEmailPreference fails"
+    flows:
+      - "calltype + mobilenumberemail present -> verifyEmail -> getUserDetailsByEmailId -> GET RegisterUser/GetuserDetailByGuid -> autoLogin -> ControlRoomService.setControlRoomInfo"
+      - "emailPreferenceGuid + DbLinkId present -> verifyPreferenceEmail -> GET Template/VerifiedEmailPreference (guid, DBInfolinkid)"
+      - "Resend -> GET RegisterUser/EmailVerified"
+    rules: []
+
+  # ---------------------------------------------------------------- New password (sign-in app)
+  - name: New Password (Create a strong password)
+    route: "/new-password (margweblogin app-routing.module.ts:85 / :23) - NewPasswordComponent, src/app/Signup/new-password.component.ts (selector new-password)"
+    menu: "none - reached from the sign-in app (reset / first password)"
+    purpose: Set a new password for the user and sign in.
+    fields:
+      - label: Create Password
+        id: password
+        type: password
+        required: true
+        rules:
+          - "placeholder 'Enter your password here'"
+          - "Hints: 'Must be atleast 8 characters!', 'Must contain atleast 1 number!', 'Must contain atleast 1 in Capital Case!', 'Must contain atleast 1 Letter in Small Case!', 'Must contain atleast 1 Special characters!'"
+        settings: []
+        trades: []
+      - label: Confirm Password
+        id: conpassword
+        type: password
+        required: true
+        rules:
+          - "placeholder 'Enter your password here again'"
+          - "validatePassword on keyup: when both are at least 4 characters and differ, conpassword gets customError AlertMsg.ConfirmPassword"
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons: ["Save Password (changepassword)", "eye icons (showPassword, showconPassword)"]
+    messages:
+      - text: "Create a strong password"
+        when: heading
+      - text: "Confirm password does not match with password !"
+        when: "password and confirm differ (AlertMsg.ConfirmPassword, Warning) - text as in login.yaml"
+    flows:
+      - "Save Password -> form invalid -> mark all touched, stop; mismatch -> Warning; else POST Loginuser/ValidLoginNew (changepassword) -> sign in (POST Loginuser/ValidLogin in AuthenticateUser)"
+      - "Several users on the same login (isdublicateUser 1) -> updatePasswordInCaseMultiUser -> POST user/UpdateUserPassword"
+      - "getuserdetails -> GET user/GetUserDetail, RegisterUser/ForgotPasswordMail"
+    rules:
+      - "UserLoginDetail sysip, latitude, longitude, sysmac are sent with the change"
+
+  - name: New Password (with type)
+    route: "/new-password/:type (margweblogin app-routing.module.ts:82 / :20) - NewPasswordComponent"
+    menu: "none - link with an encrypted parameter (reset mail / sign-in step)"
+    purpose: Same screen as /new-password; the :type segment carries encrypted user data (encryptData) used to pre-fill whose password is changed.
+    fields:
+      - label: Create Password
+        id: password
+        type: password
+        required: true
+        rules: ["Same hints as /new-password"]
+        settings: []
+        trades: []
+      - label: Confirm Password
+        id: conpassword
+        type: password
+        required: true
+        rules: ["Must equal password"]
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons: ["Save Password"]
+    messages:
+      - text: "Create a strong password"
+        when: heading
+      - text: "Confirm password does not match with password !"
+        when: password and confirm differ
+    flows:
+      - "Same as /new-password; with encryptData present the user is taken from the link"  # unverified (meaning of :type not read in full)
+    rules: []
+
+sources:
+  - "codekb:screen:newmarg-webangular20:HomeLayoutComponent, Layout.md#homelayoutcomponent, authgaurd.component.ts#Authgaurd.canActivate"
+  - "codekb:screen:newmarg-webangular20:UserMappedCompany, Login.md#usermappedcompany, system-kb/modules/app-login.md, usermappedcompany.component.ts#LogoutUser"
+  - "codekb:screen:newmarg-webangular20:MrgAboutUsComponent, MrgContactUsComponent, MrgPricingComponent (mrg-pricing.component.ts), system-kb/modules/app-login.md"
+  - "codekb:screen:newmarg-webangular20:FeaturesComponent, DownloadsComponent (downloads.component.ts), PaymentStausComponent (pStatus.component.ts), system-kb/modules/app-home.md"
+  - "codekb:screen:margweblogin:TermsAndConditon, system-kb/modules/app-registration.md (margweblogin)"
+  - "codekb:screen:newmarg-webangular20:DataSyncComponent, data-sync.component.ts#onSubmit, system-kb/modules/app-datasync.md"
+  - "codekb:screen:newmarg-webangular20:DbconnectionSetting (dbconnection.setting.ts)"
+  - "codekb:screen:newmarg-webangular20:EmailCallBack (emailCallBack.ts#ngOnInit), emailIntegrationService.ts#loginWithGmail"
+  - "codekb:screen:newmarg-webangular20:PreviewComponent (preview.component.ts)"
+  - "codekb:screen:newmarg-webangular20:SubscriptionComponent, blast-radius/components/subscription.md, system-kb/history/app-subscription.md"
+  - "codekb:screen:newmarg-webangular20:VerifyComponent (verify.component.ts), system-kb/modules/app-registration.md"
+  - "codekb:screen:margweblogin:NewPasswordComponent, system-kb/modules/app-signup.md (margweblogin), new-password.component.ts#changepassword/#validatePassword"
+  - "knowledge/login.yaml (AlertMsg.ConfirmPassword text, /user-company seen live)"

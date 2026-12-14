@@ -320,6 +320,7 @@ def to_steps(code: str) -> dict:
         steps.append({"action": "sign_out", "note": "Sign out and open the login page (login test)", "_line": 0})
     started = False
     company = ""
+    cleanup = False                  # after "} finally {": clean-up steps, done even when the test failed
     for n, raw in enumerate(code.split("\n"), 1):
         ln = raw.strip()
         if not ln:
@@ -331,10 +332,24 @@ def to_steps(code: str) -> dict:
             elif not ln.startswith("// studio: login test"):
                 note = ln[2:].strip()
             continue
-        if not ln.startswith("await"):
+        if re.fullmatch(r"\}\s*finally\s*\{", ln):
+            cleanup = True
             continue
         # a comment after the statement ("await login(page);   // reads MB_USER") is not part of it
         ln = re.sub(r";\s*//[^'\"]*$", ";", ln)
+        ln = _template_strings(ln)
+        m = re.fullmatch(rf"(?:const|let)\s+(\w+)\s*=\s*await page\.locator\({_S}\)\.inputValue\(\);", ln)
+        if m:                                        # remember a field's value: ${name} in later lines
+            steps.append({"action": "read_value", "target": unq(m.group(2)), "save_as": m.group(1),
+                          "note": note or ln[:110], "_line": n, **({"always": True} if cleanup else {})})
+            note = ""
+            continue
+        if not ln.startswith("await"):
+            continue
+        optional = False
+        if re.search(r"\.catch\(\s*\(\)\s*=>\s*\{\s*\}\s*\);$", ln):    # a window that may not come: no failure
+            optional = True
+            ln = re.sub(r"\.catch\(\s*\(\)\s*=>\s*\{\s*\}\s*\);$", ";", ln)
         if login_test:
             if not started and ".goto(" in ln:      # the start page: sign_out already opened the login page
                 note = ""
@@ -387,6 +402,12 @@ def to_steps(code: str) -> dict:
         if step:
             step.setdefault("note", note or ln[:110])
             step["_line"] = n            # script line, so a failing step can be located; never saved to YAML
+            if optional:
+                step["optional"] = True
+            if cleanup:
+                step["always"] = True
+            if "ngb-modal-window" in str(step.get("target", "")):
+                step["inside_modal"] = True              # a button/field of the open popup: keep the popup open
             steps.append(step)
         else:
             unknown.append({"line": n, "text": mask_bare_box(ln)[:110], "why": "This action cannot be replayed."})
@@ -472,7 +493,23 @@ def _helper_step(ln: str):
     m = re.fullmatch(rf"await expect\(page\.getByText\({_S}\)\)\.toBeVisible\(\);", ln)
     if m:
         return {"action": "assert_text", "value": unq(m.group(1))}
+    m = re.fullmatch(rf"await page\.getByText\({_S}\)\.waitFor\(\);", ln)
+    if m:                                          # wait until the text is on the screen (a window opened)
+        return {"action": "wait_text", "value": unq(m.group(1))}
+    m = re.fullmatch(rf"await expect\(page\.locator\({_S}\)\)\.toHaveValue\({_S}\);", ln)
+    if m:
+        return {"action": "assert_value", "target": unq(m.group(1)), "value": unq(m.group(2))}
+    if re.fullmatch(r"await page\.screenshot\(.*\);", ln):
+        return "skip"                              # the runner keeps its own screenshots
     return None
+
+
+def _template_strings(ln: str) -> str:
+    """`Bill ${billNo}` -> 'Bill {ctx.billNo}': a value read earlier in the test (const billNo = ...)."""
+    def one(m):
+        body = m.group(1).replace("\\`", "`").replace("'", "\\'")
+        return "'" + re.sub(r"\$\{\s*(\w+)\s*\}", r"{ctx.\1}", body) + "'"
+    return re.sub(r"`((?:[^`\\]|\\.)*)`", one, ln)
 
 
 def _env_step(ln: str):

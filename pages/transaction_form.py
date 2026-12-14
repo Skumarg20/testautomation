@@ -320,6 +320,16 @@ class TransactionForm:
         page = self.page
         before = self._bill_no_quick()
         printed = False
+        trace: list[str] = []          # what each round saw and did: in the error, so a stuck save can be read
+
+        def seen() -> str:
+            try:
+                return page.evaluate("""() => { const a = document.activeElement;
+                    const m = [...document.querySelectorAll('ngb-modal-window, .modal.show')].filter(x => x.getClientRects().length)
+                        .map(x => x.innerText.trim().split('\n')[0]).join('/');
+                    return (a && (a.id || a.getAttribute('formcontrolname') || a.tagName)) + (m ? ' [' + m + ']' : ''); }""")
+            except Exception:  # noqa: BLE001
+                return "?"
 
         def vis(sel: str) -> bool:
             try:
@@ -328,16 +338,22 @@ class TransactionForm:
             except Exception:  # noqa: BLE001
                 return False
 
-        for _ in range(6):
-            if vis("#BalanceAdjusted"):                                   # Mode Of Payment window
+        for _ in range(8):
+            if vis("#BalanceAdjusted") or self._modal_says("mode of payment"):     # Mode Of Payment window
+                # (no #BalanceAdjusted in the Chemist window, 10-Dec-2026: F10 there closed it, and the save went round)
                 self._mop_seen = True
+                trace.append(f"{seen()}: Mode Of Payment -> SAVE")
                 for sel in ("#btn-Save", ".modal.show button:has-text('SAVE')", "ngb-modal-window button:has-text('SAVE')"):
                     if vis(sel):
                         safety.guarded_click(page.locator(sel).first, "mop.save", timeout=5000, inside_modal=True)
                         break
                 self.bp.settle(quiet_ms=800, timeout_ms=25000)
                 continue
-            if vis("#btn-Close") or page.get_by_text("Select Format", exact=False).count():   # Print popup: saved
+            # Print popup: saved. Only a VISIBLE print window: "Select Format" also sits hidden in the page, and the
+            # "Bill Details" (Bill Remark) window that the first F10 opens has its own #btn-Close; either one took an
+            # unsaved bill for saved (10-Dec-2026, Babu's TC_047 as a Playwright script). F10 goes on through Bill Details.
+            if self._print_window_open():
+                trace.append(f"{seen()}: print window = saved")
                 printed = True
                 if vis("#btn-Close"):
                     safety.guarded_click(page.locator("#btn-Close").first, "preview.close", timeout=4000, inside_modal=True)
@@ -346,15 +362,19 @@ class TransactionForm:
                 page.wait_for_timeout(800)
                 break
             if vis("#btnYes") and self._save_confirm():                   # e.g. "Allow Without Bill No.?"
+                trace.append(f"{seen()}: Yes")
                 safety.guarded_click(page.locator("#btnYes").first, "form.save_confirm", timeout=5000, inside_modal=True)
                 self.bp.settle(quiet_ms=800, timeout_ms=25000)
                 continue
             if vis("#btn-Save"):                                          # final confirm
+                trace.append(f"{seen()}: final Save")
                 safety.guarded_click(page.locator("#btn-Save").first, "form.final_save", timeout=5000, inside_modal=True)
                 self.bp.settle(quiet_ms=800, timeout_ms=25000)
                 continue
             if self._saved_since(before):
+                trace.append("saved")
                 break
+            trace.append(f"{seen()}: F10")
             safety.audit_key("F10", "form.save")
             page.keyboard.press("F10")
             self.bp.settle(quiet_ms=800, timeout_ms=25000)
@@ -362,13 +382,17 @@ class TransactionForm:
 
         if not (printed or self._saved_since(before)):
             raise SaveBlocked(f"The bill was not saved: the form still shows bill {before or '(no number)'} with its "
-                              f"lines after F10 / Save. A message or a required field may be stopping the save.")
+                              f"lines after F10 / Save. A message or a required field may be stopping the save. "
+                              f"Rounds: {' | '.join(trace)}")
         self.clear_popups()
         return self
 
     # Questions the app asks while SAVING that a user answers Yes to in order to finish the save. Only these are
     # answered: a different Yes/No (delete, leave without saving) is never clicked by save().
     SAVE_CONFIRMS = ("allow without bill no",)
+    # the bill number box: id txtentryNo... on most screens, only formcontrolname=entryNo on others (Chemist Sale
+    # Bill, 10-Dec-2026). Not finding it read as "the form closed" = saved, for a bill that was never saved.
+    BILL_NO = "[id^='txtentryNo'], input[formcontrolname='entryNo']"
 
     def _save_confirm(self) -> bool:
         try:
@@ -379,9 +403,30 @@ class TransactionForm:
         low = " ".join(str(txt).lower().split())
         return any(c in low for c in self.SAVE_CONFIRMS)
 
+    def _modal_says(self, words: str) -> bool:
+        try:
+            txt = self.page.evaluate("""() => [...document.querySelectorAll('ngb-modal-window, .modal.show')]
+                .filter(m => m.getClientRects().length).map(m => m.innerText).join(' ')""")
+        except Exception:  # noqa: BLE001
+            return False
+        return words in " ".join(str(txt).lower().split())
+
+    def _print_window_open(self) -> bool:
+        """The Print window after a save: a visible popup that offers Print / Select Format (not any #btn-Close)."""
+        try:
+            txt = self.page.evaluate("""() => [...document.querySelectorAll('ngb-modal-window, .modal.show')]
+                .filter(m => m.getClientRects().length).map(m => m.innerText).join(' ')""")
+        except Exception:  # noqa: BLE001
+            return False
+        low = " ".join(str(txt).lower().split())
+        if "select format" in low or re.search(r"\bprint\b", low):
+            return True
+        fmt = self.page.get_by_text("Select Format", exact=False)     # a print window that is no modal
+        return any(fmt.nth(i).is_visible() for i in range(min(fmt.count(), 5)))
+
     def _bill_no_quick(self) -> str:
         try:
-            el = self.page.locator("[id^='txtentryNo']").first
+            el = self.page.locator(self.BILL_NO).first
             return (el.input_value(timeout=1500) or "").strip() if el.count() else ""
         except Exception:  # noqa: BLE001
             return ""
@@ -389,7 +434,8 @@ class TransactionForm:
     def _saved_since(self, before: str) -> bool:
         """Saved = a 'saved' message is on screen, or the form moved on (new bill number, or the form closed)."""
         try:
-            if self.page.get_by_text(re.compile(r"(saved|updated) successfully", re.I)).count():
+            msg = self.page.get_by_text(re.compile(r"(saved|updated) successfully", re.I))
+            if any(msg.nth(i).is_visible() for i in range(min(msg.count(), 5))):     # hidden text is no message
                 return True
         except Exception:  # noqa: BLE001
             pass
@@ -397,7 +443,7 @@ class TransactionForm:
         if before and now and now != before:
             return True
         try:
-            if not self.page.locator("[id^='txtentryNo']").count():
+            if not self.page.locator(self.BILL_NO).count():
                 return True                     # the bill form is gone (e.g. back on the list after an update)
         except Exception:  # noqa: BLE001
             pass

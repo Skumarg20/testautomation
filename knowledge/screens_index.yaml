@@ -1,0 +1,3272 @@
+area: screens_index
+summary: >-
+  Every route found in code-kb for the two Angular apps: newmarg-webangular20 (the MargBooks web app) and
+  margweblogin (the sign-in app). Built on 2026-12-03 from about 65 code-kb searches; covered_by recomputed after the completeness pass and again after the extra pass (route or component named in an area file's or a knowledge/extra file's screens) (kind "screen" cards give
+  "Routes: <path> (<routing module file>:<line>)"; registry:menu cards give MenuMaster rows). No browser was opened.
+  Each route gives the full URL, the component, a title, the area, where the route is defined, the menu path when
+  known, and which knowledge file covers it (or "not covered").
+how_to_read:
+  url: >-
+    Full browser path: the lazy-module mount path (see lazy_modules) plus the path in that module's routing.
+  title: >-
+    The screen name from the knowledge file that covers the route when there is one; otherwise the component class
+    name split into words. Those derived titles are not the on-screen heading.
+  area: >-
+    One of sale, purchase, inventory, accounts, gst_reports, masters_admin, login. Chosen from the routing module
+    and the component folder. Trial Balance, P&L, Balance Sheet and the Sale/Purchase Register are put under
+    gst_reports because gst_reports.yaml covers them.
+  route_def: "Routing module file and line in the indexed commit, as code-kb gives it."
+  menu: "Menu path. From a registry:menu row (exact menutext; '_' marks the access key) or from the knowledge file's menu field."
+  covered_by: "Knowledge file(s) whose screens list this route (paths relative to knowledge/, e.g. extra/masters_a.yaml); 'not covered' when none does."
+  note: >-
+    The code-kb index is a snapshot of an older commit; line numbers can drift. A component can have several routes,
+    and a route can be listed twice when the routing module lists it twice.
+apps:
+  newmarg-webangular20:
+    what: "MargBooks web app (Angular). Entry src/app/app-routing.module.ts."
+    shell: >-
+      Public routes point straight at components (login, registration, terms, contact-us and others). The
+      authenticated shell is a path '' route with canActivate [Authgaurd] and HomeLayoutComponent; its children are
+      loadChildren lazy modules. The empty child path loads the dashboard module. '**' goes to ErrorPageComponent.
+  margweblogin:
+    what: "Sign-in app (Angular). Its own app-routing.module.ts plus login-routing and registration-routing modules."
+    note: "The mount path of login-routing and registration-routing is not shown in code-kb; their routes are listed as written."  # unverified
+lazy_modules:
+  # prefix -> routing module file (src/app/Modules unless noted), from the app-routing wiki note in code-kb.
+  - {prefix: "", file: dashboard.module.ts}
+  - {prefix: /companymaster, file: company.module.ts}
+  - {prefix: /price, file: company.module.ts, note: "same module mounted twice"}
+  - {prefix: /partymaster, file: ledger.module.ts}
+  - {prefix: /item-master, file: item.module.ts}
+  - {prefix: /agency-master, file: agency.module.ts}
+  - {prefix: /mstr, file: other.masters.module.ts}
+  - {prefix: /transaction, file: transaction.module.ts}
+  - {prefix: /cashbook, file: cashbookrouting.module.ts}
+  - {prefix: /sale, file: sales.module.ts}
+  - {prefix: /purchase, file: purchase.module.ts}
+  - {prefix: /report, file: report.module.ts}
+  - {prefix: /menu, file: report.module.ts, note: "same module mounted twice; its routes are listed only under /report below"}
+  - {prefix: /banking, file: banking.module.ts}
+  - {prefix: /chemist, file: chemist.module.ts}
+  - {prefix: /setup, file: margsetup.module.ts}
+  - {prefix: /other, file: other.home.module.ts}
+  - {prefix: /mb, file: other.menu.module.ts}
+  - {prefix: /pharmanxt, file: pharma-next.module.ts}
+  - {prefix: /print-template, file: templates.module.ts}
+  - {prefix: /barcode-template, file: barcode.module.ts}
+  - {prefix: /crm, file: crm.module.ts}
+  - {prefix: /abha, file: abha.module.ts}
+  - {prefix: /payroll, file: src/app/Component/payroll/payroll.module.ts}
+  - {prefix: /support, file: support.module.ts}
+  - {prefix: /admin/support, file: admin.module.ts}
+  - {prefix: "?", file: usermapped.module.ts}  # unverified: mount path not seen
+checks_done:
+  - "Prefixes agree with routes the area files already use, e.g. /sale/salebook/bill, /report/pendingSalechallan, /mstr/manufacturer, /report/trialbalance/tb-group, /report/daybook/db-default."
+  - "The sale bill entry screen has no route of its own: the menu sets the bill type (HelperService.setComponentTranId) and navigates to /transaction (TransactionComponent, transaction.module.ts:186)."
+  - "Vouchers open as /transaction/voucher/:vtype/:dataType; menu rows use e.g. /transaction/voucher/debitnote/56 and /transaction/voucher/payment/51."
+
+menu_tree:
+  source: >-
+    MenuMaster rows read through code-kb registry:menu cards and the margbookscoreapi docs under
+    .claude/docs/menu-master/ (linkid reference table), plus the menu paths in newmarg-webangular20
+    .claude/docs/system-kb/modules/*.md. The sidebar is built at run time from MenuMaster rows filtered by the
+    user's role rights and by Control Room settings. linkid is the menu id; pageurl is where the row opens;
+    extra2 is the entry route; extra1 is the TransactionMapper number (bill type).
+  size: "MenuMaster had 538 rows on 2026-10-27; the registry snapshot has 531."
+  changes_2026_10_23: >-
+    linkid 141698875 Ledger became Parties and moved to the top level (was under _Accounts Master 688399954);
+    linkid 371309209 Item moved to the top level (was under Inventory Master 622142206);
+    linkid 408290983025049 _Stock Management now has parent 146058447 (Purchase).
+  caption_rules:
+    - "Shown text is menutext without '_', passed through translate with the English text as key."
+    - "Control Room can override a leaf caption."
+    - "Super-admin-only entries are matched by literal path text (typo included): 'Home => User Access & Priveledges', 'Home => Control Room'."
+  top_level:
+    # parentlinkid 0. index = IndexKey (sort order).
+    - {linkid: 565546851, menutext: "_Home", pageurl: /dashboard, index: 1}
+    - {linkid: 112725066, menutext: "Sale", index: 3}
+    - {linkid: 146058447, menutext: "Purchase", index: 4}
+    - {linkid: 100380659, menutext: "Accounts _Report", index: 6}
+    - {linkid: 581486297, menutext: "In_ventory Report", index: 7}
+    - {linkid: 155572719, menutext: "_Statutory Report", index: 8}
+    - {linkid: 155572720, menutext: "_Management Report", index: 8}
+    - {linkid: 141698875, menutext: "Parties"}
+    - {linkid: 371309209, menutext: "Item"}
+    - {linkid: 495210260, menutext: "_Master"}  # parent 0 unverified
+    - {linkid: 153944144, menutext: "H_elp"}  # parent 0 unverified
+    - {linkid: 92385071021, menutext: "Digital"}  # parent 0 unverified
+    - {linkid: 982295378, menutext: "Accounting Trans."}  # unverified: 982295378 is the parent of Debit Note; its menutext was not seen
+    - {menutext: "Inventory Trans."}  # unverified: rights category name; linkid not seen
+    - {menutext: "Daily Cashbook"}  # unverified: rights category name; linkid not seen
+    - {menutext: "CRM"}  # linkid not seen
+    - {menutext: "_Banking"}  # linkid not seen
+    - {menutext: "Reports"}  # linkid not seen
+    - {menutext: "Masters"}  # linkid not seen
+    - {menutext: "Other Products"}  # linkid not seen
+    - {menutext: "Online Store"}  # linkid not seen
+    - {menutext: "Data Management"}  # linkid not seen
+  children:
+    "Sale (112725066)":
+      - {linkid: 106825751, menutext: "Bill", pageurl: sale/salebook/bill, extra1: 1, extra2: /transaction, index: 1}
+      - {linkid: 165565408, menutext: "Challan", pageurl: /sale/salechallanbook, extra1: 2}
+      - {linkid: 158346492, menutext: "Counter Sale", pageurl: /transaction, extra1: 18, index: 3}
+      - {linkid: 122589797, menutext: "SaleSep1", separator: true, index: 4}
+      - {linkid: 601301098594304, menutext: "Return Challan", pageurl: /sale/salereturnchallan, extra1: 15, index: 7}
+      - {linkid: 140772384, menutext: "Order", extra1: 8}  # menutext unverified
+      - {linkid: 600803496853504, extra1: 14, what: "Sale return credit note"}  # menutext not seen
+      - {linkid: 165787034, menutext: "Stock Issue", extra1: 13}  # menutext unverified
+      - {linkid: 1068251435, menutext: "POS", extra1: 1}  # menutext unverified
+    "Purchase (146058447)":
+      - {linkid: 148544525, menutext: "Bill", extra1: 3}  # menutext unverified
+      - {linkid: 748680847, menutext: "Challan", pageurl: /purchase/purchasechallanbook, extra1: 4}
+      - {linkid: 425530133, menutext: "Order", extra1: 5}  # menutext unverified
+      - {linkid: 603375625260236, extra1: 6, what: "Purchase return debit note"}  # menutext not seen
+      - {linkid: 110105521, menutext: "Stock Receive", extra1: 10}  # menutext unverified
+      - {linkid: 408290983025049, menutext: "_Stock Management"}
+    "982295378 (Accounting Trans.)":
+      - {linkid: 257070804, menutext: "Debit Note", pageurl: /transaction/voucher/debitnote/56, extra1: 56, extra2: /transaction, index: 3}
+      - {linkid: 135854623, menutext: "Payment", pageurl: /transaction/voucher/payment/51}
+    "Inventory Master (622142206)":
+      - {linkid: 147370680, menutext: "Manufacturer", pageurl: /mstr/manufacturer, path: "Master > Inventory Master > Manufacturer"}
+    "_Home (565546851)":
+      - {linkid: 162184169, menutext: "User Access & Priveledges", pageurl: /mstr/usermaster}
+      - {linkid: 163040092, menutext: "Error Checking & Rewriting"}
+      - {menutext: "Company"}
+      - {menutext: "Control Room"}
+    "Accounts _Report (100380659)":
+      - {linkid: 102118335, menutext: "Trial Balance", pageurl: /report/trialbalance/tb-group}
+      - {linkid: 148333703, menutext: "Day Book", pageurl: /report/daybook/db-default}
+      - "Final Account > Balance Sheet"
+      - "Final Account > Profit & Loss"
+      - "Cash/Bank Books"
+      - "Ledger"
+      - "Outstanding Report > Payable > Ledger Wise"
+      - "Outstanding Report > Payable > M.R. Wise"
+      - "Outstanding Report > Receivable > Agency Wise"
+      - "Misc. Report > Closing View (removed)"
+      - "Misc. Report > Company Wise Daily Summary Report"
+      - "Misc. Report > MR Collection"
+      - "Misc. Report > Print Barcode"
+      - "Misc. Report > Upload Data on IRD Server"
+    "In_ventory Report (581486297)":
+      - "Item Ledger"
+      - "Re-Order"
+      - "Bill of Material > Production Planning"
+      - "Others > Consolidation Branch Order"
+      - "Others > Daily CashBook Physical Count"
+      - "Others > Mode Of Payments"
+      - "Others > Rate Comparision Stock Report"
+      - "Others > Scheduler Report"
+      - "Purchase Report > Pending Challan"
+      - "Purchase Report > Pending Order"
+      - "Purchase Report > Purchase Analyis"
+      - "Trade Specific Report > NDPS Report"
+      - "Trade Specific Report > T.B. Report"
+      - {linkid: 163562835, menutext: "Patient Wise Sale", pageurl: /report/patient/p-default}
+      - {linkid: 147960531, menutext: "Sales Reports > Sales - Route Wise", pageurl: /mstr/route/sale-report, deleted: true}
+      - {linkid: 148177117, menutext: "Sales Reports > Sales - Area Wise", pageurl: /mstr/area/sale-report, deleted: true}
+      - {linkid: 157764063, menutext: "Sales Reports > Sales - Category Wise", deleted: true}
+    "Master (495210260)":
+      - "Accounts Master > Group"
+      - "Accounts Master > Sale"
+      - "Accounts Master > Purchase"
+      - "Accounts Master > Cost Centre > Cost Centre Group"
+      - "Accounts Master > Cost Centre > Cost Centre Master"
+      - "Branch Master > Branch List"
+      - "Branch Master > Min/Max Qty"
+    "Other menu paths seen in module docs":
+      - "CRM > E-Commerce > Dashboard"
+      - "CRM > E-Commerce > Item-Mapping"
+      - "CRM > Loyalty Management System"
+      - "Data Management > IMS"
+      - "Digital > Map Payment Device"
+      - "Digital > Payment Device"
+      - "On Sale (linkid 303957928, parent 112894036)"
+  rights:
+    flags: >-
+      Each menu row a role can open carries eight 0/1 flags. The user-role screen (user.config.component.ts:891-935)
+      shows a flag only for these top-level menu names.
+    columns:
+      - {flag: Full, column: IsAll, shown_for: "all"}
+      - {flag: Create, column: IsAdd, shown_for: "Master, Inventory Trans., Sale, Purchase, Accounting Trans., Digital, Daily Cashbook"}
+      - {flag: Edit, column: IsEdit, shown_for: "Stock Management, Master, Inventory Trans., Sale, Purchase, Accounting Trans., Digital, Daily Cashbook"}
+      - {flag: View, column: IsView, shown_for: "Stock Management, Inventory Trans., Sale, Purchase, Accounting Trans., Accounts Report, Inventory Report, Statutory Report, Digital, Daily Cashbook"}
+      - {flag: Delete, column: IsDelete, shown_for: "Stock Management, Master, Inventory Trans., Sale, Purchase, Accounting Trans., Digital, Daily Cashbook"}
+      - {flag: Print, column: IsPrint, shown_for: "Inventory Trans., Accounting Trans., Sale, Purchase, Accounts Report, Statutory Report, Inventory Report"}
+      - {flag: Export, column: IsExport, shown_for: "Master, Accounts Report, Inventory Report, Statutory Report"}
+      - {flag: Cancel, column: IsCancel, shown_for: "Inventory Trans., Sale, Purchase, Accounting Trans."}  # unverified: list was cut off in the source card
+    screen_checks: >-
+      A screen reads its rights with GetRoleRight(formname, top-level menu name). Pairs seen in code:
+      ("Draft","Sale"), ("PurchaseDraft","Purchase"), ("Open/CloseCashday","Daily Cashbook"),
+      ("Contra","Accounting Trans."), ("DebitNote","Accounting Trans."), ("CreditNote","Accounting Trans."),
+      ("Journal","Accounting Trans."), ("PriceDiff.SaleC/N","Sale"), ("GroupMaster","Master").
+    super_admin_role: "Role linkid 237641991 = Super Admin."
+  extra1_transaction_mapper:
+    - {extra1: 1, mapper: NewSaleBill}
+    - {extra1: 2, mapper: NewSaleChallan}
+    - {extra1: 3, mapper: NewPurchaseBill}
+    - {extra1: 4, mapper: NewPurchaseChallan}
+    - {extra1: 5, mapper: NewPurchaseOrder}
+    - {extra1: 6, mapper: PurchaseReturnDebitNote}
+    - {extra1: 7, mapper: PurchaseReturnChallan}
+    - {extra1: 8, mapper: NewSaleOrder}
+    - {extra1: 9, mapper: BrkExpIssueChallan}
+    - {extra1: 10, mapper: StockReceive}
+    - {extra1: 11, mapper: BrkExpIssue}
+    - {extra1: 13, mapper: stockIssue}
+    - {extra1: 14, mapper: SaleReturnCreditNote}
+    - {extra1: 15, what: "Sale return challan (menu 601301098594304)"}  # mapper name not seen
+    - {extra1: 18, what: "Counter Sale (menu 158346492)"}  # mapper name not seen
+    - {extra1: 136, mapper: BarcodeScanning}
+    - {extra1: 211, mapper: RateDiffSaleCreditNote}
+    - {extra1: 212, mapper: RateDiffSaleDebitNote}
+  voucher_datatypes:
+    - {dataType: 51, voucher: "Payment (single entry)"}
+    - {dataType: 52, voucher: "Payment (double entry)"}
+    - {dataType: 53, voucher: "Receipt (single entry)"}
+    - {dataType: 54, voucher: "Receipt (double entry)"}
+    - {dataType: 55, voucher: Contra}
+    - {dataType: 56, voucher: "Debit Note"}
+    - {dataType: 57, voucher: "Credit Note"}
+    - {dataType: 58, voucher: Journal}
+    - {dataType: 62, voucher: "PDC Payment"}
+    - {dataType: 63, voucher: "PDC Receipt"}
+
+gaps:
+  - "2026-12-03 (extra pass): 29 routes found by knowledge/extra/routes_more.yaml were appended at the end of routes (24 of them have a screen there); covered_by now also names knowledge/extra/*.yaml files. All 405 routes now name a covering file, but most extra/ screens are shallow (see INDEX.md)."
+  - "Five appended routes have no screen entry of their own but are named in a routes_more.yaml screen purpose (same component): /report/modeofpay/:type/:urldata (drill-down of Mode Of Payments report) and the four ModifyProcessOutComponent routes /transaction/brkexpreceive/receivebook, /transaction/brkexpreceive/challanbook, /transaction/salereturn/creditnote, /transaction/salereturn/challan. Those screen entries are thin (no fields/buttons)."
+  - "Route lines still not returned by code-kb: transaction.module 192, 202, 208-210, 213-214; other.masters 140, 160, 162-165, 170, 172, 176, 183, 185-186, 188; ledger 36-46 (the LedgerListComponent card has no route)."
+  - "/collaborative/item: the screen card names MultigroupMasterComponent, the docs name CollaborativeItemMapComponent (kept as unverified)."
+  - "Mount path of usermapped.module: /user-company per modules-flow.md, not confirmed (Modules.md points to app-routing.module.ts:173 = /home). Composed child URLs of margweblogin's login-routing / registration-routing (e.g. /login/login) not seen."
+  - "Only part of the 538-row MenuMaster tree was retrieved; most leaf linkids are missing (and the menu text of linkid 367634512 /report/statutory/tds)."
+  - "Titles are derived from component names unless a knowledge file names the screen."
+
+routes:
+  - url: "/"
+    component: DashBoardComponent
+    title: "Dashboard (home)"
+    area: masters_admin
+    route_def: "src/app/Modules/dashboard.module.ts:38"
+    file: "src/app/Layout/dashboard.component.ts"
+    menu: "Home"  # unverified
+    covered_by: "extra/masters_a.yaml"
+  - url: "/"
+    component: HomeLayoutComponent
+    title: "App shell (Authgaurd, HomeLayoutComponent)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:51"
+    file: "src/app/Layout/homelayout.component.ts"
+    guards: "Authgaurd"
+    menu: null
+    covered_by: "extra/login_more.yaml"
+  - url: "/"  # unverified: lazy-module mount path not seen
+    component: UserMappedCompany
+    title: "User mapped company list"
+    area: login
+    route_def: "src/app/Modules/usermapped.module.ts:11"
+    file: "src/app/Login/usermappedcompany.component.ts"
+    menu: null
+    covered_by: "extra/login_more.yaml"
+  - url: "/abha/consent"
+    component: AbhaPatientConsentComponent
+    title: "Abha Patient Consent"
+    area: masters_admin
+    route_def: "src/app/Modules/abha.module.ts:27"
+    file: "src/app/Component/abha/patient-consent/abha-patient-consent.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/abha/patient/card/download"
+    component: AbhaPatientCardDownloadComponent
+    title: "Abha Patient Card Download"
+    area: masters_admin
+    route_def: "src/app/Modules/abha.module.ts:26"
+    file: "src/app/Component/abha/patient-abha-card-download/abha-patient-card-download.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/abha/patient/registration"
+    component: AbhaPatientRegistrationComponent
+    title: "Abha Patient Registration"
+    area: masters_admin
+    route_def: "src/app/Modules/abha.module.ts:25"
+    file: "src/app/Component/abha/patient-registration/abha-patient-registration.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/about-us"
+    component: MrgAboutUsComponent
+    title: "Mrg About Us"
+    area: login
+    route_def: "src/app/app-routing.module.ts:183"
+    file: "src/app/Login/mrg-about-us.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/admin/support"
+    component: FeedbacklistComponent
+    title: "Feedbacklist"
+    area: masters_admin
+    route_def: "src/app/Modules/admin.module.ts:24"
+    file: "src/app/Component/admin/support/feedback-list.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/admin/support/create-notification"
+    component: CreateNotificationComponent
+    title: "Create Notification"
+    area: masters_admin
+    route_def: "src/app/Modules/admin.module.ts:26"
+    file: "src/app/UtililityComponent/Notification/create.notification.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/admin/support/create-notification/:action/:id"
+    component: CreateNotificationComponent
+    title: "Create Notification"
+    area: masters_admin
+    route_def: "src/app/Modules/admin.module.ts:27"
+    file: "src/app/UtililityComponent/Notification/create.notification.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/admin/support/mapping"
+    component: MappingMethodComponent
+    title: "Mapping Method"
+    area: masters_admin
+    route_def: "src/app/Modules/admin.module.ts:30"
+    file: "src/app/Component/EmailSetup/mappingmethod.component.ts"
+    guards: "AdminGuard, Authgaurd"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/admin/support/menu-url"
+    component: MenuUrlComponent
+    title: "Menu Url"
+    area: masters_admin
+    route_def: "src/app/Modules/admin.module.ts:29"
+    file: "src/app/Component/admin/menu-url/menu-url.component.ts"
+    guards: "AdminGuard"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/admin/support/notification"
+    component: NotificationComponent
+    title: "Notification"
+    area: masters_admin
+    route_def: "src/app/Modules/admin.module.ts:25"
+    file: "src/app/UtililityComponent/Notification/notification.component.ts"
+    guards: "AdminGuard"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/admin/support/user-activity"
+    component: UserActivityComponent
+    title: "User Activity"
+    area: masters_admin
+    route_def: "src/app/Modules/admin.module.ts:28"
+    file: "src/app/Component/admin/user-activity/user-activity.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/agency-master/action/:actiontype"
+    component: CreateItemCompanyComponent
+    title: "Company (Agency)"
+    area: inventory
+    route_def: "src/app/Modules/agency.module.ts:11"
+    file: "src/app/Component/Master/Agency/itemcompanycreate.component.ts"
+    menu: "Master > Inventory Master > Agency"  # from inventory.yaml
+    covered_by: "inventory.yaml, accounts.yaml, trades.yaml"
+  - url: "/agency-master/agency-master"
+    component: ItemCompanyMasterComponent
+    title: "Item Company Master"
+    area: inventory
+    route_def: "src/app/Modules/agency.module.ts:9"
+    file: "src/app/Component/Master/Agency/itemcompanymaster.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/agency-master/list"
+    component: ItemCompanyMasterComponent
+    title: "Item Company Master"
+    area: inventory
+    route_def: "src/app/Modules/agency.module.ts:10"
+    file: "src/app/Component/Master/Agency/itemcompanymaster.component.ts"
+    covered_by: "sale.yaml, inventory.yaml, accounts.yaml, masters_admin.yaml"
+  - url: "/banking/bankstatement"
+    component: BankStatementComponent
+    title: "Bank Statement"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:32"
+    file: "src/app/Component/Banking/bankstatment/bankstatment.componet.ts"
+    covered_by: "accounts.yaml"
+  - url: "/banking/BankStatementAuto"
+    component: BankStatementAutoComponent
+    title: "Bank Statement Auto"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:37"
+    file: "src/app/Component/Banking/bankstatment/bankStatmentAuto.componet.ts"
+    covered_by: "accounts.yaml"
+  - url: "/banking/BankStatementOnline"
+    component: BankStatementOnlineComponent
+    title: "Bank Statement Online"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:38"
+    file: "src/app/Component/Banking/bankstatment/bankstatementOnline.componet.ts"
+    covered_by: "accounts.yaml"
+  - url: "/banking/BankStatementPending"
+    component: BankStatementPenidngComponent
+    title: "Bank Statement Penidng"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:39"
+    file: "src/app/Component/Banking/bankstatment/bankstatementPending.componet.ts"
+    covered_by: "accounts.yaml"
+  - url: "/banking/chequebook"
+    component: ChequeBookComponent
+    title: "Cheque Book"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:31"
+    file: "src/app/Component/Banking/ChequeBookManagement/chequebook.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/banking/merchant"
+    component: MerchantComponent
+    title: "Merchant"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:33"
+    file: "src/app/Component/Banking/merchantRegistration/merchant.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/banking/pendingupload"
+    component: PendingUploadComponent
+    title: "Pending Upload"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:34"
+    file: "src/app/Component/Banking/margPay/pendingUpload.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/banking/reconciliation"
+    component: ReconciliationComponent
+    title: "Reconciliation"
+    area: accounts
+    route_def: "src/app/Modules/banking.module.ts:30"
+    file: "src/app/Component/Banking/BankReconciliation/reconciliation.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/barcode-template/design"
+    component: BarcodeDesignComponent
+    title: "Barcode Design"
+    area: masters_admin
+    route_def: "src/app/Modules/barcode.module.ts:18"
+    file: "src/app/Component/Barcode/barcode-design.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/barcode-template/design/:id/:ispredefine"
+    component: BarcodeDesignComponent
+    title: "Barcode Design"
+    area: masters_admin
+    route_def: "src/app/Modules/barcode.module.ts:20"
+    file: "src/app/Component/Barcode/barcode-design.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/cashbook/CashDeposits"
+    component: CashDepositComponent
+    title: "Cash Deposit"
+    area: accounts
+    route_def: "src/app/Modules/cashbookrouting.module.ts:21"
+    file: "src/app/Component/CashBook/CashDeposits/cash-deposit/cash-deposit.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/cashbook/cashTransfer"
+    component: CashTransferComponent
+    title: "Cash Transfer"
+    area: accounts
+    route_def: "src/app/Modules/cashbookrouting.module.ts:22"
+    file: "src/app/Component/CashBook/CashTransfer/cashTransfer.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/cashbook/dayclosureapproval"
+    component: DayClosureApproval
+    title: "Day Closure Approval"
+    area: accounts
+    route_def: "src/app/Modules/cashbookrouting.module.ts:20"
+    file: "src/app/Component/CashBook/ApprovalDayClosure/dayclosureapproval.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/cashbook/openclosecashbook"
+    component: OpenCloseCashdayComponent
+    title: "Open Close Cashday"
+    area: accounts
+    route_def: "src/app/Modules/cashbookrouting.module.ts:18"
+    file: "src/app/Component/CashBook/open-close-cashday/open-close-cashday.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/cashbook/stopbilling"
+    component: StopbillingComponent
+    title: "Stopbilling"
+    area: accounts
+    route_def: "src/app/Modules/cashbookrouting.module.ts:19"
+    file: "src/app/Component/CashBook/stopbilling/stopbilling.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/chemist/disease"
+    component: DiseaseMasterComponent
+    title: "Specialization / Disease masters"
+    area: masters_admin
+    route_def: "src/app/Modules/chemist.module.ts:27"
+    file: "src/app/Component/Chemist/Disease/diseasemaster.component.ts"
+    menu: "Master > Other Master"  # from trades.yaml
+    covered_by: "trades.yaml"
+  - url: "/chemist/doctor"
+    component: DoctorMasterComponent
+    title: "Doctor Master"
+    area: masters_admin
+    route_def: "src/app/Modules/chemist.module.ts:24"
+    file: "src/app/Component/Chemist/Doctor/doctormaster.component.ts"
+    menu: "Master > Other Master > Doctor"  # from trades.yaml
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/chemist/patient"
+    component: PatientMasterComponent
+    title: "Patient Master"
+    area: masters_admin
+    route_def: "src/app/Modules/chemist.module.ts:26"
+    file: "src/app/Component/Chemist/Patient/patientmaster.component.ts"
+    menu: "Master > Other Master > Patient"  # from trades.yaml
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/chemist/prescription"
+    component: PrescriptionComponent
+    title: "Prescription Master"
+    area: masters_admin
+    route_def: "src/app/Modules/chemist.module.ts:28"
+    file: "src/app/Component/Chemist/Prescription/prescription.list.component.ts"
+    menu: "Master > Other Master > Prescription"  # from trades.yaml
+    covered_by: "trades.yaml"
+  - url: "/chemist/prescription-create"
+    component: PrescriptionMasterComponent
+    title: "Prescription Master"
+    area: masters_admin
+    route_def: "src/app/Modules/chemist.module.ts:29"
+    file: "src/app/Component/Chemist/Prescription/prescription.master.component.ts"
+    covered_by: "trades.yaml"
+  - url: "/chemist/specialization"
+    component: SpecializationMasterComponent
+    title: "Specialization / Disease masters"
+    area: masters_admin
+    route_def: "src/app/Modules/chemist.module.ts:25"
+    file: "src/app/Component/Chemist/Specialization/specializationmaster.component.ts"
+    menu: "Master > Other Master"  # from trades.yaml
+    covered_by: "trades.yaml"
+  - url: "/companymaster"
+    component: CompanyMasterComponent
+    title: "Organisation List (company selection)"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:13"
+    file: "src/app/Component/Master/Company/companymaster.component.ts"
+    menu: "Profile > Switch (company switch), also shown right after sign-in  # unverified"  # from masters_admin.yaml
+    covered_by: "inventory.yaml, masters_admin.yaml"
+  - url: "/companymaster/branch"
+    component: CreateCompanyMasterComponent
+    title: "Create / Modify Company (Organisation) and Branch"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:15"
+    file: "src/app/Component/Master/Company/createcompanymaster.component.ts"
+    menu: "Master > Branch Master > Branch List > New (branch); Company from the Organisation list"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/companymaster/branchadmin"
+    component: BranchTransfer
+    title: "Branch Transfer"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:19"
+    file: "src/app/UI/Master/BranchMaster/BranchTransfer.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/companymaster/branchList"
+    component: CompanyMasterComponent
+    title: "Branch Master List"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:16"
+    file: "src/app/Component/Master/Company/companymaster.component.ts"
+    menu: "Master > Branch Master > Branch Master List"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/companymaster/branchtransfer"
+    component: BranchTransfer
+    title: "Branch Transfer"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:18"
+    file: "src/app/UI/Master/BranchMaster/BranchTransfer.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/companymaster/company"
+    component: CreateCompanyMasterComponent
+    title: "Create / Modify Company (Organisation) and Branch"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:14"
+    file: "src/app/Component/Master/Company/createcompanymaster.component.ts"
+    menu: "Master > Branch Master > Branch List > New (branch); Company from the Organisation list"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml, login.yaml"
+  - url: "/companymaster/price"
+    component: PriceListComponent
+    title: "Price List (Branch price master)"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:17"
+    file: "src/app/Component/Price-List/price-list.component.ts"
+    menu: "Master > Branch Master > Price List"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/companymaster/registration/details"
+    component: CompanyDetailsComponent
+    title: "Company Details"
+    area: masters_admin
+    route_def: "src/app/Modules/company.module.ts:21"
+    file: "src/app/Component/Master/Company/company-details.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/contact-us"
+    component: MrgContactUsComponent
+    title: "Mrg Contact Us"
+    area: login
+    route_def: "src/app/app-routing.module.ts:185"
+    file: "src/app/Login/mrg-contact-us.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/crm/loyalty/create-loyalty"
+    component: CreateLoyaltyComponent
+    title: "Create Loyalty"
+    area: sale
+    route_def: "src/app/Modules/crm.module.ts:22"
+    file: "src/app/Component/Master/Loyalty/createloyalty.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/crm/loyalty/create-loyalty/:action/:id"
+    component: CreateLoyaltyComponent
+    title: "Create Loyalty"
+    area: sale
+    route_def: "src/app/Modules/crm.module.ts:23"
+    file: "src/app/Component/Master/Loyalty/createloyalty.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/crm/loyalty/list"
+    component: LoyaltySetupComponent
+    title: "Loyalty Setup"
+    area: sale
+    route_def: "src/app/Modules/crm.module.ts:21"
+    file: "src/app/Component/Master/Loyalty/loyaltysetup.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/dash-config"
+    component: DashboardConfigComponent
+    title: "Dashboard configuration"
+    area: masters_admin
+    route_def: "src/app/Modules/dashboard.module.ts:40"
+    file: "src/app/Layout/dashboard.config.component.ts"
+    menu: "Dashboard > settings"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/dashboard"
+    component: DashBoardComponent
+    title: "Dashboard"
+    area: masters_admin
+    route_def: "src/app/Modules/dashboard.module.ts:39"
+    file: "src/app/Layout/dashboard.component.ts"
+    menu: "_Home"  # from registry:menu:565546851
+    covered_by: "sale.yaml, masters_admin.yaml"
+  - url: "/datasync"
+    component: DataSyncComponent
+    title: "Data Sync"
+    area: login
+    route_def: "src/app/app-routing.module.ts:194"
+    file: "src/app/DataSync/data-sync.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/dbsetting"
+    component: DbconnectionSetting
+    title: "Dbconnection Setting"
+    area: login
+    route_def: "src/app/app-routing.module.ts:175"
+    file: "src/app/Login/dbconnection.setting.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/downloads"
+    component: DownloadsComponent
+    title: "Downloads"
+    area: login
+    route_def: "src/app/app-routing.module.ts:180"
+    file: "src/app/Home/downloads.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/features"
+    component: FeaturesComponent
+    title: "Features"
+    area: login
+    route_def: "src/app/app-routing.module.ts:179"
+    file: "src/app/Home/features.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/forgetpassword"
+    component: ForgetPasswordComponent
+    title: "Forgot password (Get back into your account)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:39, src/app/app-routing.module.ts:87"
+    file: "src/app/forgetpassword/forgetPassword.component.ts"
+    menu: "Sign In step 2 > Forgot Password?"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/gettingstartedlist"
+    component: GettingStartedListComponent
+    title: "Getting Started List"
+    area: masters_admin
+    route_def: "src/app/Modules/dashboard.module.ts:42"
+    file: "src/app/Layout/gettingStartedList.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/googlecallback"
+    component: EmailCallBack
+    title: "Email Call Back"
+    area: login
+    route_def: "src/app/app-routing.module.ts:195"
+    file: "src/app/UtililityComponent/ControlRoom/EmailIntegration/emailCallBack.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/home"
+    component: HomeComponent
+    title: "Home (landing)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:173, src/app/app-routing.module.ts:44"
+    file: "src/app/Home/home.component.ts"
+    menu: "Sign In > Home"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/homedelivery"
+    component: HomeDeliveryComponent
+    title: "Home Delivery"
+    area: masters_admin
+    route_def: "src/app/Modules/dashboard.module.ts:41"
+    file: "src/app/Component/HomeDelivery/homedelivery.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/item-master/item-create"
+    component: CreateItemComponent
+    title: "Create Item / Modify Item"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:37"
+    file: "src/app/Component/Master/Item/createitem.component.ts"
+    menu: "Master > Inventory Master > Item > Create/F2"  # from inventory.yaml
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/item-master/list"
+    component: ItemMasterComponent
+    title: "Item List"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:32"
+    file: "src/app/Component/Master/Item/itemmaster.component.ts"
+    menu: "Master > Inventory Master > Item"  # from inventory.yaml
+    covered_by: "sale.yaml, inventory.yaml, accounts.yaml, masters_admin.yaml"
+  - url: "/item-master/parameter"
+    component: MultigroupMasterComponent
+    title: "Multigroup Master"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:39"
+    file: "src/app/Component/Master/Item/Multigroupmaster.component.ts"
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/item-master/parameterconfig"
+    component: ParameterInventoryConfigComponent
+    title: "Multi Group (parameter / serial wise group)"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:40"
+    file: "src/app/Component/Master/Item/parameterinventoryconfig.components.ts"
+    menu: "Master > Inventory Master > Multi Group"  # from inventory.yaml
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/item-master/price"
+    component: ItemPriceComponent
+    title: "Price List (Rate Master)"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:33"
+    file: "src/app/Component/Master/Item/itempricelist.component.ts"
+    menu: "Master > Rate Master > Price List"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/item-master/report/itemledger"
+    component: ItemMasterComponent
+    title: "Item Master"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:38"
+    file: "src/app/Component/Master/Item/itemmaster.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/item-master/report/ndps"
+    component: ItemMasterComponent
+    title: "Item Master"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:35"
+    file: "src/app/Component/Master/Item/itemmaster.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/item-master/report/tb"
+    component: ItemMasterComponent
+    title: "Item Master"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:36"
+    file: "src/app/Component/Master/Item/itemmaster.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/item-master/store-item-list"
+    component: ItemMasterComponent
+    title: "Item Master"
+    area: inventory
+    route_def: "src/app/Modules/item.module.ts:34"
+    file: "src/app/Component/Master/Item/itemmaster.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/login"
+    component: LoginComponent
+    title: "Sign In (two-step user id then password)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:174"
+    file: "src/app/Login/login.component.ts"
+    menu: "none (before the app opens)"  # from login.yaml
+    covered_by: "masters_admin.yaml, login.yaml"
+  - url: "/mb"
+    component: UtilityMenuComponent
+    title: "Utility Menu"
+    area: masters_admin
+    route_def: "src/app/Modules/other.menu.module.ts:15"
+    file: "src/app/Layout/utility-menu.component.ts"
+    covered_by: "masters_admin.yaml"
+  - url: "/mb/item-import"
+    component: ItemImportSelectionComponent
+    title: "Item Import Selection"
+    area: masters_admin
+    route_def: "src/app/Modules/other.menu.module.ts:19"
+    file: "src/app/item-import/item-import-selection.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/mb/item-import/library"
+    component: ItemImportLibraryComponent
+    title: "Item Import Library"
+    area: masters_admin
+    route_def: "src/app/Modules/other.menu.module.ts:21"
+    file: "src/app/item-import/item-import-library.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/mb/item-import/scan-barcode"
+    component: ItemImportBarcodeComponent
+    title: "Item Import Barcode"
+    area: masters_admin
+    route_def: "src/app/Modules/other.menu.module.ts:20"
+    file: "src/app/item-import/item-import-barcode.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/mb/utillity-menu"
+    component: UtilityMenuComponent
+    title: "Utilities & Tools"
+    area: masters_admin
+    route_def: "src/app/Modules/other.menu.module.ts:16"
+    file: "src/app/Layout/utility-menu.component.ts"
+    menu: "Utilities & Tools"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/mb/utillity-menu/:type"
+    component: UtilityMenuComponent
+    title: "Utility Menu"
+    area: masters_admin
+    route_def: "src/app/Modules/other.menu.module.ts:17"
+    file: "src/app/Layout/utility-menu.component.ts"
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/accountgroup"
+    component: AccountGroupMasterComponent
+    title: "Account Group Master"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:145"
+    file: "src/app/Component/Master/AccountGroup/accountgroup.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/addcombopack"
+    component: AddComboPack
+    title: "Add Combo Pack"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:184, src/app/Modules/other.masters.module.ts:187"
+    file: "src/app/Component/Master/ComboPack/add.Combo.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/agency-general-discount"
+    component: AgencyGenralDiscountComponent
+    title: "Agency Genral Discount"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:148"
+    file: "src/app/Component/Master/agencygenraldiscount.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/mstr/area"
+    component: AreaMasterComponent
+    title: "Area master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:134"
+    file: "src/app/Component/Master/Area/areamaster.component.ts"
+    menu: "Master > Other Master > Area (shown when CR 53 Route/Area is on)"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/area/:type"
+    component: AreaMasterComponent
+    title: "Area Master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:135"
+    file: "src/app/Component/Master/Area/areamaster.component.ts"
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/barcodegenerate"
+    component: BarcodeGenerateComponent
+    title: "Barcode Generate"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:169"
+    file: "src/app/Component/BarCodeGenerate/barcodegenerate.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/barcodegeneratelist"
+    component: BarcodeGenerateListComponent
+    title: "Barcode Generate List"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:168"
+    file: "src/app/Component/BarCodeGenerate/list/barcodegeneratelist.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/batch-item"
+    component: ItemBatchComponent
+    title: "Item Batch"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:158"
+    file: "src/app/Component/Master/OpeningBalance/batchitem.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/billofmaterialmater"
+    component: BillofMaterialmasterComponent
+    title: "Billof Materialmaster"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:181"
+    file: "src/app/Component/Transaction/InverntoryTransaction/billofmaterialmaster.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/billofmaterialmater/:action/:id"
+    component: BillofMaterialmasterComponent
+    title: "Billof Materialmaster"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:182"
+    file: "src/app/Component/Transaction/InverntoryTransaction/billofmaterialmaster.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/category"
+    component: CategoryMasterComponent
+    title: "Category"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:132"
+    file: "src/app/Component/Master/Category/categorymaster.component.ts"
+    menu: "Master > Inventory Master > Category"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/mstr/costcentre"
+    component: CostCentreMasterComponent
+    title: "Cost Centre Master"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:147"
+    file: "src/app/Component/Master/CostCentre/costcentre.master.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/costcentregroup"
+    component: CostCentreMasterComponent
+    title: "Cost Centre Master"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:146"
+    file: "src/app/Component/Master/CostCentre/costcentre.master.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/country"
+    component: CountryMasterComponent
+    title: "Country Master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:130"
+    file: "src/app/Component/Master/Country/countrymaster.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/mstr/crm/E-Commerce/itemMapping"
+    component: itemMapping
+    title: "Item Mapping"
+    area: sale
+    route_def: "src/app/Modules/other.masters.module.ts:166"
+    file: "src/app/Component/Master/E-Commerce/Item-Mapping.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/mstr/device-payment"
+    component: DevicePaymentIntegrationList
+    title: "Device Payment Integration List"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:179"
+    file: "src/app/Component/Master/DevicePaymentIntegration/DevicePaymentList.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/mstr/device-payment-switch"
+    component: DevicePaymentIntegrationList
+    title: "Device Payment Integration List"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:180"
+    file: "src/app/Component/Master/DevicePaymentIntegration/DevicePaymentList.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/mstr/group"
+    component: GroupMasterComponent
+    title: "Group Master"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:133"
+    file: "src/app/Component/Master/Group/groupmaster.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/mstr/hsn"
+    component: HSNMasterComponent
+    title: "HSN/SAC"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:131"
+    file: "src/app/Component/Master/HSN/hsnmaster.component.ts"
+    menu: "Master > Inventory Master > HSN/SAC"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/mstr/ims"
+    component: IMSTransferComponent
+    title: "IMSTransfer"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:189"
+    file: "src/app/Component/Master/InformationManagementSystem/ims.component.ts"
+    covered_by: "extra/masters_a.yaml"
+  - url: "/mstr/Item-wise-discount"
+    component: ItemWiseDiscountComponent
+    title: "Item Wise Discount"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:177"
+    file: "src/app/Component/Master/itemwisediscount.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/mstr/manufacturer"
+    component: MFRComponent
+    title: "Manufacturer"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:152"
+    file: "src/app/Component/Master/Manufacturer/mfr.component.ts"
+    menu_ids: "registry:menu:147370680"
+    menu: "Master > Inventory Master > Manufacturer"  # from registry:menu:147370680
+    covered_by: "inventory.yaml"
+  - url: "/mstr/margsetup-controlroom"
+    component: MargSetupComponent
+    title: "Control Room"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:151"
+    file: "src/app/Component/Master/Setup/margsetup.config.component.ts"
+    menu: "Header Settings icon (a#aControlRoomSetting) > Dashboard Setting > Control Room > Configure (menu row 'Control Room', parent menu 565546851)"  # from control_room.yaml
+    covered_by: "control_room.yaml, trades.yaml"
+  - url: "/mstr/margsetup-controlroom/:type"
+    component: MargSetupComponent
+    title: "Marg Setup"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:150"
+    file: "src/app/Component/Master/Setup/margsetup.config.component.ts"
+    covered_by: "control_room.yaml, trades.yaml"
+  - url: "/mstr/membership"
+    component: MemberShipMasterComponent
+    title: "Member Ship Master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:167"
+    file: "src/app/Component/Master/MemberShip/MemberShip.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/mstr/multi-currency"
+    component: MultiCurrencyComponent
+    title: "Multi Currency"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:175"
+    file: "src/app/Component/Master/MultiCurrency/multicurrency.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/mstr/opening-stock"
+    component: OpeningBalanceStock
+    title: "Opening Balance - Stock (store list -> item -> batch grid)"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:157"
+    file: "src/app/Component/Master/OpeningBalance/opening.balance.stock.component.ts"
+    menu: "Master > Opening Balance > Stock"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/mstr/purchase-type"
+    component: PurchaseTypeComponent
+    title: "Purchase Type"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:155"
+    file: "src/app/Component/Master/AccountMaster/purchasetype.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/purchase-type-ceate"
+    component: CreatePurchaseTypeComponent
+    title: "Create Purchase Type"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:156"
+    file: "src/app/Component/Master/AccountMaster/purchasetype.create.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/purchase/barcodescanninglist/:transactionMapper"
+    component: BarcodeScanningListComponent
+    title: "Barcode Scanning List"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:174"
+    file: "src/app/Component/BarcodeScanning/list/barcodescanninglist.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/mstr/rack"
+    component: RackMasterComponent
+    title: "Rack"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:159"
+    file: "src/app/Component/Master/Rack/rack.component.ts"
+    menu: "Master > Inventory Master > Rack"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/mstr/rack-management"
+    component: RackManagementComponent
+    title: "Rack Management"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:178"
+    file: "src/app/Component/Master/rackmanagement.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/route"
+    component: RouteMasterComponent
+    title: "Route master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:138"
+    file: "src/app/Component/Master/Route/routemaster.component.ts"
+    menu: "Master > Other Master > Route (shown when CR 54 Route Master = Yes)"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/route/:type"
+    component: RouteMasterComponent
+    title: "Route Master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:139"
+    file: "src/app/Component/Master/Route/routemaster.component.ts"
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/sale-type"
+    component: SaleTypeComponent
+    title: "Sale Type"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:153"
+    file: "src/app/Component/Master/AccountMaster/saletype.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/sale-type-ceate"
+    component: CreateSaleTypeComponent
+    title: "Create Sale Type"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:154"
+    file: "src/app/Component/Master/AccountMaster/saletype.create.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/sale/barcodescanninglist/:transactionMapper"
+    component: BarcodeScanningListComponent
+    title: "Fast Scanning List"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:173"
+    file: "src/app/Component/BarcodeScanning/list/barcodescanninglist.component.ts"
+    menu: "Sale > Fast Scanning"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/mstr/salt"
+    component: SaltMasterComponent
+    title: "Salt"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:144"
+    file: "src/app/Component/Master/Salt/saltmaster.component.ts"
+    menu: "Master > Inventory Master > Salt"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/mstr/splitdatabase"
+    component: SplitDatabaseComponent
+    title: "Split Database"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:190"
+    file: "src/app/Component/SplitDatabase/split-database.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/mstr/station"
+    component: StationMasterComponent
+    title: "Station / Transport masters"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:136"
+    file: "src/app/Component/Master/Station/stationmaster.component.ts"
+    menu: "Master > Other Master > Station / Transport"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/store"
+    component: StoreMasterComponent
+    title: "Store"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:141"
+    file: "src/app/Component/Master/Store/storemaster.component.ts"
+    menu: "Master > Inventory Master > Store"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/mstr/taxcategory"
+    component: TaxCategoryComponent
+    title: "Tax Category"
+    area: inventory
+    route_def: "src/app/Modules/other.masters.module.ts:161"
+    file: "src/app/Component/Master/TaxCategory/tax.category.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/mstr/TDS"
+    component: tdsComponent
+    title: "Tds"
+    area: accounts
+    route_def: "src/app/Modules/other.masters.module.ts:171"
+    file: "src/app/Component/Master/TDS/tds.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/mstr/transport"
+    component: TransportMasterComponent
+    title: "Station / Transport masters"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:137"
+    file: "src/app/Component/Master/Transport/transportmaster.component.ts"
+    menu: "Master > Other Master > Station / Transport"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/user-config/:name"
+    component: UserConfigComponent
+    title: "User List / Roles (User Master)"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:149"
+    file: "src/app/Component/Master/User/user.config.component.ts"
+    menu: "Dashboard Settings icon > User Access & Privileges > Configure (careportal)"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/mstr/usermaster"
+    component: UserMasterComponent
+    title: "User List / Roles (User Master)"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:142"
+    file: "src/app/Component/Master/User/usermaster.component.ts"
+    menu: "Home > User Access & Priveledges"  # from registry:menu:162184169
+    covered_by: "masters_admin.yaml"
+  - url: "/other"
+    component: FinancialYearComponent
+    title: "Financial Year List / Create Financial Year"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:46"
+    file: "src/app/Component/FinancialYear/financialyear.component.ts"
+    menu: "Utilities & Tools > New Financial Year (system-kb: Other Tools > New Financial Year)"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml, trades.yaml"
+  - url: "/other/approval-process"
+    component: ApprovalSystemComponent
+    title: "Approval System"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:59"
+    file: "src/app/Component/approval-system/approval-system.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/busymigrate"
+    component: TallyDataMigrate
+    title: "Tally Data Migrate"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:65"
+    file: "src/app/DataSync/TallyDataMigrate/Tallydatamigrate.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/Company-Wise-Summary-Report"
+    component: CompanyWiseSummaryReportComponent
+    title: "Company Wise Summary Report"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:71, src/app/Modules/other.home.module.ts:72"
+    file: "src/app/Component/Report/CompanyWiseSummary/CompanyWiseSummaryReport/CompanyWiseSummaryReport.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/createStore"
+    component: OnlineStoreComponent
+    title: "Online Store"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:53"
+    file: "src/app/Component/Online-Store/app-onlinestore.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/datamigrate"
+    component: DataMigrate
+    title: "Data Migrate"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:55"
+    file: "src/app/DataSync/TallyDataMigrate/dataMigrate.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/Ease-Of-Gst"
+    component: EaseofgstComponent
+    title: "Easeofgst"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:66"
+    file: "src/app/Component/MargSetup/easeofgst/easeofgst.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/financialyear"
+    component: FinancialYearComponent
+    title: "Financial Year List / Create Financial Year"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:47"
+    file: "src/app/Component/FinancialYear/financialyear.component.ts"
+    menu: "Utilities & Tools > New Financial Year (system-kb: Other Tools > New Financial Year)"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/other/margpay"
+    component: MargpayComponent
+    title: "Margpay"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:48"
+    file: "src/app/Component/margpay/margpay.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/MultiEditing-ScreenComponent"
+    component: multiedtingWindow
+    title: "Multiedting Window"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:63"
+    file: "src/app/Component/MargSetup/MultiEditingScreen/multiedtingWindow.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/onlinestore"
+    component: onlineStoreDashboard
+    title: "Online Store Dashboard"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:52"
+    file: "src/app/Component/Online-Store/dashboard/onlineStoreDashboard.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/onlineStore/itemlist"
+    component: OnlineStoreItemList
+    title: "Online Store Item List"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:62"
+    file: "src/app/Component/Online-Store/ItemList/OnlineStoreItemList.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/onlineStore/onlinestoreitemlist"
+    component: OnlineStoreProductListComponent
+    title: "Online Store Product List"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:73"
+    file: "src/app/Component/Online-Store/ProductList/OnlineStoreProductList.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/other-product"
+    component: OthersComponent
+    title: "Others"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:58"
+    file: "src/app/Others/others.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/tally-export"
+    component: TallyExportComponent
+    title: "Tally Export"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:61"
+    file: "src/app/DataSync/TallyDataMigrate/tally.Export.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/other/tallymigrate"
+    component: TallyDataMigrate
+    title: "Tally Data Migrate"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:56"
+    file: "src/app/DataSync/TallyDataMigrate/Tallydatamigrate.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/outlookcallback"
+    component: EmailCallBack
+    title: "Email Call Back"
+    area: login
+    route_def: "src/app/app-routing.module.ts:197"
+    file: "src/app/UtililityComponent/ControlRoom/EmailIntegration/emailCallBack.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/partymaster/action/:actiontype"
+    component: LedgerCreateMasterComponent
+    title: "Ledger Create / Modify"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:35"
+    file: "src/app/Component/Master/Ledger/createledger.component.ts"
+    menu: "Masters > Ledger > Create"  # from accounts.yaml
+    covered_by: "inventory.yaml, accounts.yaml, trades.yaml"
+  - url: "/partymaster/discount-master"
+    component: LedgerDiscountComponent
+    title: "Ledger Discount"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:48"
+    file: "src/app/Component/Master/Ledger/ledger_discount.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/partymaster/outstanding-agency-report"
+    component: OutstandingagencyreportComponent
+    title: "Outstandingagencyreport"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:54"
+    file: "src/app/Component/Master/Ledger/outstandingagencyreport.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/partymaster/party-master-discount"
+    component: PartyWiseDiscountComponent
+    title: "Party Wise Discount"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:50"
+    file: "src/app/Component/Master/Ledger/partywisediscount.component.ts"
+    menu_ids: "registry:menu:138155487872, registry:menu:1762000000101, registry:menu:515395001068, registry:menu:515395009968, registry:menu:944475617952483"
+    covered_by: "accounts.yaml"
+  - url: "/partymaster/party-master-discount/:actiontype"
+    component: LedgerCreateMasterComponent
+    title: "Ledger Create Master"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:52"
+    file: "src/app/Component/Master/Ledger/createledger.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/partymaster/party-master-rate"
+    component: PartyWiseSpecialRateComponent
+    title: "Party Wise Special Rate"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:49"
+    file: "src/app/Component/Master/Ledger/partywisespecialrate.component.ts"
+    menu_ids: "registry:menu:138155487872, registry:menu:1762000000101, registry:menu:515395001068, registry:menu:515395009968, registry:menu:944475617952483"
+    covered_by: "accounts.yaml"
+  - url: "/partymaster/party-master-rate/:actiontype"
+    component: LedgerCreateMasterComponent
+    title: "Ledger Create Master"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:51"
+    file: "src/app/Component/Master/Ledger/createledger.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/partymaster/sepical-rate-master"
+    component: LedgerSpecialRateComponent
+    title: "Ledger Special Rate"
+    area: accounts
+    route_def: "src/app/Modules/ledger.module.ts:47"
+    file: "src/app/Component/Master/Ledger/ledger_special_rate.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/payroll/approvalsleave"
+    component: ApprovalsLeaveComponent
+    title: "Approvals Leave"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:29"
+    file: "src/app/Component/payroll/approvals-leave/approvals-leave.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/payroll/attendance"
+    component: AttendanceComponent
+    title: "Attendance"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:26"
+    file: "src/app/Component/payroll/attendance/attendance.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/payroll/reports"
+    component: ReportsComponent
+    title: "Reports"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:31"
+    file: "src/app/Component/payroll/reports/reports.component.ts"
+    covered_by: "gst_reports.yaml"
+  - url: "/payroll/reports/monthlyattendanceregister"
+    component: MonthlyAttendanceRegisterComponent
+    title: "Monthly Attendance Register"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:32"
+    file: "src/app/Component/payroll/monthly-attendance-register/monthly-attendance-register.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/payroll/reports/salaryregister"
+    component: SalaryRegisterComponent
+    title: "Salary Register"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:33"
+    file: "src/app/Component/payroll/salary-register/salary-register.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/payroll/runpayroll"
+    component: RunPayrollComponent
+    title: "Run Payroll"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:28"
+    file: "src/app/Component/payroll/run-payroll/run-payroll.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/payroll/settings"
+    component: SettingsComponent
+    title: "Settings"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:34"
+    file: "src/app/Component/payroll/settings/settings.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/payroll/staffedit/:linkid"
+    component: StaffEditComponent
+    title: "Staff Edit"
+    area: masters_admin
+    route_def: "src/app/Component/payroll/payroll.module.ts:27"
+    file: "src/app/Component/payroll/staff-edit/staff-edit.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/pharmanxt"
+    component: RegisterComponent
+    title: "Register"
+    area: masters_admin
+    route_def: "src/app/Modules/pharma-next.module.ts:18"
+    file: "src/app/Component/PharmaNxt/Register/register.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/pharmanxt/party-master"
+    component: ItemWiseDetailsPartyMasterComponent
+    title: "Item Wise Details Party Master"
+    area: masters_admin
+    route_def: "src/app/Modules/pharma-next.module.ts:21"
+    file: "src/app/Component/PharmaNxt/ItemWiseDetailsPartyMaster/item-wise-details-party-master.component.ts"
+    menu_ids: "registry:menu:138155487872, registry:menu:1762000000101, registry:menu:515395001068, registry:menu:515395009968, registry:menu:944475617952483"
+    covered_by: "accounts.yaml"
+  - url: "/pharmanxt/pharmanxt-item-list"
+    component: SearchItemWindowComponent
+    title: "Search Item Window"
+    area: masters_admin
+    route_def: "src/app/Modules/pharma-next.module.ts:19"
+    file: "src/app/Component/PharmaNxt/SearchItemWindow/search-item-window.component.ts"
+    covered_by: "extra/masters_b.yaml"
+  - url: "/pharmanxt/pnext"
+    component: ItemWiseDetailsComponent
+    title: "Item Wise Details"
+    area: masters_admin
+    route_def: "src/app/Modules/pharma-next.module.ts:20"
+    file: "src/app/Component/PharmaNxt/ItemWiseDetails/item-wise-details.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/pharmanxt/salt"
+    component: CompanyMapComponent
+    title: "Company Map"
+    area: masters_admin
+    route_def: "src/app/Modules/pharma-next.module.ts:23"
+    file: "src/app/Component/PharmaNxt/CompanyMap/company-map.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/pharmanxt/salt-search"
+    component: SaltSearchComponent
+    title: "Salt Search"
+    area: masters_admin
+    route_def: "src/app/Modules/pharma-next.module.ts:22"
+    file: "src/app/Component/PharmaNxt/SaltSearch/salt-search.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/preview"
+    component: PreviewComponent
+    title: "Preview"
+    area: login
+    route_def: "src/app/app-routing.module.ts:192"
+    file: "src/app/Component/Shared/preview.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/pricing"
+    component: MrgPricingComponent
+    title: "Mrg Pricing"
+    area: login
+    route_def: "src/app/app-routing.module.ts:178"
+    file: "src/app/Login/mrg-pricing.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/print-template"
+    component: TemplateDesignComponent
+    title: "Template Design"
+    area: masters_admin
+    route_def: "src/app/Modules/templates.module.ts:21"
+    file: "src/app/Component/TemplateDesigns/template-design.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/print-template/create-template"
+    component: TemplateListingComponent
+    title: "Template Listing"
+    area: masters_admin
+    route_def: "src/app/Modules/templates.module.ts:22"
+    file: "src/app/Component/TemplateDesigns/template-listing.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/print-template/downloadtemplate"
+    component: TemplateDesignComponent
+    title: "Template Design"
+    area: masters_admin
+    route_def: "src/app/Modules/templates.module.ts:23"
+    file: "src/app/Component/TemplateDesigns/template-design.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/purchase/brkexpissue"
+    component: TransactionInListComponent
+    title: "Brk/Exp Issue and Issue Challan"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:24"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Brk/Exp Issue (menu text may be hidden), Purchase > Issue Challan"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/brkexpissue/challan"
+    component: TransactionInListComponent
+    title: "Transaction In List"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:25"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    covered_by: "purchase.yaml"
+  - url: "/purchase/brkexpissuechallan"
+    component: TransactionInListComponent
+    title: "Brk/Exp Issue and Issue Challan"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:26"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Brk/Exp Issue (menu text may be hidden), Purchase > Issue Challan"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/debitnote"
+    component: TransactionInListComponent
+    title: "Purchase Return Debit Note List / Purchase Return Debit Note"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:22"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Return"  # from purchase.yaml
+    covered_by: "purchase.yaml, accounts.yaml"
+  - url: "/purchase/manytoone"
+    component: TransactionInListComponent
+    title: "Conversion - One To Many / Many To One"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:31"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Stock Management > Conversion > One To Many / Many To One"  # from inventory.yaml
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/purchase/matdrrecieve"
+    component: TransactionInListComponent
+    title: "Transaction In List"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:34"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    covered_by: "purchase.yaml"
+  - url: "/purchase/matrecieve"
+    component: TransactionInListComponent
+    title: "Transaction In List"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:33"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    covered_by: "purchase.yaml"
+  - url: "/purchase/onetomany"
+    component: TransactionInListComponent
+    title: "Conversion - One To Many / Many To One"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:30"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Stock Management > Conversion > One To Many / Many To One"  # from inventory.yaml
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/purchase/purchasebook"
+    component: TransactionInListComponent
+    title: "Stock Receive List / Stock Receive"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:18"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Stock Receive"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchasebook/bill"
+    component: TransactionInListComponent
+    title: "Purchase Bill List"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:19"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Bill"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchasechallanbook"
+    component: TransactionInListComponent
+    title: "Purchase Challan List / Purchase Challan"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:20"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Challan"  # from registry:menu:748680847
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchasediffcreditnote"
+    component: TransactionInListComponent
+    title: "Price Diff. Purchase Credit Note / Debit Note"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:29"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Price Diff.Pur C/N , Purchase > Price Diff.Pur D/N"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchasediffdebitnote"
+    component: TransactionInListComponent
+    title: "Price Diff. Purchase Credit Note / Debit Note"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:28"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Price Diff.Pur C/N , Purchase > Price Diff.Pur D/N"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchasedraft"
+    component: TransactionInDraftComponent
+    title: "Purchase Drafts"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:32"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.draft.component.ts"
+    menu: "Purchase > purchase draft"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchaseorderbook"
+    component: TransactionInListComponent
+    title: "Purchase Order List / Purchase Order"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:21"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Order"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchasequotationbook"
+    component: TransactionInListComponent
+    title: "Purchase Quotation List / Purchase Quotation"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:27"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Quotation"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/purchase/purchasereturnchallan"
+    component: TransactionInListComponent
+    title: "Purchase Return Challan"
+    area: purchase
+    route_def: "src/app/Modules/purchase.module.ts:23"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.list.component.ts"
+    menu: "Purchase > Return Challan"  # from purchase.yaml
+    covered_by: "purchase.yaml"
+  - url: "/registration"
+    component: RegistrationComponent
+    title: "Sign Up (new registration)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:176"
+    file: "src/app/Registration/registration.component.ts"
+    menu: "Sign In > Sign Up"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/report/:type"
+    component: SaleAnalysisReportComponent
+    title: "GSTR-4/9A For Composition"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:202, src/app/Modules/report.module.ts:209"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/saleanalysis-report.component.ts"
+    menu: "Report > Statutory Report > GSTR-4/9A For Composition"  # from gst_reports.yaml
+    note: "path starts with a parameter; it is probably a child of another route"  # unverified
+    covered_by: "sale.yaml, purchase.yaml, inventory.yaml, accounts.yaml, gst_reports.yaml"
+  - url: "/report/:type/challanorder-detail-report"
+    component: ChallanOrderDetailReportComponent
+    title: "Challan Order Detail Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:216"
+    file: "src/app/Component/Report/Inventory/PendingChallan/challanorder-detail.component.ts"
+    note: "path starts with a parameter; it is probably a child of another route"  # unverified
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/:type/report"
+    component: SummarySaleReportComponent
+    title: "Summary Sale Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:203"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/summary-sale-report.component.ts"
+    note: "path starts with a parameter; it is probably a child of another route"  # unverified
+    covered_by: "sale.yaml, purchase.yaml, inventory.yaml, accounts.yaml, gst_reports.yaml"
+  - url: "/report/:type/report/invoice-report"
+    component: SaleInvoiceReportComponent
+    title: "Sale Invoice Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:204"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/saleinvoice.report.component.ts"
+    note: "path starts with a parameter; it is probably a child of another route"  # unverified
+    covered_by: "sale.yaml"
+  - url: "/report/audit/:type"
+    component: NepalAuditReportComponent
+    title: "Nepal Audit Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:228"
+    file: "src/app/Component/Report/Accounting/NepalReport/nepal-audit.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/balancesheet"
+    component: BalanceSheetReportComponent
+    title: "Balance Sheet"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:146"
+    file: "src/app/Component/Report/Accounting/BalanceSheet/balance.sheet.component.ts"
+    menu: "Report > Accounts Report > Final Account > Balance Sheet"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/balancesheet/:type"
+    component: BalanceSheetReportComponent
+    title: "Balance Sheet Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:147"
+    file: "src/app/Component/Report/Accounting/BalanceSheet/balance.sheet.component.ts"
+    covered_by: "gst_reports.yaml"
+  - url: "/report/batchWiseItemStock"
+    component: batchWiseItemStockcomponent
+    title: "Batch Wise Item Stockcomponent"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:254"
+    file: "src/app/Component/Master/Item/batchwiseItemStockComponent.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/bomreport/:type"
+    component: BillofMaterialReport
+    title: "Billof Material Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:264"
+    file: "src/app/Component/Report/Accounting/billofmaterial/billofmaterial.report.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/booksofaccount/:type"
+    component: BooksOfAccountReportComponent
+    title: "Books Of Account Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:185"
+    file: "src/app/Component/Report/Accounting/BooksOfAccount/booksofaccount.report.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/branchreorder"
+    component: BranchReorderReport
+    title: "Branch Reorder Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:194"
+    file: "src/app/Component/Report/Inventory/BranchReorder/BranchReorder.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/challanorder/:type"
+    component: ReportPendingChallanComponent
+    title: "Report Pending Challan"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:215"
+    file: "src/app/Component/Report/Inventory/PendingChallan/report-pendingchallan.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/closingDayReport"
+    component: closingComponentReport
+    title: "Closing Component Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:250"
+    file: "src/app/Component/Report/Accounting/DayClosingReport/CloseBillingDay.report.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/combine-menu"
+    component: CombineReportComponent
+    title: "Combine Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:165"
+    file: "src/app/Component/Report/CombineReport/combine-report.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/combine-report/:type"
+    component: CombineReportComponent
+    title: "Combine Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:166"
+    file: "src/app/Component/Report/CombineReport/combine-report.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/costcentre/:kind"
+    component: CostCentreReportComponent
+    title: "Cost Centre Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:140"
+    file: "src/app/Component/Report/CostCentre/costcentre.report.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/crm/E-Commerce/dashboard"
+    component: orderdashboard
+    title: "MargMart Dashboard (Online Order)"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:233"
+    file: "src/app/Component/Master/E-Commerce/order-dashboard.component.ts"
+    menu_ids: "registry:menu:870364512, registry:menu:870364832, registry:menu:870364841"
+    menu: "Sale > Online Order"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/report/crm/prescription/:type"
+    component: PrescriptionReminderComponent
+    title: "Prescription Reminder"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:186"
+    file: "src/app/Component/Report/CRM/PrescriptionReminder/prescription.reminder.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/Custom-reports-analysis"
+    component: customreportanalysiscomponent
+    title: "Customreportanalysiscomponent"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:244"
+    file: "src/app/Component/Report/Inventory/Stock/custom.report.Analysis.component.ts"
+    menu_ids: "registry:menu:138155487872, registry:menu:1762000000101, registry:menu:515395001068, registry:menu:515395009968, registry:menu:944475617952483"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/Custom-reports-analysis/:type"
+    component: customreportanalysiscomponent
+    title: "Customreportanalysiscomponent"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:245"
+    file: "src/app/Component/Report/Inventory/Stock/custom.report.Analysis.component.ts"
+    menu_ids: "registry:menu:138155487872, registry:menu:1762000000101, registry:menu:515395001068, registry:menu:515395009968, registry:menu:944475617952483"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/dailycashbookphysicalcount"
+    component: DailycashbookphysicalcountComponent
+    title: "Dailycashbookphysicalcount"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:251"
+    file: "src/app/Component/Report/Inventory/DailyCashBookPhysicalCount/dailycashbookphysicalcount/dailycashbookphysicalcount.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/daybook/:type"
+    component: DayBookReportComponent
+    title: "Day Book"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:182"
+    file: "src/app/Component/Report/Accounting/DayBook/daybook.component.ts"
+    menu: "Reports > Accounts > Day Book"  # from accounts.yaml
+    covered_by: "accounts.yaml, gst_reports.yaml"
+  - url: "/report/detail/:type"
+    component: GSTRDetailComponent
+    title: "GSTR detail drill-down (B2B / HSN / Tax bill lists)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:159"
+    file: "src/app/Component/Report/Statutory/GST/gstr.detail.component.ts"
+    menu: "reached from GSTR-1 / GSTR-2 / GSTR-2A-2B summary rows"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/doctor/:type"
+    component: DoctorReportComponent
+    title: "Doctor Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:178"
+    file: "src/app/Component/Report/Inventory/Doctor/doctor.report.component.ts"
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/report/doctor/:type/:urldata"
+    component: DoctorReportComponent
+    title: "Doctor Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:179"
+    file: "src/app/Component/Report/Inventory/Doctor/doctor.report.component.ts"
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/report/e-invoice"
+    component: EInvoiceReport
+    title: "E-Invoice"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:227"
+    file: "src/app/Component/Report/Statutory/e-invoice.report.component.ts"
+    menu: "Report > Statutory Report > E-Invoice"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/grossProfitLoss"
+    component: GrossProfitLossReportFilterComponent
+    title: "Gross Profit Loss Report Filter"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:221"
+    file: "src/app/Component/Report/Management/GrossProfit/gross-profitLoss.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/grossreport/:type"
+    component: GrossProfitLossReportComponent
+    title: "Gross Profit Loss Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:222"
+    file: "src/app/Component/Report/Management/GrossProfit/grossProfit-report.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/groupsummary/:type"
+    component: GroupSummaryReportComponent
+    title: "Group Summary Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:144"
+    file: "src/app/Component/Report/Accounting/GroupSummary/groupsummary.report.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/groupsummary/:type/:urldata"
+    component: GroupSummaryReportComponent
+    title: "Group Summary Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:145"
+    file: "src/app/Component/Report/Accounting/GroupSummary/groupsummary.report.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/gst/:type"
+    component: GSTRReportComponent
+    title: "GSTR-1"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:152"
+    file: "src/app/Component/Report/Statutory/GST/gstr.component.ts"
+    menu: "Report > Statutory Report > GSTR-1"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/gstr2reconciliation/:type"
+    component: GSTR2abReportComponent
+    title: "GSTR-2A / GSTR-2B Reconciliation"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:154"
+    file: "src/app/Component/Report/Statutory/GST/gstr2ab.component.ts"
+    menu: "Report > Statutory Report > GSTR-2A Reconciliation / GSTR-2B Reconciliation"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/gstregister/:type"
+    component: GSTRegisterComponent
+    title: "GST Tax Register"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:158"
+    file: "src/app/Component/Report/Statutory/GST/gstregister.component.ts"
+    menu: "Report > Statutory Report > GST Tax Register"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/gstregisters"
+    component: GSTRegisterOpenComponent
+    title: "GST Tax Register"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:157"
+    file: "src/app/Component/Report/Statutory/GST/opengstregister.component.ts"
+    menu: "Report > Statutory Report > GST Tax Register"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/hsndetail/:type"
+    component: GSTRDetailComponent
+    title: "GSTR detail drill-down (B2B / HSN / Tax bill lists)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:160"
+    file: "src/app/Component/Report/Statutory/GST/gstr.detail.component.ts"
+    menu: "reached from GSTR-1 / GSTR-2 / GSTR-2A-2B summary rows"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/item/:type/:itemlinkid"
+    component: OldRatesReportComponent
+    title: "Old Rates Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:142"
+    file: "src/app/Component/Report/Inventory/OldRate/oldrates.report.component.ts"
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/report/item/:type/:itemlinkid/:itemname"
+    component: OldRatesReportComponent
+    title: "Old Rates Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:143"
+    file: "src/app/Component/Report/Inventory/OldRate/oldrates.report.component.ts"
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/report/ledger/:type/:urldata"
+    component: LedgerReportComponent
+    title: "Ledger Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:141"
+    file: "src/app/Component/Report/Accounting/LedgerReport/ledger.report.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/loyality-point/:type"
+    component: LoyalityPointReportComponent
+    title: "Loyality Point Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:224, src/app/Modules/report.module.ts:259, src/app/Modules/report.module.ts:263"
+    file: "src/app/Component/Report/Accounting/LoyalityPoint/Loyalitypoint-report.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/missing-report/:type"
+    component: MissingReportComponent
+    title: "Missing Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:225"
+    file: "src/app/Component/Report/Accounting/MissingReport/missing-report.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/modeofpay/:type/payment-detail/:urldata"
+    component: ModeOfPaymentMonthReportComponent
+    title: "Mode Of Payment Month Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:197"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment-month.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/modeofpay/:type/payment-detail/bill/:urldata"
+    component: ModeOfPaymentBillReportComponent
+    title: "Mode Of Payment Bill Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:198"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment-monthbill.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/MrCollection"
+    component: MRCollectionReport
+    title: "MRCollection Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:252"
+    file: "src/app/Component/Report/Accounting/LedgerReport/mrCollection.Report.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/MrCollectionReport/:type/:urldata"
+    component: ReportMRCollection
+    title: "Report MRCollection"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:253"
+    file: "src/app/Component/Report/Accounting/LedgerReport/reportMRCollection.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/narcotic/:type"
+    component: NarcoticReportComponent
+    title: "Narcotic Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:180"
+    file: "src/app/Component/Report/Inventory/Narcotics/narcotic.report.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/narcotic/:type/:urldata"
+    component: NarcoticReportComponent
+    title: "Narcotic Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:181"
+    file: "src/app/Component/Report/Inventory/Narcotics/narcotic.report.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/nepal-purchase/:type"
+    component: NepalSalesReportComponent
+    title: "Nepal Sales Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:248"
+    file: "src/app/Component/Report/Accounting/NepalReport/nepal-sales.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/Nepal-sales/:type"
+    component: NepalSalesReportComponent
+    title: "Nepal Sales Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:229"
+    file: "src/app/Component/Report/Accounting/NepalReport/nepal-sales.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/outstanding-agency-wise-detail/:type/:urldata"
+    component: OutstandingAgencyWiseDetailReportComponent
+    title: "Outstanding Agency Wise Detail Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:246"
+    file: "src/app/Component/Report/Accounting/Outstanding/outstanding-agency-wise-detail-report.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/outstanding/:type"
+    component: OutstandingReport
+    title: "Outstanding Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:169"
+    file: "src/app/Component/Report/Accounting/Outstanding/outstanding.report.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/outstanding/:type/:urldata"
+    component: OutstandingReport
+    title: "Outstanding Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:170"
+    file: "src/app/Component/Report/Accounting/Outstanding/outstanding.report.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/patient/:type"
+    component: PatientReportComponent
+    title: "Patient Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:173"
+    file: "src/app/Component/Report/Inventory/Patient/patient.report.component.ts"
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/report/patient/:type/:urldata"
+    component: PatientReportComponent
+    title: "Patient Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:174"
+    file: "src/app/Component/Report/Inventory/Patient/patient.report.component.ts"
+    covered_by: "inventory.yaml, trades.yaml"
+  - url: "/report/patientOutstandingReport/:type"
+    component: PatientOutstandingReportComponent
+    title: "Patient Outstanding Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:183"
+    file: "src/app/Component/Report/Accounting/PatientOutstanding/patientOutstanding.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/pendingPurchasechallan"
+    component: PendingChallanReportComponent
+    title: "Pending Challan Report"
+    area: purchase
+    route_def: "src/app/Modules/report.module.ts:214"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/report/pendingPurchaseorder"
+    component: PendingChallanReportComponent
+    title: "Pending Challan Report"
+    area: purchase
+    route_def: "src/app/Modules/report.module.ts:218"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/report/pendingPurchasequotation"
+    component: PendingChallanReportComponent
+    title: "Pending Challan Report"
+    area: purchase
+    route_def: "src/app/Modules/report.module.ts:220"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/report/pendingSalechallan"
+    component: PendingChallanReportComponent
+    title: "Pending Challan / Pending Order / Pending Quotation report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:213"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    menu: "Report > Pending Challan / Pending Order"  # from sale.yaml
+    covered_by: "sale.yaml, purchase.yaml, inventory.yaml"
+  - url: "/report/pendingSaleorder"
+    component: PendingChallanReportComponent
+    title: "Pending Challan / Pending Order / Pending Quotation report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:217"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    menu: "Report > Pending Challan / Pending Order"  # from sale.yaml
+    covered_by: "sale.yaml, purchase.yaml, inventory.yaml"
+  - url: "/report/pendingSalequotation"
+    component: PendingChallanReportComponent
+    title: "Pending Challan / Pending Order / Pending Quotation report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:219"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    menu: "Report > Pending Challan / Pending Order"  # from sale.yaml
+    covered_by: "sale.yaml, purchase.yaml, inventory.yaml"
+  - url: "/report/prestock"
+    component: PreStockComponent
+    title: "Pre Stock"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:164"
+    file: "src/app/Component/Report/Inventory/Stock/pre.stock.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/printbarcode"
+    component: PrintBarcodeComponent
+    title: "Print Barcode"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:212"
+    file: "src/app/Component/Report/Inventory/Barcode/print.barcode.component.ts"
+    menu: "Accounts _Report > Misc. Report > Print Barcode"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/report/printbarcode/:type"
+    component: PrintBarcodeComponent
+    title: "Print Barcode"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:247"
+    file: "src/app/Component/Report/Inventory/Barcode/print.barcode.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/profitloss"
+    component: ProfitAndLossReportComponent
+    title: "Profit & Loss"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:148"
+    file: "src/app/Component/Report/Accounting/ProfitAndLoss/profit.loss.component.ts"
+    menu: "Report > Accounts Report > Final Account > Profit & Loss"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/profitloss/:type"
+    component: ClosingStock
+    title: "Closing Stock"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:149"
+    file: "src/app/Component/Report/Accounting/ProfitAndLoss/ClosingStock.ts"
+    covered_by: "gst_reports.yaml"
+  - url: "/report/purchase-analysis"
+    component: SaleAnalysisReportComponent
+    title: "Sale Analysis Report"
+    area: purchase
+    route_def: "src/app/Modules/report.module.ts:206"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/saleanalysis-report.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/report/ratecomparision"
+    component: PreStockComponent
+    title: "Pre Stock"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:257"
+    file: "src/app/Component/Report/Inventory/Stock/pre.stock.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/ratecomparision/:type"
+    component: SalesPromtionReport
+    title: "Sales Promtion Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:258"
+    file: "src/app/Component/Report/Accounting/Salespromotion/SalesPromotionreport.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/rcm/:type"
+    component: RCMReport
+    title: "Internal Audit (RCM)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:191"
+    file: "src/app/Component/Report/Statutory/RCM/rcm.report.component.ts"
+    menu_ids: "registry:menu:148578984, registry:menu:57967788"
+    menu: "Report > Statutory Report > Internal Audit"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/register/:type"
+    component: SalePurchaseRegister
+    title: "Sale / Purchase Register"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:167"
+    file: "src/app/Component/Report/Accounting/SalePurchaseRegister/salepurchase.register.component.ts"
+    menu: "Report > Inventory Report > Sales Reports > Sales - Register(All)"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/register/:type/:urldata"
+    component: SalePurchaseRegister
+    title: "Sale Purchase Register"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:168"
+    file: "src/app/Component/Report/Accounting/SalePurchaseRegister/salepurchase.register.component.ts"
+    covered_by: "gst_reports.yaml"
+  - url: "/report/reorder"
+    component: ReorderItemComponent
+    title: "Reorder Item"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:172"
+    file: "src/app/Component/Report/Inventory/Reorder/reorder.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/report/:type"
+    component: SaleInvoiceReportComponent
+    title: "Sale Invoice Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:211"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/saleinvoice.report.component.ts"
+    covered_by: "sale.yaml, purchase.yaml, inventory.yaml, accounts.yaml, gst_reports.yaml"
+  - url: "/report/ReportSummarystockTemplate"
+    component: ReportSummarystockTemplate
+    title: "Report Summarystock Template"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:243"
+    file: "src/app/Component/Report/Inventory/StockSummary/stocksummary.template.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/sale-analysis"
+    component: SaleAnalysisReportComponent
+    title: "Sale Analysis Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:199, src/app/Modules/report.module.ts:205"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/saleanalysis-report.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/report/sale-analysis/sale-report"
+    component: SummarySaleReportComponent
+    title: "Summary Sale Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:200, src/app/Modules/report.module.ts:207"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/summary-sale-report.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/report/sale-analysis/sale-report/sale-invoice-report"
+    component: SaleInvoiceReportComponent
+    title: "Sale Invoice Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:201, src/app/Modules/report.module.ts:208"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/saleinvoice.report.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/report/sale-template"
+    component: TemplateSaleComponent
+    title: "Template Sale"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:171"
+    file: "src/app/Component/Report/Inventory/Sales/template.sale.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/salespromotionreport/:type"
+    component: SalesPromtionReport
+    title: "Sales Promtion Report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:256"
+    file: "src/app/Component/Report/Accounting/Salespromotion/SalesPromotionreport.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/report/salesreport"
+    component: SalesComponent
+    title: "Sales"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:162"
+    file: "src/app/Component/Report/Inventory/Sales/sales.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/shortagereports/:type"
+    component: ShortageReportComponent
+    title: "Shortage Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:187"
+    file: "src/app/Component/Report/Inventory/Shortage/shortage.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/spreport/:type"
+    component: SummarySaleReportComponent
+    title: "Summary Sale Report"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:210"
+    file: "src/app/Component/Report/Inventory/SaleAnalysis/summary-sale-report.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/report/statutory/ewaybillbranchAddress"
+    component: ewaybillbranchAddress
+    title: "Ewaybillbranch Address"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:193"
+    file: "src/app/Component/Transaction/InverntoryTransaction/childcomponents/ewaybillbranchAddress.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/stock"
+    component: PreSaleComponent
+    title: "Pre Sale"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:163"
+    file: "src/app/Component/Report/Inventory/Sales/pre.sale.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stock-dump"
+    component: PendingChallanReportComponent
+    title: "Pending Challan Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:238"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/report/stock-dump/:type"
+    component: StockSummaryParameter
+    title: "Stock Summary Parameter"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:239"
+    file: "src/app/Component/Report/Inventory/StockSummary/stockSummary-parameter.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stock-dump/:type/:urldata"
+    component: StockSummaryParameter
+    title: "Stock Summary Parameter"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:240"
+    file: "src/app/Component/Report/Inventory/StockSummary/stockSummary-parameter.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stock-parameter"
+    component: PendingChallanReportComponent
+    title: "Pending Challan Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:234"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/report/stock-parameter/:type"
+    component: StockSummaryParameter
+    title: "Stock Summary Parameter"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:231"
+    file: "src/app/Component/Report/Inventory/StockSummary/stockSummary-parameter.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stock-parameter/:type/:urldata"
+    component: StockSummaryParameter
+    title: "Stock Summary Parameter"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:232"
+    file: "src/app/Component/Report/Inventory/StockSummary/stockSummary-parameter.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stock-serial"
+    component: PendingChallanReportComponent
+    title: "Pending Challan Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:235"
+    file: "src/app/Component/Report/Inventory/PendingChallan/pending-challan-report.component.ts"
+    covered_by: "purchase.yaml, inventory.yaml"
+  - url: "/report/stock-serial/:type"
+    component: StockSummaryParameter
+    title: "Stock Summary Parameter"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:236"
+    file: "src/app/Component/Report/Inventory/StockSummary/stockSummary-parameter.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stock-serial/:type/:urldata"
+    component: StockSummaryParameter
+    title: "Stock Summary Parameter"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:237"
+    file: "src/app/Component/Report/Inventory/StockSummary/stockSummary-parameter.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stocksummary/:type"
+    component: StockSummaryReport
+    title: "Stock Summary / Current Stock Status (stock reports)"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:175"
+    file: "src/app/Component/Report/Inventory/StockSummary/stocksummary.report.component.ts"
+    menu: "Inventory Report > Stock Report > (Near Expired Stock, Minimum Stock, Maximum Stock, Batch-Wise Stock, Stock Summary Parameter wise ...)"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/report/stocksummary/:type/:urldata"
+    component: StockSummaryReport
+    title: "Stock Summary Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:176"
+    file: "src/app/Component/Report/Inventory/StockSummary/stocksummary.report.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/report/stocksummarydata/:type"
+    component: StockSummaryDataComponent
+    title: "Stock Summary Data"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:177"
+    file: "src/app/Component/Report/Inventory/StockSummaryData/stocksummarydata.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/taxclubbing"
+    component: TaxClubOpenComponent
+    title: "Tax Club Open"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:156"
+    file: "src/app/Component/Report/Statutory/GST/openTaxClub.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/report/taxdetail/:type"
+    component: GSTRDetailComponent
+    title: "GSTR detail drill-down (B2B / HSN / Tax bill lists)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:161"
+    file: "src/app/Component/Report/Statutory/GST/gstr.detail.component.ts"
+    menu: "reached from GSTR-1 / GSTR-2 / GSTR-2A-2B summary rows"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/templatedaybook"
+    component: ReportTemplateDayBook
+    title: "Report Template Day Book"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:189"
+    file: "src/app/Component/Report/DayBookTemplate/report.template.daybook.ts"
+    covered_by: "accounts.yaml"
+  - url: "/report/templatesalesAnalysis"
+    component: ReportSummarySalesAnalysisTemplate
+    title: "Report Summary Sales Analysis Template"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:190"
+    file: "src/app/Component/Report/SalesAnalysisTemplate/summary-sales-template-report.component.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/report/trialbalance/:type"
+    component: TrialBalanceComponent
+    title: "Trial Balance"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:139"
+    file: "src/app/Component/Report/Accounting/TrialBalance/trial.balance.component.ts"
+    menu: "Report > Accounts Report > Trial Balance"  # from gst_reports.yaml
+    covered_by: "gst_reports.yaml"
+  - url: "/report/vatsummary/:type"
+    component: NepalSalesReportComponent
+    title: "Nepal Sales Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:249"
+    file: "src/app/Component/Report/Accounting/NepalReport/nepal-sales.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/reset"
+    component: ForgetPasswordComponent
+    title: "Forgot password (Get back into your account)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:37, src/app/app-routing.module.ts:86"
+    file: "src/app/forgetpassword/forgetPassword.component.ts"
+    menu: "Sign In step 2 > Forgot Password?"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/sale/brkexpreceive"
+    component: TransactionOutListComponent
+    title: "Transaction Out List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:29, src/app/Modules/sales.module.ts:31"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/sale/brkexpreceive/"
+    component: TransactionOutListComponent
+    title: "Transaction Out List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:30"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/sale/brkexpreceivechallan"
+    component: TransactionOutListComponent
+    title: "Brk/Exp Receive Challan List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:32"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Receive Challan"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/sale/creditnote"
+    component: TransactionOutListComponent
+    title: "Sale Return Credit Note List / Sale Return Credit Note"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:27"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Return"  # from sale.yaml
+    covered_by: "sale.yaml, accounts.yaml"
+  - url: "/sale/draft"
+    component: TransactionOutDraftComponent
+    title: "Drafts"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:36"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.tranaction.draft.component.ts"
+    menu: "Sale > Draft"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/sale/matdrissue"
+    component: TransactionOutListComponent
+    title: "Transaction Out List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:39"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/sale/matissue"
+    component: TransactionOutListComponent
+    title: "Transaction Out List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:38"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    covered_by: "sale.yaml"
+  - url: "/sale/purchasedraft"
+    component: TransactionInDraftComponent
+    title: "Transaction In Draft"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:37"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.draft.component.ts"
+    covered_by: "purchase.yaml"
+  - url: "/sale/salebook"
+    component: TransactionOutListComponent
+    title: "Stock Issue List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:23"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Stock Issue"  # from sale.yaml
+    covered_by: "sale.yaml, trades.yaml"
+  - url: "/sale/salebook/bill"
+    component: TransactionOutListComponent
+    title: "GST Invoice List (Sale Bill list)"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:24"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Bill"  # from registry:menu:106825751
+    covered_by: "sale.yaml, trades.yaml"
+  - url: "/sale/salechallanbook"
+    component: TransactionOutListComponent
+    title: "Sale Challan List / Sale Challan"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:25"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Challan"  # from registry:menu:165565408
+    covered_by: "sale.yaml"
+  - url: "/sale/salediffcreditnote"
+    component: TransactionOutListComponent
+    title: "Sale RateDiff Credit Note List / Debit Note List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:35"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Price Diff.Sale C/N, Sale > Price Diff.Sale D/N"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/sale/salediffdebitnote"
+    component: TransactionOutListComponent
+    title: "Sale RateDiff Credit Note List / Debit Note List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:34"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Price Diff.Sale C/N, Sale > Price Diff.Sale D/N"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/sale/saleorderbook"
+    component: TransactionOutListComponent
+    title: "Sale Order List / Sale Order"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:26"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Order"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/sale/salequotationbook"
+    component: TransactionOutListComponent
+    title: "Quotation List / Sale Quotation"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:33"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Quotation"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/sale/salereturnchallan"
+    component: TransactionOutListComponent
+    title: "Sale Return Challan List"
+    area: sale
+    route_def: "src/app/Modules/sales.module.ts:28"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.list.component.ts"
+    menu: "Sale > Return Challan"  # from registry:menu:601301098594304
+    covered_by: "sale.yaml"
+  - url: "/setup"
+    component: ManageTemplateComponent
+    title: "Manage Template"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:40"
+    file: "src/app/Component/MargSetup/InvoiceFormat/manage.template.component.ts"
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/alterindex"
+    component: RepairDatabaseComponent
+    title: "Repair DataBase / Repair Index / Error Checking / Rebuilding Books"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:54"
+    file: "src/app/Component/MargSetup/UpdateDB/repairDb.component.ts"
+    menu: "Utilities & Tools"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/backup"
+    component: BackUpComponent
+    title: "Data Backup"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:51"
+    file: "src/app/Component/MargSetup/Backup/backup.component.ts"
+    menu: "Utilities & Tools > Data Backup (system-kb: Data Management > Data Backup)"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/correctData"
+    component: DataCorrectionComponent
+    title: "Repair DataBase / Repair Index / Error Checking / Rebuilding Books"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:55"
+    file: "src/app/Component/MargSetup/CorrectData/correctData.component.ts"
+    menu: "Utilities & Tools"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/costreposting"
+    component: RearrangeComponent
+    title: "Rearrange"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:57"
+    file: "src/app/Component/MargSetup/Rearrange/rearrange.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/setup/Customtemplate"
+    component: CustomTemplateComponent
+    title: "Invoice Design / Report Designer / Invoice Template (print setup)"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:42"
+    file: "src/app/Component/MargSetup/InvoiceFormat/Custom.template.component.ts"
+    menu: "Utilities & Tools > Invoice Design / Report Designer / Invoice Template"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/designtemplate"
+    component: DesignTemplateComponent
+    title: "Design Template"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:43"
+    file: "src/app/Component/MargSetup/InvoiceFormat/design.template.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/setup/error-checking"
+    component: ErrorCheckingComponent
+    title: "Repair DataBase / Repair Index / Error Checking / Rebuilding Books"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:45"
+    file: "src/app/Component/Error-Checking/error-checking.component.ts"
+    menu: "Utilities & Tools"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/healthcheckup"
+    component: HealthCheckupComponent
+    title: "Health Checkup"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:44"
+    file: "src/app/Component/Health-Checkup/health-checkup.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/setup/importmethod"
+    component: ImportMethodComponent
+    title: "Import Method / Transaction Import / Export-Import Manager"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:46"
+    file: "src/app/Component/MargSetup/ImportMethod/importmethod.component.ts"
+    menu: "Utilities & Tools > Import Method / Transaction Import / Export-Import Manager"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/importmethod/:actiontype"
+    component: ImportMethodComponent
+    title: "Import Method / Transaction Import / Export-Import Manager"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:47"
+    file: "src/app/Component/MargSetup/ImportMethod/importmethod.component.ts"
+    menu: "Utilities & Tools > Import Method / Transaction Import / Export-Import Manager"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/itempricelist-import"
+    component: ItemPriceListImport
+    title: "Import Method / Transaction Import / Export-Import Manager"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:52"
+    file: "src/app/Component/MargSetup/ImportMethod/itempriceImport.component.ts"
+    menu: "Utilities & Tools > Import Method / Transaction Import / Export-Import Manager"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/managetemplate"
+    component: ManageTemplateComponent
+    title: "Invoice Design / Report Designer / Invoice Template (print setup)"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:41"
+    file: "src/app/Component/MargSetup/InvoiceFormat/manage.template.component.ts"
+    menu: "Utilities & Tools > Invoice Design / Report Designer / Invoice Template"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/rearrange"
+    component: RearrangeComponent
+    title: "Rearrange"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:56"
+    file: "src/app/Component/MargSetup/Rearrange/rearrange.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/setup/repairdb"
+    component: RepairDatabaseComponent
+    title: "Repair DataBase / Repair Index / Error Checking / Rebuilding Books"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:53"
+    file: "src/app/Component/MargSetup/UpdateDB/repairDb.component.ts"
+    menu: "Utilities & Tools"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/splitdatabase"
+    component: SplitDatabaseComponent
+    title: "Split Database"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:60"
+    file: "src/app/Component/SplitDatabase/split-database.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/setup/TransactionDownload"
+    component: TransactionDownloadListComponent
+    title: "Transaction Download List"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:49"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactiondownload.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/setup/transactionimport"
+    component: ImportMethodComponent
+    title: "Import Method / Transaction Import / Export-Import Manager"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:59"
+    file: "src/app/Component/MargSetup/ImportMethod/importmethod.component.ts"
+    menu: "Utilities & Tools > Import Method / Transaction Import / Export-Import Manager"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/setup/Transactionimport"
+    component: Transactionimport
+    title: "Import Method / Transaction Import / Export-Import Manager"
+    area: masters_admin
+    route_def: "src/app/Modules/margsetup.module.ts:48"
+    file: "src/app/Component/MargSetup/ImportMethod/Transactionimport.component.ts"
+    menu: "Utilities & Tools > Import Method / Transaction Import / Export-Import Manager"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/subscription"
+    component: SubscriptionComponent
+    title: "Subscription"
+    area: login
+    route_def: "src/app/app-routing.module.ts:181"
+    file: "src/app/subscription/subscription.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/support/backup"
+    component: BackupRestoreComponent
+    title: "Backup Restore"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:67"
+    file: "src/app/UtililityComponent/backup-restore/backup-restore.component.ts"
+    covered_by: "masters_admin.yaml"
+  - url: "/support/CompanyWiseSubscription"
+    component: CompanyWiseSubscriptionComponent
+    title: "Company Wise Subscription"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:77"
+    file: "src/app/subscription/companywisesubscription.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/email"
+    component: EmailComponent
+    title: "Email"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:61"
+    file: "src/app/Component/EmailSetup/email.component.ts"
+    guards: "Authgaurd"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/feedback"
+    component: FeedbackComponent
+    title: "Feedback"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:64"
+    file: "src/app/Layout/feedback.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/feedback-list"
+    component: FeedbackListComponent
+    title: "Feedback List"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:65"
+    file: "src/app/Layout/feedback-list.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/managesubscription"
+    component: ManageSubscriptionComponent
+    title: "Manage Subscription"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:70"
+    file: "src/app/subscription/manage-subscription.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/mapping"
+    component: MappingMethodComponent
+    title: "Mapping Method"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:62"
+    file: "src/app/Component/EmailSetup/mappingmethod.component.ts"
+    guards: "AdminGuard, Authgaurd"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/restore"
+    component: BackupRestoreComponent
+    title: "Backup Restore"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:68"
+    file: "src/app/UtililityComponent/backup-restore/backup-restore.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/sms-notification"
+    component: SmsNotificationComponent
+    title: "Sms Notification"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:72"
+    file: "src/app/Component/Report/Sms-Notification/sms-notification.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/subscription"
+    component: SubscriptionComponent
+    title: "Subscription"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:63"
+    file: "src/app/subscription/subscription.component.ts"
+    covered_by: "extra/login_more.yaml, extra/masters_c.yaml"
+  - url: "/support/support-ticket"
+    component: SupportTicket
+    title: "Support Ticket"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:60"
+    file: "src/app/Layout/support-ticket.component.ts"
+    guards: "Authgaurd"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/template"
+    component: TemplateComponent
+    title: "Template"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:66"
+    file: "src/app/Component/Template/Template.component.ts"
+    covered_by: "masters_admin.yaml"
+  - url: "/support/txn-locking"
+    component: TransactionLockingComponent
+    title: "Transaction Locking"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:73"
+    file: "src/app/Component/MargSetup/TransactionLocking/TransactionLocking.component.ts"
+    menu: "Utilities & Tools > Transaction Locking"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/support/upgradesubscription"
+    component: UpgradeSubscriptionComponent
+    title: "Upgrade Subscription"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:69"
+    file: "src/app/subscription/upgrade-subscription.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/user-activity"
+    component: UserActivityComponent
+    title: "User Activity"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:71"
+    file: "src/app/Component/admin/user-activity/user-activity.component.ts"
+    covered_by: "extra/masters_c.yaml"
+  - url: "/support/user-profile"
+    component: UserProfileComponent
+    title: "User Profile"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:74"
+    file: "src/app/Component/admin/user-profile/user-profile.component.ts"
+    menu: "header > Profile"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/support/user-profile/:type"
+    component: UserProfileComponent
+    title: "User Profile"
+    area: masters_admin
+    route_def: "src/app/Modules/support.module.ts:75"
+    file: "src/app/Component/admin/user-profile/user-profile.component.ts"
+    menu: "header > Profile"  # from masters_admin.yaml
+    covered_by: "masters_admin.yaml"
+  - url: "/term"
+    component: TermsAndConditon
+    title: "Terms And Conditon"
+    area: login
+    route_def: "src/app/app-routing.module.ts:190"
+    file: "src/app/Registration/termsandcondition.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/transaction"
+    component: TransactionComponent
+    title: "Purchase Bill (entry editor)"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:186"
+    file: "src/app/Component/Transaction/transaction.component.ts"
+    menu: "Sale > Counter Sale"  # from registry:menu:158346492
+    covered_by: "sale.yaml, purchase.yaml, inventory.yaml, accounts.yaml, masters_admin.yaml, trades.yaml"
+  - url: "/transaction/billofmaterial"
+    component: BillofMaterialListComponent
+    title: "Billof Material List"
+    area: inventory
+    route_def: "src/app/Modules/transaction.module.ts:215"
+    file: "src/app/Component/Transaction/InverntoryTransaction/billofmaterialmasterlist.ts"
+    covered_by: "extra/inventory_more.yaml"
+  - url: "/transaction/edit"
+    component: TransactionInModifyComponent
+    title: "Transaction In Modify"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:198"
+    file: "src/app/Component/Transaction/InverntoryTransaction/transactionin.modify.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/transaction/editoutstanding"
+    component: outstandingmenualeditcomponent
+    title: "Outstandingmenualeditcomponent"
+    area: accounts
+    route_def: "src/app/Modules/transaction.module.ts:207"
+    file: "src/app/Component/Transaction/Outstanding/outstanding.menual.edit.component.ts"
+    menu_ids: "registry:menu:9444756565"
+    covered_by: "accounts.yaml"
+  - url: "/transaction/erptoErpCart"
+    component: ErpOrdItemdetails
+    title: "Erp Ord Itemdetails"
+    area: purchase
+    route_def: "src/app/Modules/transaction.module.ts:212"
+    file: "src/app/Component/Transaction/ErpToErpOrder/ErpOrder/ErpOrdItemdetails.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/transaction/erptoErpOrder"
+    component: ErpOrder
+    title: "Erp Order"
+    area: purchase
+    route_def: "src/app/Modules/transaction.module.ts:211"
+    file: "src/app/Component/Transaction/ErpToErpOrder/ErpOrder/ErpOrder.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/transaction/payslip/:vtype/:dataType"
+    component: PayInSlipPostedComponent
+    title: "Pay In Slip Posted"
+    area: accounts
+    route_def: "src/app/Modules/transaction.module.ts:191"
+    file: "src/app/Component/Transaction/PDC/payslip.posted.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/transaction/physicalstock"
+    component: PhysicalStockTransactionComponent
+    title: "Create Physical Stock"
+    area: inventory
+    route_def: "src/app/Modules/transaction.module.ts:203"
+    file: "src/app/Component/Transaction/InverntoryTransaction/physicalstock.transaction.component.ts"
+    menu: "Stock Management > Physical Stock > Create/F2"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/transaction/physicalstock/:action/:id"
+    component: PhysicalStockTransactionComponent
+    title: "Physical Stock Transaction"
+    area: inventory
+    route_def: "src/app/Modules/transaction.module.ts:205"
+    file: "src/app/Component/Transaction/InverntoryTransaction/physicalstock.transaction.component.ts"
+    covered_by: "inventory.yaml"
+  - url: "/transaction/physicalstocklist"
+    component: PhysicalStockTransactionListComponent
+    title: "Physical Stock (list)"
+    area: inventory
+    route_def: "src/app/Modules/transaction.module.ts:204"
+    file: "src/app/Component/Transaction/InverntoryTransaction/physicalstocklist.transaction.component.ts"
+    menu: "Stock Management > Physical Stock"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/transaction/postransfer"
+    component: PosProcessOutComponent
+    title: "POS (pos-Bill)"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:201"
+    file: "src/app/Component/Transaction/InverntoryTransaction/pos.component.ts"
+    menu: "Sale > POS"  # from sale.yaml
+    covered_by: "sale.yaml"
+  - url: "/transaction/resave-billlist"
+    component: pricelistSectionData
+    title: "Pricelist Section Data"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:206"
+    file: "src/app/Component/Price-ListData/billResaved.component.ts"
+    covered_by: "extra/sale_purchase_gst_more.yaml"
+  - url: "/transaction/stock"
+    component: StockTransactionComponent
+    title: "Stock Transfer (create)"
+    area: inventory
+    route_def: "src/app/Modules/transaction.module.ts:199"
+    file: "src/app/Component/Transaction/InverntoryTransaction/stock.transaction.component.ts"
+    menu: "Stock Management > Stock Transfer > Create/F2"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/transaction/stocktransferlist"
+    component: StockTransactionListComponent
+    title: "Store Transfer List"
+    area: inventory
+    route_def: "src/app/Modules/transaction.module.ts:200"
+    file: "src/app/Component/Transaction/InverntoryTransaction/stocklist.transaction.component.ts"
+    menu: "Stock Management > Stock Transfer"  # from inventory.yaml
+    covered_by: "inventory.yaml"
+  - url: "/transaction/voucher/:vtype/:dataType"
+    component: VoucherListComponent
+    title: "PDC Payment / Receipt Entry"
+    area: accounts
+    route_def: "src/app/Modules/transaction.module.ts:189"
+    file: "src/app/Component/Transaction/Voucher/voucher.list.component.ts"
+    menu: "Menu rows 'P.D.Cheques Payment' and 'P.D.Cheques /Cash' (parent menu path not confirmed)"  # from accounts.yaml
+    covered_by: "accounts.yaml"
+  - url: "/transaction/voucher/edit/:vtype"
+    component: VoucherComponent
+    title: "Voucher"
+    area: accounts
+    route_def: "src/app/Modules/transaction.module.ts:188"
+    file: "src/app/Component/Transaction/Voucher/voucher.component.ts"
+    covered_by: "accounts.yaml"
+  - url: "/transaction/voucher/schedulepayment"
+    component: SchedulePaymentComponent
+    title: "Schedule Payment"
+    area: accounts
+    route_def: "src/app/Modules/transaction.module.ts:187"
+    file: "src/app/Component/Transaction/Voucher/schedule.payment.component.ts"
+    covered_by: "extra/accounts_more.yaml"
+  - url: "/txnstatus"
+    component: PaymentStausComponent
+    title: "Payment Staus"
+    area: login
+    route_def: "src/app/app-routing.module.ts:187"
+    file: "src/app/Home/pStatus.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/verify"
+    component: VerifyComponent
+    title: "Verify"
+    area: login
+    route_def: "src/app/app-routing.module.ts:177"
+    file: "src/app/Registration/verify.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/yahoocallback"
+    component: EmailCallBack
+    title: "Email Call Back"
+    area: login
+    route_def: "src/app/app-routing.module.ts:196"
+    file: "src/app/UtililityComponent/ControlRoom/EmailIntegration/emailCallBack.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/"
+    app: margweblogin
+    component: NewLoginComponent
+    title: "Sign In"
+    area: login
+    route_def: "src/app/Signin/login/login-routing.module.ts:6"
+    file: "src/app/Signin/login.component.ts"
+    menu: null
+    covered_by: "masters_admin.yaml, login.yaml"
+  - url: "/"
+    app: margweblogin
+    component: NewRegistrationComponent
+    title: "Sign Up"
+    area: login
+    route_def: "src/app/Signup/registration/registration-routing.module.ts:9"
+    file: "src/app/Signup/registration.component.ts"
+    menu: null
+    covered_by: "login.yaml"
+  - url: "/companylist/:type"
+    app: margweblogin
+    component: CompanyListComponent
+    title: "Select an account (company list)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:81"
+    file: "src/app/Signup/company-list.component.ts"
+    menu: "none"  # from login.yaml
+    covered_by: "masters_admin.yaml, login.yaml"
+  - url: "/forgetpassword"
+    app: margweblogin
+    component: ForgetPasswordComponent
+    title: "Forgot password (Get back into your account)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:39, src/app/app-routing.module.ts:87"
+    file: "src/app/forgetpassword/forgetPassword.component.ts"
+    menu: "Sign In step 2 > Forgot Password?"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/forgetpasswordNew"
+    app: margweblogin
+    component: ForgetPasswordNewComponent
+    title: "Forgot password (Get back into your account)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:83"
+    file: "src/app/forgetpassword/forgetPasswordNew.component.ts"
+    menu: "Sign In step 2 > Forgot Password?"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/forgetpasswordNew/:type"
+    app: margweblogin
+    component: ForgetPasswordNewComponent
+    title: "Forgot password (Get back into your account)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:84"
+    file: "src/app/forgetpassword/forgetPasswordNew.component.ts"
+    menu: "Sign In step 2 > Forgot Password?"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/home"
+    app: margweblogin
+    component: HomeComponent
+    title: "Home (landing)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:173, src/app/app-routing.module.ts:44"
+    file: "src/app/Home/home.component.ts"
+    menu: "Sign In > Home"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/login"
+    app: margweblogin
+    component: NewLoginComponent
+    title: "Sign In (two-step user id then password)"
+    area: login
+    route_def: "src/app/Signin/login/login-routing.module.ts:7"
+    file: "src/app/Signin/login.component.ts"
+    menu: "none (before the app opens)"  # from login.yaml
+    covered_by: "masters_admin.yaml, login.yaml"
+  - url: "/login/:type"
+    app: margweblogin
+    component: NewLoginComponent
+    title: "Sign In (two-step user id then password)"
+    area: login
+    route_def: "src/app/Signin/login/login-routing.module.ts:8"
+    file: "src/app/Signin/login.component.ts"
+    menu: "none (before the app opens)"  # from login.yaml
+    covered_by: "masters_admin.yaml, login.yaml"
+  - url: "/new-password"
+    app: margweblogin
+    component: NewPasswordComponent
+    title: "New Password"
+    area: login
+    route_def: "src/app/app-routing.module.ts:85"
+    file: "src/app/Signup/new-password.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/new-password/:type"
+    app: margweblogin
+    component: NewPasswordComponent
+    title: "New Password"
+    area: login
+    route_def: "src/app/app-routing.module.ts:82"
+    file: "src/app/Signup/new-password.component.ts"
+    covered_by: "extra/login_more.yaml"
+  - url: "/registration"
+    app: margweblogin
+    component: NewRegistrationComponent
+    title: "Sign Up (new registration)"
+    area: login
+    route_def: "src/app/Signup/registration/registration-routing.module.ts:10"
+    file: "src/app/Signup/registration.component.ts"
+    menu: "Sign In > Sign Up"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/reset"
+    app: margweblogin
+    component: ForgetPasswordComponent
+    title: "Forgot password (Get back into your account)"
+    area: login
+    route_def: "src/app/app-routing.module.ts:37, src/app/app-routing.module.ts:86"
+    file: "src/app/forgetpassword/forgetPassword.component.ts"
+    menu: "Sign In step 2 > Forgot Password?"  # from login.yaml
+    covered_by: "login.yaml"
+  - url: "/term"
+    app: margweblogin
+    component: TermsAndConditon
+    title: "Terms And Conditon"
+    area: login
+    route_def: "src/app/app-routing.module.ts:190"
+    file: "src/app/Registration/termsandcondition.ts"
+    covered_by: "extra/login_more.yaml"
+  # ============================================================ appended 2026-12-03 from knowledge/extra/routes_more.yaml (routes the gaps list had as not returned)
+  # ------------------------------------------------------------ report.module.ts (/report, also /menu)
+  - url: "/report/gst/gstr3"
+    component: GSTR3ReportComponent
+    title: "GSTR-3 Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:150"
+    file: "src/app/Component/Report/Statutory/GST/gstr3.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/gst/gstr9"
+    component: GSTR9OpenComponent
+    title: "GSTR-9 (open)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:151"
+    file: "src/app/Component/Report/Statutory/GST/opengstr9.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/vatreturns"
+    component: VATROpenComponent
+    title: "VAT Returns (open)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:153"
+    file: "src/app/Component/Report/Statutory/GST/openvatreturns.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/gstr4return"
+    component: GSTR4OpenComponent
+    title: "GSTR-4 Return (open)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:155"
+    file: "src/app/Component/Report/Statutory/GST/opengstr4.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/patientOutstandingReport/billwise/:urldata"
+    component: PatientOutstandingBillReportComponent
+    title: "Patient Outstanding - Bill wise"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:184"
+    file: "src/app/Component/Report/Accounting/PatientOutstanding/patientoutstandingbill.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/templatewizard"
+    component: ReportTemplateWizard
+    title: "Report Template Wizard"
+    area: masters_admin
+    route_def: "src/app/Modules/report.module.ts:188"
+    file: "src/app/Component/Report/DesignTemplate/report.template.wizard.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/statutory/ewaybill"
+    component: EWayBillReport
+    title: "E-Way Bill Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:192"
+    file: "src/app/Component/Report/Statutory/eway.bill.report.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/modeofpay/:type"
+    component: ModeOfPaymentReportComponent
+    title: "Mode Of Payments report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:195"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/modeofpay/:type/:urldata"
+    component: ModeOfPaymentReportComponent
+    title: "Mode Of Payments report (drill-down)"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:196"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/modeofpay-filter"
+    component: ModeOfPaymentFilterComponent
+    title: "Mode Of Payments (filter)"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:223"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment.filter.component.ts"
+    menu: "Mode Of Payments (linkid 826089313)"
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/TemplateGroupSummary"
+    component: ReportTemplateGroupSummary
+    title: "Template Group Summary"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:226"
+    file: "src/app/Component/Report/GroupSummaryTemplate/group.summary.template.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/nepal-cbms/:type"
+    component: NepalCBMSReportComponent
+    title: "Nepal CBMS Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:230"
+    file: "src/app/Component/Report/Accounting/NepalReport/nepal-cbms.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/statutory/tds"
+    component: TDSDatepopup
+    title: "TDS (date selection)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:241"
+    file: "src/app/Component/Report/Statutory/TDS/Tds.datepopup.component.ts"
+    menu: "linkid 367634512 (menu text not seen)"
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/statutory/tds/deductiondetails"
+    component: TDS26QReport
+    title: "TDS 26Q - Deduction Details"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:242"
+    file: "src/app/Component/Report/Statutory/TDS/tds.report26q.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/salespromotion"
+    component: SalespromotionSelection
+    title: "Sales Promotion (selection)"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:255"
+    file: "src/app/Component/Report/Accounting/Salespromotion/Salespromotion-selection.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/schedular"
+    component: SchedularReportComponent
+    title: "Scheduler Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:260"
+    file: "src/app/Component/Report/Inventory/Schedular/Schedular.report.component.ts"
+    menu: "Scheduler Report (linkid 944475617951981)"
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/app-schedular-reportdata"
+    component: SchedularReportDataComponent
+    title: "Scheduler Report - data"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:261"
+    file: null  # unverified: component file path not seen
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/report/schedular-detail"
+    component: SchedulardetailComponent
+    title: "Scheduler Report - detail"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:262"
+    file: null  # unverified: component file path not seen
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  # ------------------------------------------------------------ transaction.module.ts (/transaction, also /report, /banking, /menu ...)
+  - url: "/transaction/pdc/:vtype/:dataType"
+    component: PayInSlipComponent
+    title: "PDC Pay-in Slip"
+    area: accounts
+    route_def: "src/app/Modules/transaction.module.ts:190"
+    file: "src/app/Component/Transaction/PDC/payslip.create.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/transaction/modifysalebook"
+    component: ModifyProcessOutComponent
+    title: "Modify Sale Book"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:193"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/transaction/brkexpreceive/receivebook"
+    component: ModifyProcessOutComponent
+    title: "Modify Brk/Exp Receive"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:194"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/transaction/brkexpreceive/challanbook"
+    component: ModifyProcessOutComponent
+    title: "Modify Brk/Exp Receive Challan"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:195"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/transaction/salereturn/creditnote"
+    component: ModifyProcessOutComponent
+    title: "Modify Sale Return (Credit Note)"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:196"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/transaction/salereturn/challan"
+    component: ModifyProcessOutComponent
+    title: "Modify Sale Return Challan"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:197"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  # ------------------------------------------------------------ other.masters.module.ts (/mstr)
+  - url: "/mstr/unit"
+    component: UnitMasterComponent
+    title: "Unit Master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:143"
+    file: "src/app/Component/Master/Unit/unitmaster.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  # ------------------------------------------------------------ ledger.module.ts (/partymaster)
+  - url: "/partymaster/Multi-Address"
+    component: MultiaddressComponent
+    title: "Party Multi-Address"
+    area: masters_admin
+    route_def: "src/app/Modules/ledger.module.ts:53"
+    file: "src/app/Component/Master/Ledger/multiaddress.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  - url: "/partymaster/partyitem-incentive/:type/:urldata"
+    component: partyitemIncentiveComponent
+    title: "Party Item Incentive"
+    area: masters_admin
+    route_def: "src/app/Modules/ledger.module.ts:57"
+    file: "src/app/Component/Master/Ledger/partyitemIncentive.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"
+  # ------------------------------------------------------------ collaborative.module.ts (lazy CollaborativeCommerce)
+  - url: "/collaborative/item"
+    component: CollaborativeItemMapComponent  # unverified: the screen card names MultigroupMasterComponent; docs name CollaborativeItemMapComponent
+    title: "Collaborative Item / Party Map"
+    area: masters_admin
+    route_def: "src/app/Modules/collaborative.module.ts:8"
+    file: "src/app/Component/collaborative/Item Map/collaborative.item.map.ts"
+    menu: null  # docs: "no menu row matched"; routed but used as a modal helper
+    covered_by: "extra/routes_more.yaml"
+  # ------------------------------------------------------------ other.home.module.ts (/other)
+  - url: "/other/Revised-Mrp-On-Tax-Charge"
+    component: RevisemrpontaxchargeComponent
+    title: "Revised MRP On Tax Charge"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:67"
+    file: "src/app/Component/MargSetup/revisemrpontaxcharge/revisemrpontaxcharge.component.ts"
+    menu: null
+    covered_by: "extra/routes_more.yaml"

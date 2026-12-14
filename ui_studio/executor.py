@@ -117,6 +117,8 @@ def _case_company(case: dict) -> str:
     for st in case.get("steps") or []:
         if st.get("action") == "use_company" and st.get("value"):
             return str(st["value"]).strip().lower()
+    if case.get("company"):                      # a recorded script run as recorded (direct.py)
+        return str(case["company"]).strip().lower()
     return str(((case.get("ver") or {}).get("company")) or "").strip().lower()
 
 
@@ -133,7 +135,7 @@ def note_company(job: dict, case: dict, res: dict | None) -> None:
     if not mb:
         return
     co = next((str(st["value"]).strip() for st in case.get("steps") or []
-               if st.get("action") == "use_company" and st.get("value")), "")
+               if st.get("action") == "use_company" and st.get("value")), "") or str(case.get("company") or "").strip()
     if co and (res or {}).get("outcome") == "passed":
         LAST_CO[mb] = (co, time.time())
     else:
@@ -248,6 +250,41 @@ def _player(job: dict):
         cases, opts, on_step, on_log, owner, stop, on_case)
 
 
+def _direct_player(job: dict):
+    """The runner for recorded scripts: the script runs as recorded, in Playwright (direct.py)."""
+    from ui_studio import direct
+    owner = job.get("_owner")
+    return lambda cases, opts, on_step, on_log, stop=None, on_case=None: direct.play(
+        cases, opts, on_step, on_log, owner, stop, on_case, app_url=settings.BASE_URL)
+
+
+def _mixed_player(job: dict, base):
+    """Run: recorded tests run as recorded (direct.py), the others in the Studio's runner (base). Tests of one kind
+    in a row go to their runner together; indexes are passed back as the Run screen knows them."""
+    dplay = _direct_player(job)
+
+    def play(cases, opts, on_step, on_log, stop=None, on_case=None):
+        out, i = [], 0
+        dirs = list(opts.get("case_dirs") or [])
+        while i < len(cases):
+            kind = bool(cases[i].get("direct_code"))
+            j = i
+            while j < len(cases) and bool(cases[j].get("direct_code")) == kind:
+                j += 1
+            sub = dict(opts)
+            if dirs:
+                sub.update(case_dirs=dirs[i:j], dir=dirs[i])
+            step = (lambda ci, si, st, sc, sh, _o=i: on_step(_o + ci, si, st, sc, sh))
+            oc = (lambda ci, res, _o=i: on_case(_o + ci, res)) if on_case else None
+            r = _call_play(dplay if kind else base, cases[i:j], sub, step, on_log, stop, on_case=oc)
+            out.extend(r or [])
+            if stop is not None and stop.is_set():
+                break
+            i = j
+        return out
+    return play
+
+
 def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case=None) -> list[dict]:
     import json
     import os
@@ -256,7 +293,7 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
     from ui_studio import worker
     env = dict(os.environ, STUDIO_RUN_CREDS="1", MARGBOOKS_USER=owner.get("mb_user", ""),
                MARGBOOKS_PASS=owner.get("mb_password", ""), USE_SAVED_SESSION="false", HEADLESS="true",
-               PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+               PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", STUDIO_RUN_URL=owner.get("mb_url") or "")
     if opts.get("display"):              # a live replay on the server: its own screen, shown in the Studio page
         env.update(DISPLAY=opts["display"], HEADLESS="false")
     elif opts.get("headed"):             # a live replay on the QA's own PC: a real browser window
@@ -1321,7 +1358,8 @@ def ai_fix(job: dict, fail_line: int, err: str, hint: str = "") -> tuple[bool, s
             return False, ("AI looked at the screen: " + (why or "the field is not there").rstrip(". ") +
                            ". Changing this line will not help; see 'What to do' above.")
         adds = (many or [new]) if kind == "insert_before" else [new]
-        bad = next((b for b in (_check_fix(kind, x, lines[fail_line], screen, hint=bool(hint)) for x in adds) if b), "")
+        bad = next((b for b in (_check_fix(kind, x, lines[fail_line], screen, hint=bool(hint),
+                                           direct=bool(job.get("direct"))) for x in adds) if b), "")
         if bad:
             rejected.append(bad)
             last = bad
@@ -1347,13 +1385,57 @@ def _one_action(line: str) -> bool:
     return not st["unknown"] and len(st["steps"]) == 1 and not _is_check(line)
 
 
-def _check_fix(kind: str, new: str, old: str, screen: dict, hint: bool = False) -> str:
+_TAIL = re.compile(r"\.(\w+)\(((?:[^()]|\([^()]*\))*)\)\s*;\s*$")
+
+
+def _direct_action(line: str) -> bool:
+    """One Playwright action (not a check) in one statement: a script run as recorded can run any of them."""
+    t = line.strip()
+    return t.startswith("await ") and not _is_check(t) and t.count(";") == 1 and t.endswith(";")
+
+
+def _check_direct(kind: str, new: str, old: str, screen: dict, hint: bool) -> str:
+    """_check_fix for a recorded script run as recorded: the line must still do what the QA recorded (same action,
+    same typed value or key; a check keeps its expected text), only the way the field is found may change."""
+    if not new.strip().startswith("await"):
+        return "the line must start with await"
+    if re.search(r"\.(?:nth|first|last)\(", new):
+        return "it found the field by its position (nth/first/last)"
+    if kind == "insert_before":
+        if not _insertable(new):
+            return ""
+        return "" if hint and _direct_action(new) else (
+            "only a close-popup, Escape, short wait or a known setting may be added" if not hint
+            else "each added line must be one action on the page (not a check)")
+    if _is_check(old) != _is_check(new):
+        return "it turned an action into a check or a check into an action"
+    if _is_check(old):
+        want = re.findall(r"getByText\('((?:[^'\\]|\\.)*)'", old)
+        tail = lambda x: (_TAIL.search(x.strip()) or [None, None, None])
+        if any(f"'{w}'" not in new for w in want):
+            return "a check must keep the text it expects (changing it would hide a bug)"
+        if tail(old)[1] != tail(new)[1] or tail(old)[2] != tail(new)[2]:
+            return "a check must stay the same check"
+        return ""
+    a, b = _TAIL.search(old.strip()), _TAIL.search(new.strip())
+    if not b or not _direct_action(new):
+        return "the new line is not one action"
+    if a and (a.group(1) != b.group(1) or (a.group(2).strip() != b.group(2).strip() and not hint)):
+        return "it did something else than the recorded step (another action or another typed value)"
+    if not hint and not (_screen_ok(new, screen) or _memory_ok(new) or "getBy" in new):
+        return "it used a field that was not on the screen"
+    return ""
+
+
+def _check_fix(kind: str, new: str, old: str, screen: dict, hint: bool = False, direct: bool = False) -> str:
     """'' when the AI's line may be used, else why it was rejected (sent back to the AI).
     hint: the manual QA told the AI what is wrong. Then a line added before the failing one may be any one replayable
     action (the QA watched what the app needs), and a replaced line may change its action or typed value; a check
     still stays a check with the same expected text, and no line may find a field by its position."""
     if kind not in ("replace", "insert_before"):
         return f"unknown kind {kind!r}"
+    if direct:
+        return _check_direct(kind, new, old, screen, hint)
     if not new.strip().startswith("await"):
         return "the line must start with await"
     if re.search(r"\.(?:nth|first|last)\(", new) and hint:
@@ -1387,18 +1469,22 @@ def _check_fix(kind: str, new: str, old: str, screen: dict, hint: bool = False) 
 # ==================================================================== replay
 
 def start_replay(code: str, name: str, module: str, author: str, owner: dict | None = None,
-                 live: str = "") -> str:
-    """live: "screen" = on a server screen shown in the page, "window" = a browser window on this PC, "" = hidden."""
+                 live: str = "", direct_mode: bool = False) -> str:
+    """live: "screen" = on a server screen shown in the page, "window" = a browser window on this PC, "" = hidden.
+    direct_mode: a recorded script runs AS RECORDED in Playwright (direct.py). Then no fix is tried by itself: the
+    QA sees the failure at once and chooses Fix with AI, Try again or Save as it is."""
     jid = _new_id("r")
     s = state.load_settings()
-    JOBS[jid] = {"id": jid, "kind": "replay", "state": "queued", "attempt": 0, "max": s["fix_attempts"],
+    JOBS[jid] = {"id": jid, "kind": "replay", "state": "queued", "attempt": 0, "max": 0 if direct_mode else s["fix_attempts"],
+                 "direct": bool(direct_mode),
                  "aiFixes": 0, "steps": [], "err": None, "code": code, "orig_code": code, "fixedLines": [],
                  "triedFixes": [], "giveUp": False,
                  "tokens": {"local": 0, "ai": 0}, "log": "", "name": name, "module": module, "author": author,
                  "case_id": "", "fixText": "", "dir": str(RUNS_DIR / f"replay_{jid}"), "_owner": owner,
                  "created": time.time(), "_stop": threading.Event(), "live": live}
     _prune_jobs()
-    threading.Thread(target=_replay_thread, args=(jid,), daemon=True).start()
+    JOBS[jid]["_thread"] = threading.Thread(target=_replay_thread, args=(jid,), daemon=True)
+    JOBS[jid]["_thread"].start()
     return jid
 
 
@@ -1410,7 +1496,9 @@ def fix_with_hint(jid: str, code: str, hint: str) -> dict:
     if not j:
         raise KeyError("replay not found")
     hint = (hint or "").strip()
-    if len(hint) < 5:
+    if hint and len(hint) < 5:
+        raise ValueError("Write in a few words what is wrong or what the app needs at this step (or leave it empty).")
+    if not hint and not j.get("direct"):
         raise ValueError("Write in a few words what is wrong or what the app needs at this step.")
     if j.get("state") not in ("failed", "stopped"):
         raise ValueError("The replay is still running: wait until it stops, then tell the AI what to fix.")
@@ -1432,12 +1520,19 @@ def fix_with_hint(jid: str, code: str, hint: str) -> dict:
     return out
 
 
-def retry(jid: str) -> str:
+def retry(jid: str, code: str = "") -> str:
+    """Replay again. code: the script as it is in the QA's editor now (they may have changed it by hand)."""
     j = JOBS.get(jid)
     if not j:
         raise KeyError("replay not found")
+    th = j.get("_thread")
+    if th is not None and th.is_alive() and j.get("state") in ("queued", "running", "fixing"):
+        return jid                    # already replaying again (Fix with AI starts it; the page asks again)
+    if code and code.strip() and code != j.get("code"):
+        j.update(code=code, orig_code=code, fixedLines=[])
     j.update(state="queued", giveUp=False, err=None, attempt=0, aiFixes=0, _stop=threading.Event())
-    threading.Thread(target=_replay_thread, args=(jid,), daemon=True).start()
+    j["_thread"] = threading.Thread(target=_replay_thread, args=(jid,), daemon=True)
+    j["_thread"].start()
     return jid
 
 
@@ -1503,6 +1598,8 @@ def _replay_thread(jid: str, play=None):
 
 def _replay_loop(job: dict, play=None):
     jid = job["id"]
+    if job.get("direct"):
+        return _replay_direct(job, play)
     play = play or _player(job)
     stop = job.setdefault("_stop", threading.Event())
     try:
@@ -1593,6 +1690,83 @@ def _replay_loop(job: dict, play=None):
         _dev_log(job, tb)                # for developers: the server's log, not the QA's panel
         job.update(state="failed", giveUp=True, err={"plain": start_error(e, tb), "err": log_tail(job),
                                                       "lineText": "", "fixText": ""})
+
+
+def _replay_direct(job: dict, play=None):
+    """One replay of a recorded script as recorded (direct.py). Nothing is changed by itself after a failure."""
+    from ui_studio import direct
+    play = play or _direct_player(job)
+    stop = job.setdefault("_stop", threading.Event())
+    try:
+        if stop.is_set():
+            job.update(state="stopped", giveUp=True)
+            return
+        job["attempt"] += 1
+        job["state"] = "running"
+        code = job["code"]
+        steps = direct.steps_of(code)
+        job["steps"] = [{"text": s["text"], "status": "todo", "secs": 0} for s in steps]
+        if not steps:
+            job.update(state="failed", giveUp=True, err={"plain": "The script has no actions.", "err": "",
+                                                          "lineText": "", "fixText": ""})
+            return
+        co = direct_company(code)
+        lines = code.split("\n")
+
+        def on_step(ci, si, status, secs, shot, _j=job):
+            if 0 <= si < len(_j["steps"]) and status in ("ok", "bad", "doing"):
+                _j["steps"][si].update(status=status, secs=secs if secs is not None else _j["steps"][si].get("secs", 0))
+            if shot:
+                _j["shot"] = str(shot)
+                _j["shot_n"] = _j.get("shot_n", 0) + 1
+
+        case = {"id": "REPLAY", "name": job["name"], "direct_code": code, "company": co,
+                "steps": [{"action": "use_company", "value": co}] if co else [], "destructive": True}
+        with _slot(job, case):
+            o = {"dir": job["dir"], "label": "replay " + jid_of(job), "video": False, "shots": True, "trace": False}
+            scr = _live_screen(job, o)
+            try:
+                res = play([case], o, on_step, lambda m: _log(job, m), stop)[0]
+                note_company(job, case, res)
+            finally:
+                if scr:
+                    from ui_studio import remote_screen
+                    remote_screen.close_screen(scr)
+                    job["screen"] = None
+        if stop.is_set():
+            job.update(state="stopped", giveUp=True)
+            return
+        if res["outcome"] == "passed":
+            job.update(state="passed", err=None)
+            return
+        fi = res.get("failed_step", 0)
+        ln = int(res.get("direct_line") or (steps[fi]["line"] if 0 <= fi < len(steps) else 0))
+        line_text = lines[ln - 1].strip() if 0 < ln <= len(lines) else ""
+        dg = diagnose(res["error"] or "", line_text)
+        from ui_studio.explain import explain
+        job["tokens"]["local"] += 1
+        job.update(state="failed", giveUp=True, err={
+            "plain": dg["plain"] if not res.get("studio_problem") else (res["error"] or dg["plain"]),
+            "err": res["error"] or "", "lineText": line_text, "fixText": "",
+            "explain": explain(res["error"] or "", line_text), "direct": True,
+            "before_script": bool(res.get("studio_problem"))})
+    except Stopped:
+        job.update(state="stopped", giveUp=True)
+    except Exception as e:  # noqa: BLE001
+        tb = traceback.format_exc()[-900:]
+        _dev_log(job, tb)
+        job.update(state="failed", giveUp=True, err={"plain": start_error(e, tb), "err": log_tail(job),
+                                                      "lineText": "", "fixText": ""})
+
+
+def jid_of(job: dict) -> str:
+    return str(job.get("id") or "")
+
+
+def direct_company(code: str) -> str:
+    """The QA test company a script runs in: its '// studio: company NAME' line."""
+    m = re.search(r"//\s*studio:\s*company\s+(.+?)\s*$", code or "", re.M)
+    return m.group(1).strip() if m else ""
 
 
 _EXC_LINE = re.compile(r"^[A-Za-z_][\w.]*(Error|Exception|Failed|Blocked|Stopped|Host|Timeout)\b[:]?")
@@ -1731,7 +1905,7 @@ def live_runs(viewer: dict | None) -> list[dict]:
 def _run_thread(rid: str, play=None):
     from ui_studio import tests
     job = JOBS[rid]
-    play = play or _player(job)
+    play = play or _mixed_player(job, _player(job))
     stop = job.setdefault("_stop", threading.Event())
     try:
         picked = tests.load_cases(job["ids"])

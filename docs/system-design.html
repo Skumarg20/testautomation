@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Studio System Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineer's design document - calm, exact, conclusion first.
+   IDEA: a survey map of the system: land (our container), sea (outside services), one magenta route (a test run).
+   PICTURE: the full architecture drawn large at the top, then the routes a script and a run take.
+   COLOUR and TYPE: survey-map palette (sea, land, contour brown, ink, route magenta); Overpass throughout.
+   LAYOUT: map band on top, sticky section links, then sections with one figure each and tables beneath. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#4d5e66,#9fb3ba);
+ --sea:light-dark(#bfe3ee,#123544);--land:light-dark(#ffffff,#132a35);--brown:light-dark(#a8551b,#e39a5f);
+ --route:light-dark(#d6127e,#ff5fb0);--line:light-dark(#d9d6c4,#24414e);--card:light-dark(#ffffff,#10252f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sea)}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h3{font-size:18px;margin:22px 0 6px}
+.lede{max-width:70ch;font-size:17px;margin:0 0 18px}
+.meta{color:var(--mute);font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px}
+.k{background:var(--land);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+.k b{font-size:20px;display:block;line-height:1.1}
+figure{margin:18px 0 6px;background:var(--land);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure svg{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.bx{fill:var(--card);stroke:currentColor;stroke-width:1.2}
+.bs{fill:var(--sea);stroke:currentColor;stroke-width:1.2}
+.bl{fill:none;stroke:var(--brown);stroke-width:1.6;stroke-dasharray:7 5}
+.ar{fill:none;stroke:currentColor;stroke-width:1.4}
+.rt{fill:none;stroke:var(--route);stroke-width:2.4}
+.t{fill:currentColor;font:600 13px Overpass,sans-serif}
+.s{fill:currentColor;opacity:.72;font:400 11.5px Overpass,sans-serif}
+.l{fill:var(--brown);font:600 11.5px Overpass,sans-serif}
+.lr{fill:var(--route);font:600 11.5px Overpass,sans-serif}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:6px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--sea);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+section{border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td code,p code,li code{font-size:13.5px;background:var(--sea);padding:1px 5px;border-radius:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--land);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin-top:0}
+ul{padding-left:20px}li{margin:4px 0}
+.rk{color:var(--route);font-weight:600}
+html{scroll-padding-top:72px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+<h1>MargBooks Test Studio: one container runs the QA team's tests in real MargBooks</h1>
+<p class="lede">QAs record or write a test in the browser. The Studio turns it into steps, runs them in a real Chromium against the 16 QA test companies, sets only the Control Room settings that test needs, and puts them back afterwards. Every run leaves screenshots, a video, a trace and a plain reason when it fails.</p>
+<p class="meta">State of branch <code>studio-team-release</code>, deployed at commit 3641e29 on 5 Dec 2026. Live at radar.margbooks.com/testautomation.</p>
+<div class="figs">
+<div class="k"><b>3,309</b>built-in test cases (751 automated)</div>
+<div class="k"><b>16</b>QA companies, 8 trades × GST / non-GST</div>
+<div class="k"><b>548</b>Control Room settings known, 511 quick-savable</div>
+<div class="k"><b>3</b>browsers at once on the server</div>
+<div class="k"><b>740</b>unit tests passing</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1200 640" role="img" aria-label="Architecture: QA browsers reach the Studio container through Caddy; the container's workers drive MargBooks and call its gateway; AI checks call the AI provider; developers deploy from GitHub.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#d6127e"/></marker></defs>
+<!-- people -->
+<rect class="bx" x="20" y="150" width="175" height="66" rx="8"/><text class="t" x="34" y="177">QA testers</text><text class="s" x="34" y="197">Chrome / Edge, Studio login</text>
+<rect class="bx" x="20" y="240" width="175" height="66" rx="8"/><text class="t" x="34" y="267">Admin / QA lead</text><text class="s" x="34" y="287">feedback, approvals</text>
+<rect class="bx" x="20" y="470" width="175" height="66" rx="8"/><text class="t" x="34" y="497">Developer</text><text class="s" x="34" y="517">fixes, pushes the branch</text>
+<!-- edge -->
+<rect class="bs" x="232" y="185" width="170" height="90" rx="8"/><text class="t" x="246" y="212">Caddy (HTTPS)</text><text class="s" x="246" y="232">radar.margbooks.com</text><text class="s" x="246" y="250">/testautomation/* → :8778</text>
+<rect class="bs" x="232" y="470" width="170" height="66" rx="8"/><text class="t" x="246" y="497">GitHub</text><text class="s" x="246" y="517">branch studio-team-release</text>
+<line class="ar" x1="195" y1="190" x2="230" y2="215" marker-end="url(#a)"/>
+<line class="ar" x1="195" y1="270" x2="230" y2="250" marker-end="url(#a)"/>
+<line class="ar" x1="195" y1="503" x2="230" y2="503" marker-end="url(#a)"/>
+<!-- container -->
+<rect class="bl" x="425" y="28" width="520" height="590" rx="12"/>
+<text class="l" x="440" y="50">Docker container "teststudio" · 8 GB · 6 CPU · volumes for data, tests, artifacts</text>
+<rect class="bx" x="450" y="66" width="470" height="78" rx="8"/><text class="t" x="466" y="94">Studio server · ui_studio/server.py</text><text class="s" x="466" y="114">accounts + sessions · JSON API · serves the one-page UI (app.html)</text><text class="s" x="466" y="132">standard-library HTTP, port 8778</text>
+<line class="ar" x1="402" y1="230" x2="420" y2="230"/><polyline class="ar" points="420,230 432,230 432,105 448,105" marker-end="url(#a)"/>
+<rect class="bx" x="450" y="170" width="148" height="96" rx="8"/><text class="t" x="462" y="196">Authoring</text><text class="s" x="462" y="216">Record · Write</text><text class="s" x="462" y="233">grammar · script</text><text class="s" x="462" y="250">verify · memory</text>
+<rect class="bx" x="611" y="170" width="148" height="96" rx="8"/><text class="t" x="623" y="196">Job manager</text><text class="s" x="623" y="216">executor.py</text><text class="s" x="623" y="233">replay · run · AI fix</text><text class="s" x="623" y="250">queue, live status</text>
+<rect class="bx" x="772" y="170" width="148" height="96" rx="8"/><text class="t" x="784" y="196">AI checks</text><text class="s" x="784" y="216">verify · auto-fix</text><text class="s" x="784" y="233">feedback (fb_ai)</text><text class="s" x="784" y="250">explain failures</text>
+<line class="ar" x1="685" y1="144" x2="685" y2="168" marker-end="url(#a)"/>
+<rect class="bx" x="450" y="292" width="148" height="104" rx="8"/><text class="t" x="462" y="318">Remote record</text><text class="s" x="462" y="338">Xvfb + openbox</text><text class="s" x="462" y="355">Playwright codegen</text><text class="s" x="462" y="372">noVNC in the page</text>
+<rect class="bx" x="611" y="292" width="309" height="104" rx="8"/><text class="t" x="623" y="318">Browser workers × 3 · worker.py</text><text class="s" x="623" y="338">one process per run, the QA's own MargBooks login</text><text class="s" x="623" y="355">Playwright Chromium · video · trace · screenshots</text><text class="s" x="623" y="372">results back as JSON lines</text>
+<line class="rt" x1="685" y1="266" x2="685" y2="290" marker-end="url(#r)"/>
+<rect class="bx" x="450" y="420" width="470" height="84" rx="8"/><text class="t" x="466" y="446">framework/ · the test engine</text><text class="s" x="466" y="466">step_runner · page objects (transaction form, lookup, grid) · locator store + heal</text><text class="s" x="466" y="484">safety guard · test_env (preconditions) · control_room + cr_api (quick save)</text>
+<line class="rt" x1="765" y1="396" x2="765" y2="418" marker-end="url(#r)"/>
+<rect class="bs" x="450" y="530" width="110" height="64" rx="8"/><text class="t" x="462" y="556">studio.db</text><text class="s" x="462" y="574">SQLite</text>
+<rect class="bs" x="570" y="530" width="110" height="64" rx="8"/><text class="t" x="582" y="556">testcases/</text><text class="s" x="582" y="574">YAML + .spec.ts</text>
+<rect class="bs" x="690" y="530" width="110" height="64" rx="8"/><text class="t" x="702" y="556">locators/</text><text class="s" x="702" y="574">app memory</text>
+<rect class="bs" x="810" y="530" width="110" height="64" rx="8"/><text class="t" x="822" y="556">artifacts/</text><text class="s" x="822" y="574">runs, 30 days</text>
+<line class="ar" x1="685" y1="504" x2="685" y2="528" marker-end="url(#a)"/>
+<polyline class="ar" points="402,515 415,515 415,600 940,600" />
+<text class="l" x="440" y="614">deploy.sh: pull · backup · build · up · health check</text>
+<!-- outside -->
+<rect class="bx" x="985" y="40" width="195" height="70" rx="8"/><text class="t" x="999" y="67">AI provider</text><text class="s" x="999" y="87">Gemini / Anthropic (optional)</text>
+<rect class="bs" x="985" y="150" width="195" height="80" rx="8"/><text class="t" x="999" y="177">MargBooks web app</text><text class="s" x="999" y="197">books1–6.margbooks.com</text><text class="s" x="999" y="214">Angular UI the tests drive</text>
+<rect class="bs" x="985" y="260" width="195" height="80" rx="8"/><text class="t" x="999" y="287">MargBooks gateway API</text><text class="s" x="999" y="307">gateway3 · AllConfig</text><text class="s" x="999" y="324">Profiler/Save</text>
+<rect class="bs" x="985" y="370" width="195" height="70" rx="8"/><text class="t" x="999" y="397">16 QA test companies</text><text class="s" x="999" y="417">writes allowed only here</text>
+<polyline class="ar" points="920,200 945,200 945,75 983,75" marker-end="url(#a)"/>
+<polyline class="rt" points="920,330 960,330 960,190 983,190" marker-end="url(#r)"/>
+<polyline class="rt" points="920,455 975,455 975,300 983,300" marker-end="url(#r)"/>
+<text class="lr" x="963" y="250" transform="rotate(-90 963 250)">drives UI</text>
+<text class="lr" x="990" y="460">quick setting save</text>
+</svg>
+<figcaption>The magenta route is a test run: the job manager hands it to a worker, the worker's browser drives the MargBooks UI, and the test engine saves Control Room settings straight through the gateway. Studio data stays in the container's volumes; MargBooks data stays in MargBooks.</figcaption>
+</figure>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#author">Writing a test</a><a href="#run">Running a test</a><a href="#settings">Settings</a><a href="#knowledge">App knowledge</a><a href="#ai">AI and feedback</a><a href="#data">Data</a><a href="#security">Security</a><a href="#deploy">Deploy</a><a href="#modules">Code map</a><a href="#open">Open items</a>
+</nav>
+
+<section id="author" class="band"><div class="wrap">
+<h2>A test is written once, checked locally, replayed, and only then saved</h2>
+<p class="lede">Three ways in, one script format out. Nothing is saved until a replay in real MargBooks has passed, or the QA saves it on purpose as "Needs fix".</p>
+<figure>
+<svg viewBox="0 0 1200 250" role="img" aria-label="Authoring pipeline: Record, Write or Paste make a script; it is verified, replayed, fixed by AI if it fails, then saved.">
+<rect class="bx" x="20" y="20" width="150" height="50" rx="8"/><text class="t" x="34" y="50">Record</text>
+<rect class="bx" x="20" y="90" width="150" height="50" rx="8"/><text class="t" x="34" y="120">Write (plain lines)</text>
+<rect class="bx" x="20" y="160" width="150" height="50" rx="8"/><text class="t" x="34" y="190">Paste a script</text>
+<rect class="bs" x="225" y="80" width="170" height="70" rx="8"/><text class="t" x="239" y="108">Script (.spec.ts)</text><text class="s" x="239" y="128">grammar → code → steps</text>
+<rect class="bx" x="450" y="80" width="160" height="70" rx="8"/><text class="t" x="464" y="108">Verify</text><text class="s" x="464" y="128">local rules, then AI</text>
+<rect class="bx" x="665" y="80" width="160" height="70" rx="8"/><text class="t" x="679" y="108">Replay</text><text class="s" x="679" y="128">real browser, live screen</text>
+<rect class="bx" x="665" y="185" width="160" height="50" rx="8"/><text class="t" x="679" y="215">AI auto-fix · 3 tries</text>
+<rect class="bs" x="890" y="40" width="290" height="60" rx="8"/><text class="t" x="904" y="66">Save · TC_nnn.yaml + .spec.ts</text><text class="s" x="904" y="86">details in studio.db, duplicate check first</text>
+<rect class="bx" x="890" y="130" width="290" height="60" rx="8"/><text class="t" x="904" y="156">Save as "Needs fix"</text><text class="s" x="904" y="176">failing step + reason for a developer</text>
+<polyline class="ar" points="170,45 200,45 200,105 223,105" marker-end="url(#a)"/>
+<line class="ar" x1="170" y1="115" x2="223" y2="115" marker-end="url(#a)"/>
+<polyline class="ar" points="170,185 200,185 200,125 223,125" marker-end="url(#a)"/>
+<line class="ar" x1="395" y1="115" x2="448" y2="115" marker-end="url(#a)"/>
+<line class="ar" x1="610" y1="115" x2="663" y2="115" marker-end="url(#a)"/>
+<polyline class="rt" points="825,100 860,100 860,70 888,70" marker-end="url(#r)"/><text class="lr" x="832" y="92">passed</text>
+<polyline class="ar" points="825,135 860,135 860,160 888,160" marker-end="url(#a)"/>
+<polyline class="ar" points="760,150 760,183" marker-end="url(#a)"/><text class="s" x="768" y="172">failed</text>
+<polyline class="ar" points="700,185 700,152" marker-end="url(#a)"/><text class="s" x="620" y="172">fixed script</text>
+</svg>
+<figcaption>Write lines are checked live against app memory with no AI: an unknown field or setting turns the line red with the right line to use. Recording on the server runs in a screen inside the Studio page (noVNC), so a QA installs nothing.</figcaption>
+</figure>
+<div class="cols">
+<div class="card"><h3>Write grammar</h3><p>One step per line, values in quotes: <code>Open Sale Bill</code>, <code>select party "QA_Party_Debtor"</code>, <code>set setting "Ask Party in Retail Billing" to "Ask"</code>. A setting line is checked against the 548 real Control Room rows and becomes <code>ensureSetting</code>, put back after the test.</p></div>
+<div class="card"><h3>Verify</h3><p>Local rules first (free, instant): position-based locators, missing waits, passwords in the script. AI only for what rules cannot judge. Each finding shows a diff the QA confirms or skips; "Fix it for me" repairs a position-based line in the live app.</p></div>
+<div class="card"><h3>Replay and auto-fix</h3><p>Covering popups and fields disabled by a setting are fixed without AI. Otherwise the AI sees the screen (open popups, disabled fields) and gets three tries, each told why the last answer was refused. When the app itself is wrong it says so instead of looping.</p></div>
+</div>
+</div></section>
+
+<section id="run" class="band"><div class="wrap">
+<h2>A run is one worker process per QA, with settings set before and put back after</h2>
+<p class="lede">A run queues in the job manager, waits for one of three browser slots, and runs in its own process with the login of the QA who pressed Run. Each step reports back as it finishes, so the Run screen is live.</p>
+<figure>
+<svg viewBox="0 0 1200 210" role="img" aria-label="A test's life: open company, set needed settings, run steps, keep evidence, put settings back, show result.">
+<g>
+<rect class="bx" x="10" y="20" width="180" height="110" rx="8"/><text class="t" x="24" y="46">Sign in, open company</text><text class="s" x="24" y="68">QA company only</text><text class="s" x="24" y="86">up to 10 tests share</text><text class="s" x="24" y="104">one sign-in</text>
+<rect class="bx" x="210" y="20" width="180" height="110" rx="8"/><text class="t" x="224" y="46">Only needed settings</text><text class="s" x="224" y="68">from preconditions and</text><text class="s" x="224" y="86">setting lines; none =</text><text class="s" x="224" y="104">no Control Room at all</text>
+<rect class="bx" x="410" y="20" width="180" height="110" rx="8"/><text class="t" x="424" y="46">Run the steps</text><text class="s" x="424" y="68">page objects, checks</text><text class="s" x="424" y="86">read fields back</text><text class="s" x="424" y="104">(party really picked)</text>
+<rect class="bx" x="610" y="20" width="180" height="110" rx="8"/><text class="t" x="624" y="46">Keep evidence</text><text class="s" x="624" y="68">screenshot only when the</text><text class="s" x="624" y="86">screen changed; video,</text><text class="s" x="624" y="104">trace, bug pack</text>
+<rect class="bx" x="810" y="20" width="180" height="110" rx="8"/><text class="t" x="824" y="46">Put settings back</text><text class="s" x="824" y="68">after the last test in</text><text class="s" x="824" y="86">that company; used-up</text><text class="s" x="824" y="104">test data refilled</text>
+<rect class="bs" x="1010" y="20" width="180" height="110" rx="8"/><text class="t" x="1024" y="46">Result</text><text class="s" x="1024" y="68">pass / fail / skipped</text><text class="s" x="1024" y="86">plain-words reason</text><text class="s" x="1024" y="104">settings box</text>
+</g>
+<polyline class="rt" points="190,75 208,75" marker-end="url(#r)"/><polyline class="rt" points="390,75 408,75" marker-end="url(#r)"/><polyline class="rt" points="590,75 608,75" marker-end="url(#r)"/><polyline class="rt" points="790,75 808,75" marker-end="url(#r)"/><polyline class="rt" points="990,75 1008,75" marker-end="url(#r)"/>
+<text class="s" x="210" y="160">Every setting change is sent to the screen the moment it happens:</text>
+<text class="lr" x="210" y="182">[SETTING CHANGED] | QA Chemist | Ask Party in Retail Billing | Don't Ask | Ask | quick save (checked on the server)</text>
+</svg>
+<figcaption>Locators are found in order: hand-written <code>locators/margbooks.yaml</code>, the crawler's registry, a live search on the page, and AI healing last. A test whose trade does not match the company, or whose feature is switched off and locked, is skipped with that reason instead of failing.</figcaption>
+</figure>
+<table class="stack">
+<thead><tr><th>Measured</th><th>Before</th><th>Now</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>TC_CHEM_123 (5 settings)</td><td>about 26 min</td><td>about 3.5–4 min, 4 quick saves, Control Room opened 0×</td><td>before: server · now: local PC</td></tr>
+<tr><td>Test with no setting change</td><td>97–102 s</td><td>16–17 s</td><td>before: server · now: local PC</td></tr>
+<tr><td>One setting change</td><td>140–170 s (screen)</td><td>about 15–25 s (quick save + company reopen)</td><td>server / local PC</td></tr>
+<tr><td>Screenshots, TC_CHEM_123</td><td>79</td><td>49</td><td>local PC</td></tr>
+</tbody></table>
+<p class="meta">Server timings after the speed work are still to be measured on a real run.</p>
+</div></section>
+
+<section id="settings" class="band"><div class="wrap">
+<h2>Settings are saved the way the app saves them, then read back from the server</h2>
+<p class="lede">The slow part of every run used to be the Control Room screen. The quick path skips the screen but keeps the same proof: the company is opened again and the value is read from what the server now holds.</p>
+<figure>
+<svg viewBox="0 0 1200 230" role="img" aria-label="Before: open Control Room screen, scan 548 rows, set, save, reload, reopen and scan. After: read the app's copy, one save call with only the changes, reopen company, read back.">
+<text class="l" x="20" y="30">Before · Control Room screen · 140–170 s a setting on the server</text>
+<g>
+<rect class="bx" x="20" y="44" width="150" height="50" rx="8"/><text class="t" x="32" y="74">Open Control Room</text>
+<rect class="bx" x="190" y="44" width="150" height="50" rx="8"/><text class="t" x="202" y="74">Scan 548 rows</text>
+<rect class="bx" x="360" y="44" width="150" height="50" rx="8"/><text class="t" x="372" y="74">Set, Esc, Save</text>
+<rect class="bx" x="530" y="44" width="150" height="50" rx="8"/><text class="t" x="542" y="74">Reload the app</text>
+<rect class="bx" x="700" y="44" width="150" height="50" rx="8"/><text class="t" x="712" y="74">Open again</text>
+<rect class="bx" x="870" y="44" width="150" height="50" rx="8"/><text class="t" x="882" y="74">Scan again</text>
+<line class="ar" x1="170" y1="69" x2="188" y2="69" marker-end="url(#a)"/><line class="ar" x1="340" y1="69" x2="358" y2="69" marker-end="url(#a)"/><line class="ar" x1="510" y1="69" x2="528" y2="69" marker-end="url(#a)"/><line class="ar" x1="680" y1="69" x2="698" y2="69" marker-end="url(#a)"/><line class="ar" x1="850" y1="69" x2="868" y2="69" marker-end="url(#a)"/>
+</g>
+<text class="lr" x="20" y="140">Now · quick save · about 15–25 s, all changes in one call</text>
+<g>
+<rect class="bx" x="20" y="154" width="220" height="56" rx="8"/><text class="t" x="32" y="178">Read the app's own copy</text><text class="s" x="32" y="197">localStorage controlRoomData</text>
+<rect class="bx" x="270" y="154" width="240" height="56" rx="8"/><text class="t" x="282" y="178">POST Profiler/Save</text><text class="s" x="282" y="197">only changed fields, app's headers</text>
+<rect class="bx" x="540" y="154" width="200" height="56" rx="8"/><text class="t" x="552" y="178">Open the company again</text><text class="s" x="552" y="197">app rebuilds its settings</text>
+<rect class="bs" x="770" y="154" width="250" height="56" rx="8"/><text class="t" x="782" y="178">Read back from the server</text><text class="s" x="782" y="197">wrong or missing → use the screen</text>
+<line class="rt" x1="240" y1="182" x2="268" y2="182" marker-end="url(#r)"/><line class="rt" x1="510" y1="182" x2="538" y2="182" marker-end="url(#r)"/><line class="rt" x1="740" y1="182" x2="768" y2="182" marker-end="url(#r)"/>
+</g>
+</svg>
+<figcaption>The map from a Control Room row to its field id, position and option codes is <code>config/cr_api_map.json</code>, built by <code>tools/cr_calibrate.py</code> and kept only for rows whose saved value matched the screen in every company checked. A save is refused unless the request's company is the QA company the page is in. <code>CR_FAST=0</code> turns the quick path off.</figcaption>
+</figure>
+</div></section>
+
+<section id="knowledge" class="band"><div class="wrap">
+<h2>The Studio knows the app from a crawl, the source code, and what testers teach it</h2>
+<div class="cols">
+<div class="card"><h3>UI crawler</h3><p><code>framework/crawler.py</code> walks every menu in order with all settings on, waits for each page to be ready and records every field (id, label, CSS, XPath, dropdown options) into <code>locators/locators_registry.json</code>. Settings are restored after. Done for 6 of 8 trades; Automobile is partial and Billing General is not started.</p></div>
+<div class="card"><h3>App memory</h3><p><code>ui_studio/memory.py</code> joins the registry, the screen list and words testers taught (<code>config/studio_aliases.json</code>). The Write screen checks every line against it. Stability order: formcontrolname, id, name, placeholder, position.</p></div>
+<div class="card"><h3>Source knowledge</h3><p>The core API, the Angular app and the login app were read through the code knowledge base (405 screens and routes) into <code>knowledge/*.yaml</code>. That review found 32 built-in cases with wrong expectations. Wiring this knowledge into the AI prompts is still open.</p></div>
+</div>
+</div></section>
+
+<section id="ai" class="band"><div class="wrap">
+<h2>AI is a helper at five points, and everything works without it</h2>
+<table class="stack">
+<thead><tr><th>Where</th><th>What the AI does</th><th>Guard</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>Suggests a line for a red line about a second after typing</td><td>Only when no local suggestion exists; the answer is checked against app memory and cached</td></tr>
+<tr><td>Verify</td><td>Judges what local rules cannot</td><td>The QA confirms each change as a diff</td></tr>
+<tr><td>Replay auto-fix</td><td>Proposes a changed step from the live screen</td><td>Three tries; local fixes first; app-side failures named, not looped</td></tr>
+<tr><td>Feedback</td><td>Marks each feedback Valid / Not valid / Needs info with a reason; drafts the test-case change</td><td>Applied only after admin approval, with backup, unchanged-file check and activity log; Studio code is never changed automatically</td></tr>
+<tr><td>Failure reason</td><td>Fills in when local rules in <code>explain.py</code> have no answer</td><td>Says whose side the problem is on: test, app, data or login</td></tr>
+</tbody></table>
+<p>Provider: <code>framework/ai.py</code>, Gemini free tier or Anthropic, with a token limit and an answer cache in <code>studio.db</code>. Also around the AI: Reports (runs, steps, screenshots, downloads), the Team view for the admin (who did what, coverage, most-failed and flaky tests), and a session tracker that logs what a QA pressed and what failed so real problems can be fixed later.</p>
+</div></section>
+
+<section id="data" class="band"><div class="wrap">
+<h2>Where everything is kept</h2>
+<table class="stack">
+<thead><tr><th>Store</th><th>What is in it</th><th>On the server</th></tr></thead>
+<tbody>
+<tr><td><code>config/studio.db</code> (SQLite)</td><td>Studio accounts and session hashes, saved-test details, runs, needs-fix list, feedback, AI usage and cache</td><td>volume <code>/data</code></td></tr>
+<tr><td><code>testcases/</code></td><td>3,309 built-in cases (trades, library) and saved Studio tests <code>saved/TC_nnn.yaml</code></td><td>volume</td></tr>
+<tr><td><code>tests_ts/</code></td><td>The <code>.spec.ts</code> script of each saved test, for developers</td><td>volume</td></tr>
+<tr><td><code>locators/</code></td><td>Hand-written locators and the crawler's registry (app memory)</td><td>volume</td></tr>
+<tr><td><code>artifacts/</code></td><td>Each run's screenshots, video, trace, report and bug pack; kept 30 days</td><td>volume</td></tr>
+<tr><td><code>config/cr_api_map.json</code></td><td>Control Room row → field map for the quick save</td><td>inside the image</td></tr>
+<tr><td><code>backups/</code></td><td>A copy taken before every deploy</td><td>volume</td></tr>
+</tbody></table>
+</div></section>
+
+<section id="security" class="band"><div class="wrap">
+<h2>Real companies are read-only by design, at three separate layers</h2>
+<div class="cols">
+<div class="card"><h3>Studio access</h3><ul><li>Accounts with roles admin and qa; passwords PBKDF2-SHA256, 260k rounds, per-user salt</li><li>Session token in an HttpOnly, Secure cookie; only its hash stored; 12 h sliding expiry</li><li>API calls need the <code>X-Studio</code> header</li></ul></div>
+<div class="card"><h3>MargBooks writes</h3><ul><li>Safety guard injected into every page blocks dangerous clicks in non-test companies</li><li>Writes only in the 16 QA companies; the quick save checks the company id on the request</li><li>Each run uses the login of the QA who pressed Run, in its own process</li></ul></div>
+<div class="card"><h3>Secrets</h3><ul><li>Passwords are redacted from recorded scripts and become <code>MB_PASS</code> / <code>MB_USER</code></li><li>Secrets live in <code>studio.env</code> and <code>.env</code>, never in git</li><li class="rk">Passwords shared during setup must be rotated</li></ul></div>
+</div>
+</div></section>
+
+<section id="deploy" class="band"><div class="wrap">
+<h2>Deploying is one command on the server</h2>
+<p class="lede">The server folder <code>~/teststudio</code> is a git clone of <code>studio-team-release</code>. <code>./deploy.sh</code> pulls, takes a backup, builds the image, starts the container and checks <code>/healthz</code>. The image is Python 3.12 slim with Chromium, Xvfb, openbox, x11vnc and noVNC. Caddy, shared with Tech Debt Radar, forwards <code>/testautomation/*</code> to the container on its own Docker network.</p>
+<table class="stack">
+<thead><tr><th>Setting</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Port</td><td>127.0.0.1:8780 → container 8778</td></tr>
+<tr><td>Browsers / recordings at once</td><td>3 / 3</td></tr>
+<tr><td>Memory, CPU, shared memory</td><td>8 GB, 6 CPU, 1 GB</td></tr>
+<tr><td>Long requests</td><td>Caddy timeouts 15 min</td></tr>
+<tr><td>Local mode</td><td><code>studio.bat</code> on a tester's PC: no Studio login, one browser, codegen on that PC</td></tr>
+</tbody></table>
+</div></section>
+
+<section id="modules" class="band"><div class="wrap">
+<h2>Code map</h2>
+<table class="stack">
+<thead><tr><th>Folder</th><th>Main files</th><th>Job</th></tr></thead>
+<tbody>
+<tr><td><code>ui_studio/</code></td><td>server, app.html, executor, worker, recorder, remote_screen</td><td>The Studio: API, UI, jobs, browser workers, recording</td></tr>
+<tr><td><code>ui_studio/</code></td><td>grammar, script, verify, livefix, memory</td><td>Writing and checking scripts</td></tr>
+<tr><td><code>ui_studio/</code></td><td>tests, feedback, fb_ai, explain, team, tracker, accounts, state</td><td>Saved tests, reports, feedback, team view, users, storage</td></tr>
+<tr><td><code>framework/</code></td><td>step_runner, test_env, control_room, cr_api, qa_company, test_data</td><td>Running steps, preconditions, settings, companies, test data</td></tr>
+<tr><td><code>framework/</code></td><td>locator_store, heal, live_locator, safety, netguard, page_ready</td><td>Finding elements, healing, guarding, waiting</td></tr>
+<tr><td><code>framework/</code></td><td>crawler, code_scanner, ai</td><td>Learning the app, AI provider</td></tr>
+<tr><td><code>pages/</code></td><td>transaction_form, lookup, ag_grid, sale_bill_page, retail_billing</td><td>Page objects for MargBooks screens</td></tr>
+<tr><td><code>tools/</code></td><td>cr_calibrate, learn_all, trade_duplicates, qa_baseline</td><td>Maintenance: settings map, crawling, duplicate report, baselines</td></tr>
+<tr><td><code>tests/unit/</code></td><td>740 tests</td><td>No browser; run before every commit</td></tr>
+</tbody></table>
+</div></section>
+
+<section id="open" class="band"><div class="wrap">
+<h2>What is still open</h2>
+<table class="stack">
+<thead><tr><th>Item</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td>Measure run times on the server</td><td>Speed numbers so far come from a local PC</td></tr>
+<tr><td>Rotate shared passwords</td><td>Studio admin, MargBooks QA login and server password were shared during setup</td></tr>
+<tr><td>Scheduled backups</td><td>Backups are taken only at deploy time today</td></tr>
+<tr><td>Finish crawling Automobile and Billing General</td><td>App memory is incomplete for those two trades</td></tr>
+<tr><td>Correct the 32 wrong built-in cases</td><td>Their expectations disagree with the app's code</td></tr>
+<tr><td>Review the trade-duplicate report</td><td>12 groups, 28 cases; decide which to merge</td></tr>
+<tr><td>Use <code>knowledge/</code> in AI prompts</td><td>Better auto-fix and feedback checks</td></tr>
+<tr><td>Self-host the UI fonts</td><td>The page loads fonts from Google</td></tr>
+</tbody></table>
+</div></section>
+
+<footer class="band"><div class="wrap meta">Written from the repository and the live server on 7 Dec 2026.</div></footer>
+</body>
+</html>

@@ -1,0 +1,562 @@
+area: routes_more
+summary: |
+  Routes that the "gaps" section of knowledge/screens_index.yaml lists as "no search returned", now found in code-kb
+  (screen cards "Routes:" lines and the blast-radius route table navigation-permissions.md section 5).
+  Only routes whose component is NOT already in screens_index.yaml routes are listed here.
+  Mounts used to build full URLs:
+    - report.module.ts is mounted at /report (app-routing.module.ts:102) and again at /menu (:106); it has no children
+      and no redirectTo, so every route below also answers under /menu/... . The sale-analysis lines of the gap
+      (report.module 199-209, '/:type', '/:type/report', '/report/:type') are therefore plain /report/:type ... and are
+      already in the index (comma route_def lists).
+    - transaction.module.ts is mounted at /transaction and also at /report (+3 more mounts, e.g. /banking, /menu).
+    - other.masters.module.ts at /mstr, ledger.module.ts at /partymaster, other.home.module.ts at /other.
+  Line numbers: screen cards and the blast-radius docs come from slightly different commits; the docs are 1-2 lines
+  lower. route_def values below use the screen-card line numbers (the numbers the gap list uses).
+  None of these routes is covered by a test case yet.
+
+sources:
+  - "code-kb screen cards (newmarg-webangular20): GSTR3ReportComponent, GSTR9OpenComponent, VATROpenComponent, GSTR4OpenComponent, PatientOutstandingBillReportComponent, ReportTemplateWizard, EWayBillReport, ModeOfPaymentReportComponent, ModeOfPaymentFilterComponent, ReportTemplateGroupSummary, NepalCBMSReportComponent, TDSDatepopup, TDS26QReport, SalespromotionSelection, SchedularReportComponent, SchedularReportDataComponent, SchedulardetailComponent, PayInSlipComponent, ModifyProcessOutComponent, UnitMasterComponent, MultiaddressComponent, partyitemIncentiveComponent, RevisemrpontaxchargeComponent, StockTransactionComponent, StockTransactionListComponent, BillofMaterialListComponent"
+  - "newmarg-webangular20:.claude/docs/blast-radius/navigation-permissions.md section 5 (route table incl. src/app/Modules/transaction.module.ts)"
+  - "newmarg-webangular20:.claude/docs/blast-radius/components/_routes.md, Modules.md, Component__collaborative.md"
+  - "newmarg-webangular20:.claude/docs/system-kb/modules/transaction.md (PDC: PayInSlipComponent)"
+  - "newmarg-webangular20:.claude/docs/inventory-transaction-analysis.md section 2 (transaction.module.ts:185-214)"
+  - "newmarg-webangular20:.claude/docs/modules-flow.md (lazy path user-company)"
+  - "margweblogin:.claude/docs auth-flow.md (src/app/app-routing.module.ts:14-27)"
+  - "code-kb menu_opens_screen edges (registry:menu:<linkid>)"
+
+routes:
+  # ------------------------------------------------------------ report.module.ts (/report, also /menu)
+  - url: "/report/gst/gstr3"
+    component: GSTR3ReportComponent
+    title: "GSTR-3 Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:150"
+    file: "src/app/Component/Report/Statutory/GST/gstr3.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/gst/gstr9"
+    component: GSTR9OpenComponent
+    title: "GSTR-9 (open)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:151"
+    file: "src/app/Component/Report/Statutory/GST/opengstr9.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/vatreturns"
+    component: VATROpenComponent
+    title: "VAT Returns (open)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:153"
+    file: "src/app/Component/Report/Statutory/GST/openvatreturns.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/gstr4return"
+    component: GSTR4OpenComponent
+    title: "GSTR-4 Return (open)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:155"
+    file: "src/app/Component/Report/Statutory/GST/opengstr4.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/patientOutstandingReport/billwise/:urldata"
+    component: PatientOutstandingBillReportComponent
+    title: "Patient Outstanding - Bill wise"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:184"
+    file: "src/app/Component/Report/Accounting/PatientOutstanding/patientoutstandingbill.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/templatewizard"
+    component: ReportTemplateWizard
+    title: "Report Template Wizard"
+    area: masters_admin
+    route_def: "src/app/Modules/report.module.ts:188"
+    file: "src/app/Component/Report/DesignTemplate/report.template.wizard.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/statutory/ewaybill"
+    component: EWayBillReport
+    title: "E-Way Bill Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:192"
+    file: "src/app/Component/Report/Statutory/eway.bill.report.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/modeofpay/:type"
+    component: ModeOfPaymentReportComponent
+    title: "Mode Of Payments report"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:195"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/modeofpay/:type/:urldata"
+    component: ModeOfPaymentReportComponent
+    title: "Mode Of Payments report (drill-down)"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:196"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/modeofpay-filter"
+    component: ModeOfPaymentFilterComponent
+    title: "Mode Of Payments (filter)"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:223"
+    file: "src/app/Component/Report/Inventory/ModeOfPayment/modeofpayment.filter.component.ts"
+    menu: "Mode Of Payments (linkid 826089313)"
+    covered_by: "not covered"
+  - url: "/report/TemplateGroupSummary"
+    component: ReportTemplateGroupSummary
+    title: "Template Group Summary"
+    area: accounts
+    route_def: "src/app/Modules/report.module.ts:226"
+    file: "src/app/Component/Report/GroupSummaryTemplate/group.summary.template.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/nepal-cbms/:type"
+    component: NepalCBMSReportComponent
+    title: "Nepal CBMS Report"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:230"
+    file: "src/app/Component/Report/Accounting/NepalReport/nepal-cbms.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/statutory/tds"
+    component: TDSDatepopup
+    title: "TDS (date selection)"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:241"
+    file: "src/app/Component/Report/Statutory/TDS/Tds.datepopup.component.ts"
+    menu: "linkid 367634512 (menu text not seen)"
+    covered_by: "not covered"
+  - url: "/report/statutory/tds/deductiondetails"
+    component: TDS26QReport
+    title: "TDS 26Q - Deduction Details"
+    area: gst_reports
+    route_def: "src/app/Modules/report.module.ts:242"
+    file: "src/app/Component/Report/Statutory/TDS/tds.report26q.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/salespromotion"
+    component: SalespromotionSelection
+    title: "Sales Promotion (selection)"
+    area: sale
+    route_def: "src/app/Modules/report.module.ts:255"
+    file: "src/app/Component/Report/Accounting/Salespromotion/Salespromotion-selection.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/schedular"
+    component: SchedularReportComponent
+    title: "Scheduler Report"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:260"
+    file: "src/app/Component/Report/Inventory/Schedular/Schedular.report.component.ts"
+    menu: "Scheduler Report (linkid 944475617951981)"
+    covered_by: "not covered"
+  - url: "/report/app-schedular-reportdata"
+    component: SchedularReportDataComponent
+    title: "Scheduler Report - data"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:261"
+    file: null  # unverified: component file path not seen
+    menu: null
+    covered_by: "not covered"
+  - url: "/report/schedular-detail"
+    component: SchedulardetailComponent
+    title: "Scheduler Report - detail"
+    area: inventory
+    route_def: "src/app/Modules/report.module.ts:262"
+    file: null  # unverified: component file path not seen
+    menu: null
+    covered_by: "not covered"
+  # ------------------------------------------------------------ transaction.module.ts (/transaction, also /report, /banking, /menu ...)
+  - url: "/transaction/pdc/:vtype/:dataType"
+    component: PayInSlipComponent
+    title: "PDC Pay-in Slip"
+    area: accounts
+    route_def: "src/app/Modules/transaction.module.ts:190"
+    file: "src/app/Component/Transaction/PDC/payslip.create.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/transaction/modifysalebook"
+    component: ModifyProcessOutComponent
+    title: "Modify Sale Book"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:193"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/transaction/brkexpreceive/receivebook"
+    component: ModifyProcessOutComponent
+    title: "Modify Brk/Exp Receive"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:194"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/transaction/brkexpreceive/challanbook"
+    component: ModifyProcessOutComponent
+    title: "Modify Brk/Exp Receive Challan"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:195"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/transaction/salereturn/creditnote"
+    component: ModifyProcessOutComponent
+    title: "Modify Sale Return (Credit Note)"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:196"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/transaction/salereturn/challan"
+    component: ModifyProcessOutComponent
+    title: "Modify Sale Return Challan"
+    area: sale
+    route_def: "src/app/Modules/transaction.module.ts:197"
+    file: "src/app/Component/Transaction/InverntoryTransaction/processout.modify.component.ts"
+    menu: null
+    covered_by: "not covered"
+  # ------------------------------------------------------------ other.masters.module.ts (/mstr)
+  - url: "/mstr/unit"
+    component: UnitMasterComponent
+    title: "Unit Master"
+    area: masters_admin
+    route_def: "src/app/Modules/other.masters.module.ts:143"
+    file: "src/app/Component/Master/Unit/unitmaster.component.ts"
+    menu: null
+    covered_by: "not covered"
+  # ------------------------------------------------------------ ledger.module.ts (/partymaster)
+  - url: "/partymaster/Multi-Address"
+    component: MultiaddressComponent
+    title: "Party Multi-Address"
+    area: masters_admin
+    route_def: "src/app/Modules/ledger.module.ts:53"
+    file: "src/app/Component/Master/Ledger/multiaddress.component.ts"
+    menu: null
+    covered_by: "not covered"
+  - url: "/partymaster/partyitem-incentive/:type/:urldata"
+    component: partyitemIncentiveComponent
+    title: "Party Item Incentive"
+    area: masters_admin
+    route_def: "src/app/Modules/ledger.module.ts:57"
+    file: "src/app/Component/Master/Ledger/partyitemIncentive.component.ts"
+    menu: null
+    covered_by: "not covered"
+  # ------------------------------------------------------------ collaborative.module.ts (lazy CollaborativeCommerce)
+  - url: "/collaborative/item"
+    component: CollaborativeItemMapComponent  # unverified: the screen card names MultigroupMasterComponent; docs name CollaborativeItemMapComponent
+    title: "Collaborative Item / Party Map"
+    area: masters_admin
+    route_def: "src/app/Modules/collaborative.module.ts:8"
+    file: "src/app/Component/collaborative/Item Map/collaborative.item.map.ts"
+    menu: null  # docs: "no menu row matched"; routed but used as a modal helper
+    covered_by: "not covered"
+  # ------------------------------------------------------------ other.home.module.ts (/other)
+  - url: "/other/Revised-Mrp-On-Tax-Charge"
+    component: RevisemrpontaxchargeComponent
+    title: "Revised MRP On Tax Charge"
+    area: masters_admin
+    route_def: "src/app/Modules/other.home.module.ts:67"
+    file: "src/app/Component/MargSetup/revisemrpontaxcharge/revisemrpontaxcharge.component.ts"
+    menu: null
+    covered_by: "not covered"
+
+mounts:
+  - module: "src/app/Modules/usermapped.module.ts"
+    mounted_at: "/user-company"  # unverified: modules-flow.md lists lazy path user-company; Modules.md says lazy-loaded from app-routing.module.ts:173, where the index has /home HomeComponent
+    note: "screens_index.yaml route '/' UserMappedCompany (usermapped.module.ts:11) is reached as /user-company."
+  - module: "src/app/Modules/collaborative.module.ts"
+    mounted_at: "/collaborative/item"
+    note: "app-routing lazy-loads CollaborativeCommerce; the only child is path '' (line 8)."
+  - module: "margweblogin src/app/app-routing.module.ts:14-27"
+    mounted_at: "'' and 'login' -> Signin/login/login.module; 'registration' -> Signup/registration/registration.module"
+    note: "Other margweblogin top routes: home (HomeComponent), companylist/:type (CompanyListComponent), new-password and new-password/:type (NewPasswordComponent), forgetpasswordNew and forgetpasswordNew/:type (ForgetPasswordNewComponent), reset and forgetpassword (ForgetPasswordComponent). Composed child URLs of login-routing / registration-routing (e.g. /login/login) not seen."  # unverified
+
+menu_rows:
+  - {linkid: 826089313, text: "Mode Of Payments", url: "/report/modeofpay-filter"}
+  - {linkid: 944475617951981, text: "Scheduler Report", url: "/report/schedular"}
+  - {linkid: 367634512, text: null, url: "/report/statutory/tds"}  # menu text not seen
+  - {linkid: 583186238, text: "Gross Profit", url: "/report/grossProfitLoss"}
+  - {linkid: 944475617951980, text: "Rate Comparision Stock Report", url: "/report/ratecomparision"}
+  - {linkid: 949386222211, text: "Closing View", url: "closingDayReport", isdelete: 1}
+  - {linkid: 142659057, text: "Doctor Wise Sale", url: "/report/doctor/d-default"}
+  - {linkid: 129478441, text: "Narcotic Report", url: "/report/narcotic/n-default"}
+  - {linkid: 168020745, text: "Schedule H Report", url: "/report/narcotic/n-scheduleh"}
+  - {linkid: 707442216, text: "Schedule H1 Report", url: "/report/narcotic/n-scheduleh1"}
+  - {linkid: 408290983025745, text: "Store Transfer", url: "/transaction/stock"}
+  - {linkid: 408290983025746, text: "Physical Stock", url: "/transaction/physicalstock"}
+  - {linkid: 1068251435, text: "POS", url: "/transaction/postransfer"}
+  - {linkid: 57967789, text: "Online Payment", url: "/transaction"}
+  - {linkid: 104314220, text: "Challan", url: "/transaction"}
+
+screens:
+  - name: GSTR-3 Report
+    route: /report/gst/gstr3
+    menu: null
+    purpose: GSTR-3 statutory GST report (component selector gstr-3).
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: GSTR-9 (open)
+    route: /report/gst/gstr9
+    menu: null
+    purpose: Opens the GSTR-9 annual return report.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: VAT Returns (open)
+    route: /report/vatreturns
+    menu: null
+    purpose: Opens the VAT returns report.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: GSTR-4 Return (open)
+    route: /report/gstr4return
+    menu: null
+    purpose: Opens the GSTR-4 return report.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Patient Outstanding - Bill wise
+    route: /report/patientOutstandingReport/billwise/:urldata
+    menu: null
+    purpose: Bill-wise drill-down of the patient outstanding report; filter state is passed in :urldata.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Report Template Wizard
+    route: /report/templatewizard
+    menu: null
+    purpose: Designs a report template and saves it (calls Reports/Save).
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: E-Way Bill Report
+    route: /report/statutory/ewaybill
+    menu: null
+    purpose: Statutory e-way bill report (calls the EWayBill APIs).
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Mode Of Payments (filter)
+    route: /report/modeofpay-filter
+    menu: "Mode Of Payments (linkid 826089313)"
+    purpose: Filter screen for the Mode Of Payments report; opens /report/modeofpay/:type.  # unverified (navigation not seen)
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Mode Of Payments report
+    route: /report/modeofpay/:type
+    menu: null
+    purpose: Mode Of Payments report; /report/modeofpay/:type/:urldata is its drill-down route (same component).
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Template Group Summary
+    route: /report/TemplateGroupSummary
+    menu: null
+    purpose: Group summary report built from a report template.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Nepal CBMS Report
+    route: /report/nepal-cbms/:type
+    menu: null
+    purpose: Nepal CBMS (Central Billing Monitoring System) report.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: TDS (date selection)
+    route: /report/statutory/tds
+    menu: "linkid 367634512 (menu text not seen)"
+    purpose: Date selection popup that opens the TDS reports.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: TDS 26Q - Deduction Details
+    route: /report/statutory/tds/deductiondetails
+    menu: null
+    purpose: TDS 26Q deduction details report.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Sales Promotion (selection)
+    route: /report/salespromotion
+    menu: null
+    purpose: Selection screen of the sales promotion (scheme) report.
+    fields:
+      - {label: null, id: Scheme, type: null, required: null, rules: [], settings: [], trades: []}  # form-control name from the screen card; label not seen
+      - {label: null, id: party, type: null, required: null, rules: [], settings: [], trades: []}  # form-control name; label not seen
+      - {label: null, id: schemename, type: null, required: null, rules: [], settings: [], trades: []}  # form-control name; label not seen
+      - {label: null, id: schemetype, type: null, required: null, rules: [], settings: [], trades: []}  # form-control name; label not seen
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Scheduler Report
+    route: /report/schedular
+    menu: "Scheduler Report (linkid 944475617951981)"
+    purpose: Scheduler report; opens /report/app-schedular-reportdata (WorkFlow/SchedularGridData) and /report/schedular-detail (WorkFlow/schedulardetails).  # unverified (navigation not seen)
+    fields:
+      - {label: null, id: ReportCategory, type: null, required: null, rules: [], settings: [], trades: []}  # form-control name; label not seen
+      - {label: null, id: scheduletype, type: null, required: null, rules: [], settings: [], trades: []}  # form-control name; label not seen
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Scheduler Report - data
+    route: /report/app-schedular-reportdata
+    menu: null
+    purpose: Grid data of the scheduler report (calls WorkFlow/SchedularGridData).
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Scheduler Report - detail
+    route: /report/schedular-detail
+    menu: null
+    purpose: Detail of one scheduler entry (calls WorkFlow/schedulardetails).
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: PDC Pay-in Slip
+    route: /transaction/pdc/:vtype/:dataType
+    menu: null  # docs: "no menu row matched"
+    purpose: Creates a bank pay-in slip for post-dated cheques (also at /banking/pdc/..., /menu/pdc/..., /report/pdc/...).
+    fields:
+      - {label: Deposit Date, id: null, type: date, required: null, rules: [], settings: [], trades: []}
+      - {label: Upto, id: null, type: date, required: null, rules: [], settings: [], trades: []}  # type unverified
+      - {label: Bank, id: BankLedgerLinkid, type: select, required: null, rules: ["Bank list from Ledger/List"], settings: [], trades: []}  # type unverified
+      - {label: Slip No., id: SlipNo, type: text, required: null, rules: ["Proposed by PaymentReceiptVoucher/GetAutoGeneratedSlipNo"], settings: [], trades: []}
+      - {label: Clear Date, id: null, type: date, required: null, rules: [], settings: [], trades: []}  # type unverified
+    grid_columns: [Party Name, Cheque No., Cheque Date, Amount]
+    buttons: []
+    messages: []
+    flows:
+      - "Open -> GetAutoGeneratedSlipNo; cheques listed from PaymentReceiptVoucher/VoucherList; save -> POST PaymentReceiptVoucher/SavePayInSlip."
+    rules: []
+  - name: Modify sale-side document (ModifyProcessOutComponent)
+    route: /transaction/modifysalebook
+    menu: null
+    purpose: >-
+      Edit screen (selector process-out-modify) for an existing sale-side document; one component serves
+      /transaction/modifysalebook, /transaction/brkexpreceive/receivebook, /transaction/brkexpreceive/challanbook,
+      /transaction/salereturn/creditnote and /transaction/salereturn/challan. The list hands the document over in
+      HelperService (TransactionMappermodel), not in router params.
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Unit Master
+    route: /mstr/unit
+    menu: null
+    purpose: Unit (UOM) master.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Party Multi-Address
+    route: /partymaster/Multi-Address
+    menu: null
+    purpose: Several addresses of one party (ledger).  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Party Item Incentive
+    route: /partymaster/partyitem-incentive/:type/:urldata
+    menu: null
+    purpose: Party-wise item incentive set-up.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+  - name: Collaborative Item / Party Map
+    route: /collaborative/item
+    menu: null  # routed but unreachable by menu; used as a modal helper
+    purpose: Maps imported items and parties (bill data import) to the company's own items and parties.
+    fields: []
+    grid_columns: [Imported Item List, Mapped with Item, Imported Party List, Imported Party Station, Mapped With Party, Mapped Party Station]
+    buttons: ["Create | F2", "Import | F11", "Cancel | Esc", "Update | F11"]
+    messages: []
+    flows:
+      - "Save item mapping -> BillDataImport/SaveItemBillMapping; save party mapping -> BillDataImport/SavePartyBillMapping; lookups CommonData/CombinedDataItem, Ledger/GetLedgerTranMultiList; HSN/Save."
+    rules:
+      - "Uses Control Room settings 4066 and 4006."
+  - name: Revised MRP On Tax Charge
+    route: /other/Revised-Mrp-On-Tax-Charge
+    menu: null
+    purpose: Revises item MRP after a tax rate change.  # unverified
+    fields: []
+    grid_columns: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+
+not_found:
+  - "transaction.module 192, 202, 208-210, 213-214: no route line in code-kb (docs only say lines 185-214 hold stocklist variants, resave-billlist, readport, Custompreview, billofmaterial; billofmaterial is card line 215)."
+  - "other.masters.module 140, 160, 162-165, 170, 172, 176, 183, 185-186, 188."
+  - "ledger.module 36-46 (LedgerListComponent card has no route)."
+  - "collaborative/item component: card says MultigroupMasterComponent, docs say CollaborativeItemMapComponent."
+  - "usermapped.module mount /user-company not confirmed (Modules.md points at app-routing.module.ts:173 = /home in the index)."
+  - "margweblogin login-routing / registration-routing child URLs."
+  - "Most MenuMaster leaf linkids (538-row tree) and the menu text of linkid 367634512."

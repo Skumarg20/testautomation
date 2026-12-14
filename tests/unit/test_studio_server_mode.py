@@ -163,7 +163,7 @@ def test_run_uses_the_logged_in_users_own_margbooks_login(srv):
     assert code == 200
     who, owner = started[-1]
     assert who == "QA One"                                   # not what the browser claimed
-    assert owner == {"username": "qa1@qa.test", "mb_user": "qa1@mb", "mb_password": "pw-1"}
+    assert owner == {"username": "qa1@qa.test", "mb_user": "qa1@mb", "mb_password": "pw-1", "mb_url": ""}
 
 
 def test_a_qa_cannot_see_another_qas_run(srv, monkeypatch):
@@ -290,3 +290,74 @@ def test_run_process_keeps_its_own_margbooks_login(tmp_path, monkeypatch):
         for k, v in zip(("USER", "PASSWORD", "BASE_URL"), old):
             setattr(S.Settings, k, v)
             setattr(S.settings, k, v)
+
+
+# ---------------------------------------------------------------- "Forgot password?"
+
+def test_forgot_password_same_reply_for_any_email_and_admin_sees_the_request(srv):
+    base, _ = srv
+    anon = _client()
+    known = _call(anon, base, "/api/auth/forgot", {"email": "QA1@qa.test"})
+    unknown = _call(anon, base, "/api/auth/forgot", {"email": "nobody@qa.test"})
+    assert known[0] == unknown[0] == 200 and known[1] == unknown[1]           # nobody learns who has an account
+    ad = _client()
+    _call(ad, base, "/api/auth/login", {"username": "boss@qa.test", "password": "password123"})
+    users = {u["username"]: u for u in _call(ad, base, "/api/users")[1]["users"]}
+    assert users["qa1@qa.test"]["reset_asked"]["at"] and not users["boss@qa.test"]["reset_asked"]
+    assert "nobody@qa.test" not in accounts.reset_ask_details()
+    # the admin sends a link: the request is answered; the link sets the password
+    r = _call(ad, base, "/api/users", {"username": "qa1@qa.test", "invite": True})[1]
+    assert "qa1@qa.test" not in accounts.reset_ask_details()
+    tok = r["invite_url"].split("#setpw=")[1]
+    assert _call(anon, base, "/api/auth/setpw", {"token": tok, "password": "newpassword456"})[0] == 200
+    assert accounts.login("qa1@qa.test", "newpassword456")[1]["username"] == "qa1@qa.test"
+
+
+def test_forgot_password_is_rate_limited_and_skips_disabled_accounts():
+    accounts.create_user("qa1@qa.test", "password123")
+    accounts.create_user("qa2@qa.test", "password123")
+    accounts._asks.clear()
+    assert accounts.ask_reset("qa1@qa.test", "1.1.1.1") == "qa1@qa.test"
+    assert accounts.ask_reset("qa1@qa.test", "2.2.2.2") is None                 # once in 10 minutes per e-mail
+    accounts.update_user("qa2@qa.test", disabled=True)
+    assert accounts.ask_reset("qa2@qa.test", "3.3.3.3") is None
+    for i in range(5):
+        accounts.ask_reset(f"x{i}@qa.test", "9.9.9.9")
+    accounts.create_user("qa3@qa.test", "password123")
+    assert accounts.ask_reset("qa3@qa.test", "9.9.9.9") is None                 # 5 an hour per address
+    accounts._asks.clear()
+
+
+def test_forgot_password_mails_a_link_from_the_set_studio_address_not_the_host_header(srv, monkeypatch):
+    base, _ = srv
+    accounts._asks.clear()
+    accounts.set_mail_settings({"host": "smtp.qa.test", "port": 587, "security": "starttls", "user": "studio@qa.test",
+                                "password": "MailPw!1", "sender": "studio@qa.test", "studio_url": "http://studio.qa.test:8778"})
+    with state.db() as c:
+        assert "MailPw!1" not in json.dumps([list(r) for r in c.execute("SELECT * FROM mail_settings")])
+    assert accounts.mail_settings(with_password=True)["password"] == "MailPw!1"
+    assert "password" not in accounts.mail_settings()
+    from ui_studio import mailer
+    sent = []
+    done = threading.Event()
+    monkeypatch.setattr(mailer, "reset_mail", lambda to, link, hours: (sent.append((to, link, hours)), done.set()))
+    _call(_client(), base, "/api/auth/forgot", {"email": "qa1@qa.test"}, {"Host": "evil.example"})
+    assert done.wait(10)
+    to, link, hours = sent[0]
+    assert to == "qa1@qa.test" and link.startswith("http://studio.qa.test:8778/#setpw=") and hours == 2
+    assert accounts.invite_user(link.split("#setpw=")[1]) == "qa1@qa.test"
+    assert "qa1@qa.test" not in accounts.reset_ask_details()                    # the link went: nothing to do
+    accounts._asks.clear()
+
+
+def test_mail_settings_are_admin_only_and_checked(srv):
+    base, _ = srv
+    qa = _client()
+    _call(qa, base, "/api/auth/login", {"username": "qa1@qa.test", "password": "password123"})
+    assert _call(qa, base, "/api/mail", {"host": "x"})[0] == 403
+    ad = _client()
+    _call(ad, base, "/api/auth/login", {"username": "boss@qa.test", "password": "password123"})
+    assert _call(ad, base, "/api/mail", {"host": "bad host!"})[0] == 400
+    assert _call(ad, base, "/api/mail", {"studio_url": "javascript:alert(1)"})[0] == 400
+    code, d, _ = _call(ad, base, "/api/mail", {"host": "smtp.qa.test", "sender": "s@qa.test", "studio_url": "http://h:1"})
+    assert code == 200 and d["mail"]["ready"]

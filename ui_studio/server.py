@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from config.settings import ROOT, settings
-from ui_studio import accounts, e2e, executor, fb_ai, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
+from ui_studio import accounts, companies, e2e, executor, fb_ai, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
 
 HERE = Path(__file__).resolve().parent
 PORT = mode.PORT
@@ -78,7 +78,8 @@ def _owner() -> dict | None:
     if not creds:
         raise Bad("Add your own MargBooks login first: Settings > My MargBooks login. Runs use it, so two QAs "
                   "never log each other out.")
-    return {"username": u["username"], "mb_user": creds[0], "mb_password": creds[1]}
+    return {"username": u["username"], "mb_user": creds[0], "mb_password": creds[1],
+            "mb_url": accounts.margbooks_url(u["username"])}
 
 
 def _admin(fn):
@@ -230,6 +231,36 @@ def _no_record_on_server(b: dict):
     return recorder.start(b.get("url", ""), bool(b.get("reuse_login")), bool(b.get("login_test")))
 
 
+def _with_own_url(fn):
+    """Verify checks the script against the MargBooks server this QA tests on (their own URL, if they set one)."""
+    with verify.own_url(_my_url()):
+        return fn()
+
+
+def _as_recorded(b: dict) -> bool:
+    """A recorded script (Record screen) replays AS RECORDED in Playwright (direct.py): no steps added, its own data.
+    Written tests (plain words) and login tests keep the Studio's own runner."""
+    from ui_studio import direct
+    return str(b.get("src") or "") == "record" and direct.can_direct(_str(b, "code"))
+
+
+def record_companies(b: dict) -> dict:
+    """Record screen: read the companies of the QA's own login ({"kind": "list"}), or create one in MargBooks
+    ({"kind": "create", "name", "bustype"}) in a window the QA sees. A background job: follow it with
+    /api/record/companies/status."""
+    kind = _str(b, "kind", "list")
+    owner = _owner() if mode.SERVER else None
+    live = _replay_live()
+    if kind == "create" and mode.SERVER and not on_server_pc() and not remote_screen.available():
+        raise Bad("Creating a company opens MargBooks in a window you fill in, and this Studio server has no live "
+                  "screen to show it. Create the company in MargBooks yourself, then press “Load my companies”.")
+    try:
+        jid = companies.start(kind, owner, live, _str(b, "name"), _str(b, "bustype"))
+    except ValueError as e:
+        raise Bad(str(e))
+    return {"ok": True, "job": jid}
+
+
 def _replay_live() -> str:
     """How the QA sees a replay running: on the server a live screen in the page, on the Studio's own PC a window."""
     if mode.SERVER and not on_server_pc() and remote_screen.available():
@@ -284,7 +315,7 @@ def _str(b: dict, key: str, default: str = "") -> str:
 # JSON body fields every POST endpoint reads as text, or as a list of text. A direct API caller that sends
 # another type gets a plain 400 here, before any endpoint code calls .strip() on a number or a dict.
 TEXT_FIELDS = frozenset({
-    "id", "code", "src", "name", "module", "priority", "description", "source", "author", "who",
+    "id", "code", "src", "bustype", "name", "module", "priority", "description", "source", "author", "who",
     "node", "text", "hash", "case", "session", "line", "screen", "term", "field", "web", "api", "job", "url",
     "user", "password", "old", "new", "username", "role", "login_url", "company",
     "kind", "place", "test", "run", "step", "error", "status", "reply", "q", "token", "new_email"})
@@ -455,7 +486,8 @@ def my_margbooks(b: dict) -> dict:
     if not u:
         raise Denied("Log in first.")
     try:
-        accounts.set_margbooks_login(u["username"], b.get("user", ""), b.get("password") or None)
+        accounts.set_margbooks_login(u["username"], b.get("user", ""), b.get("password") or None,
+                                     b.get("url") if "url" in b else None)
     except accounts.AuthError as e:
         raise Bad(str(e))
     return {"ok": True, "user": accounts.get_user(u["username"])}
@@ -495,7 +527,7 @@ def test_my_login(b=None) -> dict:
         with executor._slot(job, {"steps": []}):
             return test_login(dict(os.environ, STUDIO_RUN_CREDS="1", MARGBOOKS_USER=o["mb_user"],
                                    MARGBOOKS_PASS=o["mb_password"], USE_SAVED_SESSION="false", HEADLESS="true",
-                                   PYTHONIOENCODING="utf-8"))
+                                   PYTHONIOENCODING="utf-8", STUDIO_RUN_URL=o.get("mb_url") or ""))
     except executor.Stopped as e:
         why = str(e).replace("Busy: ", "")
         return {"ok": False, "message": f"Not tested yet: {why}. Signing in now would log that run out of MargBooks. "
@@ -506,6 +538,48 @@ def _invite_link(username: str) -> dict:
     token = accounts.create_invite(username)
     base = getattr(_req, "base", "") or f"http://127.0.0.1:{PORT}"
     return {"login_url": base + "/", "invite_url": f"{base}/#setpw={token}", "expires_hours": accounts.INVITE_HOURS}
+
+
+def forgot_password(b: dict) -> dict:
+    """"Forgot password?" on the login page. The reply is the same whether the e-mail has an account or not. With a
+    mail server set, the person gets a link by mail (its address comes from the Mail settings, never from the
+    request, so a forged Host header cannot steal the link); otherwise the admin sees the request on Users."""
+    who = accounts.ask_reset(b.get("email"), getattr(_req, "ip", ""))
+    if who:
+        team.log(who, "password_reset_asked", who, "Forgot password? on the login page")
+        mail = accounts.mail_settings()
+        if mail["ready"]:
+            def go():
+                try:
+                    from ui_studio import mailer
+                    tok = accounts.create_invite(who, accounts.RESET_HOURS)
+                    mailer.reset_mail(who, f"{mail['studio_url']}/#setpw={tok}", accounts.RESET_HOURS)
+                except Exception as e:  # noqa: BLE001  (the admin still sees the request on Users)
+                    accounts.ask_reset_failed(who, str(e))
+            threading.Thread(target=go, daemon=True).start()     # the reply time does not tell either
+    return {"ok": True, "message": "If this e-mail has a Studio account, a link to set a new password is on its way "
+            "(look in spam too). No mail in a few minutes? Your Studio admin sees your request on the Users page "
+            "and can send you the link."}
+
+
+def mail_save(b: dict) -> dict:
+    try:
+        return {"mail": accounts.set_mail_settings(b)}
+    except accounts.AuthError as e:
+        raise Bad(str(e))
+
+
+def mail_test(b: dict) -> dict:
+    from ui_studio import mailer
+    to = _str(b, "to") or (me() or {}).get("username", "")
+    if not accounts.EMAIL.match(to.lower()):
+        raise Bad("Write the e-mail address to send the test mail to.")
+    try:
+        mailer.send(to, "Test mail from MargBooks Test Studio",
+                    "The Studio can send mail. \"Forgot password?\" links will reach your team.\n")
+    except mailer.MailError as e:
+        raise Bad(str(e))
+    return {"ok": True, "to": to}
 
 
 def set_password_from_link(b: dict) -> dict:
@@ -574,8 +648,10 @@ def get_state() -> dict:
     ts, rn = tests.list_tests(), tests.list_runs()
     passed = rn["kpis"]["passed"]
     av = ai_mod.available()
-    return {"env": {"name": env.get("name", ""), "app_url": env.get("app_url", ""), "login_url": env.get("login_url", ""), "company": env.get("company", ""),
-                    "user": env.get("user", "")},
+    own_url = _my_url()
+    return {"env": {"name": env.get("name", ""), "app_url": own_url or env.get("app_url", ""),
+                    "login_url": (own_url + "/login") if own_url else env.get("login_url", ""), "company": env.get("company", ""),
+                    "user": env.get("user", ""), "own_url": bool(own_url)},
             "trade": memory.build()["trade"], "modules": state.MODULES + sorted(
                 {t["module"] for t in ts} - set(state.MODULES)), "users": users(),
             "ai": {"provider": av.get("active") or "", "active": bool(av.get("active")), "mode": s["ai_mode"],
@@ -588,6 +664,17 @@ def get_state() -> dict:
             "qa_companies": sorted(__import__("framework.qa_company", fromlist=["x"]).all_test_companies()),
             "server": mode.SERVER, "me": me() if mode.SERVER else None,
             "feedback_open": feedback.open_count() if _is_admin() else 0}
+
+
+def _my_url() -> str:
+    """Server mode: the MargBooks server the logged-in QA set for themselves ('' = the shared environment's)."""
+    u = me()
+    if not (mode.SERVER and u):
+        return ""
+    try:
+        return accounts.margbooks_url(u["username"])
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def get_settings() -> dict:
@@ -731,21 +818,26 @@ GET = {
     "/api/scripts/source": lambda q: e2e.source(_q(q, "node")),
     "/api/run": lambda q: executor.run_status(_mine(_q(q, "id"))),
     "/api/record/prepare/status": lambda q: record_prepare_status(_q(q, "job")),
+    "/api/record/companies/status": lambda q: companies.status(_mine(_q(q, "job"))),
+    "/api/record/companies/cached": lambda q: companies.cached(_owner() if mode.SERVER else None),
     "/api/run/mine": lambda q: {"runs": executor.live_runs(me() if mode.SERVER else None)},
     "/api/runs": lambda q: tests.list_runs(),
     "/api/runs/detail": lambda q: tests.run_detail(_q(q, "id")),
     "/api/tokens": lambda q: state.tokens_report(),
     "/api/auth/state": auth_state,
     "/api/queue": lambda q: executor.queue(),
-    "/api/users": _admin(lambda q: {"users": [u | {"invite_open": u["username"] in pend}
-                                              for pend in [accounts.pending_invites()] for u in accounts.list_users()]}),
+    "/api/users": _admin(lambda q: {"users": [u | {"invite_open": u["username"] in pend,
+                                                   "reset_asked": asks.get(u["username"], {})}
+                                              for pend in [accounts.pending_invites()]
+                                              for asks in [accounts.reset_ask_details()] for u in accounts.list_users()],
+                                    "mail": accounts.mail_settings()}),
     "/api/feedback": feedback_list,
     "/api/feedback/known": lambda q: {"known": feedback.known_issues()},
     "/api/team": _admin(lambda q: team.overview(_q(q, "days", "7"))),
     "/api/team/daily": _admin(lambda q: team.daily(_q(q, "from", ""), _q(q, "to", ""))),
 }
 PUBLIC = {"/", "/index.html", "/favicon.ico", "/healthz", "/api/auth/state", "/api/auth/login",
-          "/api/auth/invite", "/api/auth/setpw"}            # the "set your password" link works before a login
+          "/api/auth/invite", "/api/auth/setpw", "/api/auth/forgot"}            # the "set your password" link works before a login
 
 
 POST = {
@@ -766,14 +858,17 @@ POST = {
     "/api/record/stop": lambda b: recorder.stop(_my_recording(b.get("session", "")), _my_secrets(), _my_users()),
     "/api/record/paste": lambda b: recorder.paste(b.get("code", ""), _my_secrets(), b.get("login_test") is True,
                                                   _my_users()),
-    "/api/verify": lambda b: verify.run(b.get("code", ""), b.get("src", "record")),
-    "/api/verify/apply": lambda b: {"code": verify.apply(b.get("code", ""), b.get("ids") or [])},
+    "/api/verify": lambda b: _with_own_url(lambda: verify.run(b.get("code", ""), b.get("src", "record"))),
+    "/api/verify/apply": lambda b: _with_own_url(lambda: {"code": verify.apply(b.get("code", ""), b.get("ids") or [])}),
     "/api/verify/livefix": lambda b: {"job": livefix.start_all(b.get("code", ""), b["lines"], owner=_owner())
                                       if isinstance(b.get("lines"), list) else
                                       livefix.start(b.get("code", ""), b.get("line", ""), owner=_owner())},
     "/api/replay": lambda b: {"job": executor.start_replay(b.get("code", ""), b.get("name", ""), b.get("module", ""),
-                                                           _author(b), owner=_owner(), live=_replay_live())},
-    "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")))},
+                                                           _author(b), owner=_owner(), live=_replay_live(),
+                                                           direct_mode=_as_recorded(b))},
+    "/api/record/companies": lambda b: record_companies(b),
+    "/api/record/companies/stop": lambda b: companies.stop(_mine(_str(b, "job"))),
+    "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")), _str(b, "code"))},
     "/api/companies/add": lambda b: add_company(b.get("name", "")),
     "/api/replay/hint": lambda b: executor.fix_with_hint(_mine(b.get("job", "")), b.get("code", ""), b.get("hint", "")),
     "/api/replay/stop": lambda b: executor.stop_replay(_mine(b.get("job", ""))),
@@ -791,6 +886,9 @@ POST = {
     "/api/me/margbooks": my_margbooks,
     "/api/auth/invite": lambda b: {"email": accounts.invite_user(_str(b, "token")) or ""},
     "/api/auth/setpw": set_password_from_link,
+    "/api/auth/forgot": forgot_password,
+    "/api/mail": _admin(mail_save),
+    "/api/mail/test": _admin(mail_test),
     "/api/me/password": my_password,
     "/api/me/margbooks/test": test_my_login,
     "/api/me/margbooks/reveal": my_margbooks_reveal,
@@ -978,6 +1076,7 @@ class Handler(BaseHTTPRequestHandler):
         _req.local = self.client_address[0] in ("127.0.0.1", "::1") and not self.headers.get("X-Forwarded-For")
         proto = (self.headers.get("X-Forwarded-Proto") or ("https" if mode.SECURE_COOKIE else "http")).split(",")[0]
         host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or f"127.0.0.1:{PORT}").split(",")[0]
+        _req.ip = (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
         _req.base = f"{proto.strip()}://{host.strip()}{mode.BASE_PATH}"         # the address people open: for "set password" links
         if not mode.SERVER:
             return True

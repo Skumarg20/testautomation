@@ -20,8 +20,8 @@ def db(tmp_path, monkeypatch):
     with state.db() as c:
         c.execute("CREATE TABLE IF NOT EXISTS users(username TEXT, name TEXT, role TEXT, pw TEXT, disabled INT, "
                   "mb_user TEXT, mb_secret TEXT, created TEXT, last_login TEXT)")
-        c.execute("INSERT INTO users VALUES('qa1@qa.test','Asha','qa','',0,'a@x.in','s','','24-Nov-2026 10:00')")
-        c.execute("INSERT INTO users VALUES('boss@qa.test','Boss','admin','',0,'','','','')")
+        c.execute("INSERT INTO users(username,name,role,pw,disabled,mb_user,mb_secret,created,last_login) VALUES('qa1@qa.test','Asha','qa','',0,'a@x.in','s','','24-Nov-2026 10:00')")
+        c.execute("INSERT INTO users(username,name,role,pw,disabled,mb_user,mb_secret,created,last_login) VALUES('boss@qa.test','Boss','admin','',0,'','','','')")
         for i, (tid, res, who, ts, ex) in enumerate([("TC_A", "Pass", "qa1@qa.test", now, ""), ("TC_A", "Fail", "qa1@qa.test", now - 60, side),
                                                      ("TC_D", "Fail", "qa1@qa.test", now - 120, ""),
                                                      ("TC_A", "Pass", "", now - 40 * 86400, "")]):

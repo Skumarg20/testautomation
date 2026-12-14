@@ -195,6 +195,11 @@ def _apply_active_environment(path=None):
     if own:
         put("USER", os.environ.get("MARGBOOKS_USER", ""))
         put("PASSWORD", os.environ.get("MARGBOOKS_PASS", ""))
+        # ... and the MargBooks server (URL) that QA set for themselves (Settings > My MargBooks login)
+        run_url = os.environ.get("STUDIO_RUN_URL", "").strip().rstrip("/")
+        if run_url:
+            put("BASE_URL", run_url)
+            put("LOGIN_URL", (os.environ.get("STUDIO_RUN_LOGIN_URL", "").strip() or run_url + "/login").rstrip("/"))
     if env.get("user") and not own:
         put("USER", env["user"])
     if env.get("password") and not own:

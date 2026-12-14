@@ -1,5 +1,12 @@
 # Test Studio for the QA team, in its own container (server mode, headless Chromium).
 # Build from the project root:  docker compose -f deploy/docker/docker-compose.yml build
+# Node.js + the pw folder's Playwright (same version as the Python one, so it uses the same Chromium in
+# /ms-playwright): recorded scripts replay AS RECORDED (ui_studio/direct.py) and Record lists the companies with it
+FROM node:22-bookworm-slim AS pwdeps
+WORKDIR /pw
+COPY pw/package.json pw/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+
 FROM python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
@@ -18,7 +25,12 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* /root/.cache
 
 WORKDIR /app
+COPY --from=pwdeps /usr/local/bin/node /usr/local/bin/node
 COPY . /app
+COPY --from=pwdeps /pw/node_modules /app/pw/node_modules
+# only the Playwright scripts the reviewers verified and that passed live (pw/server-tests.txt) go on the server
+RUN cd /app/pw && find tests -name '*.spec.ts' | while read -r f; do grep -qxF "$f" server-tests.txt || rm -f "$f"; done \
+ && echo "Playwright scripts on the server: $(find tests -name '*.spec.ts' | wc -l)"
 RUN useradd --create-home --uid 10001 studio \
  && ln -sfn /opt/e2e-venv /app/e2e_scripts/.venv \
  && mkdir -p /data /app/artifacts /app/logs /app/backups \

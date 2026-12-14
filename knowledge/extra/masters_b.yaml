@@ -1,0 +1,740 @@
+area: masters_b
+summary: |
+  Assorted master, utility, migration, online-store, payroll and PharmaNxt screens of MargBooks
+  (newmarg-webangular20) that no other knowledge file covered: Membership master, Split Database,
+  Approval Process (workflow rules), Tally/Busy data migration and Tally export, Company Wise Daily
+  Summary Report, Online Store (dashboard, create store, item lists), Ease Of Gst, MargPay
+  (Marg Fintech) registration, Multi-Editing criteria window, Other Products, the Payroll module
+  (Staff Register > Attendance & Payroll, Approvals & Leave, Run Payroll, Settings, Staff page,
+  Monthly Attendance Register, Salary Register) and PharmaNxt (Free Drug Helpline register + item search).
+  Texts are copied from code-kb (system-kb screen cards, component code and module docs). A label/id
+  pair is only given when code-kb shows both; "id" holds the Angular form control / ngModel name
+  from code (not always the DOM id). Lines that code-kb does not prove are marked "# unverified".
+  Payroll screens (route prefix /payroll, lazy module payroll.module.ts) are gated client-side by an
+  add-on check (CommonService.planecheckAddOnPayroll) on Attendance and Approvals & Leave only.
+
+screens:
+  # ---------------------------------------------------------------- Membership master
+  - name: Membership List (Member Ship Master)
+    route: /mstr/membership
+    menu: "no MenuMaster row; also reachable from the Ledger sub-window (sub.window.other.ts getMembershipIds)"
+    purpose: List and create/modify membership types (code, name, linked scheme) used on ledgers.
+    fields:
+      - label: Search here..
+        id: searchItems (SearchBox)
+        type: text
+        required: false
+        rules: ["externalFilterChanged filters the grid client side"]
+      - label: Code (popup AddMemberShip)
+        id: code
+        type: text
+        required: true  # unverified
+        rules:
+          - "Suggested by GET Membership/code (MemberShip.generateCode)"
+          - "checkDuplicateCode runs on keyup/focus, only against the rows loaded in the grid"
+      - label: Membership Name (popup AddMemberShip)
+        id: memebershipname
+        type: text
+        required: true  # unverified
+        rules:
+          - "checkDuplicateName runs on keyup/focus against the loaded grid only"
+          - "validate() name-duplicate block never runs (isNullOrEmpty on the form object is false) - SM-B-06"
+          - "Server never checks duplicates (count command built but not executed) - SM-B-05"
+      - label: Scheme (popup AddMemberShip)
+        id: SchemelinkId
+        type: select
+        required: false  # unverified
+        rules: ["Options from SchemeMaster/GetSchemeMaster"]
+    grid_columns:
+      - {label: Code, id: code, type: text, required: false, rules: []}
+      - {label: Membership Name, id: memebershipname, type: text, required: false, rules: []}
+      - {label: Action, type: action, required: false, rules: ["edit / delete per row"]}  # unverified (delete action)
+    buttons:
+      - "Create (openAddPopup) opens popup AddMemberShip (selector app-MemberShip)"
+      - "Popup Save / Close (buttonEvent, close)"
+    messages:
+      - text: "MemberShip name already exists"  # unverified (text = "MemberShip name" + AlertMsg.Alreadyexists; constant body not indexed)
+        when: "validate() finds the same name in the grid (dead code path, see rules)"
+    flows:
+      - "Open: GET Membership/List?complinkid -> grid (code, memebershipname, SchemelinkId)"
+      - "Create: Create -> popup -> Code pre-filled from Membership/code -> name, scheme -> Save -> POST Membership/Save -> dbo.MemberShipmaster (+ AuditTrail)"
+      - "Delete goes through Membership/Save (MemberShip.Delete inside InsertUpdateMemberShip)"  # unverified (ActionType value not seen)
+    rules:
+      - "Rights: list GetRoleRight('MemberShip','Master'); popup uses GetRoleRight('StationMaster','Master') (copy of Station)"
+      - "Server validates the user name (APIValidation.IsValidUserName) before insert/update"
+
+  # ---------------------------------------------------------------- Split Database
+  - name: Split Database
+    route: /mstr/splitdatabase
+    menu: "no menu row matched (also routed as /splitdatabase, /setup/splitdatabase, /menu/splitdatabase, /report/splitdatabase)"
+    purpose: Four-step wizard that creates a new database (new books) for an organisation from a chosen split date, carrying forward balances, bills and stock.
+    fields:
+      - label: Organisation to split
+        id: orgIndex
+        type: select
+        required: true  # unverified
+        rules:
+          - "Organisations from GET Company/list (getComList); a hard-coded demo list (orgs) also exists in the component"  # unverified (which one renders)
+          - "onOrgChange reloads Company/GetFinancialYears"
+      - label: Choose the date your new book should start
+        id: splitDataModel.SplitDate
+        type: date
+        required: true
+        rules:
+          - "'Use recommended' button fills the recommended date (label in code: 'Use recommended · 1 Sep 2025')"
+          - "Period chips: 'Current year Used in FY 2025–26', 'Previous year Used in FY 2024–25', 'Last 2 years Current + previous' (setPeriod)"
+      - label: What moves into the new database - Opening balances
+        id: splitDataModel.SplitOptions.OpeningBalances
+        type: checkbox
+        required: false
+        rules: ["toggleCarry"]
+      - label: What moves into the new database - Bill by bill outstandings
+        id: splitDataModel.SplitOptions.BillByBillOutstandings
+        type: checkbox
+        required: false
+        rules: ["toggleCarry"]
+      - label: What moves into the new database - Stock and item masters
+        id: splitDataModel.SplitOptions.StockAndItemMasters
+        type: checkbox
+        required: false
+        rules: ["Also bound: splitDataModel.DBSplitOptions.StockAndItemMasters"]
+      - label: Batch clean-up
+        type: checkbox
+        required: false
+        rules: []  # unverified (control name not in code-kb)
+    grid_columns: []
+    buttons:
+      - "✕ (onClose)"
+      - "Use recommended"
+      - "Cancel / ← Back / Next (step labels Organisation, Split date, Options, Review)"
+      - "Split database --> (runSplit)"
+      - "Open new database →"
+      - "Split another company (reset)"
+    messages:
+      - text: "Pls. Re-login"
+        when: "Util/CheckSplitData polling returns status 1 (split finished); step becomes 'success'"
+      - text: "<res.error.message from server>"
+        when: "Util/CheckSplitData returns status 3 (split failed); wizard returns to step 1"
+    flows:
+      - "Headings during run: 'Creating your new database…' with steps 'Backing up the source database', 'Carrying forward opening balances & bills', 'Copying stock, items & history', 'Finalising the new database'; then 'New database is ready'"
+      - "runSplit: Reports/TrialBalanceReport, then POST Util/SplitData (usp_InsertOpeningOutstanding, usp_InsertBatchOpening, usp_InsertSaleChallanBill, usp_InsertPurchaseChallanBill, usp_InsertVoucherAndAccountingDetails; writes UserDBInfo / PartitionUserDBInfo)"
+      - "Then polls GET Util/CheckSplitData?utilLinkid&emailId until status 1 or 3"
+    rules:
+      - "Destructive/long-running: do NOT run on a shared QA company"
+      - "fyStart/fyEnd and the 'used' counts are constants in the component (2025-04-01..2026-04-01)"
+
+  # ---------------------------------------------------------------- Approval Process list
+  - name: Approval Process (rule list)
+    route: /other/approval-process
+    menu: "Other Tools > Approval Process (MenuMaster linkid 944475617938681)"
+    purpose: List, create, edit and delete approval workflow rules (WorkflowSetup) per transaction type.
+    fields:
+      - label: Search here..
+        id: SearchBox
+        type: text
+        required: false
+        rules: ["Debounced 300 ms quick filter; no match shows 'No Matching Record Found.'"]
+      - label: Date filter (Today / Yesterday / This week / Last week / This month / Last month / Custom + Apply)
+        id: "Today, Yesterday, thisweek, lastweek, thisMonth, lastmonth, Apply"
+        type: radio
+        required: false
+        rules: ["CustomDate opens custom range"]
+    grid_columns:
+      - {label: S.No., type: text, required: false, rules: ["SrNoTemplate"]}
+      - {label: Allocated Branch, type: text, required: false, rules: ["Only when Control Room 4039 (Multi branch management) index 6 = T and SelectedCompany.ParentCompLinkid == 0"], settings: ["CR 4039 Multi branch management"]}
+      - {label: Transaction Type, id: Transaction, type: text, required: false, rules: ["processtypename"]}
+      - {label: Last Updated, id: LastUpdated, type: text, required: false, rules: []}
+      - {label: Status, id: Status, type: text, required: false, rules: ["Grid SQL returns no Status column - cell likely empty (static inference)"]}
+      - {label: Action, type: action, required: false, rules: ["edit and delete (isedit 1, isdelete 1)"]}
+    buttons:
+      - "Create/F2 (createNew) -> /other/approval-component (ApprovalProcessComponent rule editor)"
+      - "Back (backPage) -> /mb/utillity-menu"
+    messages: []
+    flows:
+      - "Open: WorkFlow/GetApprovalMasterCount; 0 rows -> app-nodata-screen 'Approval Process'; else WorkFlow/getGridData"
+      - "Edit: Action edit -> /other/approval-component with linkId -> WorkFlow/getDataBasedOnId (sp_workflowdetails) -> WorkFlow/Save"
+      - "Delete: Action delete -> GET WorkFlow/deleteRecordMaster (deletes WorkflowSetup, WorkflowConditions, WorkflowApprover, WorkflowActions, WorkflowMailDetails)"
+    rules:
+      - "One WorkflowSetup (process type e.g. Purchase Order) -> up to 5 amount conditions -> approvers per condition (level, role, user) + actions row + mail template row"
+      - "Pending items are approved in Pending Approvals (/crm/pending-grid)"
+
+  # ---------------------------------------------------------------- Busy migration
+  - name: Busy Data Migrate (Import Company from Busy to Marg Books)
+    route: /other/busymigrate
+    menu: "Data Migrate screen (/other/datamigrate) > Busy (busyMigrate navigates with state software = 'Busy')"
+    purpose: Import a company's masters/transactions from a Busy database (Access file or MSSQL) into the current MargBooks company.
+    fields:
+      - label: Database Type (Access / MSSQL)
+        id: migrationDatabaseType
+        type: radio
+        required: true
+        rules: ["1 = Access database, 2 = Sql database"]
+      - label: Access File Path
+        id: FolderPath
+        type: text
+        required: true
+        rules:
+          - "Required when Database Type = Access (else 'ImportBulkblank' alert)"
+          - "Path must contain the start year of the company's financial year (FinancialYearFrom first 4 chars), else 'Select Correct Fin Year file'"
+      - label: DataBasename
+        id: DataBasename
+        type: text
+        required: true
+        rules: ["Required when Database Type = MSSQL"]
+      - label: Username
+        id: sqlUserName
+        type: text
+        required: true  # unverified
+        rules: ["MSSQL only"]
+      - label: Password
+        id: sqlPassWord
+        type: password
+        required: true  # unverified
+        rules: ["MSSQL only"]
+      - label: Select Transaction Type
+        id: datatype
+        type: select
+        required: true
+        rules: ["tranType empty -> AlertMsg.ImportBulkblank"]
+      - label: Migration key (placeholder 9856-585425-52458)
+        id: migrationKey
+        type: text
+        required: true  # unverified
+        rules: []
+    grid_columns: []
+    buttons: ["Back", "Import Company", "Go Back", "Import data", "Complete", "OK", "Close"]
+    messages:
+      - text: "Select Correct Fin Year file"
+        when: "Busy + Access: file path does not contain the financial-year start year"
+      - text: "Invalid migration key."
+        when: "Server rejects the migration key (res.error.message shown)"
+      - text: "AlertMsg.ImportBulkblank"  # unverified (constant body not indexed)
+        when: "Transaction type or required path/database fields empty"
+      - text: "AlertMsg.tallyopenerror"  # unverified (constant body not indexed)
+        when: "Migration call fails for any other reason"
+    flows:
+      - "After import: Ledger/DataCorrection, DatabaseUpdation/FinancialYearDataCorrection, DatabaseUpdation/AlterDatabase"
+    rules:
+      - "Same component as /other/tallymigrate; behaviour switches on routeData.software ('Busy' / 'Tally')"
+      - "Do not run on a shared QA company (bulk import)"
+
+  # ---------------------------------------------------------------- Company Wise Summary
+  - name: Company Wise Daily Summary Report
+    route: /other/Company-Wise-Summary-Report
+    menu: "Accounts _Report > Misc. Report > Company Wise Daily Summary Report"
+    purpose: One-row-per-company daily summary (stock, purchase, cash/bank, receipts) across the user's companies/branches.
+    fields:
+      - label: Company Name
+        id: selectedBranch
+        type: select
+        required: true  # unverified
+        rules: ["Options from GET Company/list"]
+      - label: Date
+        type: date
+        required: true  # unverified
+        rules: ["DateFilterTemplate"]  # unverified
+    grid_columns:
+      - {label: Company Name, type: text, required: false, rules: []}
+      - {label: "Closing Stock  Previous", type: number, required: false, rules: []}
+      - {label: Closing Stock Current, type: number, required: false, rules: []}
+      - {label: Supplier Name, type: text, required: false, rules: []}
+      - {label: "Puchasebill Amount ", type: number, required: false, rules: ["header spelled so in code"]}
+      - {label: Opening Cash Balance, type: number, required: false, rules: []}
+      - {label: Cash Balance, type: number, required: false, rules: []}
+      - {label: Cash Balance Bank Name, type: text, required: false, rules: []}
+      - {label: CB Bank Balance, type: number, required: false, rules: []}
+      - {label: Cash Recieve Party Name, type: text, required: false, rules: ["+12 more columns not listed in code-kb"]}
+    buttons: ["Submit (GetReportData)", "Export PDF / Excel / Print (SharedExportImport)", "Back"]
+    messages: []
+    flows:
+      - "Submit -> POST Reports/StockSumamryReportDayWise -> dbo.sp_DataSummaryViewAllCompany (reads SaleChallanBill, PurchaseChallanBill, AccountingDetails, LedgerMaster, ItemMaster, StoreMaster, BranchBill)"
+    rules: []
+
+  # ---------------------------------------------------------------- Online store create
+  - name: Online Store (create store / store profile)
+    route: /other/createStore
+    menu: "Online Store dashboard (/other/onlinestore) > Create store"
+    purpose: Register the company's online store (MargMart) - store details, type, GSTIN, address, working hours - and resync it.
+    fields:
+      - {label: Change Image, type: file, required: false, rules: ["onFileSelected; image compressed by Util/Compress"]}
+      - {label: Store Name, id: storeName, type: text, required: true, rules: []}  # unverified (required)
+      - {label: Email Address, id: emailAddress, type: text, required: false, rules: []}  # unverified (required)
+      - {label: Mobile No., id: mobileNo, type: text, required: true, rules: []}  # unverified (required)
+      - {label: Store Type, id: StoreTypeForm, type: select, required: true, rules: []}  # unverified (required)
+      - {label: Business Type, id: BusinessTypeForm, type: select, required: true, rules: []}  # unverified (required)
+      - {label: GSTIN, id: GSTIN, type: text, required: false, rules: []}  # unverified (required)
+      - {label: State, id: State, type: select, required: true, rules: []}  # unverified (required)
+      - {label: Address Line 1, id: storeAddress1, type: text, required: true, rules: []}  # unverified (required)
+      - {label: Address Line 2, id: storeAddress2, type: text, required: false, rules: []}
+      - label: Working Hour (shift, days, times)
+        id: "workingType, Monday..Sunday, MorningStartTime/MorningEndTime, AfternoonStartTime/AfternoonEndTime, EveningStartTime/EveningEndTime, WholeDayStartTime/WholeDayEndtTime"
+        type: group
+        required: false
+        rules: ["Days are sent as '1'/'0'; times formatted by timeFormat()"]
+    grid_columns: []
+    buttons: ["Back (onlineDash)", "Create Store / Create store (createStore)", "F10 Save Complete Setup -->", "Esc Close", "Resync (ResyncStore)"]
+    messages:
+      - text: "Your Store Verification is Pending ! Click here to verify"
+        when: "Store exists but is not verified (heading on the page)"
+    flows:
+      - "Load: POST MargMart/Get (Usp_GetStoreData, MargMartStore, OnlineStoreData)"
+      - "Save: RegestrationSubmitForOnlineStore -> POST OnlineStore/SaveOnlineStore (OnlineStoreData, main DB); BssApi -> POST MargMart/Save (MargMartStore)"
+      - "Licence sent = last 8 digits of SelectedCompany.linkid"
+    rules: []
+
+  # ---------------------------------------------------------------- Data migrate chooser
+  - name: Data Migrate (choose source software)
+    route: /other/datamigrate
+    menu: "Utilities > Data Migrate"  # unverified (menu text not in code-kb)
+    purpose: Landing page to choose Tally or Busy migration.
+    fields: []
+    grid_columns: []
+    buttons:
+      - "Tally (tallypage) -> /other/tallymigrate with state software 'Tally'"
+      - "Busy (busyMigrate) -> /other/busymigrate with state software 'Busy'"
+      - "Home (marg-home-button)"
+    messages: []
+    flows:
+      - "On open checkIsImported: GET ledger/list (accountgroupfixedid 20,21,23,24,4,6,9,10,12,13,30,31,34,35) to see whether data is already imported (alreadyImported)"
+    rules:
+      - "An alert is shown when data is already imported"  # unverified (text not in code-kb)
+
+  # ---------------------------------------------------------------- Ease of GST
+  - name: Ease Of Gst
+    route: /other/Ease-Of-Gst
+    menu: "Other Tools > Ease Of Gst"
+    purpose: Bulk-change HSN and Tax Category of items (old HSN/Tax Category -> new).
+    fields:
+      - {label: Search, id: SearchBox, type: text, required: false, rules: ["externalFilterChanged"]}
+      - {label: Type, id: Type, type: select, required: false, rules: ["onChangeDropdown"]}
+      - {label: Criteria, id: criteriaFirst, type: select, required: false, rules: []}  # unverified (label)
+    grid_columns:
+      - {label: HSN, type: text, required: false, rules: []}
+      - {label: TaxCategory, type: text, required: false, rules: []}
+      - {label: New Tax Category, type: select, required: false, rules: []}
+      - {label: NewHsn, type: text, required: false, rules: []}
+    buttons: ["Back (backPage)", "F10 Save", "Tax category date (taxCategordate -> OpenTaxDateComponent)"]
+    messages: []
+    flows:
+      - "Load: SalesReport/getHsnAndTaxCategories, SalesReport/ItemLedgerMasterData"
+      - "Save: POST item/UpdateEaseOfGst -> dbo.EsaOfGSTMultiEditCommit (updates ItemMaster, writes HSNCategoryChangeHistory, AuditTrail)"
+    rules:
+      - "Changes item master tax data for all matching items - run only in a QA company"
+
+  # ---------------------------------------------------------------- MargPay
+  - name: Marg Fintech Digital Collection (MargPay registration)
+    route: /other/margpay
+    menu: "no menu row matched"
+    purpose: Three-step registration for MargPay digital collection.
+    fields:
+      - {label: Enter GSTIN, type: text, required: true, rules: ["Step 1. Verify GSTIN"]}  # unverified (required)
+      - {label: Select Bank, type: select, required: true, rules: ["Step 2. Verify Cheque"]}  # unverified (required)
+      - {label: A/c No., type: text, required: true, rules: []}  # unverified (required)
+      - {label: IFSC Code, type: text, required: true, rules: []}  # unverified (required)
+      - {label: Holder Name, type: text, required: true, rules: []}  # unverified (required)
+      - {label: Bank Name, type: text, required: false, rules: []}
+      - {label: Email ID, type: text, required: false, rules: ["Step 3. Other Details"]}
+      - {label: Mobile No., type: text, required: false, rules: []}
+      - {label: Ledger Name, type: text, required: false, rules: []}
+      - {label: Business Type, type: select, required: false, rules: ["+11 more labels in template"]}
+    grid_columns: []
+    buttons: ["Upload GSTIN Certificate", "Upload Blank Cheque", "Shop Image", "Pan Image", "Previous", "Next", "Cancel", "Register"]
+    messages: []
+    flows:
+      - "Previous/Next switch step1/step2/step3 flags only; no API call found in the component (no form controls bound)"
+    rules:
+      - "Static mock-up page: Register posts nothing per code-kb"  # unverified
+
+  # ---------------------------------------------------------------- Multi-Editing criteria
+  - name: Multi-Editing (criteria window)
+    route: /other/MultiEditing-ScreenComponent
+    menu: "Other Tools > Multi-Editing"
+    purpose: Choose up to six filter criteria (Item, Company, Category, Hsn, Salt, Tax-Category) and open the item multi-editing grid (/other/MultiEditing-ItemScreen).
+    fields:
+      - {label: Master, type: select, required: true, rules: ["Disabled; only 'Item' (Ledger option commented out)"]}
+      - label: Criteria 1..6
+        id: "criteriaFirst, criteriaSecond, criteriaThird, criteriaFourth, criteriaFive, criteriaSix"
+        type: select
+        required: true
+        rules: ["Defaults criteriaFirst = 6 (Tax-Category), criteriaSecond = 4 (Hsn), others 0; all Validators.required"]
+      - label: Selection per criterion
+        id: "select1 / Agency, select2, select3, select4 ..."
+        type: multiselect
+        required: false
+        rules: ["Comma list of linkids; '---Blank---' and 'All' options; '--> X' removes (removeSpan)"]
+    grid_columns: []
+    buttons: ["Back (backPage)", "OK (onClickOk)", "Cancel"]
+    messages: []
+    flows:
+      - "Load: SalesReport/ItemAllMasterDropDown, SalesReport/ItemLedgerMasterData / ItemLedgerMasterData1, User/List"
+      - "OK: Reports/SaveCriteria (FilterCriteria) -> opens Multi Editing grid (MultiEditingScreenComponent): SalesReport/ItemListMultiEditing1, F10 Update -> Item/MultiEditingItemSave (dbo.BulkItemImport), stock -> StockOpeningBalance/SaveList, MultiEditiongStockUpdate"
+    rules:
+      - "Grid edits item masters in bulk - QA company only"
+
+  # ---------------------------------------------------------------- Online store dashboard
+  - name: Online Store (dashboard)
+    route: /other/onlinestore
+    menu: "Online Store (MenuMaster linkid 944475617938651)"
+    purpose: Marketing landing page of the online store; opens store creation.
+    fields: []
+    grid_columns: []
+    buttons: ["Add Item / create store (createStore)"]
+    messages:
+      - text: "Ab Karo Apna Bussiness Online"
+        when: "Page heading"
+      - text: "To Make More Money Launch your business online in just 30 seconds."
+        when: "Page heading"
+    flows:
+      - "On open: POST MargMart/Get; createStore navigates to /other/createStore"  # unverified (target of createStore from dashboard)
+    rules: []
+
+  # ---------------------------------------------------------------- Online store item list (MargMart)
+  - name: Online Store Item List (MargMart)
+    route: /other/onlineStore/itemlist
+    menu: "no menu row matched (opened from Online Store)"
+    purpose: Upload items to / un-map items from the MargMart online store, set price type and tax inclusion.
+    fields:
+      - {label: Search..., id: searchText, type: text, required: false, rules: ["ItemSearch on keydown"]}
+      - {label: Status, id: selectedStatus, type: select, required: false, rules: ["selectedStatusChange"]}  # unverified (label)
+      - {label: Price Type, id: selectedPriceType, type: select, required: false, rules: []}
+      - {label: Tax Inc., id: selectedTaxType, type: select, required: false, rules: []}
+      - {label: In stock (per item), id: element.inStock, type: checkbox, required: false, rules: []}
+    grid_columns: []
+    buttons: ["Upload Item (UploadItemToMargMart)", "Un-Map Item (unMapItems)", "Back", "-->", "Edit Product (ItemEdit -> OnlineStoreImageEdit)", "More Option", "Filter (ItemListFilter: Category, Agency)"]
+    messages: []
+    flows:
+      - "Load: POST MargMart/OnlineStoreItemList (usp_OnlineStoreItemList), GET MargMart/GetMargMartItemCount, GET category/list"
+      - "Upload: POST item/onlinestoredata (ItemUploadedonMargMart, ItemImage)"
+      - "Un-map: POST Item/UploadMargMartItemdata"
+      - "Image edit: MargMart/UpdateItem, Util/DeleteItemImage, Util/URLtobase64"
+    rules: []
+
+  # ---------------------------------------------------------------- Online store product list (new)
+  - name: Online Store Product List (Item List)
+    route: /other/onlineStore/onlinestoreitemlist
+    menu: "no menu row matched"
+    purpose: Map / un-map / hide company items on the (new) online store.
+    fields:
+      - {label: "Search by Product, Code, Brand, Barcode...", id: searchText, type: text, required: false, rules: []}
+      - {label: "All / Mapped Item / Un-Mapped Item", id: selectedFilter, type: radio, required: false, rules: ["applyFilters"]}
+      - {label: Item type, id: itemType, type: select, required: false, rules: []}  # unverified (label)
+      - {label: Select all, id: isAllSelected, type: checkbox, required: false, rules: ["toggleSelectAll"]}
+      - {label: Row select, id: product.isSelected, type: checkbox, required: false, rules: ["checkIfAllSelected"]}
+    grid_columns:
+      - {label: Image, type: image, required: false, rules: []}
+      - {label: Product, type: text, required: false, rules: []}
+      - {label: Item Code, type: text, required: false, rules: []}
+      - {label: Brand, type: text, required: false, rules: []}
+      - {label: M.R.P., type: number, required: false, rules: []}
+      - {label: Sale Rate, type: number, required: false, rules: []}
+      - {label: Net Rate, type: number, required: false, rules: []}
+      - {label: Stock, type: number, required: false, rules: []}
+      - {label: Action, type: action, required: false, rules: ["Edit Product, hide toggle (toggleHide)"]}
+    buttons: ["Upload Item (uploadItems)", "Un-Map Item (unMapped)", "Back (backPage)"]
+    messages: []
+    flows:
+      - "Load: POST OnlineStore/GetItemListForMapping (Usp_GetItemListForOnlineStoreNew), GET category/list; infinite scroll (onScroll)"
+      - "Upload: POST OnlineStore/InsertOnlineStoreItems; Hide: POST OnlineStore/HideItemFromOnlineStore (OnlineStoreNew)"
+    rules: []
+
+  # ---------------------------------------------------------------- Other products
+  - name: Other Products
+    route: /other/other-product
+    menu: "Other Products"
+    purpose: Tiles linking to other Marg products.
+    fields: []
+    grid_columns: []
+    buttons:
+      - "Payroll Software (MargHrLink -> POST LoginUser/LoginHrExpert)"
+      - "Marg Analytics BETA (gotoAnalyticsWindow -> POST Analytics/configbi)"
+      - "Data Sharing / EcodSecure"  # unverified (tile-handler pairing)
+      - "Your Personal Ecommerce Portal (MargMart)"
+      - "API (openApi), Marg Labz (marglabz)"
+    messages: []
+    flows: ["Each tile opens an external product or service; nothing is saved in MargBooks"]
+    rules: []
+
+  # ---------------------------------------------------------------- Tally export
+  - name: Export To Tally
+    route: /other/tally-export
+    menu: "Other Tools > Tally Export"
+    purpose: Export MargBooks vouchers (sale, purchase, returns, accounting, cancelled) to Tally format.
+    fields:
+      - {label: Date Range, type: daterange, required: true, rules: ["GetDateRange"]}  # unverified (required)
+      - {label: Sale, id: sale, type: checkbox, required: false, rules: ["dataType 2"]}
+      - {label: Purchase, id: purchase, type: checkbox, required: false, rules: ["dataType 17"]}
+      - {label: Sale Return, id: saleRet, type: checkbox, required: false, rules: ["dataType 6,4"]}
+      - {label: Purchase Return, id: purchaseRet, type: checkbox, required: false, rules: ["dataType 20,22"]}
+      - {label: Accounting, id: Accounting, type: checkbox, required: false, rules: []}
+      - {label: Cancelled voucher, id: cancelvch, type: checkbox, required: false, rules: []}  # unverified (label)
+      - {label: Search, id: SearchBox, type: text, required: false, rules: []}
+    grid_columns:
+      - {label: Date, type: date, required: false, rules: []}
+      - {label: Voucher No., type: text, required: false, rules: []}
+      - {label: Party Name, type: text, required: false, rules: []}
+      - {label: Tran. Type, type: text, required: false, rules: []}
+    buttons: ["Back (backPage)", "OK", "Export to Tally (tallyfilter(1) -> export)"]
+    messages:
+      - text: "Select Transaction Type"
+        when: "Export with none of Sale / Purchase / Sale Return / Purchase Return ticked"
+    flows:
+      - "Export: POST ExcelDataImport/TallyDataExport (DataSyncSvc; writes Notification/UserNotification)"
+      - "Exported list: POST Util/GetTallyDataExportData"
+    rules: []
+
+  # ---------------------------------------------------------------- Tally migration
+  - name: Tally Data Migrate (Import Company from Tally to Marg Books)
+    route: /other/tallymigrate
+    menu: "Data Migrate screen (/other/datamigrate) > Tally (state software = 'Tally')"
+    purpose: Import a company from Tally into the current MargBooks company.
+    fields:
+      - {label: Select Tally Version, type: select, required: true, rules: ["gettallyVersionvalue"]}  # unverified (required)
+      - {label: Select Transaction Type, id: datatype, type: select, required: true, rules: ["tranType empty -> AlertMsg.ImportBulkblank"]}
+      - {label: Migration key (placeholder 9856-585425-52458), id: migrationKey, type: text, required: true, rules: []}  # unverified (required)
+    grid_columns: []
+    buttons: ["Back", "Import Company", "Go Back", "Import data", "Complete", "OK", "Close"]
+    messages:
+      - text: "Invalid migration key."
+        when: "Server rejects the migration key"
+      - text: "AlertMsg.tallyopenerror"  # unverified (constant body not indexed)
+        when: "Migration fails for another reason (Tally not open etc.)"
+    flows:
+      - "Same component as /other/busymigrate (TallyDataMigrate); after import Ledger/DataCorrection, DatabaseUpdation/FinancialYearDataCorrection, DatabaseUpdation/AlterDatabase"
+    rules: ["Do not run on a shared QA company (bulk import)"]
+
+  # ---------------------------------------------------------------- Payroll: approvals & leave
+  - name: Approvals & Leave
+    route: /payroll/approvalsleave
+    menu: "Staff Register > Approvals & Leave"
+    purpose: Approve or reject pending paid-leave (PL) and out-duty (OD) requests; view leave balance per staff.
+    fields:
+      - label: Add a note (optional)
+        id: noteText
+        type: text
+        required: false
+        rules: ["placeholder 'e.g. Approved, arrange counter cover'"]
+    grid_columns:
+      - {label: STAFF, type: text, required: false, rules: ["leave-balance table"]}
+      - {label: TAKEN, type: number, required: false, rules: ["per leave type column (leaveTypeColumns)"]}
+      - {label: REMAINING, type: number, required: false, rules: []}
+    buttons: ["← Attendance & Payroll (goBack)", "✗ Reject", "✓ Approve", "Leave types (-> /payroll/settings)", "↓ Export (exportLeaveBalance)"]
+    messages:
+      - text: "No pending requests."
+        when: "No PL/OD attendance rows with ApprovalStatus Pending or empty"
+      - text: "maximun limit exceeded, kindly add on to proceed"
+        when: "Payroll add-on check (planecheckAddOnPayroll) returns true; then navigates to support/managesubscription?id=1"
+    flows:
+      - "Load (forkJoin): GET AddStaff/List, GET Attendance/List (unfiltered), GET LeaveType/List"
+      - "Requests are derived from PayrollAttendance rows with Status PL or OD, grouped per staff+status, consecutive days merged; days = number of rows"
+      - "Approve/Reject: POST Attendance/Save once per day of the request"
+    rules: []
+
+  # ---------------------------------------------------------------- Payroll: attendance
+  - name: Staff Attendance & Payroll
+    route: /payroll/attendance
+    menu: "Staff Register > Attendance & Payroll"
+    purpose: Mark daily attendance per staff, add staff, jump to Run Payroll / staff page / approvals.
+    fields:
+      - {label: Search employee..., id: searchText, type: text, required: false, rules: ["filters name / role / mobile"]}
+      - {label: Date navigator (Today, prev/next day), type: date, required: true, rules: ["changeDate"]}
+      - label: Mark attendance (per staff)
+        type: segmented
+        required: false
+        rules:
+          - "P Present, A Absent, HD Half day, PL Paid leave, WO Weekly off, OD Out duty"
+          - "Each choice saves immediately (POST Attendance/Save); PL and OD are saved with ApprovalStatus 'Pending'"
+    grid_columns:
+      - {label: STAFF NAME, type: text, required: false, rules: []}
+      - {label: MOBILE, type: text, required: false, rules: []}
+      - {label: TO BE PAID, type: number, required: false, rules: []}
+      - {label: MARK ATTENDANCE, type: segmented, required: false, rules: []}
+      - {label: ACTION, type: action, required: false, rules: ["view details -> /payroll/staffedit/:linkid"]}
+    buttons: ["₹ Run Payroll (-> /payroll/runpayroll)", "+ Add Staff · F2 (AddStaffComponent modal)", "Today", "Mark all Present", "Mark all Weekly Off", "↓ Export", "Add staff", "View all approvals (-> /payroll/approvalsleave)"]
+    messages:
+      - text: "maximun limit exceeded, kindly add on to proceed"
+        when: "Payroll add-on check returns true (plan/add-on expired or trial limits); redirects to support/managesubscription?id=1"
+      - text: "Unable to load salary settings. Reopen this window before saving."
+        when: "Add Staff modal: Settings/List failed while opening"
+    flows:
+      - "Load: GET AddStaff/List, GET Attendance/List for the selected date"
+      - "Add Staff modal: Name, Mobile No., Designation, Date of joining, Payout type (Monthly/Daily/Weekly), Salary cycle, Salary (or Basic/HRA/Allowances when structured); Employee id suggested EMP-nnn; F10 save -> POST AddStaff/Save"
+    rules:
+      - "No server-side validation of status codes; no payable-day calculation here"
+      - "Employee id uniqueness not enforced (FE or DB)"
+
+  # ---------------------------------------------------------------- Payroll: monthly attendance register
+  - name: Monthly Attendance Register
+    route: /payroll/reports/monthlyattendanceregister
+    menu: "no MenuMaster row (reached from Staff Register > Reports)"
+    purpose: Month grid of daily attendance codes per staff with present/absent/leave/weekly-off totals.
+    fields:
+      - {label: Month, id: selectedMonth, type: month, required: true, rules: ["onPeriodChange reloads"]}
+    grid_columns:
+      - {label: Staff Name, type: text, required: false, rules: []}
+      - {label: "1..N (day of month)", type: text, required: false, rules: ["dayColumns"]}
+      - {label: Present, type: number, required: false, rules: []}
+      - {label: Absent, type: number, required: false, rules: []}
+      - {label: Leave, type: number, required: false, rules: []}
+      - {label: Weekly Off, type: number, required: false, rules: []}
+    buttons: ["Back (goBack)", "Excel (exportExcel -> MonthlyAttendanceRegister_<month>.xlsx, sheet 'Attendance Register')", "Print (printRegister - TODO in code, does nothing)"]
+    messages: []
+    flows: ["Load: GET AddStaff/List, GET Attendance/List"]
+    rules: ["Grid column labels above are the Excel export headers; on-screen headers not in code-kb"]  # unverified
+
+  # ---------------------------------------------------------------- Payroll: salary register
+  - name: Salary Register
+    route: /payroll/reports/salaryregister
+    menu: "no MenuMaster row (reached from Staff Register > Reports)"
+    purpose: Month-wise salary register per staff.
+    fields:
+      - {label: Month, id: selectedMonth, type: month, required: true, rules: ["onPeriodChange"]}
+    grid_columns:
+      - {label: STAFF, type: text, required: false, rules: []}
+      - {label: ROLE, type: text, required: false, rules: []}
+      - {label: DAYS, type: number, required: false, rules: []}
+      - {label: GROSS, type: number, required: false, rules: []}
+      - {label: ADDITIONS, type: number, required: false, rules: []}
+      - {label: DEDUCTIONS, type: number, required: false, rules: []}
+      - {label: NET PAID, type: number, required: false, rules: []}
+      - {label: STATUS, type: text, required: false, rules: []}
+      - {label: MODE, type: text, required: false, rules: []}
+    buttons: ["Back (goBack)", "↓ Excel", "📄 PDF", "🖨 Print"]
+    messages: []
+    flows: ["Load: GET AddStaff/List, GET SalaryRegister/List"]
+    rules: ["PayrollSalaryRegister has no writer in the code - register may stay empty (doc: 'SalaryRegister GET only')"]
+
+  # ---------------------------------------------------------------- Payroll: run payroll
+  - name: Run Payroll
+    route: /payroll/runpayroll
+    menu: "Staff Register > Run Payroll"
+    purpose: Monthly payroll sheet; add bonus/deductions, pay selected staff.
+    fields:
+      - {label: Period (month), id: selectedMonth, type: month, required: true, rules: ["onPeriodChange"]}
+      - {label: Select staff, id: staff.selected, type: checkbox, required: false, rules: ["toggleSelectAll"]}
+      - {label: Amount (addition/deduction modal), id: adjustmentAmount, type: number, required: true, rules: ["saveAdjustment -> POST RunPayroll/Save"]}  # unverified (required)
+    grid_columns:
+      - {label: STAFF, type: text, required: false, rules: []}
+      - {label: PAYABLE DAYS, type: text, required: false, rules: ["Literal '31/31' - not computed from attendance"]}
+      - {label: GROSS, type: number, required: false, rules: ["= staff master Salary"]}
+      - {label: ADDITIONS, type: number, required: false, rules: ["editAddition"]}
+      - {label: DEDUCTIONS, type: number, required: false, rules: ["editDeduction"]}
+      - {label: NET PAYABLE, type: number, required: false, rules: ["gross + additions - deductions, 2 dp"]}
+      - {label: STATUS, type: text, required: false, rules: []}
+    buttons: ["← Attendance & Payroll", "+ Add bonus / incentive", "↓ Export sheet", "₹ Pay Selected ( )", "× / Cancel (adjustment modal)"]
+    messages: []
+    flows:
+      - "Load: GET AddStaff/List, RunPayroll/List, Payslip/List, AdvancesLoans/List"
+      - "Pay Selected (needs >= 1 selected) -> Pay Salary modal -> POST PaySalary/Save -> per staff POST RunPayroll/Save Status=Paid (advance recovery applied server side)"
+    rules:
+      - "No PF/ESI/PT/TDS, overtime or ledger/voucher posting"
+      - "No lock against paying the same period twice (only duplicate-recovery guard)"
+
+  # ---------------------------------------------------------------- Payroll: settings
+  - name: Payroll Settings
+    route: /payroll/settings
+    menu: "Staff Register > Settings"
+    purpose: Attendance reminders, weekly off, shift, salary mode, overtime, leave types and holidays.
+    fields:
+      - {label: Daily reminder, id: dailyReminder, type: toggle, required: false, rules: ["each toggle re-saves the whole row: POST Settings/Save"]}
+      - {label: Remind at, id: remindAt, type: select, required: false, rules: ["9:00 AM, 10:00 AM, 11:00 AM"]}
+      - {label: Skip reminder on weekly off, id: skipReminderOnWeeklyOff, type: toggle, required: false, rules: []}
+      - {label: Weekly off day, id: offDay, type: select, required: false, rules: ["Sunday..Saturday"]}
+      - {label: Count weekly off as paid, id: countWeeklyOffAsPaid, type: toggle, required: false, rules: []}
+      - {label: Rotational off, id: rotationalOff, type: toggle, required: false, rules: []}
+      - {label: Flat salary, id: flatSalary, type: radio, required: false, rules: ["setSalaryMode"]}
+      - {label: Structured salary, id: structuredSalary, type: radio, required: false, rules: ["When on, Add Staff asks Basic/HRA/Allowances and Salary is read-only"]}
+      - {label: Overtime pay, id: overtimePay, type: toggle, required: false, rules: []}
+    grid_columns:
+      - {label: Leave types, type: list, required: false, rules: ["LeaveType/List; add/edit -> AddLeaveTypeComponent -> LeaveType/Save"]}
+      - {label: Holidays, type: list, required: false, rules: ["PayrollHoliday/List restricted to the company book year; add -> AddHolidayComponent -> PayrollHoliday/Save"]}
+    buttons: ["Back (goBack)", "Retry (loadSettings)", "Edit shift (EditShiftComponent; defaults 10:00 AM - 6:00 PM, late grace 15 min, half-day below 4 hours)", "Add leave type", "Add holiday"]
+    messages:
+      - text: "Unable to save payroll settings. Reload to restore the saved values."
+        when: "POST Settings/Save fails"
+    flows: ["Load: GET Settings/List (first non-deleted row is the singleton), LeaveType/List, PayrollHoliday/List"]
+    rules: ["Weekly off / paid-unpaid settings are captured but not used by Run Payroll"]
+
+  # ---------------------------------------------------------------- Payroll: staff page
+  - name: Staff page (Staff Edit)
+    route: /payroll/staffedit/:linkid
+    menu: "no MenuMaster row (Attendance & Payroll > view details)"
+    purpose: One staff member - overview, attendance, salary & payslips, advances & loans, documents; edit, give advance, payslip, delete.
+    fields: []
+    grid_columns:
+      - {label: "Date / Status / In / Out / Note", type: grid, required: false, rules: ["Attendance tab (Attendance/List of the month filtered client side by StaffLinkId)"]}
+      - {label: "Month / Payable days / Gross / Additions / Deductions ...", type: grid, required: false, rules: ["Salary & Payslips tab (Payslip/List)"]}
+    buttons: ["← Attendance & Payroll", "✎ Edit (AddStaffComponent 'Edit staff')", "₹ Give Advance", "💾 Generate Payslip", "🗑 Delete", "↑ Export", "+ Give Advance", "Download (document)"]
+    messages:
+      - text: "AlertMsg.deleteConfirmation (Are you sure you want to delete ?)"  # unverified (text from messages.yaml, itself unverified)
+        when: "Delete clicked"
+    flows:
+      - "Tabs: Overview, Attendance, Salary & Payslips, Advances & Loans, Documents"
+      - "Load: GET AddStaff/List (whole list, filtered by route linkid - AddStaff/Get unused)"
+      - "Delete: soft delete POST AddStaff/Save with ActionType 'd'"
+      - "Documents: StaffDocument/List, StaffDocument/Save, StaffDocument/Get"
+    rules: ["No add-on check on this page"]
+
+  # ---------------------------------------------------------------- PharmaNxt register
+  - name: PharmaNxt - Free Drug Helpline (Register)
+    route: /pharmanxt
+    menu: "no menu row matched"
+    purpose: Register the company with PharmaNxt (manufacturer / distributor / retailer) with OTP and geo location.
+    fields:
+      - {label: "Type (Manufacturing / Distributor / Retailer)", id: type, type: radio, required: true, rules: ["values 1 / 2 / 3; default 3"]}
+      - {label: Company Name, id: pharmaName, type: text, required: true, rules: []}
+      - {label: Regd. E-mail, id: pharmaEmail, type: text, required: false, rules: ["valid e-mail, max 60"]}
+      - {label: Regd. Mobile, id: pharmaMobile, type: text, required: true, rules: ["exactly 10 digits"]}
+      - {label: OTP, id: pharmaOtp, type: text, required: false, rules: ["RegisterUser/CheckOTP"]}  # unverified (label)
+      - {label: Address, id: pharmaAddress, type: text, required: true, rules: []}
+      - {label: Pincode, id: pharmaPincode, type: text, required: true, rules: ["PharmaNxt/GetGeoCoding fills lat/long"]}  # unverified (geo trigger)
+      - {label: Contact Person, id: pharmaContactPerson, type: text, required: true, rules: []}  # unverified (label)
+      - {label: Contact Number, id: pharmaContactNumber, type: text, required: true, rules: ["exactly 10 digits"]}  # unverified (label)
+      - {label: Latitude, id: pharmaLatitude, type: text, required: false, rules: []}
+      - {label: Longitude, id: pharmaLongitude, type: text, required: false, rules: []}
+      - {label: Search within (km), id: pharmaSearchWithin, type: number, required: true, rules: ["default 50"]}  # unverified (label)
+    grid_columns: []
+    buttons: ["Save / Register (buttonEvent)"]  # unverified (button texts)
+    messages:
+      - text: "Basic Information Updated Successfully"
+        when: "RegistrationV3 result for an already registered company"
+      - text: "successfully registered"
+        when: "RegistrationV3 result for a new registration"
+    flows:
+      - "PharmaNxt/isRegisteredWithMargbook, then RegistrationV3 (Type, Name, PINCode, Email, Mobile, ContactPerson, ContactNumber, Latitude, Longitude, Address, DistReach); Util/SaveDataForModule (UtilData)"
+      - "Esc -> /dashboard"
+    rules: []
+
+  # ---------------------------------------------------------------- PharmaNxt item search
+  - name: PharmaNxt - Search Item Window
+    route: /pharmanxt/pharmanxt-item-list
+    menu: "no menu row matched"
+    purpose: Free drug helpline search - find items, substitutes, salts, map companies.
+    fields:
+      - {label: Find Item, id: SearchBox, type: text, required: false, rules: ["focused on open; searchKeyDown -> GetInfoDetailsNew (FilterText)"]}
+    grid_columns:
+      - {label: Item Name, type: text, required: false, rules: []}
+      - {label: Strength, type: text, required: false, rules: []}
+      - {label: Type, type: text, required: false, rules: []}
+      - {label: Packing, type: text, required: false, rules: []}
+      - {label: Mrp, type: number, required: false, rules: []}
+      - {label: Company, type: text, required: false, rules: []}
+      - {label: HSN Code, type: text, required: false, rules: ["from Others split on ';'"]}
+      - {label: GST%, type: number, required: false, rules: ["from Others split on ';'"]}
+      - {label: Substitute, type: link, required: false, rules: ["ItemAlternate_POST"]}
+      - {label: Google, type: link, required: false, rules: []}
+    buttons: ["Change My Info (openChangeInfoPopup)", "Salt Search (openSaltSearchPopup)", "Map Company (openCompanyMap)", "Settings"]
+    messages: []
+    flows:
+      - "Double-click a row -> item wise details (openItemWiseSearch; ItemParty for parties)"
+    rules: []
+
+sources:
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/{master,splitdatabase,approval-system,app-datasync,report,online-store,margsetup,margpay,app-others,payroll,pharmanxt}.md (5. Screens cards)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/simple-masters-b.md#4-membership (SM-B-05..07)"
+  - "codekb:code:newmarg-webangular20:add.MemberShip.component.ts#validate; split-database.component.ts#CheckSplitData; Tallydatamigrate.component.ts#tallymigration; dataMigrate.component.ts; tally.Export.component.ts#tallyfilter; OnlineStore components; run-payroll.component.ts#paySelected; monthly-attendance-register exportExcel; staff-edit deleteStaff"
+  - "codekb:md:newmarg-webangular20:.claude/docs/approval-system/approval-setup-screens.md (2.2 grid and actions), backend-workflow-engine.md (2.1)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/marg-setup-module/multi-editing-rearrange-nonworking.md (4.1)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/payroll-module/{staff-attendance-leave,payroll-run-payslip-advances-reports,backend-host-and-structure}.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/pharmanxt-module-analysis.md (4, 5)"
+  - "codekb:api:margbookscoreapi (Membership/*, Util/SplitData, WorkFlow/deleteRecordMaster, Item/UpdateEaseOfGst, MargMart/OnlineStoreItemList, Settings/Save, AddStaff/Save)"
+  - "knowledge/screens_index.yaml (route, component, route_def, file)"

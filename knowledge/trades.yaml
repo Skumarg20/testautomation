@@ -1,0 +1,539 @@
+# MargBooks knowledge base - area: trades (business types)
+# Built from code-kb (MargBooks code, docs, Jira) only. No browser, no MargBooks run.
+# Lines ending in "# unverified" were inferred or only partly seen in the KB.
+area: trades
+summary: >
+  A MargBooks company has one business type (trade), chosen at company creation. It is stored in
+  CompanyMaster.bustype (Lookup 1001). The companies you can create are 2 Automobile, 3 Billing [General],
+  5 Chemist [Pharmacy], 8 Garment, 12 Mobile Trade, 13 Pharma Distribution [Batch], 17 Supermarket/Grocery
+  and 19 Computer Hardware. The trade does three things.
+  (1) It seeds the company's Control Room defaults (ProfileMaster rows from the ProfileString in
+  margerpmodel/Profiler.cs, through MargDBManager.CreateCompanyPawerDataTradewise).
+  (2) It switches menus on or off (StaticDataDal.GetTradeWiseMenus).
+  (3) It changes screens directly, through bustype / TradeEnum checks in the Angular client (isChemist,
+  isGroceryTrade, isPharmaChemistOnly) and in the API.
+  Most visible differences come from the Control Room flags the trade seeds, so a test must name both the
+  trade and the settings it relies on.
+  Batch trades: 5, 13 (and 17 through MRP-wise batches).
+  Parameter / serial trades: 2, 8, 12, 19 (Parameters wise Inventory = T).
+  Billing (3) has no batch and no expiry.
+
+business_types:
+  - {id: 2, name: "Automobile", enum: "BusinessType (Enums.cs)", angular_enum: "TradeEnum.automobile (seen in invoice-type-cell-template.ts agInit)", parameter_inventory: true}
+  - {id: 3, name: "Billing [General]", angular_enum: "TradeEnum.billing", batch: false, expiry: false}
+  - {id: 5, name: "Chemist [Pharmacy]", angular_enum: "TradeEnum.chemist", batch: true}
+  - {id: 8, name: "Garment", angular_enum: "TradeEnum.garment", parameter_inventory: true, barcode_management: true}
+  - {id: 12, name: "Mobile Trade", angular_enum: "TradeEnum.mobile (processout.list.component.ts:1013, invoice-type-cell-template.ts)", parameter_inventory: true}
+  - {id: 13, name: "Pharma Distribution [Batch]", angular_enum: "TradeEnum.pharmadistributor (global.ts:18891)", batch: true}
+  - {id: 17, name: "Supermarket/Grocery", angular_enum: "TradeEnum.supermarket", batch: "MRP-wise"}
+  - {id: 19, name: "Computer Hardware", parameter_inventory: true}
+  # The company-create list is filtered to {5,13,3,17,2,8,12,19} (CompanyStaticData.cs:34). Ids 6 and 10 appear in the business-type matrix but cannot be chosen.
+
+screens:
+  - name: Company Create - Business Type
+    route: "company create"  # unverified
+    menu: "Company > Create Company"  # unverified
+    purpose: Choose the trade. It seeds Control Room defaults, menus, the default print template and the item-group/parameter seed data.
+    fields:
+      - {label: "Business Type", id: bustype, type: select, required: true, rules: "list filtered to 5,13,3,17,2,8,12,19 (CompanyStaticData.cs:34); Lookup 1001", settings: [], trades: all}
+    flows:
+      - "Create company -> MargDBManager.CreateCompanyPawerDataTradewise seeds ProfileMaster for the bustype (MargDBManager.cs:1784-1830)"
+      - "bustype 2/8/12/19 -> item-group default seeded (MargDBManager.cs:5407), GroupMaster + ParameterConfiguration seeded (MargDBManager.cs:2943-2976)"
+      - "setTemplateAsPerBusinessType: pharmadistributor -> 'Full-Page'/'Pharma Full Page'; chemist -> 'Chemist Billing'; garment -> 'Para-Serial-Page'; supermarket -> 'Thermal'; billing -> 'Full-Page'"
+      - "PharmaNxt registration type = Distributor when bustype==13, else Retailer"
+    rules:
+      - "Help videos exist only for bustypes 2, 3, 5, 8, 12, 13, 17, 19"
+      - "After creation the trade is not changed from the UI"  # unverified
+
+  - name: Control Room - trade settings
+    route: "/mstr/margsetup-controlroom"  # fixed by INDEX review (control_room.yaml)
+    menu: "Settings > Control Room"  # unverified
+    purpose: Shows the flags the trade seeded. The client reads them through Profiler/GetProfiler, using ProfileCompanyWise if present, else ProfileMaster.
+    fields:
+      - {label: "Narco/Sch-H Item Billing Required?", id: "ddl206", type: select, required: false, rules: "Control Room id 102; key isNarco", settings: [102], trades: [5, 13]}
+      - {label: "Barcode Required", id: "ddl474", type: select, required: false, rules: "Control Room id 103; QA baseline: chemist 'Batch wise', garment 'Parameter wise'", settings: [103], trades: all}
+      - {label: "Parameters wise Inventory", id: "ddl6005", type: select, required: false, rules: "Control Room id 4202", settings: [4202], trades: [2, 8, 12, 19]}
+      - {label: "Default Billing Rate", id: "ddl4113", type: select, required: false, rules: "Control Room id 4113", settings: [4113], trades: all}
+      - {label: "Customer Name", id: "ddl4154", type: select, required: false, rules: "Control Room id 4154", settings: [4154], trades: [3, 17]}
+      - {label: "Discount parameter wise", id: "ddl4339", type: select, required: false, rules: "Control Room id 4339", settings: [4339], trades: [8]}
+      - {label: "Salt Master", id: "ddl10005", type: select, required: false, rules: "Control Room id 5", settings: [5], trades: [5, 13]}
+      - {label: "Patient Master", id: "ddl382", type: select, required: false, rules: "Control Room id 4042", settings: [4042], trades: [5]}
+      - {label: "Doctor Master", id: "ddl383", type: select, required: false, rules: "Control Room id 4041", settings: [4041], trades: [5]}
+      - {label: "Prescription Master", id: "ddl384", type: select, required: false, rules: "Control Room id 4043", settings: [4043], trades: [5]}
+      - {label: "D.L. No. Required?", id: "ddl204", type: select, required: false, rules: "Control Room id 91; F for Billing (3)", settings: [91], trades: all}
+      - {label: "Patient & Doctor Name Y-must N-not necessary", id: "", type: select, required: false, rules: "label on chemist; other trades show 'Customer Y-must N-not necessary ?'", settings: [4028], trades: [5]}  # unverified
+      - {label: "Ask patient start and save ?", id: "", type: select, required: false, rules: "label on chemist; other trades show 'Ask customer start and save ?'", settings: [2371], trades: [5]}  # unverified
+    rules:
+      - "The ddl ids come from config/control_room.json and the QA baselines (books5). They are DOM ids, not Profiler ids."
+      - "Setting labels change with the trade (patient vs customer wording)"
+
+  - name: Sale Bill (trade modes)
+    route: "/transaction (sale editor; list /sale/salebook/bill)"  # fixed by INDEX review (sale.yaml)
+    menu: "Transaction > Sale > Sale Bill"  # unverified
+    purpose: "One editor (ProcessOutTransactionComponent) whose grid and save rules change with the trade: chemist (isChemist), supermarket (Issupermarket / isGroceryTrade), parameter inventory (4202)."
+    fields:
+      - {label: "Patient Name", id: PatientName, type: text, required: conditional, rules: "required when (CustomerName=='T' || isChemist) and MandatoryPatientandDoctor=='T' and party is cash; validators cleared when narcotic items present (narcoticitemfind)", settings: [4028, 4154], trades: [5, 3, 17]}
+      - {label: "Doctor Name", id: DoctorName, type: text, required: conditional, rules: "same ladder as PatientName; F7/F8 open patient/doctor (processout:15590)", settings: [4028, 4041], trades: [5]}
+      - {label: "Batch", id: batch, type: grid-cell, required: conditional, rules: "batch picker opens for batch items; grocery shows header BatchNametxt or 'MRP'", settings: [160, 4308], trades: [5, 13, 17]}
+      - {label: "Expiry", id: expiry, type: grid-cell, required: false, rules: "column hidden when isExpiaryDate (116) = F (sale.factory.ts:114)", settings: [116], trades: [5, 13, 17]}
+      - {label: "Qty", id: qty, type: grid-cell, required: true, rules: "F8 on qty opens the weighing scale when 4332 = T; barcode scan uses Default Qty 4097", settings: [4332, 4097], trades: all}
+    grid_columns:
+      - "Parameter columns (up to 12 per item) when Parameters wise Inventory 4202 = T; many batch/expiry columns hidden (sale.factory.ts:106)"
+      - "Free qty column when 188 = T (Pharma Distribution)"
+      - "Expiry column hidden when 116 = F (Billing)"
+    buttons: ["Save", "F7 Patient", "F8 Doctor"]  # unverified
+    messages:
+      - {text: "Please enter M.R. Name", when: "M.R. required and empty at save"}
+      - {text: "Batch Required.", when: "batch item saved without batch"}
+      - {text: "Store not selected", when: "store missing at save"}
+      - {text: "Back Date Billing Not Allowed", when: "bill date earlier than allowed by rights/settings"}
+      - {text: "Please select minimum one item!", when: "save with empty grid"}
+      - {text: "items has rate value 0. Accept?", when: "lines with zero rate at save; prefixed with the count"}
+      - {text: "Please enter <Customer|Patient> Name", when: "pattern: word depends on chemist vs customer mode, name empty and mandatory"}  # unverified
+    flows:
+      - "Chemist: prescription load (BillSales/Loadprecription) drops expired items; next non-expired batch picked FIFO (MBC-12967)"
+      - "Chemist: no automatic free scheme when isChemist"
+      - "Rate > MRP: 4124 '2' blocks, '3' warns"
+      - "Default billing rate from CSdefaultBillingRate 180 (chemist 3 = M.R.P.) and 4113"
+      - "Calculation type 2354: Inclusive (1) for chemist and grocery, Exclusive (2) for the others"
+      - "Party bans: ledger NarcoSchHItemBilling 2 bans narcotic+scheduleH+scheduleH1, 3 narcotic, 4 scheduleH, 5 scheduleH1 (itemmaster.component.ts partybanneditem)"
+      - "Drug licence: when profilerLedgerModel.isDrug=='T' and DLExpiryDate < today -> warning AlertMsg.DrugLiExp (text not found)"
+    rules:
+      - "countersale.component.ts:177 sets isChemist=true unconditionally"
+      - "Issupermarket requires CR CustomerName (4154) = T"
+      - "HelperService.isGroceryTrade() = SelectedCompany.bustype == TradeEnum.supermarket (Helper.services.ts:14675)"
+
+  - name: Batch Picker (sale)
+    route: "modal"
+    menu: "Opened from Sale/Challan grid on a batch item"
+    purpose: ProcessInBatchComponent lists batches with stock, expiry and rates. It flags expired and near-expiry rows.
+    fields:
+      - {label: "Batch", id: batchName, type: grid-cell, required: true, rules: "EditBatchSelection: grocery = decimal mask 2, max 10; other trades = text, max MaxBatchLength", settings: [], trades: [5, 13, 17]}
+    grid_columns: ["Batch / MRP (grocery header BatchNametxt or 'MRP')", "Expiry", "Stock", "MRP/Cost/Rate (149)", "Deal (EXP / NE / HOLD / BAN)"]
+    messages:
+      - {text: "<batch> Expired!", when: "selecting an expired batch (BatchData.batchName + \" Expired!\")"}
+    flows:
+      - "Expired rows red with deal 'EXP'; near-expiry rows deeppink 'NE'; hold 'HOLD', hold==3 'BAN'"
+      - "Near expiry: expcheck = billDate + days(186, default 90) >= expiry"
+      - "70 Near Expired Items on Billing (Lookup 1090: 1 Indicate, 2 Ban): code asks for confirmation on '1', bans otherwise"
+      - "4308 skipbatchwindow skips the picker"  # unverified
+
+  - name: Purchase Batch Window
+    route: "modal"
+    menu: "Opened from Purchase Bill grid on a batch item"
+    purpose: Enter a new batch in purchase (transactioninbatch.component.html).
+    fields:
+      - {label: "Pur. Rate", id: "", type: number, required: false, rules: "left panel 'Purchase Details'", settings: [], trades: [5, 13, 17]}
+      - {label: "Cost", id: "", type: number, required: false, rules: "", settings: [], trades: [5, 13, 17]}
+      - {label: "Cost + Tax.", id: "", type: number, required: false, rules: "", settings: [], trades: [5, 13, 17]}
+      - {label: "Pur. Deal", id: "", type: number, required: false, rules: "", settings: [189], trades: [5, 13, 17]}
+      - {label: "Manufacturer", id: "", type: text, required: false, rules: "QA chemist has Manufacturer Required = Yes", settings: [], trades: [5, 13]}
+      - {label: "Mfg Date", id: "", type: date, required: conditional, rules: "isMfgDateRequired 165", settings: [165], trades: [5, 13]}
+      - {label: "Exp Date", id: "", type: date, required: conditional, rules: "Expiry Date 166; format 176", settings: [166, 176], trades: [5, 13, 17]}
+      - {label: "Margin", id: "", type: number, required: false, rules: "right panel 'Sale Details'", settings: [], trades: [5, 13, 17]}
+      - {label: "MRP", id: "", type: number, required: false, rules: "right panel 'Sale Details'", settings: [], trades: [5, 13, 17]}
+
+  - name: Sale Serial Number window
+    route: "modal (app-SaleSerialNumber)"
+    menu: "Opened from Sale grid for a serial/IMEI item"
+    purpose: SaleSerialNumberComponent picks the serials in stock (IMEI / serial) for a sale line and places a hold on them.
+    fields:
+      - {label: "Sale Warranty", id: SaleWarranty, type: text, required: false, rules: "form field SaleWarranty", settings: [], trades: [12, 19, 2]}
+    grid_columns: ["topGrid: available serials (id seriealNumerWindow)", "bottom grid: selected"]  # unverified
+    flows:
+      - "Loads stock with BillPurchase/purchaseParameterizeDetails; holds with saleHoldStock/SaveParameterizeSaleHoldStock; releases with saleHoldStock/DeleteParameterizeHoldStock"
+      - "Serial window chosen when IsSeries==1 || SerialType==1"
+
+  - name: Purchase Serial / Parameter windows
+    route: "modal"
+    menu: "Opened from Purchase grid for a parameter or serial item"
+    purpose: PurchaseSerialnowiseInvetoryComponents / purchase parameter window take new serials (IMEI) or size/colour rows.
+    messages:
+      - {text: "Unique value setup is configured,Quantity can not be greater than 1.", when: "serial (inputMethod 3) row qty > 1"}
+      - {text: "Duplicate Serial", when: "serial already exists (CheckDplicateParaSerialNumberItemwise / ...MultiSerial...)"}
+      - {text: "Error In Application", when: "duplicate-serial check call fails"}
+    flows:
+      - "Duplicate check when SerialNumberStructureLinkid == 0: BillPurchase/CheckDplicateParaSerialNumberItemwise (GET), CheckDplicateParaMultiSerialNumberItemwise (POST)"
+    rules:
+      - "The qty=1 cap is client-side; no server re-validation found"
+
+  - name: Sale Parameter Inventory window
+    route: "modal (saleparameterinvetory)"
+    menu: "Opened from Sale grid for a parameter item (garment size/colour)"
+    purpose: SaleParameterInvetoryComponents picks parameter stock rows and sets qty/free/rate. It places a hold on the stock.
+    flows:
+      - "close(status) returns rows with amount = qty x specialrate(row) plus deleted rows; aborts when QuantityVerify fails"
+      - "Negative stock follows negativeAllowed 151 (1 Yes, 2 No, 3 Item wise); 2 for garment and mobile"
+
+  - name: Multi Group Master (parameters)
+    route: /parameter
+    menu: "Master > Inventory > Parameter"  # unverified
+    purpose: MultigroupMasterComponent (item.module.ts:39) keeps parameter groups and values.
+
+  - name: Parameter Inventory Configuration
+    route: /item-master/parameterconfig  # fixed by INDEX review (inventory.yaml)
+    menu: "Master > Inventory > Parameter Configuration"  # unverified
+    purpose: ParameterInventoryConfigComponent defines the parameters of an item group (size, colour, IMEI, warranty) and saves them via Group/SaveGroup.
+    fields:
+      - {label: "Configuration Name", id: configurationName, type: text, required: true, rules: "", settings: [4202], trades: [2, 8, 12, 19]}  # unverified
+      - {label: "Input Method", id: inputMethod, type: select, required: true, rules: "1 Manual, 2 Predefine, 3 Unique value (serial)", settings: [4202], trades: [2, 8, 12, 19]}
+      - {label: "Manage parameter rate", id: isManagedParamRate, type: checkbox, required: false, rules: "", settings: [], trades: [2, 8, 12, 19]}  # unverified
+      - {label: "Barcode linked", id: isBarcodeLinked, type: checkbox, required: false, rules: "", settings: [4065], trades: [8]}  # unverified
+      - {label: "Serial Wise", id: isserialwise, type: checkbox, required: false, rules: "GroupForm field", settings: [], trades: [12, 19, 2]}
+      - {label: "Warranty", id: Warranty, type: number, required: false, rules: "starts disabled; GroupMaster IsSalewarRequired", settings: [], trades: [12, 19, 2]}
+      - {label: "Purchase Warranty", id: PurWarranty, type: number, required: false, rules: "starts disabled; GroupMaster IsPurchasewarRequired", settings: [], trades: [12, 19, 2]}
+      - {label: "Installation Warranty", id: InstWarranty, type: number, required: false, rules: "starts disabled; GroupMaster IsInstallwarRequired", settings: [], trades: [19]}  # unverified
+      - {label: "Pattern Start From", id: PatternStartFrom, type: number, required: false, rules: "4108 default 1001 for garment", settings: [4108], trades: [8]}
+      - {label: "Auto number width", id: autoNumWidth, type: number, required: false, rules: "Serialwiseconfig", settings: [], trades: [12, 19]}  # unverified
+    buttons: ["Save Parameter (staging)", "Save"]
+    rules:
+      - "Up to 12 parameters per item (itemParameterConfiguration); predefined values in ParameterPredefineValue"
+      - "Hazard: both grids wire the same onCellFocused handler"
+    flows:
+      - "AddParameter saves new values via Group/SaveParameterValue; EditParameterInventory offers 'F2- Create New'"
+      - "Serial structures: Group/SerialMasterSave and Group/GetSerial (tables SerialNumberStruture, SerialNumberStrutureDetail)"
+
+  - name: Item Create (trade fields)
+    route: "/item-master/item-create"  # fixed by INDEX review (inventory.yaml)
+    menu: "Master > Item"  # unverified
+    purpose: CreateItemComponent shows pharma-only fields (salt, narcotic / Schedule H / H1, rack) only for chemist/pharma.
+    fields:
+      - {label: "Salt", id: "", type: select, required: false, rules: "Salt Master 5 = T (5, 13)", settings: [5], trades: [5, 13]}  # unverified
+      - {label: "Item Type (Narcotics / Schedule H / Schedule H1)", id: "", type: select, required: false, rules: "isPharmaChemistOnly (createitem.component.ts:889; html 958/971/984)", settings: [102], trades: [5, 13]}  # unverified
+      - {label: "Rack", id: "", type: select, required: false, rules: "Rack Master 21; F for 2,3,5,8,12,19", settings: [21], trades: [13, 17]}  # unverified
+    rules:
+      - "Item list filter (filtersTemplate) offers Item Type: Narcotics / Schedule H / Schedule H1"
+      - "bustype 5/13 can use the central item master (ItemMasterDal.cs:3682) and central batch (BatchAndStockOpeningBalance2.cs:569,3604)"
+
+  - name: Ledger Create (DL / Narco)
+    route: "/partymaster/action/create"  # fixed by INDEX review (accounts.yaml)
+    menu: "Master > Ledger"  # unverified
+    purpose: Party drug-licence and narcotic billing controls.
+    fields:
+      - {label: "DL. No.", id: "", type: text, required: false, rules: "heading from DLHeading 85 (default 'DL. No.'); shown when 91 = T", settings: [85, 91], trades: [5, 13, 17, 2, 8, 12, 19]}
+      - {label: "DL Expiry Date", id: DLExpiryDate, type: date, required: false, rules: "past date -> AlertMsg.DrugLiExp warning in sale when isDrug=='T'", settings: [91], trades: [5, 13]}
+      - {label: "Narco/Sch-H Item Billing", id: NarcoSchHItemBilling, type: select, required: false, rules: "Other Info; only when 102 = T ('only visible in pharma case'); 2 all, 3 narcotic, 4 Sch-H, 5 Sch-H1 banned", settings: [102], trades: [5, 13]}
+
+  - name: Doctor Master
+    route: /chemist/doctor
+    menu: "Master > Other Master > Doctor"
+    purpose: Doctors for chemist bills and prescriptions (chemist.module.ts).
+    settings: [4041]
+  - name: Patient Master
+    route: /chemist/patient
+    menu: "Master > Other Master > Patient"
+    purpose: Patients; optional fields from 4508-4511 and 4515; mobile mandatory from 4590 PaitentMobileMandatory.
+    settings: [4042, 4590]
+  - name: Prescription Master
+    route: /chemist/prescription (create /chemist/prescription-create)
+    menu: "Master > Other Master > Prescription"
+    purpose: PrescriptionMasterComponent; APIs MedicalPrescription/GeneratePresNo, GetDoctorListNew, GetPatientList, GetPrescriptionSingle, SavePrescription.
+    settings: [4043]
+  - name: Specialization / Disease masters
+    route: /chemist/specialization, /chemist/disease
+    menu: "Master > Other Master"  # unverified
+    purpose: Lookup masters for doctors and patients.
+
+  - name: Counter Sale
+    route: counter-sale
+    menu: "Transaction > Counter Sale"  # unverified
+    purpose: CounterSaleComponent stores lines in the CounterSale table; they are converted to a sale bill later. Right 'CounterSale'.
+    fields:
+      - {label: "Customer Id", id: "", type: text, required: false, rules: "max 4 characters", settings: [], trades: [3, 5]}
+    rules:
+      - "isChemist forced true (countersale.component.ts:177)"
+      - "QA baselines have Counter Sale = Yes for billing and chemist"
+
+  - name: Revise MRP On Tax Change
+    route: /other/Revised-Mrp-On-Tax-Charge
+    menu: "Dashboard 'rateChange' link (no menu row)"
+    purpose: RevisemrpontaxchargeComponent recalculates MRP / sale rate after a GST change. It saves via SalesReport/GetGst2mrp and InsertUpdateGst2mrp (proc usb_savegst2mrp takes @bustype).
+    fields:
+      - {label: "MRP Round Off", id: "", type: select, required: false, rules: "1 NO, 2 Round Down, 3 Round Up, 4 Auto Round Off", settings: [], trades: all}
+      - {label: "Apply Sale Rate to All HSNs", id: "", type: checkbox, required: false, rules: "", settings: [], trades: all}
+      - {label: "Change MRP", id: "", type: checkbox, required: false, rules: "", settings: [], trades: all}
+      - {label: "Change Sale Rate", id: "", type: checkbox, required: false, rules: "", settings: [], trades: all}
+      - {label: "MRP Reverse", id: "", type: checkbox, required: false, rules: "", settings: [], trades: all}
+
+  - name: Pharma reports (Patient / Doctor / Narcotic / NDPS / TB)
+    route: "reports"  # unverified
+    menu: "Reports"  # unverified
+    purpose: "Patient (3001), Doctor (3002), Narcotic: ScheduleH 5003, ScheduleH1 5002, NDPS, TB. APIs Reports/GetPatientReport, GetDoctorReportData, GetNarcoticsReportData, GetNdpsReportData, GetTBReportData. Rights 'Doctor Wise Sale', 'Patient Wise Sale', 'Schedule H Report', 'Narcotic Report'."
+    rules:
+      - "TB data helper used for bustype 5/13 (TBDataHalper)"
+
+  - name: Transaction Import
+    route: "transaction import"  # unverified
+    menu: "Utilities > Import"  # unverified
+    purpose: Import of transactions is offered only for bustype 13 or 5 (Transactionimport.component.ts:494, HV-002). Item master DataImport has a 13-specific path (DataImport/ItemMaster.cs).
+
+  - name: Trade-wise menus
+    route: n/a
+    menu: StaticDataDal.GetTradeWiseMenus
+    purpose: Menu ids switched by trade.
+    rules:
+      - "Salt Master 113190240 -> 5, 13"
+      - "Patient Master 131748400 -> 5"
+      - "Doctor Master 149841107 -> 5"
+      - "112198026 -> 5, 13"
+      - "Transport Master 507134437 -> 3, 13"
+      - "Scheme Master 460260837 -> 3, 13"
+      - "Doctor Wise Sale 142659057 -> chemist"  # unverified
+      - "Prescription Reminder 869800296 -> many trades"  # unverified
+      - "Rack Master 502359906 -> many trades"  # unverified
+
+settings:
+  - {id: 5, name: "Salt Master", values: "T/F", default: "T (F for 2,8,12,19)", effect: "Salt master menu and item salt field"}
+  - {id: 21, name: "Rack Master", values: "T/F", default: "T (F for 2,3,5,8,12,19)", effect: "Rack master and item rack"}
+  - {id: 69, name: "Expired Items on Billing", values: "", default: "", effect: "expired batch handling in sale"}  # unverified
+  - {id: 70, name: "Near Expired Items on Billing", values: "1 Indicate, 2 Ban (Lookup 1090)", default: "", effect: "code confirms on 1, bans otherwise; Profiler.cs comment conflicts"}
+  - {id: 85, name: "DL Heading", values: "text", default: "DL. No.", effect: "ledger DL label (key DLHeading)"}
+  - {id: 91, name: "D.L. No. Required?", values: "T/F", default: "T (F for 3)", effect: "DL fields on ledger"}
+  - {id: 102, name: "Narco/Sch-H Item Billing Required?", values: "T/F", default: "F (T for 5,13)", effect: "ledger Other Info Narco/Sch-H item billing; key isNarco"}
+  - {id: 103, name: "Barcode Required", values: "0 Master wise, 1 Batch wise, 2 Multiple, 3 No, 4 Parameter wise, 5 Serial wise (StaticDataDal.cs:3142-3150; fixed by INDEX review)", default: "3 No (4 Parameter wise for 8)", effect: "barcode scan / generation mode"}
+  - {id: 116, name: "isExpiaryDate", values: "T/F at index 0 (Angular key isExpiaryDate actionIndex 0)", default: "base T^^^^^^F (index 0 T); F for 3 (ProfileString); migrations set F for 17 (v1) and 2, 8, 12, 19 (v17.4) - registry:setting:116", effect: "hides expiry column when F (sale.factory.ts:114)"}
+  - {id: 130, name: "Calculation Type in Purchase", values: "1 Inclusive, 2 Exclusive", default: "2", effect: "purchase tax calculation"}
+  - {id: 149, name: "Show M.R.P./Cost/Rate in Batch Window", values: "", default: "", effect: "batch picker columns"}  # unverified
+  - {id: 151, name: "negativeAllowed", values: "1 Yes, 2 No, 3 Item wise", default: "1 (2 for 8,12)", effect: "negative stock in sale"}
+  - {id: 160, name: "Rates Pick from Item Master or Batch", values: "0 batch, 1 item", default: "1 (0 for 3,5,13; migration 0 for 17, later 1 for 3)", effect: "rate source in sale"}
+  - {id: 165, name: "isMfgDateRequired", values: "T/F", default: "", effect: "Mfg Date in purchase batch window"}  # unverified
+  - {id: 166, name: "Expiry Date", values: "T/F", default: "", effect: "Exp Date in purchase batch window"}  # unverified
+  - {id: 176, name: "Expiry date format", values: "", default: "", effect: "expiry entry format"}  # unverified
+  - {id: 180, name: "CSdefaultBillingRate", values: "1 Cost, 2 Extra+Cost, 3 M.R.P., 4 Purchase Rate, 5 A-Rate, 6-12 B..H-Rate", default: "5 (3 for 5)", effect: "default sale rate"}
+  - {id: 186, name: "calculateNearExpiryDays", values: "days", default: "90", effect: "near-expiry window in batch picker"}
+  - {id: 187, name: "allowRateZERORateorBanIndicateforExpiredItems", values: "", default: "", effect: "expired item rate handling"}  # unverified
+  - {id: 188, name: "Free Quantity Required in Sale", values: "T/F", default: "F (T for 13)", effect: "free qty column in sale"}
+  - {id: 189, name: "Free Quantity Required in Purchase", values: "T/F", default: "T", effect: "free qty in purchase"}
+  - {id: 2354, name: "Calculation Type in Sale", values: "1 Inclusive, 2 Exclusive", default: "2 (1 for 5; migration 1 for 17)", effect: "sale tax calculation"}
+  - {id: 2371, name: "Askpatientstartandsave", values: "T/F", default: "", effect: "ask patient/customer at start and save"}  # unverified
+  - {id: 4002, name: "Stock show in Unit", values: "", default: "0 (1 for 5)", effect: "stock display unit"}
+  - {id: 4012, name: "Sale Challan", values: "T/F", default: "T (F for 5)", effect: "Sale Challan menu"}
+  - {id: 4016, name: "BRK/EXP Receive Challan", values: "T/F", default: "T (F for 5)", effect: "menu"}
+  - {id: 4028, name: "Patient & Doctor Name Y-must N-not", values: "T/F", default: "T (F for 3)", effect: "patient/doctor (customer) name mandatory at save"}
+  - {id: 4041, name: "Doctor Master", values: "T/F", default: "F (T for 5)", effect: "doctor master and F8 doctor"}
+  - {id: 4042, name: "Patient Master", values: "T/F", default: "F (T for 5)", effect: "patient master"}
+  - {id: 4043, name: "Prescription Master", values: "T/F", default: "F (T for 5)", effect: "prescription master and load"}
+  - {id: 4050, name: "Sale Order", values: "T/F", default: "T (F for 5)", effect: "Sale Order menu"}
+  - {id: 4055, name: "BRK/EXP Receive", values: "T/F", default: "T (F for 5)", effect: "menu"}
+  - {id: 4065, name: "Barcode Management", values: "T/F", default: "F (T for 8)", effect: "barcode management for garment"}
+  - {id: 4097, name: "Default Qty", values: "number", default: "(1 for 8)", effect: "qty added per barcode scan"}
+  - {id: 4108, name: "Pattern Start From", values: "number", default: "00001 (1001 for 8)", effect: "barcode pattern start; keys PatternStartFrom, BarcodeParameter"}
+  - {id: 4113, name: "Default Billing Rate", values: "rate code", default: "F (5 for 2,8,12,19; migration 3 for 5,17 and 5 for 3,13)", effect: "default sale rate"}
+  - {id: 4124, name: "Billing rate greater then M.R.P on sale", values: "screen Yes=1, No=2 (blocks), Alert=3 (warns)", default: "2 (No) for every business type (registry:setting:4124, migration v2.4)", effect: "rate above MRP check (CFG-19)"}
+  - {id: 4141, name: "Party Wise Special Discount", values: "T/F", default: "F (T for 13, migration v4.2) - registry:setting:4141", effect: "party-wise special discount/rate lookup in sale"}
+  - {id: 4154, name: "Customer Name", values: "T/F", default: "F (T for 3,17)", effect: "customer name in bill; enables Issupermarket"}
+  - {id: 4202, name: "Parameters wise Inventory", values: "T/F", default: "T for 2,8,12,19", effect: "parameter inventory windows; hides batch columns (sale.factory.ts:106, purchase.bill.factory.ts:109)"}
+  - {id: 4308, name: "skipbatchwindow", values: "T/F", default: "", effect: "skips batch picker"}  # unverified
+  - {id: 4332, name: "Weighing Scale Required", values: "T/F", default: "", effect: "F8 on qty cells reads the scale"}
+  - {id: 4339, name: "Discount parameter wise", values: "T/F", default: "T only for 8", effect: "discount per parameter; key Discountparameter"}
+  - {id: 4341, name: "Item merge in purchase", values: "T/F", default: "T for 2,8,12,19", effect: "same item lines merged"}
+  - {id: 4342, name: "Item merge in sale", values: "T/F", default: "T for 2,8,12,19", effect: "same item lines merged"}
+  - {id: 4449, name: "Item Wise Discount", values: "1 / 2 (screen: Centralized, Decentralized; 2 = branch-wise)", default: "1 for every business type (registry:setting:4449, migration v16.9)", effect: "which discount source wins per sale line; 2 uses the branch-wise query"}
+  - {id: 4590, name: "PaitentMobileMandatory", values: "T/F", default: "", effect: "patient mobile required"}  # unverified
+
+trade_enum:
+  # Angular: src/app/Globals/global.ts:18874-18897 (TradeEnum, 18 members, ids identical to Lookup 1001; doc lookup-master/usage-and-integration.md).
+  # 142 Angular files mention bustype, 54 use TradeEnum.* (same doc). 310 read sites of SelectedCompanyInfo.bustype in 86 files.
+  members_seen_in_code: {billing: 3, chemist: 5, garment: 8, pharmadistributor: 13, supermarket: 17, mobile: 12, automobile: 2}
+  computer_hardware_member: "name of the TradeEnum member for 19 not seen"  # unverified
+  backend_enum: "margerpmodel.BusinessType (margerpmodel/Other/Enums.cs:20-44): Automobile=2, Billing_General=3, Chemist_Pharmacy=5, Garment_SizeWise=8, Mobile_SeriesWise=12, Pharma_Distribution_Batch=13, Supermarket_Grocery=17, Computer_Hardware=19"
+  helper_predicates:
+    - {name: "HelperService.checkIsChemistOrPharmaBusType()", at: "Services/Helper.services.ts:13870-13879", true_for: [5, 13, 17, 3], false_for: [2, 8, 12, 19], used_by: "CalculateQuantity in pos.component.ts:2866, processout.transaction.component.ts:18839, transactionin.component.ts:15425 and calculateQtyForChemist pos.component.ts:4471 (21 call sites)", effect: "multi-unit quantity conversion (qty x ConversionQty of unit 1 + loose units) runs only for these trades - comment 'adjust qty value for chemist type wholesale case'"}
+    - {name: "HelperService.isGroceryTrade()", at: "Services/Helper.services.ts:14675-14680", true_for: [17], effect: "grocery-only behaviour (batch = MRP)"}
+    - {name: "isChemist (component field)", at: "processout.transaction.component.ts:818, pos.component.ts:557, pos.lastbill.component.ts:110-118", true_for: [5], effect: "patient/doctor flow, no automatic free scheme, prescription load; countersale.component.ts:177 forces true"}
+    - {name: "Issupermarket (PosLastBill)", at: "pos.lastbill.component.ts:110-118", rule: "bustype == supermarket OR (bustype == billing AND profilerStoreModel.CustomerName == 'T')", true_for: ["17", "3 when 4154 = T"]}
+    - {name: "IschemistOrSupermarket (PosLastBill)", at: "pos.lastbill.component.ts:110-118", rule: "isChemist || Issupermarket"}
+    - {name: "isPharmaChemistOnly (CreateItemComponent)", at: "createitem.component.ts:104 (set in ngOnInit :889)", effect: "Narcotics / Schedule H / Schedule H1 selects on item create (html 958, 971, 984, 997)", true_for: [5, 13]}  # unverified
+    - {name: "isPharmaTypeCompany (CreateItemComponent)", at: "createitem.component.ts:106, set in ngOnInit when bustype == TradeEnum.pharmadistributor", true_for: [13]}
+    - {name: "isKiranaTypeCompany / isBillingGeneralCompany / hideUnitSecond (CreateItemComponent)", at: "createitem.component.ts:107-109", rule: "declared next to isPharmaTypeCompany; assignment lines not read"}  # unverified
+
+code_branches:
+  # Every branch found that reads the trade. component.method (file:line) -> what differs.
+  company_and_setup:
+    - {where: "CompanyDetailsComponent.businessTypeChangeHandler (Component/Master/Company/company-details.component.ts:2162-2198)", trades: [5, 13, 17], differs: "DrugCaption reset to 'Drug Lic. No'; workstyle reset to Global.workingStyleNormalPrimary; chemist -> licenseTypeLabel Global.TradeType.chemist + workstyle Secondary; pharmadistributor -> Global.TradeType.pharmadistribution + Secondary; supermarket -> Global.TradeType.fmcgdistribution + Secondary and DrugCaption changed (new text not read)"}
+    - {where: "CreateCompanyMasterComponent business type list (CompanyStaticData.cs:34)", trades: [5, 13, 3, 17, 2, 8, 12, 19], differs: "only these ids can be chosen; WorkingStyle lookup 1002: 1 Normal w/o Secondary, 2 Secondary (Batch/Mrp/Size)"}
+    - {where: "MargDBManager.CreateCompanyPawerDataTradewise (margerpdal/MargDBManager.cs:1784-1830)", trades: all, differs: "seeds one ProfileMaster row per business type from ProfileString(_BusinessType)"}
+    - {where: "MargDBManager.InsertSampleData (MargDBManager.cs:5341-5461, branch at :5407)", trades: [2, 8, 12, 19], differs: "sample item master rows get groupLinkid = first GroupMaster of the company (parameter trades); other trades use the plain script"}
+    - {where: "GroupMaster + ParameterConfiguration seeding (MargDBManager.cs:2943-2976, CompanyData.xml:1508-1565)", trades: [2, 8, 12, 19], differs: "parameter groups seeded"}
+    - {where: "Company.PreCompanyForMobile (margerpdal/Company.cs:1529)", trades: [5], differs: "bustype == 5 special case; mobile DB pool keyed by business type (:1029, :1549)"}
+    - {where: "Company.DBCreate_O2DCProcess (margerpdal/Company.cs:4269)", trades: [5], differs: "compbustype == 5 branch"}  # unverified
+    - {where: "Company.GetCompBusinessType (margerpdal/Company.cs:876-898)", trades: all, differs: "cached per DBInfolinkid + company linkid; read by voucher outstanding, combo pack, opening stock, service reminder PDF"}
+    - {where: "CloneComponent form (Component/Shared/clone.component.ts:284-304)", trades: all, differs: "'trade' control defaults to the selected company bustype when cloning an organisation/branch"}
+  menus:
+    - {where: "StaticDataDal.GetTradeWiseMenus (margerpdal/StaticDataDal.cs:1220-1685; agent copy MargApp.MargeBooksAgent/Models/StaticDataDal.cs:917-1381)", trades: all, differs: "menu linkid applies only to the listed trades; a menu not in the list applies to every trade"}
+    - {where: "GetTradeWiseMenus - Station Master 955073077", trades: "1,2,3,4,6,7,8,9,... (5 not in the list)", differs: "Station Master hidden for Chemist"}  # unverified
+    - {where: "CommonService.isMenuRight (Services/Common.service.ts:1249, 1260)", trades: [5, 13], differs: "IMS menu 955075410 (/mstr/ims, Data Management > IMS) returns false when bustype is not 5 and not 13"}
+    - {where: "CommonService.isMenuRight (Services/Common.service.ts:1239-1241)", trades: [5, 13], differs: "a menu tied to Control Room 4574 'Create Erp To Erp Order' is hidden when 4574 = F or bustype is not 5/13 (child.value of that menu not read)"}
+    - {where: "MenuComponent.removeOrReplaceMenu (Layout/menu.component.ts:1114-1117)", trades: [5, 17], differs: "menu 156192147 'Import Predefine Item' (/setup/importitem, MenuMaster isdelete=1) removed unless chemist or supermarket"}
+    - {where: "MenuComponent.removeOrReplaceMenu (menu.component.ts:1159-1161)", trades: [5, 13], differs: "commented-out filter of menu 112198026 for non chemist/pharma - no effect today"}
+    - {where: "UserRightsDal.GetChildMenu (margerpdal/UserRightsDal.cs:150-683)", trades: all, differs: "child-menu dictionary cached per pod under key ChildMenu_<type>_<businessType> (never invalidated)"}
+    - {where: "Help videos (MargErpDBMain.dbo.Menu_YoutubeLinks, businesstype column)", trades: [2, 3, 5, 8, 12, 13, 17, 19], differs: "rows exist per business type; basemaster.component.ts:47-49 reads FinancialYearFrom.SelectedCompany.bustype (undefined) on cold cache (help-video-flow.md finding C)"}
+  sale_and_pos:
+    - {where: "TransactionOutListComponent.columnDefs (InverntoryTransaction/processout.list.component.ts:1013)", trades: all, differs: "PatientName column header 'Customer Name' for supermarket, billing, pharmadistributor, garment, mobile; 'Patient Name' for the rest (chemist, automobile, computer hardware); column shown only when bustype == chemist or Control Room CustomerName (4154) == 'T', and never for Bill of Material issue types"}
+    - {where: "TransactionOutListComponent.columnDefs (processout.list.component.ts:1014)", trades: [5], differs: "Party column width 150 when IsChemist, else 200"}
+    - {where: "TransactionOutComponent.applyFreeSchemeOnTransaction (processout.transaction.component.ts:13560-13616)", trades: "all except 5", differs: "automatic free scheme needs 188 freeQtyConditionOnSale and !isChemist; chemist never gets automatic free"}
+    - {where: "TransactionOutComponent fields isChemist / Issupermarket / isPrescription (processout.transaction.component.ts:470-480)", trades: [5, 17], differs: "comment: isPrescription only when Chemist [Pharmacy] and patient selected"}
+    - {where: "PosLastBill.ngOnInit (pos.lastbill.component.ts:110-118)", trades: [5, 17, 3], differs: "last-5-bills popup uses IschemistOrSupermarket to switch patient/customer layout"}
+    - {where: "PosProcessOutComponent.CalculateQuantity / calculateQtyForChemist (pos.component.ts:2866, 4471)", trades: [3, 5, 13, 17], differs: "multi-unit qty conversion"}
+    - {where: "SaleChalanBill.GetLastBillsofparty (margerpbll/SaleChalanBill.cs:559; DAL SaleChallanBill.cs:6324-6475)", trades: all, differs: "API BillSales/LastfiveBills takes businesstype and IsPatientOrCash; patient-wise for chemist"}  # unverified
+    - {where: "SaleChallanBill.cs:6049", trades: [5, 17, 3], differs: "backend branch for these three trades (content not read)"}  # unverified
+    - {where: "Dashboard.GetHomeDeliveryList (margerpdal/Dashboard.cs:1358-1501)", trades: all, differs: "takes busType parameter"}  # unverified
+  purchase_and_batch:
+    - {where: "TransactionInComponent.CalculateQuantity (transactionin.component.ts:15425-15448)", trades: [3, 5, 13, 17], differs: "multi-unit qty conversion; also always for ManyToOne dataType"}
+    - {where: "TransactionInPlaceHolder item select (Component/Shared/transactionin.placeholder.ts:448-452)", trades: [17], differs: "grocery sets batchLinkID = 99999999999 and uses the MRP as batch name"}
+    - {where: "BatchnameComponent.ngOnInit (InverntoryTransaction/manytoonebatchname.ts:43-49)", trades: [17], differs: "title 'M.R.P' and input type number for bustype 17; otherwise BatchNametxt when workstyle == 2"}
+    - {where: "EditBatchSelection (Component/Shared/batchselection.template.ts)", trades: [17], differs: "grocery batch cell = decimal mask 2, max 10; others text max MaxBatchLength"}
+    - {where: "BatchAndStockOpeningBalance2.cs:569, 3604 / ItemMasterDal.cs:3682", trades: [5, 13], differs: "central batch / central item master"}
+  masters:
+    - {where: "CreateItemComponent.ngOnInit (Component/Master/Item/createitem.component.ts:856-1021)", trades: [13, 5], differs: "isPharmaTypeCompany for 13; isPharmaChemistOnly shows Narcotics / Schedule H / Schedule H1"}
+    - {where: "CreateItemComponent unit placeholders (createitem.component.ts:102-103)", trades: all, differs: "default placeholders unit1 'Tab', unit2 'Strip'; per-trade override not read"}  # unverified
+    - {where: "LedgerCreateMasterComponent / ledger.component.ts isDrugLiscenceExpired (Master/Ledger/ledger.component.ts:2203-2218, outstandingagencyreport.component.ts:1722-1736)", trades: "where Control Room isDrug = T (5, 13)", differs: "past DLExpiryDate -> AlertMsg.DrugLiExp warning and party not returned"}
+    - {where: "DayBookConfig.ngOnInit (UtililityComponent/ControlRoom/daybook.report.config.setting.ts:40-69)", trades: [5], differs: "patient text = Control Room 4042 ActionData[3] (default 'Patient') and isPatientEnable when 4042 = T"}
+    - {where: "DynamicFormComponent.disableAndSetCounterSale (UtililityComponent/DynamicForm/form.component.ts:3655-3661)", trades: [2, 8, 12, 19], differs: "when parameter inventory value is T, Control Room ddl4103 (Counter Sale) is forced to F"}
+    - {where: "DynamicFormComponent.getparameterstatus (form.component.ts:3988-4025)", trades: [2, 8, 12, 19], differs: "when parameterwise, settings ddl514, ddl512, ddl4317, ddl453, ddl4093 return true (treated as parameter-locked)"}  # unverified
+  print_templates:
+    - {where: "TemplateListingComponent.setTemplateAsPerBusinessType (TemplateDesigns/template-listing.component.ts:103-118)", trades: [13, 5, 8, 17, 3], differs: "13 'Full-Page'/'Pharma Full Page'; 5 'Chemist Billing'; 8 'Para-Serial-Page'; 17 'Thermal'; 3 'Full-Page'; other trades: no narrowing"}
+    - {where: "InvoiceDesignDownloadComponent.setTemplateAsPerBusinessType (InvoiceDownload/invoice-design.download.component.ts:191-203)", trades: [13, 5, 8, 17, 3], differs: "same as listing except garment -> 'General Billing' (not 'Para-Serial-Page')"}
+    - {where: "InvoiceTypeCellTemplate.agInit (invoice-layout/celltemplate/invoice-type-cell-template.ts:28-73) and InvoiceLayoutComponent.applyDefaultSelection (invoice-layout.component.ts:610-673)", trades: all, differs: "mandatory format list: dataType 80 'Stock Transfer Full Page'; chemist 'Chemist Billing'; pharmadistributor 'Full-Page' + 'Pharma Full Page'; garment/mobile/automobile share one branch (names not read)"}
+    - {where: "TemplateDesignComponent gallery (template-design.component.ts:675, onGalleryTradeChange :895)", trades: all, differs: "gallery trade filter defaults to the company trade"}  # unverified
+    - {where: "ServiceReminderBillPdf.DefaultTemplateLinkIdAsync (margerpbll/ServiceReminderBillPdf.cs:91-95)", trades: all, differs: "PickDefaultTemplate(saleBillTemplates, busType) - default sale print template chosen by trade (rule not read)"}
+    - {where: "margerpbll/Template.cs:3991", trades: [17], differs: "supermarket-specific template branch"}  # unverified
+  reports:
+    - {where: "LoyalityPointReportComponent.setColumnDefs (Report/Accounting/LoyalityPoint/Loyalitypoint-report.component.ts:252-260)", trades: [5, 13], differs: "LoyalityPointDetail: CustomerName column renamed 'Patient Name' for 5, 'Party Name' for 13"}
+    - {where: "ReportBLL.cs:1100, 1475 (profile read as business type 5) and :1454 (as 13)", trades: all, differs: "hard-coded types used when the company has no ProfileCompanyWise row"}
+    - {where: "TBDataHalper.cs:101, 224", trades: [5, 13], differs: "TB report data"}
+    - {where: "ReportsController.GetReportTemplates -> ReportTemplateDAL.List(cmpybussinessType)", trades: all, differs: "report templates filtered by business type"}  # unverified
+  import:
+    - {where: "Transactionimport.component.ts:494", trades: [5, 13], differs: "transaction import offered only for these (HV-002)"}
+    - {where: "DataImport/ItemMaster.cs:1043, 1067", trades: [13], differs: "item import path for pharma distribution"}
+    - {where: "ItemImportLibraryComponent.setTradeType (item-import/item-import-library.component.ts:394-402)", trades: all, differs: "MDM catalogue switch MdmTradeType MedicineOtc '1' / Grocery '2'; default per company trade not read"}  # unverified
+
+captions_by_trade:
+  - {caption: "Sale list name column", chemist: "Patient Name", others: "Customer Name for 3, 8, 12, 13, 17; Patient Name for 2 and 19", source: "processout.list.component.ts:1013"}
+  - {caption: "Loyalty point detail name column", chemist: "Patient Name", pharma_distribution: "Party Name", others: "CustomerName as in template", source: "Loyalitypoint-report.component.ts setColumnDefs :252-260"}
+  - {caption: "Control Room labels", chemist: "Patient & Doctor Name Y-must N-not necessary / Ask patient start and save ?", others: "Customer Y-must N-not necessary ? / Ask customer start and save ?", source: "existing control_room fields above"}  # unverified
+  - {caption: "Batch header", grocery: "M.R.P (number input)", others: "BatchNametxt (workstyle 2) or Batch", source: "manytoonebatchname.ts:43-49"}
+  - {caption: "Company drug licence caption", default: "Drug Lic. No", supermarket: "changed in businessTypeChangeHandler (text not read)", source: "company-details.component.ts:2164"}
+  - {caption: "Day book patient label", chemist: "Control Room 4042 text (default 'Patient')", source: "daybook.report.config.setting.ts:53-60"}
+
+control_room_defaults_by_trade:
+  # From margbookscoreapi .claude/docs/config-system/business-type-matrix.md (ProfileString, margerpmodel/Profiler.cs) and registry:setting:<id>.
+  # '=' means base. Only rows that differ for a creatable trade (2,3,5,8,12,13,17,19) are listed.
+  rows:
+  - {id: 5, name: "Salt Master", base: "T", "2": "F", "8": "F", "12": "F", "19": "F"}
+  - {id: 21, name: "Rack Master", base: "T", "2": "F", "3": "F", "5": "F", "8": "F", "12": "F", "19": "F"}
+  - {id: 91, name: "D.L. No. Required?", base: "T", "3": "F"}
+  - {id: 102, name: "Narco/Sch-H Item Billing Required?", base: "F", "5": "T", "13": "T"}
+  - {id: 103, name: "Barcode Required", base: "3 (No), index5 F", "8": "4 (Parameter wise), index5 T"}
+  - {id: 116, name: "isExpiaryDate", base: "T^^^^^^F", "3": "F^^^^^^F", note: "migrations set F for 17 (v1) and 2, 8, 12, 19 (v17.4)"}
+  - {id: 151, name: "negativeAllowed", base: "1", "8": "2", "12": "2"}
+  - {id: 160, name: "Rates Pick from Item Master or Batch", base: "1", "3": "0", "5": "0", "13": "0"}
+  - {id: 180, name: "CSdefaultBillingRate", base: "5", "5": "3"}
+  - {id: 188, name: "Free Quantity Required in Sale", base: "F", "13": "T"}
+  - {id: 2354, name: "Calculation Type in Sale", base: "2", "5": "1", note: "migration 1 for 17"}
+  - {id: 4002, name: "Stock show in Unit", base: "0", "5": "1"}
+  - {id: 4012, name: "Sale Challan", base: "T", "5": "F"}
+  - {id: 4016, name: "BRK/EXP Receive Challan", base: "T", "5": "F"}
+  - {id: 4028, name: "Patient & Doctor Name Y-must N-not", base: "T", "3": "F"}
+  - {id: 4041, name: "Doctor Master", base: "F", "5": "T"}
+  - {id: 4042, name: "Patient Master", base: "F", "5": "T"}
+  - {id: 4043, name: "Prescription Master", base: "F", "5": "T"}
+  - {id: 4050, name: "Sale Order", base: "T", "5": "F"}
+  - {id: 4055, name: "BRK/EXP Receive", base: "T", "5": "F"}
+  - {id: 4065, name: "Barcode Management", base: "F", "8": "T", note: "migration v17.4 update for 8"}
+  - {id: 4097, name: "Default Qty", base: "(none)", "8": "1"}
+  - {id: 4108, name: "Pattern Start From", base: "00001", "8": "1001"}
+  - {id: 4113, name: "Default Billing Rate", base: "F", "2": "5", "8": "5", "12": "5", "19": "5", note: "migration 3 for 5 and 17, 5 for 3 and 13"}
+  - {id: 4141, name: "Party Wise Special Discount", base: "F", "13": "T (migration v4.2)"}
+  - {id: 4154, name: "Customer Name", base: "F", "3": "T", "17": "T"}
+  - {id: 4202, name: "Parameters wise Inventory", base: "F", "2": "T", "8": "T", "12": "T", "19": "T"}
+  - {id: 4339, name: "Discount parameter wise", base: "F (migration 15.3)", "8": "T (migration 17.4)"}
+  - {id: 4341, name: "Item merge in purchase", base: "F", "2": "T", "8": "T", "12": "T", "19": "T"}
+  - {id: 4342, name: "Item merge in sale", base: "F", "2": "T", "8": "T", "12": "T", "19": "T"}
+  same_for_every_trade_despite_branch: "ProfileString branches on 3/5/13 for 232, 233, 184, 2324, 2325, 4001 but both branches append the same value - no real difference"
+  same_for_every_trade: "4124 (2), 4449 (1), 4574 (F), 66 (P), 75 (Y), 76 (N), 77 (F) are identical for all 18 business types in live ProfileMaster"
+
+trade_feature_matrix:
+  # Rows = feature; columns = trade id. Y = on/available, N = off/hidden, '-' = not applicable. From the code branches and defaults above.
+  columns: {"2": "Automobile", "3": "Billing [General]", "5": "Chemist [Pharmacy]", "8": "Garment", "12": "Mobile Trade", "13": "Pharma Distribution [Batch]", "17": "Supermarket/Grocery", "19": "Computer Hardware"}
+  rows:
+    - {feature: "Batch / expiry inventory", "2": "N", "3": "batch N, expiry N (116 F)", "5": "Y", "8": "N", "12": "N", "13": "Y", "17": "batch = MRP", "19": "N"}
+    - {feature: "Parameter / serial inventory (4202)", "2": "Y", "3": "N", "5": "N", "8": "Y size/colour", "12": "Y IMEI/serial", "13": "N", "17": "N", "19": "Y serial + warranty"}
+    - {feature: "Patient / Doctor / Prescription masters (4041-4043)", "2": "N", "3": "N", "5": "Y", "8": "N", "12": "N", "13": "N", "17": "N", "19": "N"}
+    - {feature: "Salt Master (5)", "2": "N", "3": "Y", "5": "Y", "8": "N", "12": "N", "13": "Y", "17": "Y", "19": "N"}
+    - {feature: "Salt Master menu 113190240", "2": "N", "3": "N", "5": "Y", "8": "N", "12": "N", "13": "Y", "17": "N", "19": "N"}
+    - {feature: "Rack Master (21)", "2": "N", "3": "N", "5": "N", "8": "N", "12": "N", "13": "Y", "17": "Y", "19": "N"}
+    - {feature: "Narco/Sch-H billing (102)", "2": "N", "3": "N", "5": "Y", "8": "N", "12": "N", "13": "Y", "17": "N", "19": "N"}
+    - {feature: "D.L. No. on ledger (91)", "2": "Y", "3": "N", "5": "Y", "8": "Y", "12": "Y", "13": "Y", "17": "Y", "19": "Y"}
+    - {feature: "Customer Name in bill (4154)", "2": "N", "3": "Y", "5": "patient instead", "8": "N", "12": "N", "13": "N", "17": "Y", "19": "N"}
+    - {feature: "Sale list name column header", "2": "Patient Name", "3": "Customer Name", "5": "Patient Name", "8": "Customer Name", "12": "Customer Name", "13": "Customer Name", "17": "Customer Name", "19": "Patient Name"}
+    - {feature: "Sale Challan / Sale Order / BRK-EXP menus (4012, 4050, 4016, 4055)", "2": "Y", "3": "Y", "5": "N", "8": "Y", "12": "Y", "13": "Y", "17": "Y", "19": "Y"}
+    - {feature: "Free qty in sale (188)", "2": "N", "3": "N", "5": "N", "8": "N", "12": "N", "13": "Y", "17": "N", "19": "N"}
+    - {feature: "Automatic free scheme", "2": "needs 188", "3": "needs 188", "5": "never (isChemist)", "8": "needs 188", "12": "needs 188", "13": "Y (188 T)", "17": "needs 188", "19": "needs 188"}
+    - {feature: "Calculation type in sale (2354)", "2": "Exclusive", "3": "Exclusive", "5": "Inclusive", "8": "Exclusive", "12": "Exclusive", "13": "Exclusive", "17": "Inclusive (migration)", "19": "Exclusive"}
+    - {feature: "Rate source (160)", "2": "item", "3": "batch (later item by migration)", "5": "batch", "8": "item", "12": "item", "13": "batch", "17": "batch (migration)", "19": "item"}
+    - {feature: "Default billing rate", "2": "A-Rate (4113 5)", "3": "4113 5 (migration)", "5": "M.R.P. (180 3; 4113 3)", "8": "A-Rate", "12": "A-Rate", "13": "4113 5 (migration)", "17": "4113 3 (migration)", "19": "A-Rate"}
+    - {feature: "Negative stock (151)", "2": "Yes", "3": "Yes", "5": "Yes", "8": "No", "12": "No", "13": "Yes", "17": "Yes", "19": "Yes"}
+    - {feature: "Multi-unit qty conversion (checkIsChemistOrPharmaBusType)", "2": "N", "3": "Y", "5": "Y", "8": "N", "12": "N", "13": "Y", "17": "Y", "19": "N"}
+    - {feature: "Barcode mode (103) / Barcode Management (4065)", "2": "No / F", "3": "No / F", "5": "No / F", "8": "Parameter wise / T", "12": "No / F", "13": "No / F", "17": "No / F", "19": "No / F"}
+    - {feature: "Item merge sale/purchase (4341/4342)", "2": "Y", "3": "N", "5": "N", "8": "Y", "12": "Y", "13": "N", "17": "N", "19": "Y"}
+    - {feature: "Discount parameter wise (4339)", "2": "N", "3": "N", "5": "N", "8": "Y", "12": "N", "13": "N", "17": "N", "19": "N"}
+    - {feature: "Party wise special discount (4141)", "2": "N", "3": "N", "5": "N", "8": "N", "12": "N", "13": "Y", "17": "N", "19": "N"}
+    - {feature: "Counter Sale (ddl4103)", "2": "forced F", "3": "Y (QA)", "5": "Y (QA)", "8": "forced F", "12": "forced F", "13": "-", "17": "-", "19": "forced F"}
+    - {feature: "IMS menu 955075410", "2": "N", "3": "N", "5": "Y", "8": "N", "12": "N", "13": "Y", "17": "N", "19": "N"}
+    - {feature: "Transaction import", "2": "N", "3": "N", "5": "Y", "8": "N", "12": "N", "13": "Y", "17": "N", "19": "N"}
+    - {feature: "Import Predefine Item menu 156192147", "2": "N", "3": "N", "5": "Y", "8": "N", "12": "N", "13": "N", "17": "Y", "19": "N"}
+    - {feature: "Default sale print template", "2": "garment/mobile/automobile branch", "3": "Full-Page", "5": "Chemist Billing", "8": "Para-Serial-Page (listing) / General Billing (download)", "12": "garment/mobile/automobile branch", "13": "Full-Page / Pharma Full Page", "17": "Thermal", "19": "not narrowed"}
+    - {feature: "Company working style on create", "2": "Normal", "3": "Normal", "5": "Secondary", "8": "Normal", "12": "Normal", "13": "Secondary", "17": "Secondary", "19": "Normal"}  # unverified (branches after supermarket not read)
+    - {feature: "Help videos (Menu_YoutubeLinks)", "2": "Y", "3": "Y", "5": "Y", "8": "Y", "12": "Y", "13": "Y", "17": "Y", "19": "Y"}
+
+known_issues:
+  - "MBC-12967: prescription load in sale skips expired batches; the next non-expired batch is picked FIFO"
+  - "HV-002: transaction import offered only for Pharma Distribution / Chemist"
+  - "Client-only cap of qty 1 on serial rows; no server-side re-check found"  # unverified
+  - "Setting 70 Profiler.cs comment conflicts with code (code: 1 = confirm, else ban)"
+  - "Parameter config screen: both grids share one onCellFocused handler"
+  - "Conflict: MBC-4562 says Patient/Doctor become mandatory only when narcotic items are present and the party has no DL number; the code note above says the validators are cleared when narcotic items are present (narcoticitemfind). Re-check on screen before writing expectations."  # unverified
+  - "Patient/Doctor mandatory bypass defects: MBC-13030 (save without patient/doctor with ask at start/save), MBC-13921 and MBC-12780 (Schedule H item saved without patient/doctor)"
+  - "Garment parameter defects: MBC-15815 / MBC-15849 (renamed parameters not printed on sale bill), MBC-14380 (MRP item-wise but rate parameter-wise), MBC-18924 (parameter qty not matched after modify), MBC-16746 (parameter details on quotation / sale order requested)"
+  - "Mobile IMEI defects: MBC-13032 (false 'Duplicate serial' for deleted IMEI), MBC-2822 (opening IMEI not shown in billing), MBC-12781 (multi-IMEI print serial no.), MBC-18055 / MBC-18065 (IMEI search numeric count)"
+  - "Grocery / barcode defects: MBC-2442 (batch-wise barcode unit), MBC-16619 and MBC-18210 (MRP not picked on scan), MBC-14307 ('BARCODE NOT AVILBLE' with MRP-wise manual barcode), MBC-17071 (barcode print cases incl. General Billing salt name)"
+  - "Template mismatch: garment default template is 'Para-Serial-Page' in TemplateListingComponent but 'General Billing' in InvoiceDesignDownloadComponent"
+  - "Help video business type read from FinancialYearFrom.SelectedCompany.bustype (basemaster.component.ts:47-49) - wrong path on cold cache"
+  - "GetChildMenu cache per pod keyed by business type is never invalidated"
+  - "Jira ids referenced in existing trade test cases: MBC-4487, MBC-18959, MBC-18320, MBC-4115, MBC-6221, MBC-13669, MB-37132, MBC-2822, MBC-16071, MBC-13894 (content not re-read here)"  # unverified
+
+test_ideas:
+  - "Create one company per trade (2,3,5,8,12,13,17,19); compare the Control Room values with the business-type matrix (102, 4202, 4154, 2354, 160, 188, 4339)"
+  - "Chemist: cash sale without patient name with 4028=T -> 'Please enter Patient Name'; with a narcotic item the validators are cleared"
+  - "Chemist: party with NarcoSchHItemBilling=3 cannot bill a narcotic item; =4 cannot bill a Schedule H item"
+  - "Chemist: party with past DL expiry and isDrug=T -> drug licence warning at sale"
+  - "Batch picker: expired batch shows red 'EXP' and '<batch> Expired!'; batch within 90 days shows 'NE'; set 70 to 1 vs 2"
+  - "Pharma Distribution: free qty column visible in sale (188=T); template 'Pharma Full Page'"
+  - "Billing: no expiry column (116=F); Calculation Exclusive; Customer Name on"
+  - "Grocery: batch column labelled 'MRP' and accepts a decimal (max 10); inclusive calculation; Thermal template; weighing scale F8 with 4332=T"
+  - "Garment: purchase with size/colour parameters; barcode pattern from 1001; sale scan adds Default Qty 1; parameter-wise discount"
+  - "Mobile: purchase IMEI with qty 2 on unique-value row -> 'Unique value setup is configured,Quantity can not be greater than 1.'"
+  - "Mobile/Computer: repeat an IMEI already in stock -> 'Duplicate Serial'; sale serial window holds then releases the serial"
+  - "Computer Hardware: warranty fields on parameter config start disabled; enable Serial Wise"
+  - "Rate above MRP with 4124=2 blocks, =3 warns"
+  - "Revise MRP on tax change: each MRP Round Off option"
+  - "Counter Sale: customer id max 4 characters; lines convert to a sale bill"
+  - "Sale list (each trade): name column header is 'Customer Name' for 3, 8, 12, 13, 17 and 'Patient Name' for 5; it is hidden unless chemist or Customer Name (4154) = T"
+  - "Loyalty point detail report: name column 'Patient Name' on chemist, 'Party Name' on pharma distribution"
+  - "Menus: IMS (Data Management > IMS) visible only on 5 and 13; Station Master absent on chemist; Salt Master menu only 5 and 13 even if setting 5 = T on 3/17"
+  - "Multi-unit: on 3/5/13/17 a two-unit item converts qty x conversion + loose; on 8/12/2/19 no conversion"
+  - "Grocery purchase: item without batch gets batch name = MRP; many-to-one batch prompt titled 'M.R.P' and accepts numbers only"
+  - "Parameter trades (2, 8, 12, 19): Control Room Counter Sale is forced to No when Parameters wise Inventory = Yes"
+  - "Company create: choosing Chemist / Pharma Distribution / Supermarket sets working style Secondary; others Normal; Drug Lic. No caption changes for Supermarket"
+  - "Default print template per trade in Invoice Layout: dataType 80 Stock Transfer Full Page; chemist Chemist Billing; pharma Full-Page + Pharma Full Page"
+  - "Menus: Salt/Patient/Doctor present only for chemist; Transport/Scheme only for billing and pharma distribution"
+
+sources:
+  - "margbookscoreapi: margerpmodel/Profiler.cs (ProfileString), MargDBManager.cs:1784-1830, 2943-2976, 5407; CompanyStaticData.cs:34; Enums.cs:20-44; StaticDataDal.GetTradeWiseMenus; ItemMasterDal.cs:3682; BatchAndStockOpeningBalance2.cs:569,3604; SaleChallanBill.cs:6049; Template.cs; DataImport/ItemMaster.cs; BillPurchaseController.cs:1490-1667; saleHoldStockController.cs:331-411; ControlRoomAndUserPower.cs"
+  - "newmarg-webangular20: global.ts (TradeEnum ~18875-18897); processout.transaction.component.ts (818, 15590, 17083); pos.component.ts:557; countersale.component.ts:177; Helper.services.ts:14675; createitem.component.ts:889; sale.factory.ts:106,114; purchase.bill.factory.ts:109; saleSerialNumber.component.ts; transactioninbatch.component.html; chemist.module.ts; item.module.ts:39; Transactionimport.component.ts:494; itemmaster.component.ts (partybanneditem)"
+  - "docs: business-type-matrix.md; .claude/docs/inventory-transaction/shared-child-components.md; aggrid grid-registry.json; blast-radius component docs"
+  - "testautomation repo: config/qa_baseline/*.json, config/control_room.json, testcases/trades/*.yaml (titles only)"
+  - "Jira: MBC-12967, HV-002 (cited by id only)"
+  - "trade_matrix pass (code-kb, 65 searches): Helper.services.ts:13870,14675; processout.list.component.ts:1013-1014; pos.lastbill.component.ts:110-118; manytoonebatchname.ts:43-49; transactionin.placeholder.ts:448-452; company-details.component.ts:2162-2198; createitem.component.ts:101-125,856-1021; Common.service.ts:1239-1260; menu.component.ts:1056-1173; invoice-type-cell-template.ts:28-73; invoice-layout.component.ts:610-673; invoice-design.download.component.ts:191-203; Loyalitypoint-report.component.ts:252-260; daybook.report.config.setting.ts:40-69; form.component.ts:3655-3661,3988-4025; UserRightsDal.cs:150-683; StaticDataDal.cs GetTradeWiseMenus; ServiceReminderBillPdf.cs:91-95; MargDBManager.cs:5341-5461; docs config-system/business-type-matrix.md, lookup-master/usage-and-integration.md, master-module/company-and-platform-masters.md, template-modules/template-and-template-designs.md, help-video-flow.md, transaction-flow.md"
+  - "Jira (ids only): MBC-4562, MBC-13030, MBC-13921, MBC-12780, MBC-15815, MBC-15849, MBC-14380, MBC-18924, MBC-16746, MBC-13032, MBC-2822, MBC-12781, MBC-18055, MBC-18065, MBC-2442, MBC-16619, MBC-18210, MBC-14307, MBC-17071"

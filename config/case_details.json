@@ -1863,16 +1863,16 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Ledgers needed: 'Cash Account' (default ledger) and the bank ledger 'QA_Bank_Contra' (group Bank Accounts, Account No 1234567890; create it in Master > Ledger if missing). The Contra account list shows only cash and bank ledgers.",
    "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
   ],
   "steps": [
    "Open Accounting Trans. > Contra (the Contra voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
-   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY) and press Enter; the cursor stops on the Cr./Dr. box of line 1 (Cr): press Enter again to open the ledger window",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 500 and press Enter",
-   "In the second grid row click the Account cell, type 'Contra 001' in the search box of the ledger window and click the ledger",
+   "In the second grid row click the Account cell, type 'QA_Bank_Contra' in the search box of the ledger window and click the ledger",
    "In the Debit (Dr.) amount column type 500 and press Enter",
    "In 'Narration' type 'Test credit note balanced'",
    "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save",
@@ -1881,7 +1881,7 @@
   ],
   "expected": [
    "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
-   "Master > Ledger, refresh 'Contra 001': its balance moved 500 towards Debit; refresh 'Cash Account': its balance moved 500 towards Credit",
+   "Master > Ledger, refresh 'QA_Bank_Contra': its balance moved 500 towards Debit; refresh 'Cash Account': its balance moved 500 towards Credit",
    "Accounting Trans. > Contra, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
    "Delete: a green success toast appears; both ledger balances are back to the values noted before the test"
   ],
@@ -1907,25 +1907,25 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Ledgers needed: 'Cash Account' (default ledger) and the bank ledger 'QA_Bank_Contra' (group Bank Accounts, Account No 1234567890; create it in Master > Ledger if missing). The Contra account list shows only cash and bank ledgers.",
    "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
   ],
   "steps": [
    "Open Accounting Trans. > Contra (the Contra voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
-   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In 'Date' type a future date (today + 7 days, DD-MM-YYYY, inside the financial year) and press Enter; the cursor stops on the Cr./Dr. box of line 1 (Cr): press Enter again to open the ledger window",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 1000 and press Enter",
-   "In the second grid row click the Account cell, type 'Contra 001' in the search box of the ledger window and click the ledger",
+   "In the second grid row click the Account cell, type 'QA_Bank_Contra' in the search box of the ledger window and click the ledger",
    "In the Debit (Dr.) amount column type 1000 and press Enter",
-   "In 'Narration' type 'Stored credit note'",
+   "In 'Narration' type 'Future dated contra'",
    "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
   ],
   "expected": [
    "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
-   "Master > Ledger, refresh 'Contra 001': its balance moved 1000 towards Debit; refresh 'Cash Account': its balance moved 1000 towards Credit",
-   "Accounting Trans. > Contra, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
-   "The voucher is kept (not deleted) so later cases can reuse it"
+   "Master > Ledger, refresh 'QA_Bank_Contra': its balance moved 1000 towards Debit; refresh 'Cash Account': its balance moved 1000 towards Credit",
+   "Accounting Trans. > Contra: the voucher is listed with the future date (not refused as a future date); exactly one row, and opening it shows both ledgers in the Account column",
+   "The voucher is kept (not deleted) so later cases can reuse it\nNote: amounts from 1000 show with a thousands comma (1,000.00)."
   ],
   "refs": [
    "ai-projects: e2e/scenarios/document-catalogue.md CON-002; data e2e/test_data/document_cases.json CON-002; ai-projects e2e/tests/journeys/accounting/test_contra.py::test_contra_voucher",
@@ -1949,13 +1949,13 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Ledgers needed: 'Cash Account' (default ledger) and the bank ledger 'QA_Bank_Contra' (group Bank Accounts, Account No 1234567890; create it in Master > Ledger if missing). The Contra account list shows only cash and bank ledgers.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Contra (the Contra voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
-   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY) and press Enter; the cursor stops on the Cr./Dr. box of line 1 (Cr): press Enter again to open the ledger window",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 0 and press Enter"
   ],
@@ -1984,13 +1984,13 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Ledgers needed: 'Cash Account' (default ledger) and the bank ledger 'QA_Bank_Contra' (group Bank Accounts, Account No 1234567890; create it in Master > Ledger if missing). The Contra account list shows only cash and bank ledgers.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Contra (the Contra voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
-   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY) and press Enter; the cursor stops on the Cr./Dr. box of line 1 (Cr): press Enter again to open the ledger window",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 100 and press Enter",
    "Leave the second row empty (no debit account), then press End (Save)"
@@ -2020,22 +2020,22 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Ledgers needed: 'Cash Account' (default ledger) and the bank ledger 'QA_Bank_Contra' (group Bank Accounts, Account No 1234567890; create it in Master > Ledger if missing). The Contra account list shows only cash and bank ledgers.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Contra (the Contra voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
-   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY) and press Enter; the cursor stops on the Cr./Dr. box of line 1 (Cr): press Enter again to open the ledger window",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 500 and press Enter",
-   "In the second grid row click the Account cell, type 'Contra 001' in the search box of the ledger window and click the ledger",
+   "In the second grid row click the Account cell, type 'QA_Bank_Contra' in the search box of the ledger window and click the ledger",
    "In the Debit (Dr.) amount column type 300 and press Enter",
    "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
   ],
   "expected": [
    "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Debit total (300) and the Credit total (500) differ",
-   "No voucher is saved; the list shows no voucher with the noted number"
+   "No voucher is saved; the list shows no voucher with the noted number\nSeen live 11-Dec-2026: the app itself adds the next line with the remaining amount (200) and no account, so the warning shown is 'Please Select Account Name!'; the voucher is not saved."
   ],
   "refs": [
    "ai-projects: e2e/scenarios/document-catalogue.md CON-005; data e2e/test_data/document_cases.json CON-005; ai-projects e2e/tests/journeys/accounting/test_contra.py::test_contra_voucher",
@@ -2060,18 +2060,18 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' (default ledger) and a Bank Accounts ledger for the other side (upstream data names it 'Contra 001'; in a QA company use any bank ledger, e.g. create 'QA Bank' under Master > Ledger, group Bank Accounts). Contra moves money only between cash and bank ledgers.",
+   "Ledgers needed: 'Cash Account' (default ledger) and the bank ledger 'QA_Bank_Contra' (group Bank Accounts, Account No 1234567890; create it in Master > Ledger if missing). The Contra account list shows only cash and bank ledgers.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Contra (the Contra voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
-   "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
+   "In 'Date' keep today's date (type it as DD-MM-YYYY) and press Enter; the cursor stops on the Cr./Dr. box of line 1 (Cr): press Enter again to open the ledger window",
    "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",
    "Type 501 in the Credit (Cr.) amount column if the cell opens, then press End (Save)"
   ],
   "expected": [
-   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the account (ledger) is missing",
+   "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Account field (ledger) is mandatory and empty",
    "No voucher is saved; the list shows no new voucher for today"
   ],
   "refs": [
@@ -2095,15 +2095,15 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Party_Debtor' (Sundry Debtors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a credit note is made on a party ledger.",
    "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
   ],
   "steps": [
    "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Party_Debtor' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
    "In the Debit (Dr.) amount column type 500 and press Enter",
    "In 'Narration' type 'Test credit note balanced'",
@@ -2113,7 +2113,7 @@
   ],
   "expected": [
    "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
-   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 500 towards Debit; refresh 'Cash Account': its balance moved 500 towards Credit",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 500 towards Debit; refresh 'QA_Party_Debtor': its balance moved 500 towards Credit",
    "Accounting Trans. > Credit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
    "Delete: a green success toast appears; both ledger balances are back to the values noted before the test"
   ],
@@ -2138,15 +2138,15 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Party_Debtor' (Sundry Debtors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a credit note is made on a party ledger.",
    "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
   ],
   "steps": [
    "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Credit (Cr.) amount column type 1000 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Party_Debtor' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 1000 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
    "In the Debit (Dr.) amount column type 1000 and press Enter",
    "In 'Narration' type 'Stored credit note'",
@@ -2154,9 +2154,9 @@
   ],
   "expected": [
    "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
-   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 1000 towards Debit; refresh 'Cash Account': its balance moved 1000 towards Credit",
+   "Master > Ledger, refresh 'Additional Charges On Free Items': its balance moved 1000 towards Debit; refresh 'QA_Party_Debtor': its balance moved 1000 towards Credit",
    "Accounting Trans. > Credit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
-   "The voucher is kept (not deleted) so later cases can reuse it"
+   "The voucher is kept (not deleted) so later cases can reuse it\nNote: amounts from 1000 show with a thousands comma (1,000.00)."
   ],
   "refs": [
    "ai-projects: e2e/scenarios/document-catalogue.md CN-002; data e2e/test_data/document_cases.json CN-002; ai-projects e2e/tests/journeys/accounting/test_credit_note.py::test_credit_note_voucher",
@@ -2179,14 +2179,14 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Party_Debtor' (Sundry Debtors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a credit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the first grid row click the Account cell, type 'QA_Party_Debtor' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 0 and press Enter"
   ],
   "expected": [
@@ -2214,15 +2214,15 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Party_Debtor' (Sundry Debtors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a credit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Credit (Cr.) amount column type 100 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Party_Debtor' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 100 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "Leave the second row empty (no debit account), then press End (Save)"
   ],
   "expected": [
@@ -2250,22 +2250,22 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Party_Debtor' (Sundry Debtors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a credit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Credit (Cr.) amount column type 500 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Party_Debtor' in the search box of the ledger window and click the ledger",
+   "In the Credit (Cr.) amount column type 500 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
    "In the Debit (Dr.) amount column type 300 and press Enter",
    "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
   ],
   "expected": [
    "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Debit total (300) and the Credit total (500) differ",
-   "No voucher is saved; the list shows no voucher with the noted number"
+   "No voucher is saved; the list shows no voucher with the noted number\nSeen live 11-Dec-2026: the app itself adds the next line with the remaining amount (200) and no account, so the warning shown is 'Please Select Account Name!'; the voucher is not saved."
   ],
   "refs": [
    "ai-projects: e2e/scenarios/document-catalogue.md CN-005; data e2e/test_data/document_cases.json CN-005; ai-projects e2e/tests/journeys/accounting/test_credit_note.py::test_credit_note_voucher",
@@ -2290,12 +2290,12 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Party_Debtor' (Sundry Debtors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a credit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Credit Note (the Credit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",
    "Type 501 in the Credit (Cr.) amount column if the cell opens, then press End (Save)"
@@ -2325,15 +2325,15 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Supplier' (Sundry Creditors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a debit note is made on a party ledger.",
    "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
   ],
   "steps": [
    "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Debit (Dr.) amount column type 500 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Supplier' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 500 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 500 and press Enter",
    "In 'Narration' type 'Test debit note balanced'",
@@ -2343,7 +2343,7 @@
   ],
   "expected": [
    "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
-   "Master > Ledger, refresh 'Cash Account': its balance moved 500 towards Debit; refresh 'Additional Charges On Free Items': its balance moved 500 towards Credit",
+   "Master > Ledger, refresh 'QA_Supplier': its balance moved 500 towards Debit; refresh 'Additional Charges On Free Items': its balance moved 500 towards Credit",
    "Accounting Trans. > Debit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
    "Delete: a green success toast appears; both ledger balances are back to the values noted before the test"
   ],
@@ -2368,15 +2368,15 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Supplier' (Sundry Creditors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a debit note is made on a party ledger.",
    "Note the current balance of both ledgers: Master > Ledger, find each ledger, refresh it and read its Balance (Dr / Cr)."
   ],
   "steps": [
    "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Debit (Dr.) amount column type 1000 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Supplier' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 1000 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 1000 and press Enter",
    "In 'Narration' type 'Stored debit note'",
@@ -2384,9 +2384,9 @@
   ],
   "expected": [
    "a green success toast appears and the voucher is saved (a print window may open: close it with x)",
-   "Master > Ledger, refresh 'Cash Account': its balance moved 1000 towards Debit; refresh 'Additional Charges On Free Items': its balance moved 1000 towards Credit",
+   "Master > Ledger, refresh 'QA_Supplier': its balance moved 1000 towards Debit; refresh 'Additional Charges On Free Items': its balance moved 1000 towards Credit",
    "Accounting Trans. > Debit Note, filter 'This Week', search the Voucher No.: exactly one row, and opening it shows both ledgers in the Account column",
-   "The voucher is kept (not deleted) so later cases can reuse it"
+   "The voucher is kept (not deleted) so later cases can reuse it\nNote: amounts from 1000 show with a thousands comma (1,000.00)."
   ],
   "refs": [
    "ai-projects: e2e/scenarios/document-catalogue.md DN-002; data e2e/test_data/document_cases.json DN-002; ai-projects e2e/tests/journeys/accounting/test_debit_note.py::test_debit_note_voucher",
@@ -2409,14 +2409,14 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Supplier' (Sundry Creditors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a debit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
+   "In the first grid row click the Account cell, type 'QA_Supplier' in the search box of the ledger window and click the ledger",
    "In the Debit (Dr.) amount column type 0 and press Enter"
   ],
   "expected": [
@@ -2444,15 +2444,15 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Supplier' (Sundry Creditors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a debit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Debit (Dr.) amount column type 100 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Supplier' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 100 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "Leave the second row empty (no credit account), then press End (Save)"
   ],
   "expected": [
@@ -2480,22 +2480,22 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Supplier' (Sundry Creditors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a debit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
-   "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
-   "In the Debit (Dr.) amount column type 500 and press Enter",
+   "In the first grid row click the Account cell, type 'QA_Supplier' in the search box of the ledger window and click the ledger",
+   "In the Debit (Dr.) amount column type 500 and press Enter ; the Bill Adjustment window opens: set Reference Type = Advance (it opens on Agst Ref when the party already has an open advance) and press Enter / F10 Save to accept the amount as an advance",
    "In the second grid row click the Account cell, type 'Additional Charges On Free Items' in the search box of the ledger window and click the ledger",
    "In the Credit (Cr.) amount column type 300 and press Enter",
    "Note the 'Voucher No.' shown in the header, then press End (Save); if a save window opens click Save"
   ],
   "expected": [
    "Save is refused: a yellow warning toast (notifier warning) appears at the top of the screen because the Debit total (500) and the Credit total (300) differ",
-   "No voucher is saved; the list shows no voucher with the noted number"
+   "No voucher is saved; the list shows no voucher with the noted number\nSeen live 11-Dec-2026: the app itself adds the next line with the remaining amount (200) and no account, so the warning shown is 'Please Select Account Name!'; the voucher is not saved."
   ],
   "refs": [
    "ai-projects: e2e/scenarios/document-catalogue.md DN-005; data e2e/test_data/document_cases.json DN-005; ai-projects e2e/tests/journeys/accounting/test_debit_note.py::test_debit_note_voucher",
@@ -2520,12 +2520,12 @@
    "Company: QA Chemist (any trade works: the case is tagged trade:all; the automated run uses a chemist company).",
    "Log in as an admin user (or a role with Add / Delete rights on Accounting Trans.).",
    "The current financial year is open and today's date lies inside it.",
-   "Ledgers needed: 'Cash Account' and 'Additional Charges On Free Items' (both default ledgers of a new company).",
+   "Ledgers needed: party ledger 'QA_Supplier' (Sundry Creditors, bill by bill) and 'Additional Charges On Free Items' (default ledger). Cash Account is not used: a debit note is made on a party ledger.",
    "Nothing is saved by this case when it passes."
   ],
   "steps": [
    "Open Accounting Trans. > Debit Note (the Debit Note voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",
    "Type 501 in the Debit (Dr.) amount column if the cell opens, then press End (Save)"
@@ -2560,7 +2560,7 @@
   ],
   "steps": [
    "Open Accounting Trans. > Journal (the Journal voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
@@ -2605,7 +2605,7 @@
   ],
   "steps": [
    "Open Accounting Trans. > Journal (the Journal voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
@@ -2648,7 +2648,7 @@
   ],
   "steps": [
    "Open Accounting Trans. > Journal (the Journal voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
@@ -2684,7 +2684,7 @@
   ],
   "steps": [
    "Open Accounting Trans. > Journal (the Journal voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
@@ -2722,7 +2722,7 @@
   ],
   "steps": [
    "Open Accounting Trans. > Journal (the Journal voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
    "In the first grid row click the Account cell, type 'Cash Account' in the search box of the ledger window and click the ledger",
@@ -2764,7 +2764,7 @@
   ],
   "steps": [
    "Open Accounting Trans. > Journal (the Journal voucher list opens)",
-   "Press Create/F2 to open a new voucher; if a preferences window opens click Save, if an 'unsaved' window opens close it with x",
+   "Press Create/F2 to open a new voucher; if a preferences window opens click Save",
    "In 'Date' keep today's date (type it as DD-MM-YYYY and press Enter)",
    "In the first grid row set the Cr./Dr. column to 'Cr' (each row starts as Dr)",
    "In the first grid row click the Account cell (the ledger picker window opens) and close the window with x WITHOUT choosing a ledger; leave Account empty",

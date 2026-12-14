@@ -574,8 +574,9 @@ def studio_env(owner: dict | None = None) -> dict:
     from framework.qa_company import TEST_COMPANIES
     from ui_studio import qa_ids
     e = envs.apply_active() or {}
-    app_url = str(e.get("app_url") or "").rstrip("/")
-    login_url = str(e.get("login_url") or f"{app_url}/login")
+    own = str((owner or {}).get("mb_url") or "").rstrip("/")      # the QA's own MargBooks server, if set
+    app_url = own or str(e.get("app_url") or "").rstrip("/")
+    login_url = f"{own}/login" if own else str(e.get("login_url") or f"{app_url}/login")
     if not app_url:
         raise ValueError("Settings > App under test has no MargBooks URL.")
     user = (owner or {}).get("mb_user") or e.get("user") or ""

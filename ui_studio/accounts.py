@@ -61,6 +61,10 @@ def _tables(con):
         mb_user TEXT DEFAULT '', mb_secret TEXT DEFAULT '', created REAL, last_login REAL);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, username TEXT, expires REAL, created REAL);
     """)
+    # the MargBooks server each QA tests on (Settings > My MargBooks login); '' = the Studio's shared environment
+    cols = {r[1] for r in con.execute("PRAGMA table_info(users)")}
+    if "mb_url" not in cols:
+        con.execute("ALTER TABLE users ADD COLUMN mb_url TEXT DEFAULT ''")
 
 
 state.add_schema(_tables)     # created once per database file, not on every query
@@ -172,7 +176,7 @@ def unseal(blob: str) -> str:
 def _public(r) -> dict:
     return {"username": r["username"], "name": r["name"] or r["username"], "role": r["role"],
             "disabled": bool(r["disabled"]), "mb_user": r["mb_user"] or "", "has_mb_password": bool(r["mb_secret"]),
-            "last_login": r["last_login"]}
+            "mb_url": (r["mb_url"] if "mb_url" in r.keys() else "") or "", "last_login": r["last_login"]}
 
 
 def count_users() -> int:
@@ -288,6 +292,7 @@ def create_invite(username: str, hours: float = INVITE_HOURS) -> str:
         _invite_table(c)
         c.execute("DELETE FROM invites WHERE username=?", (username,))
         c.execute("INSERT INTO invites VALUES(?,?,?,?)", (_th(token), username, time.time() + hours * 3600, time.time()))
+        _drop_ask(c, username)                           # a link is on its way: the request is answered
     return token
 
 
@@ -315,6 +320,7 @@ def use_invite(token: str, password: str) -> dict:
         c.execute("UPDATE users SET pw=? WHERE username=?", (hash_password(password), username))
         c.execute("DELETE FROM sessions WHERE username=?", (username,))
         c.execute("DELETE FROM invites WHERE username=?", (username,))
+        _drop_ask(c, username)
     _clear_fails(username)                               # a new password also ends a lock-out
     return get_user(username)
 
@@ -331,6 +337,126 @@ def pending_invites() -> dict[str, float]:
         _invite_table(c)
         return {r["username"]: r["expires"] for r in c.execute("SELECT username, expires FROM invites")
                 if r["expires"] > time.time()}
+
+
+# ------------------------------------------------------------------ "Forgot password?" on the login page
+RESET_HOURS = 2                    # a link the Studio mails to the person itself
+_ASK_GAP = 10 * 60                 # one request per e-mail in 10 minutes
+_IP_MAX = 5                        # and at most 5 requests per address in an hour
+_asks: dict[str, list[float]] = {}
+_ask_lock = threading.Lock()
+
+
+def _ask_table(c):
+    c.execute("CREATE TABLE IF NOT EXISTS reset_asks(username TEXT PRIMARY KEY, at REAL, ip TEXT, err TEXT DEFAULT '')")
+
+
+def _too_often(username: str, ip: str) -> bool:
+    now = time.time()
+    with _ask_lock:
+        for k in list(_asks):
+            _asks[k] = [t for t in _asks[k] if now - t < 3600]
+            if not _asks[k]:
+                _asks.pop(k)
+        mine, there = _asks.get("u|" + username, []), _asks.get("ip|" + ip, [])
+        if (mine and now - mine[-1] < _ASK_GAP) or len(there) >= _IP_MAX:
+            return True
+        _asks.setdefault("u|" + username, []).append(now)
+        _asks.setdefault("ip|" + ip, []).append(now)
+        return False
+
+
+def ask_reset(email, ip: str = "") -> str | None:
+    """Someone pressed "Forgot password?" with this e-mail. Returns the account it is for, or None (unknown, disabled,
+    or asked too often). The caller says the same thing in every case, so nobody learns which e-mails have an
+    account. The request is kept for the Users page until the password is set or the admin sends a link."""
+    username = email.strip().lower() if isinstance(email, str) else ""
+    if not username or len(username) > 254 or _too_often(username, ip or "?"):
+        return None
+    u = get_user(username)
+    if not u or u["disabled"]:
+        return None
+    with _Con() as c:
+        _ask_table(c)
+        c.execute("INSERT OR REPLACE INTO reset_asks(username, at, ip, err) VALUES(?,?,?, '')",
+                  (username, time.time(), (ip or "")[:64]))
+    return username
+
+
+def reset_ask_details() -> dict[str, dict]:
+    """username -> {at, mail_error} of each open "Forgot password?" request."""
+    with _Con() as c:
+        _ask_table(c)
+        return {r["username"]: {"at": r["at"], "mail_error": r["err"] or ""}
+                for r in c.execute("SELECT username, at, err FROM reset_asks")}
+
+
+def ask_reset_failed(username: str, why: str):
+    """The mail with the link did not go out: the request stays on Users, with why."""
+    with _Con() as c:
+        _ask_table(c)
+        c.execute("INSERT OR REPLACE INTO reset_asks(username, at, ip, err) VALUES(?, ?, '', ?)",
+                  (username, time.time(), (why or "")[:300]))
+
+
+def _drop_ask(c, username: str):
+    _ask_table(c)
+    c.execute("DELETE FROM reset_asks WHERE username=?", (username,))
+
+
+# ------------------------------------------------------------------ mail (for "Forgot password?" links)
+_MAIL_KEYS = ("host", "port", "security", "user", "sender", "studio_url")
+
+
+def _mail_table(c):
+    c.execute("CREATE TABLE IF NOT EXISTS mail_settings(k TEXT PRIMARY KEY, v TEXT)")
+
+
+def mail_settings(with_password: bool = False) -> dict:
+    with _Con() as c:
+        _mail_table(c)
+        d = {r["k"]: r["v"] for r in c.execute("SELECT k, v FROM mail_settings")}
+    out = {k: d.get(k, "") for k in _MAIL_KEYS}
+    out["port"] = int(out["port"] or 587)
+    out["security"] = out["security"] or "starttls"
+    out["password_set"] = bool(d.get("secret"))
+    if with_password:
+        out["password"] = unseal(d["secret"]) if d.get("secret") else ""
+    out["ready"] = bool(out["host"] and out["sender"] and out["studio_url"])
+    return out
+
+
+def set_mail_settings(b: dict) -> dict:
+    host = _text(b.get("host", ""), "Mail server").strip()
+    if host and not re.match(r"^[A-Za-z0-9.-]{1,253}$", host):
+        raise AuthError("Mail server: a host name such as smtp.office365.com.")
+    try:
+        port = int(b.get("port") or 587)
+    except (TypeError, ValueError):
+        raise AuthError("Port: a number such as 587.")
+    if not 1 <= port <= 65535:
+        raise AuthError("Port: a number such as 587.")
+    sec = str(b.get("security") or "starttls")
+    if sec not in ("starttls", "ssl", "none"):
+        raise AuthError("Security: starttls, ssl or none.")
+    sender = _text(b.get("sender", ""), "From").strip()
+    if sender and not EMAIL.match(sender.lower()):
+        raise AuthError("From: an e-mail address.")
+    url = _text(b.get("studio_url", ""), "Studio address").strip().rstrip("/")
+    if url and not re.match(r"^https?://[^\s/?#]+(/[^\s?#]*)?$", url):
+        raise AuthError("Studio address: the address people open, such as http://10.0.0.5:8778.")
+    vals = {"host": host, "port": str(port), "security": sec, "user": _text(b.get("user", ""), "User").strip(),
+            "sender": sender, "studio_url": url}
+    with _Con() as c:
+        _mail_table(c)
+        for k, v in vals.items():
+            c.execute("INSERT OR REPLACE INTO mail_settings VALUES(?,?)", (k, v))
+        pw = b.get("password")
+        if isinstance(pw, str) and pw:
+            c.execute("INSERT OR REPLACE INTO mail_settings VALUES('secret',?)", (seal(pw),))
+        if b.get("clear_password"):
+            c.execute("DELETE FROM mail_settings WHERE k='secret'")
+    return mail_settings()
 
 
 def _admins(c) -> int:
@@ -442,8 +568,24 @@ def logout(token: str | None):
 
 # ------------------------------------------------------------------ the user's own MargBooks login
 
-def set_margbooks_login(username: str, mb_user: str, mb_password: str | None):
-    """mb_password None/'' keeps the saved one (the form never shows it back)."""
+def clean_mb_url(url) -> str:
+    """The QA's MargBooks address as 'https://host' ('' = use the Studio's shared environment). Only a margbooks.com
+    server (or a local test server) is accepted: runs sign in there with the QA's password."""
+    from urllib.parse import urlparse
+    url = _text(url, "MargBooks URL").strip()
+    if not url:
+        return ""
+    if not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    u = urlparse(url)
+    host = (u.hostname or "").lower()
+    if not host or not (host == "margbooks.com" or host.endswith(".margbooks.com") or host in ("localhost", "127.0.0.1")):
+        raise AuthError("MargBooks URL must be a margbooks.com address, e.g. https://books6.margbooks.com")
+    return f"{u.scheme.lower()}://{host}" + (f":{u.port}" if u.port else "")
+
+
+def set_margbooks_login(username: str, mb_user: str, mb_password: str | None, mb_url: str | None = None):
+    """mb_password None/'' keeps the saved one (the form never shows it back). mb_url None keeps the saved one."""
     mb_user = (mb_user or "").strip()
     if not mb_user:
         raise AuthError("MargBooks user id is required.")
@@ -452,6 +594,15 @@ def set_margbooks_login(username: str, mb_user: str, mb_password: str | None):
             c.execute("UPDATE users SET mb_user=?, mb_secret=? WHERE username=?", (mb_user, seal(mb_password), username))
         else:
             c.execute("UPDATE users SET mb_user=? WHERE username=?", (mb_user, username))
+        if mb_url is not None:
+            c.execute("UPDATE users SET mb_url=? WHERE username=?", (clean_mb_url(mb_url), username))
+
+
+def margbooks_url(username: str) -> str:
+    """The MargBooks server this QA tests on ('' = the Studio's shared environment)."""
+    with _Con() as c:
+        r = c.execute("SELECT mb_url FROM users WHERE username=?", (username,)).fetchone()
+    return (r["mb_url"] if r else "") or ""
 
 
 def margbooks_login(username: str) -> tuple[str, str] | None:

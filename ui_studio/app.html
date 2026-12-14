@@ -493,7 +493,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
       <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
         <span class="hint">Checked in the live app:</span>
         <select id="csVer" class="inp" style="width:230px" aria-label="Verification result">
-          <option value="">All cases</option><option value="ready">Script ready (verified + corrected)</option>
+          <option value="">All cases</option><option value="usable">Verified &amp; ready to use (QA reviewed)</option><option value="ready">Script ready (verified + corrected)</option>
           <option value="verified">Verified</option><option value="corrected">Corrected</option>
           <option value="app_defect">App defect</option><option value="blocked">Blocked</option>
           <option value="not_applicable">Not applicable</option><option value="any">Any checked</option><option value="none">Not checked yet</option>
@@ -506,6 +506,7 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
           <option value="ai">AI script (not run yet)</option><option value="library">Library (imported)</option>
         </select>
         <select id="csBy" class="inp" style="width:190px" aria-label="Added by"><option value="">Added by anyone</option></select>
+        <select id="csRev" class="inp" style="width:230px" aria-label="Reviewed by"><option value="">Reviewed by anyone</option></select>
         <span class="hint" id="csVerLine"></span>
       </div>
       <p class="hint" id="csLine" style="margin:0 0 8px"></p>
@@ -700,6 +701,17 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
         <div><label class="f" for="nuRole">Role</label><select id="nuRole" class="inp"><option value="qa">QA</option><option value="admin">Admin</option></select></div>
         <div class="row" style="gap:6px"><button class="btn" id="btnCancelAddUser" type="button">Cancel</button><button class="btn p" id="btnAddUser" type="button">Add user</button></div>
       </div>
+      <details id="mailBox" style="margin-top:12px"><summary><b>Mail for "Forgot password?"</b> <span class="hint" id="mailState"></span></summary>
+        <p class="hint" style="margin:6px 0">With a mail server set, a person who presses <i>Forgot password?</i> gets a link by e-mail (it works once, for 2 hours). Without it, their request shows here on Users and you press <i>Reset password</i>.</p>
+        <div class="two"><div><label class="f" for="mlHost">Mail server (SMTP)</label><input id="mlHost" class="inp" placeholder="smtp.office365.com"></div>
+          <div class="two"><div><label class="f" for="mlPort">Port</label><input id="mlPort" class="inp" type="number" value="587"></div>
+          <div><label class="f" for="mlSec">Security</label><select id="mlSec" class="inp"><option value="starttls">STARTTLS</option><option value="ssl">SSL</option><option value="none">None</option></select></div></div></div>
+        <div class="two"><div><label class="f" for="mlUser">Mail login</label><input id="mlUser" class="inp" autocomplete="off" placeholder="studio@margerp.net"></div>
+          <div><label class="f" for="mlPass">Mail password</label><input id="mlPass" class="inp" type="password" autocomplete="new-password" placeholder="empty: keep the saved one"></div></div>
+        <div class="two"><div><label class="f" for="mlFrom">From (e-mail)</label><input id="mlFrom" class="inp" placeholder="studio@margerp.net"></div>
+          <div><label class="f" for="mlUrl">Studio address (in the link)</label><input id="mlUrl" class="inp" placeholder="http://10.0.0.5:8778"></div></div>
+        <div class="row" style="margin-top:10px;gap:6px"><button class="btn p" id="btnMailSave" type="button">Save</button><button class="btn" id="btnMailTest" type="button">Send a test mail to me</button><span class="hint" id="mailMsg"></span></div>
+      </details>
       <div style="overflow-x:auto;margin-top:12px"><table class="um-table" id="usersTable"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>MargBooks login</th><th>Last login</th><th></th></tr></thead><tbody></tbody></table></div>
     </div>
     <div class="card" id="usersLocal" style="margin-top:12px"><h2 style="margin-top:0">Users &amp; access</h2><p class="hint" style="margin:0">This Studio runs for one PC (studio.bat), so there are no logins. To give the QA team access with their own logins and roles (admin / qa), start it with <b>studio-server.bat</b>; users are then managed here (ui_studio/DEPLOY.md).</p></div>
@@ -719,6 +731,8 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
     <div class="card" id="teamCard" hidden>
       <h2>My MargBooks login</h2>
       <p class="hint" style="margin-top:0">Your tests run with this login, so two QAs never log each other out. The password is stored encrypted on the server; only you can see it again (Show).</p>
+      <label class="f" for="myMbUrl">MargBooks URL (the server you test on)</label><input id="myMbUrl" class="inp mono" autocomplete="off" placeholder="https://books6.margbooks.com">
+      <span class="hint" style="display:block;margin-top:2px">Recording, replay and runs use this server with your login. Empty: the Studio's server (<span id="myMbUrlDef"></span>).</span>
       <label class="f" for="myMbUser">MargBooks user ID (email or mobile)</label><input id="myMbUser" class="inp" autocomplete="off">
       <label class="f" for="myMbPass">MargBooks password</label><div class="pw"><input id="myMbPass" class="inp" type="password" autocomplete="new-password"><button class="btn q" id="myMbEye" type="button" aria-label="Show my MargBooks password">Show</button></div>
       <p class="hint" id="myMbState"></p>
@@ -776,11 +790,20 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
     </div>
     <form id="lgForm" class="login-form">
       <h2>Log in</h2>
-      <p class="hint">Use your Studio e-mail and password. Ask your Studio admin if you do not have an account.<br><b>Forgot your password?</b> Ask your Studio admin to press <i>Reset password</i> for you: you get a link to set a new one.</p>
+      <p class="hint">Use your Studio e-mail and password. Ask your Studio admin if you do not have an account.</p>
       <label class="f" for="lgUser">E-mail</label><input id="lgUser" class="inp" type="email" autocomplete="username" placeholder="name@margerp.net" required>
       <label class="f" for="lgPass">Password</label><div class="pw-wrap"><input id="lgPass" class="inp" type="password" autocomplete="current-password" required><button type="button" id="lgEye" aria-label="Show password">Show</button></div>
       <p id="lgErr" style="color:var(--bad,#C62828);min-height:1.2em;margin:8px 0 0"></p>
       <button class="btn p" type="submit">Log in</button>
+      <button class="btn q" type="button" id="lgForgot" style="margin-top:8px">Forgot password?</button>
+    </form>
+    <form id="fgForm" class="login-form" hidden>
+      <h2>Forgot password?</h2>
+      <p class="hint">Write the e-mail you log in with. We send you a link to set a new password. If the mail does not come, your Studio admin sees your request and can send you the link.</p>
+      <label class="f" for="fgUser">E-mail</label><input id="fgUser" class="inp" type="email" autocomplete="username" placeholder="name@margerp.net" required>
+      <p id="fgMsg" style="min-height:1.2em;margin:8px 0 0"></p>
+      <button class="btn p" type="submit" id="fgSend">Send me a link</button>
+      <button class="btn q" type="button" id="fgBack" style="margin-top:8px">← Back to log in</button>
     </form>
   </div>
 </div>
@@ -968,6 +991,8 @@ function download(kind, id) {
 
 /* ---------- shared state ---------- */
 let ST = { env: {}, modules: [], users: [], ai: {}, memory: {}, kpis: {} };
+/* the companies of the QA's own MargBooks login (Record screen), and a company being created */
+const MYCO = { list: [], at: 0, busy: false, creating: false, msg: '', err: '', job: '', shown: false };
 let me = ''; try { me = localStorage.getItem('ts_me') || ''; } catch (e) { /* storage blocked */ }
 let TESTS = [];
 const meName = () => me || 'Tester';
@@ -1005,7 +1030,7 @@ function go(v, fromHistory) {
     const had = JSON.stringify(KNOWN);
     loadKnown().then(k => { if (JSON.stringify(k) !== had && $('#v-' + v).classList.contains('on')) (v === 'cases' ? renderCases : renderRunList)(); });
   }
-  ({ home: renderHome, cases: renderCases, write: renderEditor, run: renderRunList, report: renderReport, learn: renderMemory, feedback: renderFeedback, team: renderTeam, record: () => { renderRecord(); if (!ST.env || !(ST.qa_companies || []).length) refreshState(); setTimeout(prepareRecEarly, 0); }, settings: loadSettings })[v]?.();   // a direct #record load had no Start URL / company list (QA agent 1, BUG-04)
+  ({ home: renderHome, cases: renderCases, write: renderEditor, run: renderRunList, report: renderReport, learn: renderMemory, feedback: renderFeedback, team: renderTeam, record: () => { renderRecord(); if (!ST.env || !(ST.qa_companies || []).length) refreshState(); setTimeout(prepareRecEarly, 0); if (!MYCO.list.length) loadMyCompanies(false); }, settings: loadSettings })[v]?.();   // a direct #record load had no Start URL / company list (QA agent 1, BUG-04)
   window.scrollTo(0, 0);
 }
 async function renderHome() {
@@ -1163,14 +1188,17 @@ function tokLine() { const h = rec.stage === 'idle' ? '' : `<span class="tag t-o
 const defaultStart = () => ((ST.env?.app_url || '').replace(/\/+$/, '') || ST.env?.login_url || '').trim();
 const guessName = () => { const m = rec.code.match(/test\('([^']+)'/); return m && m[1] !== 'test' ? m[1] : ''; };
 /* the Save form: after a passing replay, or 'Save as failed' after a failed one (needs_fix) */
-function saveFormHtml(failed) {
+function saveFormHtml(failed, early) {
     const fm = rec.fixMeta || null;
     const nm = fm ? fm.name : rec.src === 'written' ? (cur?.name || '') : guessName(), md = fm ? fm.module : rec.src === 'written' ? (cur?.module || '') : '';
     const opened = rec.src === 'written' && cur?.id;          // re-saving an opened test keeps what it had
     const ds = fm ? (fm.description || '') : opened && cur.description != null ? cur.description : rec.src === 'written' ? (cur?.lines || []).filter(l => l.trim()).join(' → ') : '';
     const pr = ({ p1: 'High', p2: 'Medium', p3: 'Low', high: 'High', medium: 'Medium', low: 'Low' })[String((fm && fm.priority) || (opened && cur.priority) || 'Medium').toLowerCase()] || 'Medium';
-    return `<div class="savebox" ${failed ? 'style="border-color:var(--bad)"' : ''}>${failed
-      ? `<b style="font-size:15px;color:var(--bad)">Save as failed – a developer fixes it later</b>
+    return `<div class="savebox" ${failed ? 'style="border-color:var(--bad)"' : ''}>${early
+      ? `<b style="font-size:15px;color:var(--warn)">Save now – replay later</b>
+      <p class="hint" style="margin:4px 0 6px">The script is saved as it is now, with the tag <b>Needs fix</b> (not replayed yet). Find it on Test cases under <b>Needs fix</b>: open it, replay it and save it, and the tag goes away. Until then a run of it fails.</p>`
+      : failed
+      ? `<b style="font-size:15px;color:var(--bad)">Save as it is – fix it later</b>
       <p class="hint" style="margin:4px 0 6px">It is saved with the tag <b>Needs fix</b> and why it failed${rec.err && rec.err.lineText ? ` (<code>${esc(String(rec.err.lineText).replace(/^\s*await\s+/, ''))}</code>)` : ''}. Find it on Test cases under <b>Needs fix</b>: anyone can open it there, fix it, replay it and save it, and the tag goes away. Until then a run of it fails.</p>`
       : `<div class="row"><b class="grow" style="font-size:15px;color:var(--ok)">Replay passed ✓</b><span class="hint">attempt ${rec.attempt} · ${rec.aiFixes} AI fix</span></div>
       <p class="hint" style="margin:4px 0 6px">Tell us what this test is so others can find it.</p>`}
@@ -1182,8 +1210,9 @@ function saveFormHtml(failed) {
         : `<label class="f" for="svBy">Written by *</label><input id="svBy" class="inp" list="usersList" value="${esc(me)}" placeholder="Type your name"><datalist id="usersList">${(ST.users || []).map(u => `<option value="${esc(u)}"></option>`).join('')}</datalist>`}
       ${rec.fixId ? `<p class="hint" style="margin:6px 0 0">Saving updates <b>${esc(rec.fixId)}</b>${failed ? ' (it stays Needs fix)' : ' and removes Needs fix'}.</p>` : rec.src === 'written' && cur?.id ? `<p class="hint" style="margin:6px 0 0">Saving updates <b>${esc(cur.id)}</b>.</p>` : ''}
       <div class="hint" id="svErr" style="color:var(--bad)"></div>
-      <div class="row" style="margin-top:10px"><button class="btn ${failed ? 'p' : 'g'} lg" id="btnSaveRec">${failed ? 'Save as failed' : 'Save test case'}</button></div></div>`;
+      <div class="row" style="margin-top:10px"><button class="btn ${failed ? 'p' : 'g'} lg" id="btnSaveRec">${failed ? 'Save as it is (Needs fix)' : 'Save test case'}</button></div></div>`;
 }
+const saveEarlyBtn = () => `<button class="btn" id="btnSaveEarly" title="Save the script as it is now (tag Needs fix) and replay it later">💾 Save now – replay later</button>`;
 function renderRecord() {
   if (rec.stage !== TRK.stage) { track('record stage', { from: TRK.stage, to: rec.stage, findings: rec.stage === 'reviewed' ? (rec.findings || []).map(f => f.sev + ': ' + f.title) : undefined, error: rec.stage === 'failed' && rec.err ? (rec.err.plain || '') + ' | ' + (rec.err.lineText || '') : undefined, problem: rec.stage === 'failed' }); TRK.stage = rec.stage; }
   const S_ = SRC[rec.src], order = S_.steps.map(s => s[0]).concat('done'), ni = order.indexOf(stepOf());
@@ -1219,23 +1248,25 @@ function renderRecord() {
     : rec.src === 'record'
     ? `<div class="status"><span class="dot" style="background:var(--ok)"></span><div><b>${rec.pasted ? `Code pasted – ${rec.fed} actions` : `Recording stopped – ${rec.fed} actions captured`}</b><span class="hint">The script is on the right. You may edit it.</span></div></div>`
     : `<div class="status"><span class="dot" style="background:var(--ok)"></span><div><b>Code generated – ${rec.code.split('\n').filter(l => l.trim().startsWith('await')).length} actions</b><span class="hint">Every locator comes from app memory. You may edit the code on the right.</span></div></div>`)
-    + `<div class="row" style="margin-top:12px"><button class="btn p lg" id="btnReview">Verify script</button>${rec.src === 'record' ? `<button class="btn" id="btnAgain">${rec.pasted ? 'Paste other code' : 'Record again'}</button>` : '<button class="btn" id="btnEditSteps">Edit steps</button>'}</div>
+    + `<div class="row" style="margin-top:12px"><button class="btn p lg" id="btnReview">Verify script</button>${rec.src === 'record' ? `<button class="btn" id="btnAgain">${rec.pasted ? 'Paste other code' : 'Record again'}</button>` : '<button class="btn" id="btnEditSteps">Edit steps</button>'}${saveEarlyBtn()}</div>
     <p class="hint" style="margin:10px 0 0">Verify checks the script against app memory and project rules first (free). AI is asked only about what those can't decide.</p>`;
+  if (rec.stage === 'recorded' && rec.saveEarly) h += saveFormHtml(true, true);
   else if (rec.stage === 'reviewing') h = `<div class="status"><span class="dot" style="background:var(--ink)"></span><div><b>Verifying script…</b><span class="hint" id="revMsg">Checking app memory and project rules</span></div></div>`;
   else if (rec.stage === 'reviewed') {
     const open = rec.findings.filter(f => !rec.applied.has(f.id)), local = rec.findings.filter(f => f.src !== 'AI').length;
-    h = stale + `<div class="row"><div class="grow"><b>${rec.findings.length ? rec.findings.length + ' suggestions' : 'No problems found ✓'}</b> <span class="hint">· ${local} from local checks (0 tokens) · ${rec.findings.length - local} from AI</span></div>${open.length ? '<button class="btn" id="btnAll">Confirm all</button>' : ''}<button class="btn g" id="btnReplay">▶ Replay</button></div>`
+    h = stale + `<div class="row"><div class="grow"><b>${rec.findings.length ? rec.findings.length + ' suggestions' : 'No problems found ✓'}</b> <span class="hint">· ${local} from local checks (0 tokens) · ${rec.findings.length - local} from AI</span></div>${open.length ? '<button class="btn" id="btnAll">Confirm all</button>' : ''}<button class="btn g" id="btnReplay">▶ Replay</button>${saveEarlyBtn()}</div>`
       + rec.findings.map(f => { const done = rec.applied.has(f.id); return `<div class="find ${done ? 'applied' : ''}"><div class="hd"><span class="tag ${f.sev === 'Must fix' ? 't-bad' : f.sev === 'Should fix' ? 't-warn' : 't-mute'}">${esc(f.sev)}</span>${esc(f.title)}<span class="grow"></span><span class="tag ${f.src === 'AI' ? 't-ai' : 't-mute'}">${esc(f.src)}${f.tokens ? ' · ' + esc(f.tokens) + ' tok' : ''}</span></div>
         <div class="hint" style="margin-top:4px">${esc(f.why)}${fbBtn({ place: 'verify', kind: 'studio', context: { Suggestion: f.title, Why: f.why, 'Lines': (f.old || []).join('\n'), 'Change to': (f.neu || []).join('\n') } }, 'Wrong suggestion?', 'fb-link')}</div><div class="diff">${(f.old || []).map(l => `<div class="m">- ${esc(String(l).trim())}</div>`).join('')}${(f.neu || []).map(l => `<div class="p">+ ${esc(String(l).trim())}</div>`).join('')}</div>
         ${done ? (rec.skipped.has(f.id) ? '<span class="tag t-mute">Skipped</span>' : '<span class="tag t-ok">Applied ✓</span>') : f.manual ? liveFixHtml(f) : `<button class="btn" data-apply="${esc(f.id)}">Confirm change</button>${NO_SKIP.includes(f.id) ? ' <span class="hint">A password must never stay in a test, so this cannot be skipped.</span>' : ` <button class="btn q" data-skip="${esc(f.id)}">Skip</button>`}`}</div>`; }).join('');
   }
-  else if (['replaying', 'failed', 'fixing'].includes(rec.stage)) {
+  if (rec.stage === 'reviewed' && rec.saveEarly) h += saveFormHtml(true, true);
+  if (['replaying', 'failed', 'fixing'].includes(rec.stage)) {
     const live = rec.stage === 'replaying', wt = live && rec.waiting;
     h = `<div class="status ${live && !wt ? 'live' : ''}"><span class="dot" style="${wt ? 'background:var(--warn)' : live ? '' : 'background:' + (rec.stage === 'failed' ? 'var(--bad)' : 'var(--ai)')}"></span><div><b>${wt ? 'Waiting in the queue…' : live ? `Replaying (attempt ${rec.attempt})…` : rec.stage === 'failed' ? 'Replay failed' : `AI is fixing (attempt ${rec.attempt} of ${rec.max})…`}</b><span class="hint">${wt ? 'Waiting: ' + esc(rec.waiting) + '. The replay starts by itself when it is free.' : live ? 'Running the script in a fresh browser.' : rec.stage === 'fixing' ? 'Sent only: the error, 3 lines around it and matching fields from app memory.' : ''}</span></div></div>
       ${['replaying', 'fixing'].includes(rec.stage) ? '<div class="row" style="margin:6px 0"><button class="btn" id="btnStopReplay">■ Stop replay (keep the script)</button></div>' : ''}
       ${replayScreen(live && !wt)}
       <ul class="rsteps" id="rsteps">${rec.steps.length ? rec.steps.map(s => `<li class="${s.status === 'ok' ? 'ok' : s.status === 'bad' ? 'bad' : s.status === 'doing' ? 'now' : ''}"><span class="i">${s.status === 'ok' ? '✓' : s.status === 'bad' ? '✗' : s.status === 'skip' ? '–' : '·'}</span><span>${esc(String(s.text).replace(/^await\s+/, ''))}</span><span class="hint">${s.status === 'skip' ? (s.why ? esc(s.why) : 'skipped') : s.secs != null && s.status !== 'todo' ? esc(s.secs) + 's' : ''}</span></li>`).join('') : '<li><span class="i">·</span><span>Starting the browser…</span><span class="hint"></span></li>'}</ul>
-      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? aiHintHtml() : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button><button class="btn" id="btnSaveFailed" title="Keep this test with its failure so a developer can fix it later">💾 Save as failed – fix later</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
+      ${rec.err ? `<div class="errbox">${rec.err.explain && rec.err.explain.what ? explainHtml(rec.err.explain, { error: rec.err.err, step: rec.err.lineText, name: 'replay' }) + `<details><summary class="hint">Technical message</summary><pre>${esc(rec.err.err || '')}</pre></details>` : `<b>${esc(rec.err.plain || 'The replay stopped')}</b><pre>${esc(rec.err.err || '')}</pre>`}${quickFixHtml()}${rec.err.fixText && !quickFixes().length ? `<div style="margin-top:6px;color:var(--ai)"><b>AI fix:</b> ${esc(rec.err.fixText)}</div>` : ''}${rec.stage === 'failed' && rec.giveUp ? aiHintHtml() : ''}${rec.stage === 'failed' && rec.giveUp ? `<div class="row" style="margin-top:8px"><button class="btn" id="btnPackRec">Bug pack for developer</button><button class="btn p" id="btnRetry">Try replay again</button><button class="btn" id="btnSaveFailed" title="Save this test as it is, with its failure (tag Needs fix), and fix it later">💾 Save as it is – fix later</button>${fbBtn({ place: 'replay', test: (rec.src === 'written' && cur?.id) || '', run: rec.job || '', step: rec.err.lineText || '', error: rec.err.err || rec.err.plain || '', context: { Problem: rec.err.plain || '', 'AI fix': rec.err.fixText || '' } })}</div>` : ''}</div>` : ''}`;
     h += settingsBox(rec.settings, '', rec.stage !== 'failed');
     if (rec.stage === 'failed' && rec.giveUp && rec.saveFailed) h += saveFormHtml(true);
   }
@@ -1340,13 +1371,86 @@ function prepareRecEarly() {
   if (c && !$('#rLoginTest')?.checked && rec.stage === 'idle' && !rec.pasteMode) prepareRec(c);
 }
 function recCompanyPicker() {
-  const cur = recCompany(), list = ST.qa_companies || [];
-  if (!list.length) return '';
+  const cur = recCompany(), list = ST.qa_companies || [], mine = MYCO.list || [];
+  const known = list.concat(mine.filter(c => !list.includes(c)));
   return `<label class="f" for="rCompany" style="margin-top:10px">Record in this company</label>
-    <div class="row" style="gap:6px"><input id="rCompany" class="inp grow" list="rCompanyList" data-reccompany autocomplete="off" placeholder="Choose from the list or type your company name…" value="${esc(list.includes(cur) ? cur : '')}">
-    <datalist id="rCompanyList">${list.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+    <div class="row" style="gap:6px"><input id="rCompany" class="inp grow" list="rCompanyList" data-reccompany autocomplete="off" placeholder="Choose from the list or type your company name…" value="${esc(known.includes(cur) ? cur : '')}">
+    <datalist id="rCompanyList">${coOptions()}</datalist>
     <button class="btn" id="btnAddCo" type="button" title="Add the company typed here to the list (for everyone)">+ Add</button></div>
-    <span class="hint" style="display:block;margin-top:4px">In the browser, open this company first and use its parties and items (QA_Party_…, QA_Item_…). Replay and Run then use the same company, so the screens and the data are the same. Not in the list? Type its name exactly as MargBooks shows it and press + Add.</span>`;
+    <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" id="btnMyCo" type="button" ${MYCO.busy ? 'disabled' : ''} title="Sign in with your MargBooks login and read all the companies it can open">${MYCO.busy ? 'Reading your companies…' : mine.length ? '↻ Reload my companies' : '⟳ Load my companies'}</button><button class="btn sm" id="btnNewCo" type="button" ${MYCO.creating ? 'disabled' : ''} title="Create a new company in MargBooks with your login and record in it">${MYCO.creating ? 'Creating the company…' : '+ New company in MargBooks'}</button><span class="hint grow" id="myCoMsg">${esc(myCoMsg())}</span></div>
+    <span class="hint" style="display:block;margin-top:4px">Load my companies signs in with your MargBooks login (Settings) and lists every company it can open; pick one and the recording starts in it. Not there? Create it with + New company. Use its parties and items (QA_Party_…, QA_Item_…): replay and Run use the same company.</span>`;
+}
+function coOptions() {
+  const list = ST.qa_companies || [], mine = MYCO.list || [];
+  return list.map(c => `<option value="${esc(c)}"${mine.includes(c) ? ' label="QA test company · your login"' : ' label="QA test company"'}></option>`).join('')
+    + mine.filter(c => !list.includes(c)).map(c => `<option value="${esc(c)}" label="your login (not a QA test company yet)"></option>`).join('');
+}
+function myCoMsg() {
+  if (MYCO.err) return MYCO.err;
+  if (MYCO.msg) return MYCO.msg;
+  return MYCO.list.length ? `${MYCO.list.length} companies of your login` : '';
+}
+function drawMyCo() {
+  const dl = $('#rCompanyList'); if (dl) dl.innerHTML = coOptions();
+  const m = $('#myCoMsg'); if (m) { m.textContent = myCoMsg(); m.style.color = MYCO.err ? 'var(--bad)' : ''; }
+  const b = $('#btnMyCo'); if (b) { b.disabled = MYCO.busy; b.textContent = MYCO.busy ? 'Reading your companies…' : MYCO.list.length ? '↻ Reload my companies' : '⟳ Load my companies'; }
+  const n = $('#btnNewCo'); if (n) { n.disabled = MYCO.creating; n.textContent = MYCO.creating ? 'Creating the company…' : '+ New company in MargBooks'; }
+}
+async function followCoJob(job, onLine) {
+  for (;;) {
+    await new Promise(res => setTimeout(res, 1500));
+    let d; try { d = await api('api/record/companies/status?job=' + enc(job)); } catch (e) { return { state: 'failed', error: e.message }; }
+    onLine(d);
+    if (['done', 'failed'].includes(d.state)) return d;
+  }
+}
+async function loadMyCompanies(force) {
+  if (MYCO.busy) return;
+  if (!force) {                            // the list read earlier (kept on the server for 30 minutes)
+    try { const c = await api('api/record/companies/cached'); if (c.companies) { MYCO.list = c.companies; MYCO.at = c.at; drawMyCo(); } } catch (e) { /* none yet */ }
+    return;
+  }
+  MYCO.busy = true; MYCO.err = ''; MYCO.msg = 'Signing in with your MargBooks login…'; drawMyCo();
+  let r; try { r = await api('api/record/companies', { kind: 'list' }); } catch (e) { MYCO.busy = false; MYCO.err = e.message; MYCO.msg = ''; drawMyCo(); return; }
+  const d = await followCoJob(r.job, x => { MYCO.msg = x.waiting ? 'Waiting: ' + x.waiting : (String(x.log || '').trim().split('\n').pop() || 'Reading your companies…'); drawMyCo(); });
+  MYCO.busy = false; MYCO.msg = '';
+  if (d.state === 'done') { MYCO.list = d.companies || []; MYCO.at = Date.now() / 1000; toast(`${MYCO.list.length} companies of your MargBooks login loaded. Pick the one to record in.`); }
+  else MYCO.err = 'Could not read your companies: ' + (d.error || 'it did not finish') + ' (check Settings > My MargBooks login).';
+  drawMyCo(); if ($('#rCompany')) $('#rCompany').focus();
+}
+function newCompanyModal() {
+  const types = [['Chemist', 'Chemist (pharmacy)'], ['Pharma', 'Pharma distribution'], ['Billing', 'Billing (general)'], ['Supermarket', 'Supermarket / grocery'], ['Garment', 'Garment'], ['Mobile', 'Mobile'], ['Automobile', 'Automobile'], ['Computer', 'Computer hardware']];
+  modal('Create a new company in MargBooks', `<p>MargBooks opens <b>Create Company</b> with your login${AUTH.server && !AUTH.local ? ' on the live screen in this page' : ' in a browser window'}. The name and business type are filled in for you; fill in the rest (state, financial year…) and <b>save it there</b>. The Studio waits up to 15 minutes, then the new company is in your list and the recording can start in it.</p>
+    <label class="f" for="ncName">Company name (at least 5 letters)</label><input id="ncName" class="inp" placeholder="e.g. QA Chemist ${esc((AUTH.user?.name || 'Test').split(' ')[0])}">
+    <label class="f" for="ncBus">Business type</label><select id="ncBus" class="inp"><option value="">I choose it in MargBooks</option>${types.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>
+    <p class="hint">It becomes a QA test company for everyone in the Studio (tests save data in it). Make it only for testing.</p>
+    <p class="hint" id="ncMsg" style="color:var(--bad, #c0392b)"></p>`,
+    [{ label: 'Cancel' }, { label: 'Open Create Company', cls: 'p', keep: true, fn: () => {
+      const name = ($('#ncName').value || '').replace(/\s+/g, ' ').trim();
+      if (name.length < 5) { $('#ncMsg').textContent = 'The name needs at least 5 letters (MargBooks asks for 5).'; return; }
+      $('#modal').hidden = true; createCompany(name, $('#ncBus').value);
+    } }]);
+  setTimeout(() => $('#ncName')?.focus(), 50);
+}
+async function createCompany(name, bustype) {
+  MYCO.creating = true; MYCO.err = ''; MYCO.msg = `Opening Create Company for “${name}”…`; drawMyCo();
+  let r; try { r = await api('api/record/companies', { kind: 'create', name, bustype }); } catch (e) { MYCO.creating = false; MYCO.err = e.message; MYCO.msg = ''; drawMyCo(); return; }
+  MYCO.job = r.job; MYCO.shown = false;
+  const d = await followCoJob(r.job, x => {
+    MYCO.msg = x.waiting ? 'Waiting: ' + x.waiting : x.state === 'running' ? `Create Company is open${x.screen ? ' below' : ' in the browser window'}: fill in the rest and save it there.` : 'Starting…';
+    if (x.screen && !MYCO.shown) { MYCO.shown = true; showScreen(r.job, 'api/replay/screen?job=', 'Create Company in MargBooks: fill in the rest of the form and save it. Click inside to type.', false, true); }
+    drawMyCo();
+  });
+  if (MYCO.shown) { MYCO.shown = false; hideScreen(); }
+  MYCO.creating = false; MYCO.msg = '';
+  if (d.state === 'done' && d.result && d.result.name) {
+    const n = d.result.name;
+    if (d.result.qa_companies) ST.qa_companies = d.result.qa_companies;
+    if (!MYCO.list.includes(n)) MYCO.list = MYCO.list.concat(n).sort();
+    try { localStorage.setItem('ts.recCompany', n); } catch (e) { /* storage blocked */ }
+    toast(`${n} was created in MargBooks. The recording will start in it.`);
+    if (rec.stage === 'idle') { renderRecord(); prepareRecEarly(); }
+  } else { MYCO.err = 'The company was not created: ' + (d.error || 'it was not saved'); drawMyCo(); }
 }
 /* the company typed on the Record screen: one in the list is chosen; a new one is added for everyone after a check */
 async function useRecCompany(typed) {
@@ -1520,7 +1624,7 @@ function liveEnded() {
   hideScreen();
   setTimeout(() => { const p = $('#recPanel'); if (p) { const r = p.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 60);
 }
-async function showScreen(sid, path, ready, noScroll) {
+async function showScreen(sid, path, ready, noScroll, interactive) {
   const box = $('#recScreenBox'); box.hidden = false; $('#recScreenMsg').textContent = path ? 'Connecting to the replay browser…' : 'Connecting to the recording screen…';
   const ttl = box.querySelector('b'); if (ttl) ttl.textContent = path ? '● Live replay' : '● Recording screen';
   try {
@@ -1529,7 +1633,7 @@ async function showScreen(sid, path, ready, noScroll) {
     hideScreen(true); box.hidden = false;
     RFB_ = new RFB($('#recScreen'), url);
     RFB_.scaleViewport = true; RFB_.resizeSession = false; RFB_.focusOnClick = true;
-    RFB_.addEventListener('connect', () => { $('#recScreenMsg').textContent = ready || 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.'; if (!path) RFB_.focus(); else RFB_.viewOnly = true; });
+    RFB_.addEventListener('connect', () => { $('#recScreenMsg').textContent = ready || 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.'; if (!path || interactive) RFB_.focus(); else RFB_.viewOnly = true; });
     RFB_.addEventListener('connect', () => { showScreen.tries = 0; });
     RFB_.addEventListener('disconnect', () => {
       if (path || rec.stage !== 'recording' || rec.session !== sid) return;
@@ -1587,13 +1691,13 @@ async function applyFindings(ids) {
 
 /* --- replay with AI auto-fix (the agent loops; the UI follows the job) --- */
 async function startReplay(retry) {
-  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.undoneShown = false; rec.saveFailed = false; rec.steps = []; rec.attempt = 1; renderRecord();
+  rec.code = $('#code').value; rec.stage = 'replaying'; rec.err = null; rec.giveUp = false; rec.undoneShown = false; rec.saveFailed = false; rec.saveEarly = false; rec.steps = []; rec.attempt = 1; renderRecord();
   const mine = rec; let r;
   try {
-    r = retry && mine.job ? await api('api/replay/retry', { job: mine.job }).catch(e => {
-          if (/not found/i.test(e.message)) return api('api/replay', { code: mine.code, name: guessName() || 'Untitled case', module: 'General', author: meName() });
+    r = retry && mine.job ? await api('api/replay/retry', { job: mine.job, code: mine.code }).catch(e => {
+          if (/not found/i.test(e.message)) return api('api/replay', { code: mine.code, src: rec.src, name: guessName() || 'Untitled case', module: 'General', author: meName() });
           throw e; })
-      : await api('api/replay', { code: mine.code, name: (rec.src === 'written' ? cur?.name : guessName()) || 'Untitled case', module: (rec.src === 'written' ? cur?.module : '') || 'General', author: meName() });
+      : await api('api/replay', { code: mine.code, src: rec.src, name: (rec.src === 'written' ? cur?.name : guessName()) || 'Untitled case', module: (rec.src === 'written' ? cur?.module : '') || 'General', author: meName() });
   } catch (e) { toast(e.message); mine.stage = 'reviewed'; if (!mine.findings.length) mine.stage = 'recorded'; renderRecord(); return; }
   if (rec !== mine) { api('api/replay/stop', { job: r.job }).catch(() => { }); return; }   // discarded while it started
   mine.job = r.job; let still = 0, last = '';
@@ -1624,6 +1728,13 @@ async function startReplay(retry) {
 }
 /* ---------- Fix with AI using the QA's note: the QA watched the replay and says what is wrong ---------- */
 function aiHintHtml() {
+  if (rec.err && rec.err.before_script) return '';      // sign-in / company: nothing in the script for AI to change
+  const dir = !!(rec.err && rec.err.direct);
+  if (dir) return `<div class="aihint" style="margin-top:10px;padding:10px;border:1px solid var(--ai, #7c5cff);border-radius:8px;background:rgba(124,92,255,.05)">
+    <label class="f" for="aiHint" style="margin:0 0 4px"><b>✦ Fix with AI</b> <span class="hint">Your script ran exactly as recorded and stopped at the red line. The AI changes only that line (how the field is found), never what it types or checks. A note helps (optional).</span></label>
+    <textarea id="aiHint" class="inp" rows="2" style="width:100%;resize:vertical" placeholder="Optional, e.g. A Batch window opens here: press Enter first.">${esc(rec.hint || '')}</textarea>
+    <div class="row" style="margin-top:6px;gap:8px"><button class="btn p" id="btnAiHint" ${rec.hintBusy ? 'disabled' : ''}>${rec.hintBusy ? 'AI is fixing…' : '✦ Fix with AI'}</button>
+    <span class="hint" id="aiHintMsg">${esc(rec.hintMsg || 'Nothing changes by itself: the AI runs only when you press the button, and the replay then runs again with the changed line marked.')}</span></div></div>`;
   return `<div class="aihint" style="margin-top:10px;padding:10px;border:1px solid var(--ai, #7c5cff);border-radius:8px;background:rgba(124,92,255,.05)">
     <label class="f" for="aiHint" style="margin:0 0 4px"><b>✦ Tell the AI what to fix</b> <span class="hint">You watched the replay: say what the app needs at this step, in your words.</span></label>
     <textarea id="aiHint" class="inp" rows="3" style="width:100%;resize:vertical" placeholder="e.g. After the item, a Batch window opens: press Enter to take the first batch, then type the quantity.&#10;e.g. Wait for the party list to load before pressing Enter.&#10;e.g. The Save button is F10, not a click on Print.">${esc(rec.hint || '')}</textarea>
@@ -1633,7 +1744,7 @@ function aiHintHtml() {
 document.addEventListener('input', e => { if (e.target && e.target.id === 'aiHint' && typeof rec !== 'undefined') rec.hint = e.target.value; });   // kept while the screen redraws
 async function fixWithHint() {
   const mine = rec, hint = ($('#aiHint')?.value || '').trim();
-  if (hint.length < 5) { toast('Write in a few words what is wrong or what the app needs at this step.'); $('#aiHint')?.focus(); return; }
+  if (hint.length < 5 && !(mine.err && mine.err.direct && !hint)) { toast('Write in a few words what is wrong or what the app needs at this step.'); $('#aiHint')?.focus(); return; }
   if (!mine.job) { toast('Replay the test first.'); return; }
   mine.hint = hint; mine.hintBusy = true; mine.hintMsg = ''; renderRecord();
   let r; try { r = await api('api/replay/hint', { job: mine.job, code: $('#code').value, hint }); }
@@ -1651,7 +1762,8 @@ async function saveRecorded() {
   const body = { code: $('#code').value, name, module: mod, priority: $('#svPri').value, description: $('#svDesc').value, author: by, source: rec.src === 'written' ? 'written' : 'record' };
   if (rec.src === 'written') { body.lines = (cur?.lines || []).filter(l => l.trim()); if (cur?.id) body.id = cur.id; }   // re-saving an opened test updates it
   if (rec.fixId) body.id = rec.fixId;                // Needs fix > Fix this test: the same test is updated
-  if (rec.stage === 'failed') body.needs_fix = { step: rec.err?.lineText || '', error: rec.err?.err || '', plain: [rec.err?.explain?.what, rec.err?.explain?.why].filter(Boolean).join(' ') || rec.err?.plain || '', job: rec.job || '', company: companyOf(rec.code) };
+  if (['recorded', 'reviewed'].includes(rec.stage)) body.needs_fix = { step: '', error: '', plain: 'Saved before a replay: it was never replayed. Replay it and save it again.', job: '', company: companyOf($('#code').value) };
+  else if (rec.stage === 'failed') body.needs_fix = { step: rec.err?.lineText || '', error: rec.err?.err || '', plain: [rec.err?.explain?.what, rec.err?.explain?.why].filter(Boolean).join(' ') || rec.err?.plain || '', job: rec.job || '', company: companyOf(rec.code) };
   return sendSave(body, by, name, mod);
 }
 async function sendSave(body, by, name, mod) {
@@ -1695,9 +1807,9 @@ function askVariantReason(top, body, by, name, mod) {
 }
 
 /* ---------- test cases, module wise ---------- */
-const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', src: '', by: '', page: 1, key: '', focus: '', auto: '' };   // auto: an ID the Studio searched for, not the QA   // focus: a case to show (its page)
+const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', src: '', by: '', rev: '', page: 1, key: '', focus: '', auto: '' };   // auto: an ID the Studio searched for, not the QA   // focus: a case to show (its page)
 let SCRIPTS = null, scriptProblem = '';
-try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'ver', 'gst', 'src', 'by', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); } catch (e) { /* no storage: defaults */ }
+try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'ver', 'gst', 'src', 'by', 'rev', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); } catch (e) { /* no storage: defaults */ }
 const isDraft = t => t.draft && !t.steps;
 const CASE_TEXT = {};
 function writeAsText(id) {
@@ -1757,7 +1869,7 @@ async function writeAsScript(id, btn) {
 async function loadScripts() { if (SCRIPTS) return SCRIPTS; try { const r = await api('api/scripts'); SCRIPTS = r.scripts || []; scriptProblem = r.problem || ''; } catch (e) { SCRIPTS = []; toast(e.message); } return SCRIPTS; }
 const runTag = st => ({ running: '<span class="tag t-ink">running…</span>', passed: '<span class="tag t-ok">passed</span>', failed: '<span class="tag t-bad">failed</span>', skipped: '<span class="tag t-warn">skipped</span>' })[st] || '';
 const VER_CLS = { verified: 't-ok', corrected: 't-ok', app_defect: 't-bad', blocked: 't-warn', not_applicable: 't-mute' };
-const verTag = v => v ? `<span class="tag ${VER_CLS[v.status] || 't-mute'}" title="${esc(v.company)} · ${esc(v.date)}">${esc(v.label)}${v.ready ? ' · script ready' : ''}</span>${v.gst ? '<span class="tag t-mute">GST</span>' : ''}` : '';
+const verTag = v => v ? `<span class="tag ${VER_CLS[v.status] || 't-mute'}" title="${esc(v.company)} · ${esc(v.date)}">${esc(v.label)}${v.usable ? ' · ready to use' : v.ready ? ' · script ready' : ''}</span>${v.gst ? '<span class="tag t-mute">GST</span>' : ''}${v.reviewedBy ? `<span class="tag t-ink" title="Reviewed by ${esc(v.reviewedBy)}">Reviewed by ${esc(v.reviewedBy)}</span>` : ''}` : '';
 function caseSrc(t) {
   if (t.type === 'recorded') return 'recorded';
   if ((t.tags || []).includes('ai-script')) return 'ai';
@@ -1775,16 +1887,21 @@ async function renderCasesInner() {
   const inTrade = t => !CS.trade || (t.ver && t.ver.trade === CS.trade) || (!t.ver && ((t.tags || []).includes('trade:all') || (t.tags || []).includes('trade:' + CS.trade)));
   const inVer = t => { const v = t.ver; if (CS.gst && (!v || (CS.gst === 'gst') !== !!v.gst)) return false;
     if (!CS.ver) return true; if (CS.ver === 'none') return !v; if (!v) return false;
-    if (CS.ver === 'any') return true; if (CS.ver === 'ready') return v.ready; return v.status === CS.ver; };
+    if (CS.ver === 'any') return true; if (CS.ver === 'usable') return !!v.usable; if (CS.ver === 'ready') return v.ready; return v.status === CS.ver; };
+  // who reviewed the case (verification.reviewed_by): the QA it is linked to
+  const inRev = t => !CS.rev || (t.ver && t.ver.reviewedBy) === CS.rev;
   // how a case was made and who added it (Record / Write in Studio, AI-written script, or the imported library)
   const inSrc = t => !CS.src || caseSrc(t) === CS.src;
   const inBy = t => !CS.by || caseBy(t) === CS.by;
   if (!scr) { const keep = CS.by, names = [...new Set(TESTS.map(caseBy))].sort((a, b) => a.localeCompare(b));
     $('#csBy').innerHTML = '<option value="">Added by anyone</option>' + names.map(n => `<option ${n === keep ? 'selected' : ''}>${esc(n)}</option>`).join('');
-    if (keep && !names.includes(keep)) CS.by = ''; $('#csBy').value = CS.by; }
-  const items = scr ? SCRIPTS.map(s => ({ ...s, module: s.label })) : TESTS.filter(t => inTrade(t) && inVer(t) && inSrc(t) && inBy(t));
+    if (keep && !names.includes(keep)) CS.by = ''; $('#csBy').value = CS.by;
+    const rk = CS.rev, revs = [...new Set(TESTS.map(t => t.ver && t.ver.reviewedBy).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    $('#csRev').innerHTML = '<option value="">Reviewed by anyone</option>' + revs.map(n => `<option ${n === rk ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    if (rk && !revs.includes(rk)) CS.rev = ''; $('#csRev').value = CS.rev || ''; }
+  const items = scr ? SCRIPTS.map(s => ({ ...s, module: s.label })) : TESTS.filter(t => inTrade(t) && inVer(t) && inSrc(t) && inBy(t) && inRev(t));
   if (!scr) { const vt = TESTS.filter(inTrade), chk = vt.filter(t => t.ver), rdy = chk.filter(t => t.ver.ready).length, dfc = chk.filter(t => t.ver.status === 'app_defect').length;
-    $('#csVerLine').textContent = `${chk.length} of ${vt.length} checked in the app · ${rdy} script ready · ${dfc} app defects`; }
+    $('#csVerLine').textContent = `${chk.length} of ${vt.length} checked in the app · ${chk.filter(t => t.ver.usable).length} ready to use (QA reviewed) · ${rdy} script ready · ${dfc} app defects`; }
   const mods = [...new Set(items.map(t => t.module || 'General'))].sort((a, b) => a.localeCompare(b));
   if (CS.mod !== '*' && !mods.includes(CS.mod)) CS.mod = '*';
   const count = m => items.filter(t => m === '*' || t.module === m).length;
@@ -1792,7 +1909,7 @@ async function renderCasesInner() {
     mods.map(m => `<button class="cs-mod ${CS.mod === m ? 'on' : ''}" data-csmod="${esc(m)}" aria-current="${CS.mod === m}"><span>${esc(m)}</span><b>${count(m)}</b></button>`).join('');
   $$('#csShow button').forEach(b => { b.classList.toggle('on', b.dataset.show === CS.show); b.setAttribute('aria-checked', b.dataset.show === CS.show); });
   const q = CS.find.toLowerCase();
-  const key = [CS.mod, CS.show, CS.trade, CS.ver, CS.gst, CS.src, CS.by, CS.find].join('|');
+  const key = [CS.mod, CS.show, CS.trade, CS.ver, CS.gst, CS.src, CS.by, CS.rev, CS.find].join('|');
   if (key !== CS.key) { CS.key = key; CS.page = 1; }                  // other module / filter / search: page 1
   const inMod = items.filter(t => CS.mod === '*' || t.module === CS.mod);
   const where = CS.mod === '*' ? 'All modules' : CS.mod;
@@ -1828,7 +1945,7 @@ function csPage(list, idOf) {
   const [rows, pg] = pageOf(list, CS.page, pageSize('cases')); CS.page = pg; return [rows, pg];
 }
 function csPager(total, pg) { $('#csPager').hidden = total <= PAGE_SIZES[0]; $('#csPager').innerHTML = pagerHtml(total, pg, pageSize('cases')); }
-function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, src: CS.src, by: CS.by, find: autoFindOn() ? '' : CS.find })); } catch (e) { /* ignore */ } }
+function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, src: CS.src, by: CS.by, rev: CS.rev, find: autoFindOn() ? '' : CS.find })); } catch (e) { /* ignore */ } }
 /* ---------- screenshot viewer (in-page, closable) ---------- */
 const LB = { list: [], i: 0 };
 function lbOpen(a) {
@@ -1859,8 +1976,8 @@ function clearAutoFind() {
 }
 async function caseFromRun(id) {
   const t = TESTS.find(x => x.id === id);
-  Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', src: '', by: '', mod: (t && t.module) || '*', find: id, focus: id });
-  ['#csTrade', '#csVer', '#csGst', '#csSrc', '#csBy'].forEach(s => { if ($(s)) $(s).value = ''; }); setAutoFind(id);   // for this view only: not saved
+  Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', src: '', by: '', rev: '', mod: (t && t.module) || '*', find: id, focus: id });
+  ['#csTrade', '#csVer', '#csGst', '#csSrc', '#csBy', '#csRev'].forEach(s => { if ($(s)) $(s).value = ''; }); setAutoFind(id);   // for this view only: not saved
   go('cases'); await renderCases.done;
   const el = [...$$('#csList .cs-case')].find(x => x.dataset.csid === id);
   if (!el) { toast(`${id} is not in the Test cases list.`); return; }
@@ -1915,7 +2032,7 @@ async function openCase(el) {
 function needsFixBlock(d) {
   const n = d.needs_fix; if (!n) return '';
   return `<div class="cs-paper" style="margin-bottom:8px;border-left:4px solid var(--bad)">
-    <b style="color:var(--bad)">Needs fix</b> <span class="hint">· saved as failed by ${esc(n.by || '—')} on ${esc(n.at || '')}${n.company ? ' · company ' + esc(n.company) : ''}</span>
+    <b style="color:var(--bad)">Needs fix</b> <span class="hint">· ${n.step || n.error ? 'saved as failed' : 'saved without a replay'} by ${esc(n.by || '—')} on ${esc(n.at || '')}${n.company ? ' · company ' + esc(n.company) : ''}</span>
     ${n.step ? `<p style="margin:6px 0 0"><b>Stopped at:</b> <code>${esc(n.step)}</code></p>` : ''}
     ${n.plain ? `<p style="margin:4px 0 0">${esc(n.plain)}</p>` : ''}
     ${n.error ? `<details class="cs-more"><summary>Technical message</summary><pre style="white-space:pre-wrap">${esc(n.error)}</pre></details>` : ''}
@@ -1943,6 +2060,8 @@ function verBlock(d) {
       ${d.where ? `<tr><td class="hint" style="padding:2px 10px 2px 0">Screen</td><td>${esc(d.where)}</td></tr>` : ''}
       <tr><td class="hint" style="padding:2px 10px 2px 0">Company</td><td>${esc(v.company)}${v.trade ? ` (${esc(v.trade)}${v.gst ? ', GST registered' : ''})` : ''}</td></tr>
       <tr><td class="hint" style="padding:2px 10px 2px 0">Checked on</td><td>${esc(v.date)}${run ? ' · ' + run : ''}</td></tr>
+      ${v.reviewedBy ? `<tr><td class="hint" style="padding:2px 10px 2px 0">Reviewed by</td><td>${esc(v.reviewedBy)}</td></tr>` : ''}
+      ${v.pw ? `<tr><td class="hint" style="padding:2px 10px 2px 0">Playwright script</td><td><span class="cs-node">${esc(v.pw)}</span>${v.pwResult ? ` · <span class="tag ${v.pwResult === 'passed' ? 't-ok' : 't-bad'}">${esc(v.pwResult)}</span>` : ''}${v.pwDate ? ' ' + esc(v.pwDate) : ''}</td></tr>` : ''}
       ${v.notes ? `<tr><td class="hint" style="padding:2px 10px 2px 0;vertical-align:top">What was seen</td><td style="white-space:pre-wrap">${esc(v.notes)}</td></tr>` : ''}
       ${v.kb.length ? `<tr><td class="hint" style="padding:2px 10px 2px 0">KB source</td><td>${v.kb.map(k => `<span class="tag t-mute">${esc(k)}</span>`).join(' ')}</td></tr>` : ''}
     </table>
@@ -2495,6 +2614,7 @@ function boot() {
   $('#csSrc').value = CS.src || '';
   $('#csSrc').addEventListener('change', e => { CS.src = e.target.value; saveCS(); renderCases(); });
   $('#csBy').addEventListener('change', e => { CS.by = e.target.value; saveCS(); renderCases(); });
+  $('#csRev').addEventListener('change', e => { CS.rev = e.target.value; saveCS(); renderCases(); });
   $('#csPager').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && !b.disabled) { CS.page = +b.dataset.pg; renderCases().then(() => $('#csTitle').scrollIntoView({ block: 'start', behavior: 'smooth' })); } });
   $('#csPager').addEventListener('change', e => { if (e.target.matches('[data-pgsize]')) { setPageSize('cases', +e.target.value); CS.page = 1; renderCases(); } });
   $('#csList').addEventListener('toggle', e => { if (e.target.open) openCase(e.target); }, true);
@@ -2558,8 +2678,11 @@ function boot() {
     else if (id === 'btnRetry') startReplay(true);
     else if (id === 'btnAiHint') fixWithHint();
     else if (id === 'btnAddCo') useRecCompany(($('#rCompany') || {}).value || '');
+    else if (id === 'btnMyCo') loadMyCompanies(true);
+    else if (id === 'btnNewCo') newCompanyModal();
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
     else if (id === 'btnSaveRec') saveRecorded();
+    else if (id === 'btnSaveEarly') { rec.saveEarly = true; renderRecord(); setTimeout(() => { const n = $('#svName'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 50); }
     else if (id === 'btnSaveFailed') { rec.saveFailed = true; renderRecord(); setTimeout(() => { const n = $('#svName'); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }, 50); }
     else if (id === 'btnRunSaved') runTests([rec.saved.id]);
     else if (id === 'btnRegen') generate();
@@ -2580,7 +2703,7 @@ function boot() {
   });
   $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim();
     // a name picked from the list is used at once (a typed new name waits for Enter, leaving the box, or + Add)
-    if (e.target.id === 'rCompany' && (ST.qa_companies || []).includes(e.target.value) && e.target.value !== recCompany()) useRecCompany(e.target.value); });
+    if (e.target.id === 'rCompany' && ((ST.qa_companies || []).includes(e.target.value) || (MYCO.list || []).includes(e.target.value)) && e.target.value !== recCompany()) useRecCompany(e.target.value); });
   $('#recPanel').addEventListener('change', e => {
     if (e.target.matches('[data-reccompany]')) { useRecCompany(e.target.value); return; }
     if (!e.target.matches('[data-company]')) return;
@@ -2908,7 +3031,7 @@ async function showSetPassword(token) {
   }
   let email = '';
   try { email = (await api('api/auth/invite', { token })).email; } catch (e) { /* shown below */ }
-  if (!email) { $('#spFor').textContent = 'This link is not valid any more (it was used or it expired). Ask your Studio admin for a new one.'; box.querySelectorAll('input,button').forEach(x => { x.disabled = true; }); return; }
+  if (!email) { $('#spFor').textContent = 'This link is not valid any more (it was used or it expired). Press Forgot password? on the login page for a new one, or ask your Studio admin.'; box.querySelectorAll('input,button').forEach(x => { x.disabled = true; }); return; }
   $('#spFor').innerHTML = `For <b>${esc(email)}</b>. At least 8 characters.`;
   box.onsubmit = async ev => {
     ev.preventDefault(); $('#spErr').textContent = '';
@@ -2919,6 +3042,14 @@ async function showSetPassword(token) {
     catch (e) { $('#spErr').textContent = e.message; }
   };
   setTimeout(() => $('#spNew').focus(), 60);
+}
+async function forgotPassword(ev) {
+  ev.preventDefault();
+  const b = $('#fgSend'), m = $('#fgMsg'); if (b.disabled) return;
+  b.disabled = true; m.style.color = ''; m.textContent = 'Sending…';
+  try { const r = await api('api/auth/forgot', { email: $('#fgUser').value.trim() }); m.style.color = 'var(--ok)'; m.textContent = r.message; }
+  catch (e) { m.style.color = 'var(--bad)'; m.textContent = e.message; }
+  finally { setTimeout(() => { b.disabled = false; }, 4000); }
 }
 async function doLogin(ev) {
   ev.preventDefault(); $('#lgErr').textContent = '';
@@ -2931,6 +3062,7 @@ async function doLogin(ev) {
 function renderMyAccount() {
   const u = AUTH.user || {};
   $('#myMbUser').value = u.mb_user || '';
+  $('#myMbUrl').value = u.mb_url || ''; $('#myMbUrlDef').textContent = (ST.env && !ST.env.own_url && ST.env.app_url) || 'set by the admin';
   const p = $('#myMbPass'); p.value = ''; p.type = 'password'; delete p.dataset.revealed;
   p.placeholder = u.has_mb_password ? '•••••••••• (saved)' : ''; $('#myMbEye').textContent = 'Show';
   $('#myMbState').textContent = u.has_mb_password ? 'A password is saved (encrypted on the server). Press Show to see it, or type a new one to change it.' : 'No MargBooks password saved yet.';
@@ -2948,8 +3080,8 @@ async function toggleMyMbPassword() {
   p.type = 'text'; b.textContent = 'Hide';
 }
 async function saveMyMargbooks() {
-  try { const r = await api('api/me/margbooks', { user: $('#myMbUser').value.trim(), password: $('#myMbPass').value });
-    AUTH.user = r.user; $('#myMbPass').value = ''; renderMyAccount(); toast('Your MargBooks login is saved.'); } catch (e) { toast(e.message); }
+  try { const r = await api('api/me/margbooks', { user: $('#myMbUser').value.trim(), password: $('#myMbPass').value, url: $('#myMbUrl').value.trim() });
+    AUTH.user = r.user; $('#myMbPass').value = ''; renderMyAccount(); MYCO.list = []; MYCO.at = 0; refreshState(); toast('Your MargBooks login is saved.' + (r.user && r.user.mb_url ? ' Tests run on ' + r.user.mb_url.replace(/^https?:\/\//, '') + '.' : '')); } catch (e) { toast(e.message); }
 }
 async function changeMyPassword() {
   try { await api('api/me/password', { old: $('#myOld').value, new: $('#myNew').value }); toast('Password changed. Log in again.'); setTimeout(() => location.reload(), 1200); }
@@ -2959,14 +3091,35 @@ async function renderUsers() {
   let d; try { d = await api('api/users'); } catch (e) { $('#usersTable tbody').innerHTML = `<tr><td colspan="6">${esc(e.message)}</td></tr>`; return; }
   const when = v => { const n = Number(v); return n ? new Date(n * 1000).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'; };
   const ini = u => String(u.name || u.username).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-  $('#umCount').textContent = `${d.users.length} ${d.users.length === 1 ? 'person' : 'people'}`;
+  const asked = d.users.filter(u => u.reset_asked && u.reset_asked.at && !u.disabled).length;
+  $('#umCount').textContent = `${d.users.length} ${d.users.length === 1 ? 'person' : 'people'}` + (asked ? ` · ${asked} asked for a new password` : '');
+  renderMail(d.mail || {});
   $('#usersTable tbody').innerHTML = d.users.map(u => `<tr>
     <td><div class="u-cell"><span class="u-av">${esc(ini(u))}</span><span><b>${esc(u.name || u.username)}${AUTH.user?.username === u.username ? ' <span class="tag t-ink" style="display:inline-flex">you</span>' : ''}</b><span>${esc(u.username)}</span></span></div></td>
     <td><select class="inp role-sel" data-urole="${esc(u.username)}" aria-label="Role of ${esc(u.username)}"><option value="qa" ${u.role === 'qa' ? 'selected' : ''}>QA</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
-    <td>${u.disabled ? '<span class="pill off">Disabled</span>' : u.invite_open ? '<span class="pill need" title="Their set-your-password link is not used yet">Invite pending</span>' : '<span class="pill on">Active</span>'}</td>
+    <td>${u.reset_asked && u.reset_asked.at && !u.disabled ? `<span class="pill need" style="background:#FDECEC;color:var(--bad)" title="${esc(u.reset_asked.mail_error ? 'The mail did not go out: ' + u.reset_asked.mail_error : 'Asked on the login page. Press Reset password and send them the link.')}">Forgot password · ${esc(when(u.reset_asked.at / 1))}</span> ` : ''}${u.disabled ? '<span class="pill off">Disabled</span>' : u.invite_open ? '<span class="pill need" title="Their set-your-password link is not used yet">Invite pending</span>' : '<span class="pill on">Active</span>'}</td>
     <td>${u.mb_user ? `<span class="pill on" title="${esc(u.mb_user)}">Set</span>` : '<span class="pill need" title="They add it in Settings > My MargBooks login">Not set</span>'}</td>
     <td class="hint">${esc(when(u.last_login))}</td>
     <td><div class="u-actions"><button class="btn" data-ureset="${esc(u.username)}">Reset password</button><button class="btn" data-uemail="${esc(u.username)}">Change e-mail</button><button class="btn ${u.disabled ? '' : 'danger'}" data-uoff="${esc(u.username)}" data-off="${u.disabled ? 0 : 1}">${u.disabled ? 'Enable' : 'Disable'}</button></div></td></tr>`).join('');
+}
+function renderMail(m) {
+  $('#mailState').textContent = m.ready ? '· set: links go by mail' : '· not set: requests show on this page';
+  if (renderMail.done) return; renderMail.done = true;            // do not overwrite what the admin is typing
+  $('#mlHost').value = m.host || ''; $('#mlPort').value = m.port || 587; $('#mlSec').value = m.security || 'starttls';
+  $('#mlUser').value = m.user || ''; $('#mlFrom').value = m.sender || ''; $('#mlUrl').value = m.studio_url || location.origin + location.pathname.replace(/\/[^/]*$/, '');
+  $('#mlPass').placeholder = m.password_set ? 'saved – empty keeps it' : 'the mail password';
+}
+async function saveMail() {
+  const msg = $('#mailMsg');
+  try { const r = await api('api/mail', { host: $('#mlHost').value.trim(), port: $('#mlPort').value, security: $('#mlSec').value, user: $('#mlUser').value.trim(), password: $('#mlPass').value, sender: $('#mlFrom').value.trim(), studio_url: $('#mlUrl').value.trim() });
+    $('#mlPass').value = ''; renderMail.done = false; renderMail(r.mail); msg.style.color = 'var(--ok)'; msg.textContent = 'Saved.'; return true; }
+  catch (e) { msg.style.color = 'var(--bad)'; msg.textContent = e.message; return false; }
+}
+async function testMail() {
+  const msg = $('#mailMsg'); if (!(await saveMail())) return;
+  msg.style.color = ''; msg.textContent = 'Sending…';
+  try { const r = await api('api/mail/test', {}); msg.style.color = 'var(--ok)'; msg.textContent = 'Sent to ' + r.to + '. Check the inbox (and spam).'; }
+  catch (e) { msg.style.color = 'var(--bad)'; msg.textContent = e.message; }
 }
 async function usersClick(e) {
   const rs = e.target.closest('[data-ureset]'), off = e.target.closest('[data-uoff]'), em = e.target.closest('[data-uemail]');
@@ -3026,12 +3179,16 @@ async function usePastedCode() {
 }
 document.addEventListener('DOMContentLoaded', () => {
   $('#lgForm').addEventListener('submit', doLogin);
+  $('#lgForgot').onclick = () => { $('#lgForm').hidden = true; $('#fgForm').hidden = false; $('#fgMsg').textContent = ''; $('#fgUser').value = $('#lgUser').value.trim(); setTimeout(() => $('#fgUser').focus(), 30); };
+  $('#fgBack').onclick = () => { $('#fgForm').hidden = true; $('#lgForm').hidden = false; setTimeout(() => $('#lgUser').focus(), 30); };
+  $('#fgForm').addEventListener('submit', forgotPassword);
   $('#lgEye').onclick = () => { const p = $('#lgPass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#lgEye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
   $('#btnMyMb').onclick = saveMyMargbooks;
   $('#myMbEye').onclick = toggleMyMbPassword;
   $('#btnMyMbTest').onclick = async () => { const b = $('#btnMyMbTest'); b.disabled = true; b.textContent = 'Testing… (up to 2 min)';
     try { const r = await api('api/me/margbooks/test', {}); toast(r.message || (r.ok ? 'Logged in.' : 'Login failed.')); } catch (e) { toast(e.message); }
     b.disabled = false; b.textContent = 'Test my login'; }; $('#btnMyPw').onclick = changeMyPassword; $('#btnAddUser').onclick = addUser;
+  $('#btnMailSave').onclick = saveMail; $('#btnMailTest').onclick = testMail;
   $('#btnShowAddUser').onclick = () => { $('#umAdd').hidden = false; $('#nuUser').focus(); };
   $('#btnCancelAddUser').onclick = () => { $('#umAdd').hidden = true; };
   $('#usersTable').addEventListener('click', usersClick); $('#usersTable').addEventListener('change', usersRole);

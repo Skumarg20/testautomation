@@ -1,0 +1,378 @@
+area: api_rules
+summary: |
+  Server-side rules of the main MargBooks transactions, read from margbookscoreapi through code-kb (code, procs,
+  tables and the .claude/docs written from the code: bill-save-flow.md, business-rules.md, datatype-reference.md,
+  voucher-flow.md, sales-purchase/03-backend-architecture.md, 05-database-and-persistence.md,
+  11-payment-outstanding-and-ledger.md, 18-unread-backend-files-verification.md, reviewer notes for item and ledger
+  master, stock-management/01). It tells a tester which API a screen calls, what the server checks, which message
+  comes back, which tables change and what to look at after Save / Modify / Delete.
+  Big picture:
+  - Every sale-side document (bill, challan, order, quotation, return, Brk/Exp, stock issue) is saved by ONE endpoint,
+    POST v4.2/BillSales/Save (MargBooks.Sale, BillSalesController.InsertUpdateSalePurchase ->
+    margerpdal/SaleChallanBill.cs InsertUpdateSalePurchase), into dbo.SaleChallanBill / SaleChallanBillDetail,
+    told apart by dataType. Every purchase-side document uses POST BillPurchase/Save (MargBooks.Purchase,
+    BillPurchaseController.Post -> margerpdal/PurchaseChallanBill.cs) into dbo.PurchaseChallanBill / ...Detail.
+  - Delete and Cancel of a bill use the SAME Save endpoint with ActionType "d" (delete) or "c" (cancel); the list
+    screen sends HTTP DELETE billsales/save. There is no separate web delete API (deletebillMobile is for mobile).
+  - Vouchers (payment, receipt, contra, debit/credit note, journal, PDC) use POST PaymentReceiptVoucher/Save
+    (MargBooks.VoucherAPI -> margerpdal/VoucherDal.cs InsertUpdatepaymentVoucher); delete = same call with ActionType "D".
+  - Item master: POST Item/Save (MargBooks.Item); ledger master: POST Ledger/Save (MargBooks.Ledger).
+  - The web saves over REST; the gRPC GRPCSaleBillSave / GRPCPurchaseBillSave services are empty stubs (return an
+    empty response). The NEXT bill number is fetched over gRPC (GrpcGenerateBillNoService/CallGrpcGenerateBillNo).
+  - No stored procedure does the main save: the DAL builds SQL in C# (GetInsertQuery). Stored procedures exist only on
+    side paths (mobile usp_mob_*, resave Usp_ResaveSalebill, delete pre-check usp_ValidateSalePurchaseDelete,
+    read helpers Usp_GetAdjustedData, usp_MultiunitBatch, purchase rate update sp_ItemRatesUpdate).
+  - Most business rules (amounts, discounts, tax, date lock, FY, back date, Dr = Cr for vouchers) run in the BROWSER.
+    The server writes the bill as received, but it DERIVES AccountingDetails and Outstanding from the client totals,
+    moves stock, checks stock availability, duplicates, maintenance locks and the financial year (bills only).
+
+common:
+  response_envelope:
+    shape: "Result<T> { Data, status: ResultStatus { status, Message, httpstatuscode, recguid, errcode, error } }"
+    status_values:
+      - {value: "1", meaning: "success (StatusAction.Success)"}
+      - {value: "0", meaning: "failed (StatusAction.Failed); status.error / Message carries the text"}
+      - {value: "-1", meaning: "validation failed (Failed_1)"}
+      - {value: "-2", meaning: "duplicate (Failed_2) - duplicate bill no., duplicate party invoice no., voucher no. clash on modify"}
+      - {value: "5", meaning: "internal: the sale business layer passed IsValidData (InsertUpdateSalePurchaseBL); not sent to the browser"}  # unverified
+    http: "HTTP is always 200; only RequestLimit returns 429 (per pod). Read status.status, not the HTTP code."
+    tester_note: "Sale editor decides success from res.status.recguid (its status == '1' test is commented out); purchase reads status.status. So for sale, also check the DB/list, not only the toast."
+  sale_save_request_sequence:
+    - "Util/SaveDataForModule (sale only)"
+    - "Common/CheckSalePurchaseValidation (pre-save server check; also called by POS and the purchase editor)"
+    - "BillSales/Save (or BillPurchase/Save)"
+    - "TempBillHold/Delete x2 (draft / hold rows removed)"
+    - "LoyalityPoints/Save (sale only)"
+    - "BillSales/SaveBillAdjustment (sale and Brk/Exp; not the challan) -> BillAdjustment, PaymentDetails, Outstanding"
+    - "print path (PrintTemplate/... or Reports/GetInvoiceReportTemplateList + InvoiceExport for challan), Util/UpdatePrintCount"
+    - "GrpcGenerateBillNoService/CallGrpcGenerateBillNo (next number)"
+    - "saleHoldStock/ReleaseStockbyUserid (+ ReleasetmpbatchStockbyUserid) - held stock released"
+  rate_limit: "BillSales/Save RequestLimit 10 requests / 30 s per pod (gateway); most other endpoints 15 per 1 s; Common/CheckSalePurchaseValidation 100 per 1 s."
+  maintenance_lock:
+    rule: "Before any bill or voucher save the DAL reads UtilData (UtilityData.GetUtlDataForTransaction). If 'Alter Database' or 'Data Correction' is running the save is refused."
+    message: "Transaction locked due to Alter Database / Data Correction"  # unverified (doc paraphrase of SaleChallanBill.cs:1595-1610; exact text not read)
+    applies_to: [sale save, purchase save, voucher save, stock opening save, ledger data correction]
+    skipped_when: "FromResave = true (not sent by any shipped Angular screen)"
+  financial_year_check:
+    rule: "Bill save calls _utilityData.CheckfinYear (SaleChallanBill.cs:7137) - not on delete, skipped when FromResave."
+    vouchers: "NOT checked on the server for vouchers (browser only); the numbering call checks the session FY."
+    browser_message: "Invalid Entry Date ! Date Should Be Between Financial Year."  # from sale.yaml (AlertMsg.InvalidFinancial, TC_CSAL_002); browser side
+  transaction_date_lock:
+    rule: "Transaction Lock (Util/SaveTransactionLock -> dbo.TransactionLock: datatype, fromdate, todate, freezedate, status) is checked in the BROWSER (HelperService.validateTransactionLock). The voucher server does not check it."
+    sale_purchase_server: "Not found in the sale save sequence (2.5) either; treat as browser-only."  # unverified
+    api: ["POST Util/SaveTransactionLock", "GET Util/getTransactionLock"]
+  bill_edit_lock:
+    api: ["POST BillSales/IsBillOpened", "POST BillPurchase/IsBillOpened"]
+    rule: "Opening a saved bill for modify sets Isopen = 1, BillOpenedBy, OpenUserlinkid on the bill row; a second user opening it is refused. The update save releases it (ClosingBill, fire-and-forget)."
+    messages:
+      - {text: "Bill is opening", when: "errcode when the bill was free and is now locked for this user"}
+      - {text: "Bill already Open by <user name>", when: "errcode when another user has the bill open (SaleChallanBill.cs IsBillOpened)"}
+    tester_note: "Two sessions on the same bill: the second must see 'Bill already Open by ...'. If a save crashes the lock may stay (Isopen stuck)."  # unverified
+  bill_number:
+    sale_side: "Number comes from the client entryNo (dataType <= 15); auto number is minted on the server only on SAVE with auto numbering: Redis lock bill_lock:<db>:<company> -> VoucherCodeDal.GetBillNoForWeb (max + 1) -> release."
+    purchase_side: "AutoBillNo for purchase-side types (dataType > 15); with setting 4362 'Series required in purchase' = T the server calls GetBillNoForWeb (no Redis lock)."
+    hazard: "The Redis lock is advisory: its result is never read, it is released before the duplicate check and insert, it falls back to an in-process lock. Two parallel saves can mint the same number; the duplicate check (WITH NOLOCK) is the only guard."
+  duplicate_checks:
+    - {doc: "sale bill / challan / order / return", key: "entryNo + complinkid + isdelete + datatype + multiSeriesLinkid + financialyearlinkid (or same linkid); update excludes own linkid", resource: "StringResource.ErrSalechallanbillexits", status: "-2", bypass: "isSaveDuplicateBill != 0"}
+    - {doc: "purchase bill / challan / return", key: "partyBillNo + complinkid + partyInfoLinkID (supplier) + datatype + financialyearlinkid, under a static SemaphoreSlim (per pod)", resource: "StringResource.ErrPurchasechallanalreadyexits", status: "-2", screen_text: "<no.>Already Exists ForPurchaseBill"}  # screen_text from purchase.yaml TC_CPUR_004; link to this resource unverified
+    - {doc: "voucher", key: "voucherNo + complinkid (+ type)", rule: "update of 51-58 with a clashing number -> status -2; create with a clashing number -> server silently takes a new number from GetBillNoForWeb (except Bill Adjustment)"}
+    - {doc: "ledger", key: "LedgerName per company + account group (new) / per company (update), unless setting 52 Ledger Name Duplicate allowed = T; AlternateCode always unique per company"}
+    - {doc: "item", key: "Product (+ Packing when packing is on); barcode", messages: ["Item already exists!", "Barcode already exists!", "Duplicate Barcode Found!"]}  # texts copied from inventory.yaml (StringResource ErrAdditemalreadyexits / ErrAdditembarcode)
+    - {doc: "multi-series number", api: "GET Common/IsExistsMultiseries (VoucherCodeDal.IsExistsMultiseries)"}
+    - {doc: "sale bill no. pre-check", api: "BillSales/CheckBillNoExistance (SaleChallanBill.CheckBillNoExistance)"}
+  stock_direction:
+    source: "stock-management/01-requirements-and-functional-spec.md 1.5 (StockManagementWriter.Direction) + sale DAL"
+    sale_family_table: dbo.SaleChallanBill
+    sale_family:
+      none: [3 Sale Order, 14 Sale Quotation, 211 / 212 rate-difference sale CN/DN]
+      in: [4 Brk/Exp Receive, 6 Sale Return Credit Note, 7 Brk/Exp Receive Challan, 8 Sale Return Challan, "line type 2 (by-product) on any sale document"]
+      out: [1 Sale Challan, 2 Sale Bill, 5 Stock Issue, 9 Counter Sale (sub type of 2), "every other sale type"]
+    purchase_family_table: dbo.PurchaseChallanBill
+    purchase_family:
+      none: [18 Purchase Order, 24 Purchase Quotation, 221 / 222 rate-difference purchase CN/DN]
+      out: [20 Purchase Return Debit Note, 21 Purchase Return Challan, 22 Brk/Exp Issue, 23 Brk/Exp Issue Challan, "224 Many-to-One lines"]
+      in: [17 Purchase Bill, 16 Purchase Challan, 19 Stock Receive, "everything else on the purchase side"]
+    tables: "BatchMaster (batch quantities: totalBalanceQuantity etc.), BatchMasterMultiUnit, BatchStoreItemWiseStockNew (store-wise stock read by Usp_itemstockbalance), batchmasterlogs (history), Itemparameteropeningstock / ParameterizeSaleHoldStock (parameter trades), SaleHoldStock (stock reserved while a bill is open), BarCodeDetails.issale = 1 per sold batch"
+    available_stock_note: "Usp_itemstockbalance subtracts SaleHoldStock: stock picked in an unsaved bill in another tab looks unavailable until released."
+    item_balance_event: "After commit an item-balance Kafka event (or a synchronous BatchStoreItemWiseStock update when the queue is off) refreshes store-wise stock; reports can lag a moment."  # unverified (timing)
+  ledger_posting:
+    rule: "The server builds AccountingDetails and the Outstanding row from the client totals (totaliteminvoice, totalitemAmount, receiveAmount, item igst): InventoryProcess.FillAccountDetailData callType 1 = local / central sale or purchase ledger, 2 = CGST, 3 = SGST, 4 = IGST, 5 = party ledger (code also picks FixedId 36 for sale / 37 for purchase tax-paid ledger)."  # callType 5 meaning partly unverified
+    outstanding_row: "Outstanding.totalAmount = totaliteminvoice; receiveAmount = amount received in the bill; balanceAmount = total - received; dueDate = billDate + party CreditDays (default 1900-01-01); ledger = party (or the M.R. link)."
+    ledger_balance_event: "A ledger-balance Kafka event (envelope dataType 255) is published for posting types only. Document-only types publish NO event but STILL write AccountingDetails rows: sale 1, 3, 14, 5, 8, 7; purchase 16, 18, 24, 19, 21, 23."
+    runtime_observed_2026_10_15:
+      - {doc: "Sale Bill (2), one item 990", AccountingDetails: "6 rows: dataType 2 -> cr 990, dr 2090 (party), cr 0, cr 1100; dataType 59 (mode-of-payment dummy voucher) -> 2 rows of 0", Outstanding: "1 row, debit 2090"}
+      - {doc: "Sale Challan (1), one item 990", AccountingDetails: "3 rows: cr 990, dr 990, cr 0", Outstanding: "1 row, debit 990"}
+      - {doc: "Brk/Exp Receive (4), one item 990", AccountingDetails: "3 rows: dr 990, cr 990, dr 0", Outstanding: "1 row, credit 990"}
+    mode_of_payment: "Payment taken inside a sale / purchase bill is saved as a dummy voucher dataType 59 (sale) / 69 (purchase) via InsertUpdatepaymentVoucher inside the bill transaction; Dr total must equal Cr total."
+    mode_of_payment_message: "Payment data is not correct"
+  user_rights:
+    rule: "User Power / role rights are NOT enforced on the server for bills (no business-code read of PowerSettings found, e.g. power 31 'Negative stock allowed'); the browser hides or blocks."
+
+transactions:
+  # ------------------------------------------------------------------ SALE BILL
+  - name: Sale Bill (GST invoice)
+    dataType: 2
+    table: dbo.SaleChallanBill / dbo.SaleChallanBillDetail
+    screen: "TransactionOutComponent (/transaction), list /sale/salebook/bill"
+    save_api: "POST v4.2/BillSales/Save (BillSalesController.InsertUpdateSalePurchase, BillSalesController.cs:57-140) ActionType a (new) / e (modify)"
+    delete_api: "DELETE/POST BillSales/Save with ActionType d (delete) or c (cancel) -> SalePurchaseCommon.SaleBillDelete (SalePurchaseCommon.cs:1230-1729)"
+    other_apis:
+      - "POST Common/CheckSalePurchaseValidation (pre-save; reads ProfileMaster, LedgerMaster, MultiSeries via CheckSeriesPattern)"
+      - "POST Common/CheckDeleteValidation (pre-delete; proc dbo.usp_ValidateSalePurchaseDelete reads BillAdjustment, PaymentDetails, Voucher, Outstanding)"
+      - "BillSales/checkCreditLimitForLedger (server version exists; the web editor computes credit limit itself, CALC-PO-07)"
+      - "POST BillSales/SaveBillAdjustment (after save) / POST BillSales/SaveBillDetails (Bill Details popup: BillDetails, EWayBillNew, Outstanding)"
+      - "POST Common/ResaveSalePurchaseProcess (utility resave: USP_SaleResaveValidation + Usp_ResaveSalebill rewrite AccountingDetails)"
+      - "POST BillSales/IsBillOpened (edit lock)"
+    procs_on_path: ["dbo.Usp_GetAdjustedData (observed)", "dbo.usp_MultiunitBatch (observed)", "dbo.splitstring"]
+    save_sequence:
+      - "BEGIN TRAN; read Control Room (ProfileMaster)"
+      - "maintenance lock (Alter Database / Data Correction)"
+      - "InsertUpdateSalePurchaseBL: CheckfinYear; batchCreation (skipped for 3 and 14); ledger lookup; setting 209 delete-order-on-convert; ValidationAndApplySetting + ProcessSalePurchase; ManageStock (stock availability); mode of payment; reconvert / delete / cancel branches; ids minted; IsValidData"
+      - "auto bill number (Redis lock, GetBillNoForWeb) on SAVE"
+      - "duplicate bill number check -> -2"
+      - "INSERT/UPDATE SaleChallanBill; optional fields (4509 / 4508); images; batchmasterlogs"
+      - "per item: SaleChallanBillDetail + currency + multi-unit + parameter rows; BarCodeDetails.issale = 1"
+      - "AccountingDetails + Outstanding (Task.WhenAll) ; GSTReturn"  # GSTReturn write inferred from delete path
+      - "UpdateStock (stock OUT); order / challan remaining quantity update; release tmpbatch hold"
+      - "mode-of-payment voucher 59 (Voucher, AccountingDetails, PaymentDetails)"
+      - "COMMIT; ClosingBill (release edit lock) on update; ledger-balance and item-balance events; offline sync"
+    server_validations:
+      - {rule: "Maintenance lock", message: "Transaction locked due to Alter Database / Data Correction", status: "0"}  # unverified exact text
+      - {rule: "Bill date inside the financial year (CheckfinYear); not on delete", message: "not read on the server; browser shows 'Invalid Entry Date ! Date Should Be Between Financial Year.'"}  # server text unverified
+      - {rule: "Party ledger must exist", message: "Selected Ledger Data Not Found"}
+      - {rule: "Stock availability per batch / store (ManageStock): fails when totalBalanceQuantity + deleted qty < qty - old qty AND Control Room 151 (negativeAllowed) != 1; skipped for orders, quotations, counter sale; allowed for Brk/Exp receive and rate-diff notes; mobile (isource 3) always allowed", message: "StringResource.ErrSalechallanBillitemstock + ' Product: <item>' built from '<item> Balance Stock:[n]'", status: "0"}  # resource text not read
+      - {rule: "Duplicate entryNo in the same series / FY / type", message: "StringResource.ErrSalechallanbillexits", status: "-2"}
+      - {rule: "Sale-side GST party validation for dataType < 16 except 80 and 5: needs ItemIsTaxable, billDiscountInPercent != 100, totalAmountIncludedTax > 0", message: "not read"}  # unverified (SaleChallanBill.cs:224)
+      - {rule: "IsValidData model check", message: "validation list, status -1"}
+    not_checked_on_server: ["back-date / future-date rights (4200/4201/4513/4514)", "transaction date lock", "discount / rate / MRP rules (4124 etc.)", "credit limit (web)", "user powers"]
+    stock_effect: "OUT from the picked batch/store: BatchMaster, BatchMasterMultiUnit, BatchStoreItemWiseStockNew; SaleHoldStock released after save"
+    ledger_effect: "party Dr (bill total), sales account Cr, CGST/SGST or IGST Cr, round off; Outstanding Dr = bill total - amount received; ledger-balance event"
+    modify_effect: "UpdateBatchOnModification re-balances batches (old qty given back, new qty taken); detail rows replaced; SaleChallanBillDetailHistory keeps line history; AccountingDetails / Outstanding rewritten; if the total goes DOWN, adjusted receipts in PaymentDetails / BillAdjustment are reduced by the difference"
+    delete_effect: |
+      Soft delete: one UPDATE sets isdelete (1 = deleted, 2 = cancelled) on SaleChallanBill, SaleOptionalFields(Details),
+      SaleChallanBillDetail, AccountingDetails, Outstanding, GSTReturn (by bill no.), SaleChallanBillMultiUnit, Voucher (mode
+      of payment), SaleParameterizeDetails; stock given back via UpdateStock ActionType d; converted order / challan
+      quantities restored; BillAdjustment unwound; ledger-balance event; ClosingBill. Cancel keeps the row and the bill no.
+      with isdelete = 2 (cancelRemarks saved). Deleted bills can be restored from the Recycle Bin (dbo.USP_TransactionRestore).
+    verify_after_save:
+      - "List shows the bill with the expected Bill No. (no gap / no duplicate) and amount"
+      - "Item stock (Stock Summary / batch picker) reduced by qty + free for the batch and store used"
+      - "Party ledger: debit of the bill total; Outstanding / bill-wise report shows the balance (total - cash received)"
+      - "Sales account and GST ledgers credited (Ledger report / Day Book); GSTR-1 lists the bill"
+      - "Payment received in the bill appears as a mode-of-payment entry (cash / bank ledger debit)"
+      - "Draft / hold row gone; stock reserved by the open bill released"
+    verify_after_delete:
+      - "Bill gone from the list (or shown Cancelled); stock back; party ledger and Outstanding entries gone; GSTR-1 no longer lists it"
+      - "A receipt that was adjusted against the bill: adjustment removed, receipt becomes advance (BillAdjustment unwound)"  # unverified
+    known_defects: ["MBC-1879 deleting a bill converted from a challan did not restore stock (fixed)", "MBC-855 / MBC-3094 / MBC-5355 'Unable to delete sale bill' bad request (data fixes)", "MBC-13424 real-time stock update after delete/cancel", "MBC-13294 restore from recycle bin with a new entry number"]
+
+  # ------------------------------------------------------------------ SALE RETURN
+  - name: Sale Return (Credit Note)
+    dataType: 6
+    related: "8 Sale Return Challan (stock IN, document-only); 4 / 7 Brk/Exp Receive (stock IN to scrap store)"
+    table: dbo.SaleChallanBill / dbo.SaleChallanBillDetail
+    screen: "/sale/creditnote list + shared sale editor (mapper 14)"
+    save_api: "POST BillSales/Save (same as sale bill), dataType 6"
+    delete_api: "BillSales/Save ActionType d / c"
+    server_validations:
+      - {rule: "Same maintenance lock, FY, ledger, duplicate entryNo checks as the sale bill", message: "as Sale Bill"}
+      - {rule: "No stock-availability check (stock comes IN)", message: null}  # unverified
+    browser_rules: ["Lines loaded from a bill carry returnBillLinkId / returnItemBillLinkId; quantity capped at the original quantity (maxValue = original qty)"]
+    stock_effect: "IN to the batch/store of the line"
+    ledger_effect: "Party Cr, sales return / sales account Dr, GST reversed; Outstanding row on the credit side; can be adjusted against bills when the party is not cash and BalancingMethod is 1 or 2"
+    conversion: "Server uses ReturnBillLinkId instead of convertedOrderChallanLinkId for return types (SaleChallanBill.cs:2275, SalePurchaseCommon.cs:881-899); loading a Sale Return Challan reduces its remaining qty"
+    verify_after_save: ["Stock goes UP", "Party ledger credited; party balance falls", "GSTR-1 credit-note section lists it", "Original bill shows the return when loaded again (remaining qty reduced)"]  # last point unverified
+
+  # ------------------------------------------------------------------ PURCHASE BILL
+  - name: Purchase Bill
+    dataType: 17
+    table: dbo.PurchaseChallanBill / dbo.PurchaseChallanBillDetail
+    screen: "TransactionInComponent (transactionin.component.ts), list /purchase/..."
+    save_api: "POST BillPurchase/Save (BillPurchaseController.Post, BillPurchaseController.cs:57-115) -> PurchaseChallanBill.InsertUpdatePurchase -> InsertUpdateSalePurchase"
+    delete_api: "BillPurchase/Save with ActionType d / c -> SalePurchaseCommon.PurchaseBillDelete (SalePurchaseCommon.cs:262-790)"
+    other_apis: ["Common/CheckSalePurchaseValidation", "GET BillPurchase/BarcodeDuplicateCheck", "GET BillPurchase/CheckDplicateParaSerialNumberItemwise (serial trades)", "POST BillPurchase/IsBillOpened", "BillSales/SaveBillDetails (purchase also calls it)"]
+    procs_on_path: ["dbo.Usp_GetAdjustedData (observed)", "dbo.sp_ItemRatesUpdate (observed) - writes ItemMaster and BranchAgencyItem rates from the batch"]
+    save_sequence:
+      - "BEGIN TRAN; profile; maintenance lock"
+      - "BAL: batch create / merge, ManagePurchaseStock, ValidationAndApplySetting, ProcessSalePurchase, mode of payment, validation ladder, ids, IsValidData"
+      - "setting 4362 = T and SAVE -> GetBillNoForWeb"
+      - "SemaphoreSlim wait; partyBillNo duplicate check; INSERT/UPDATE PurchaseChallanBill; release"
+      - "UPDATE: soft-delete all old detail rows, isedit + 1; old AccountingDetails isDelete = 1"
+      - "OtherDetail, MultiCurrency, ParameterStock, GSTReturn data; images; batchmasterlogs (module purchasebills-Item)"
+      - "per item: detail rows; UpdateLatestPurchaseRate (item's latest purchase / sale rate) depending on rate-pick setting"
+      - "UpdateStock (stock IN, new batches in BatchMaster); AccountingDetails; Outstanding; TdsTcsBillDetails; BillPartyDetails"
+      - "COMMIT; events"
+    server_validations:
+      - {rule: "Maintenance lock", message: "Transaction locked due to Alter Database / Data Correction"}  # unverified exact text
+      - {rule: "Supplier invoice no. (partyBillNo) unique per supplier + type + FY", message: "StringResource.ErrPurchasechallanalreadyexits (screen: '<no.>Already Exists ForPurchaseBill')", status: "-2"}  # screen text from purchase.yaml
+      - {rule: "Purchase-side GST validation for dataType 16-49 except 19 (Stock Receive exempt)", message: "not read"}  # unverified
+    browser_rules: ["Invoice No. must contain numbers ('Invoice No. Must Contains Numbers!', purchase.yaml)", "back-date (4201) and FY checks", "batch / expiry required for batch trades"]
+    stock_effect: "IN: new or merged batch in BatchMaster (+ multi-unit, parameter / serial rows), BatchStoreItemWiseStockNew"
+    ledger_effect: "Purchase account Dr, input GST Dr, supplier Cr; Outstanding Cr (payable); item rates in ItemMaster / BranchAgencyItem may change (sp_ItemRatesUpdate)"
+    delete_effect: "Batch rows reversed via UpdateStock ActionType d (rate-difference notes skip stock); purchase-order delete reverses ShortageStock; parameter stock reversed; item-balance event; bill + children + AccountingDetails + Outstanding soft-deleted"
+    delete_checks_browser: ["transactionin deleteBill -> checkBatchesBeforeBillDelete: stops when deleting would make a batch negative (stock already sold) except rate-diff notes and conversions"]  # message text not read
+    verify_after_save: ["Batch created with the entered batch / expiry / MRP / rates", "Stock up by qty + free", "Supplier ledger credited; payable in Outstanding", "Item master purchase rate updated when the setting picks the latest rate", "GSTR-2 / purchase register lists it"]
+    verify_after_delete: ["Stock of the batch goes down; if part of the batch was sold the browser blocks the delete", "Supplier ledger / Outstanding entries removed"]
+    known_defects: ["MBC-14475 / MBC-16291 / MBC-18750 deleting a purchase return debit note asks 'batch required'"]
+
+  # ------------------------------------------------------------------ PURCHASE RETURN
+  - name: Purchase Return (Debit Note)
+    dataType: 20
+    related: "21 Purchase Return Challan (stock OUT, document-only); 22 / 23 Brk/Exp Issue (to supplier from scrap store)"
+    table: dbo.PurchaseChallanBill / dbo.PurchaseChallanBillDetail
+    save_api: "POST BillPurchase/Save, dataType 20 (mapper 6)"
+    delete_api: "BillPurchase/Save ActionType d / c"
+    server_validations:
+      - {rule: "Same maintenance lock / duplicate rules as the purchase side", message: "as Purchase Bill"}
+      - {rule: "Server stock check for purchase return (ManagePurchaseStock) - not read", message: "not read"}  # unverified
+    browser_rules: ["Sale-style stock check applied to purchase return in the browser", "Lines carry returnBillLinkId / returnItemBillLinkId of the original purchase bill"]
+    stock_effect: "OUT from the batch"
+    ledger_effect: "Supplier Dr, purchase return / purchase Cr, GST reversed; Outstanding Dr (receivable from supplier); can be adjusted against purchase bills"
+    verify_after_save: ["Batch stock down", "Supplier balance reduced", "Debit note printable with original bill no."]
+    known_defects: ["MBC-15350 printed debit note missed the purchase bill no. / date when adjusted"]
+
+  # ------------------------------------------------------------------ CHALLANS
+  - name: Sale Challan / Purchase Challan
+    dataType: "1 (sale) / 16 (purchase)"
+    save_api: "BillSales/Save (1) / BillPurchase/Save (16)"
+    rules:
+      - "Stock moves at the challan: sale challan OUT, purchase challan IN"
+      - "Document-only: no ledger-balance event, but AccountingDetails (3 rows) and an Outstanding row ARE written (runtime 2026-10-15)"
+      - "Pending lists keep rows with remainingQty > 0 or freeRemainingQty > 0"
+      - "Converting challan -> bill: the bill carries convertedOrderChallanLinkId; updateRemainingPiecesForInsertUpdateDeleteChallanBill reduces the challan's remaining qty; stock is not moved twice"  # last clause unverified
+      - "Deleting the bill made from a challan restores the challan remaining qty (SaleBillDelete remaining-piece restore)"
+    verify_after_save: ["Stock changes at challan save", "Challan appears in the pending-challan picker of the bill editor", "After conversion the challan is no longer pending (or shows partial)"]
+    known_defects: ["MBC-1879 stock not restored when a bill converted from a challan was deleted"]
+
+  # ------------------------------------------------------------------ ORDERS
+  - name: Sale Order / Purchase Order (and Quotations)
+    dataType: "3 Sale Order, 14 Sale Quotation / 18 Purchase Order, 24 Purchase Quotation"
+    save_api: "BillSales/Save / BillPurchase/Save"
+    rules:
+      - "No stock effect; batchCreation skipped for 3 and 14; no ledger-balance event"
+      - "Lines keep remaining / converted quantities; status derived Pending / Partial / Converted"
+      - "Setting 209 'Order Pending/Delete after convert into Bill/Challan' (1 Pending, 2 Delete; default 1) - read by both sale and purchase DAL"
+      - "BillSales/ClearOrder closes an order from the list (touches SaleChallanBill, Detail, AccountingDetails, Outstanding, MultiUnit)"
+      - "Purchase Order approval: Control Room 4399 = T and a matching approval condition -> comment popup, order saved, approval request Pending, order locked in the editor; PurchaseChallanBill.wfastatusid 3 Approved / 2 Rejected; the pending-order pull accepts only NULL, 0 or 3"
+      - "Purchase order delete reverses ShortageStock"
+    verify_after_save: ["Stock unchanged", "Order listed as pending in the challan / bill editor", "After conversion remaining qty reduces"]
+
+  # ------------------------------------------------------------------ VOUCHERS
+  - name: Receipt / Payment / Contra / Debit Note / Credit Note / Journal / PDC (accounting vouchers)
+    dataType: "51/52 Payment single/double, 53/54 Receipt single/double, 55 Contra, 56/57 Debit/Credit Note (accounting), 58 Journal, 62/63 PDC Payment/Receipt; 59/69 mode-of-payment dummy vouchers made by bill save"
+    table: dbo.Voucher + AccountingDetails, PaymentDetails, Outstanding, BillAdjustment, GstExpenseDetails, Chequebookdetails, TdsAdjustment
+    screen: "VoucherComponent (/voucher/:vtype/:dataType)"
+    save_api: "POST PaymentReceiptVoucher/Save (MargBooks.VoucherAPI, PaymentVoucherController.cs:54-94) -> PaymentVoucherBal -> VoucherDal.InsertUpdatepaymentVoucher; mobile Save_m"
+    delete_api: "Same Save call with ActionType 'D', dataType = voucher type (a stored 51 is sent as 52), no lines -> VoucherDal.DeletePaymentVoucher"
+    other_apis: ["GET PaymentReceiptVoucher/IsVoucherExists", "paymentreceiptvoucher/OutstandingList (bills to adjust)", "GetVoucherInfo", "gRPC GenerateBillNo (numbering)"]
+    save_sequence:
+      - "FY bounds loaded; voucherProcess2.Process: a NEW single-entry voucher (51/53/62/63) becomes one voucher per grid line; allocations update the bills' Outstanding; advances become new Outstanding rows (fieldnum 7777777)"
+      - "guards: ActionType required; delete needs linkid of 9+ digits; company and FY ids 9+ digits; mode of payment needs a series"
+      - "ids minted (GetLinkIDVoucher)"
+      - "mode-of-payment (59/69) Dr = Cr check"
+      - "maintenance locks only"
+      - "duplicate voucher number count"
+      - "insert voucher, accounting, payment details, outstanding, GST rows in ONE transaction; Payment 52 cost-centre allocation validated and saved inside it"
+      - "after commit: ledger balances recalculated in background (skipped for PDC 62/63); offline-online sync; controller saves TDS adjustment as a separate call (its result is dropped)"
+    server_validations:
+      - {rule: "Maintenance lock", message: "Transaction locked due to Alter Database / Data Correction"}  # unverified exact text
+      - {rule: "Mode-of-payment voucher Dr total = Cr total (59/69 only)", message: "Payment data is not correct"}
+      - {rule: "Modify with a voucher no. that another voucher of 51-58 already has", status: "-2"}
+      - {rule: "Create with a clashing number -> new number given silently (testers: the saved no. may differ from the typed one)"}
+      - {rule: "Payment Voucher 52 cost-centre allocation (VoucherCostCentreDal.Validate)", message: "not read"}  # unverified
+    browser_only: ["Transaction date lock", "Date inside financial year", "Back-date right (BackDateBillingAllowedaccounting)", "Dr total = Cr total for 51-58", "Cleared cheque / bank-reconciled / cleared PDC cannot be modified or deleted", "ReadOnly cash-deposit vouchers", "Narration mandatory (Control Room 4504)", "Attachment mandatory"]
+    ledger_effect: "AccountingDetails Dr/Cr per line; Receipt: party Cr, cash/bank Dr; Payment: party Dr, cash/bank Cr; bill allocations raise Outstanding.receiveAmount and lower balanceAmount; unallocated amount -> advance Outstanding row"
+    journal: "Journal 58 is the only type with the GST / RCM selector (RCM with 4356); GST expense rows (GstExpenseDetails); TDS when 4048 = T"
+    delete_effect: "user check; soft-delete voucher, AccountingDetails, GST rows; cheques back to status 1; every touched Outstanding reversed (receiveAmount -= amt, balanceAmount += amt; uncleared PDC: pdcChequeAmount -= amt); PaymentDetails and advance rows (fieldnum 7777777) soft-deleted; BillAdjustment for sale/purchase bills reversed; audit; ledger-balance event (skipped for 63 only)"
+    numbering_hazard: "Voucher no. = largest existing + 1 without a lock (VoucherCodeDal.cs:282-308): parallel saves can duplicate"
+    verify_after_save: ["Voucher no. in the list (single entry: one voucher per line)", "Party and cash/bank ledgers updated", "Adjusted bills show reduced balance in Outstanding; excess shows as advance", "Cheque book leaf marked used"]
+    verify_after_delete: ["Bills' balances restored", "Cheque leaf free again (status 1)", "Advance removed"]
+    known_hazards: ["VOU-05 editing a voucher with two bill-adjusting party lines may drop one line's allocations", "VOU-08 PDC paid in cash stored as 52 for payment but 53 for receipt", "VOU-13 ReadOnly lock is browser-only", "VOU-14 cheque status set without checking current status", "VOU-16 delete soft-deletes advance rows without checking later adjustment"]
+
+  # ------------------------------------------------------------------ ITEM MASTER
+  - name: Item Master
+    table: dbo.ItemMaster (+ ItemMultiUnitMaster, ItemMultiCodeMaster, BillItemMapping, rack / branch mapping, HsnCategoryChangeHistory, ItemImage, BranchAgencyItem)
+    screen: "CreateItemComponent (/item-master/item-create), ItemMasterComponent list"
+    save_api: "POST Item/Save (MargBooks.Item ItemController.InsertUpdate, ItemController.cs:60-89) -> AddItemBal.InsertUpdateAddItem -> ItemMasterDal; ActionType a / e"
+    delete_api: "DELETE item/save (ActionType D) from the list -> ItemMasterDal.DeleteItem (ItemMasterDal.cs:922-1041)"
+    other_apis: ["GET Item/CheckItem (duplicate name)", "GET billpurchase/barcodeduplicatecheck", "POST Item/SavePriceList", "POST StockOpeningBalance/Save (opening stock: ItemMaster, BatchMaster, BatchStoreItemWiseStockNew, Itemparameteropeningstock; duplicate batch barcode check)", "GET Item/GetItemCode, Item/GetBarCode", "GET Item/IsTaxChangeHistoryExists"]
+    server_validations:
+      - {rule: "Duplicate item", message: "Item already exists!"}  # from inventory.yaml
+      - {rule: "Duplicate barcode / product + packing", message: "Barcode already exists!"}  # from inventory.yaml
+      - {rule: "New item with duplicate barcode while duplicates not allowed", message: "Duplicate Barcode Found!"}  # from inventory.yaml
+    delete_checks_server:
+      - "Rejected when BatchMaster still has opening / purchase / sale quantity; the response lists the store names that hold stock"
+      - "Rejected when the item is on any active SaleChallanBillDetail or PurchaseChallanBillDetail (purchase dataType 18 excluded)"
+      - "Rejected when the item is used in a combo (ComboHeader / ComboItemDetails)"
+    delete_effect: "ItemMaster.isdelete = 1 (row kept); BillItemMapping and ItemMultiCodeMaster soft-deleted; offline/online sync type 114; removed from Elastic search; AuditTrail"
+    save_effect: "recguid = item linkid on success; AuditTrail datatype 114; search index and sync events"
+    verify_after_save: ["Item searchable in the sale / purchase item picker", "Opening stock visible in stock summary", "Price list rates saved"]
+    verify_after_delete: ["Item with stock or transactions cannot be deleted", "Deleted item gone from pickers"]
+
+  # ------------------------------------------------------------------ LEDGER MASTER
+  - name: Ledger Master (party, bank, expense)
+    table: dbo.LedgerMaster (+ ledgerMasterAddress, LedgerGstHistory, LedgerItemSpecialRate, LedgerOpeningBalance, LoyalityPoints, BillPartyMapping, UserCompanyMapping, LowerRateTDSMaster)
+    screen: "LedgerMasterComponent (/partymaster/action/create)"
+    save_api: "POST Ledger/Save (MargBooks.Ledger LedgerController.Post, LedgerController.cs:66-107) -> margerpbll Ledger.InsertUpdateLedger; ActionType A (create) / E (edit)"
+    delete_api: "Ledger/Save with delete ActionType -> Ledger.DeleteLedger (linkid 0 -> StringResource.ErrBusinessRuleInvalidlinkid)"  # delete ActionType letter unverified
+    other_apis: ["POST LedgerOpeningBalance/Save (bill-wise opening -> Outstanding + PaymentDetails; Outstanding dataType 101 total / 102 detail)", "LedgerController.CheckLedgerExist (name check while typing)", "POST Ledger/DataCorrection, Ledger/LedgerStockInAllTables (repair tools)"]
+    server_validations:
+      - {rule: "AlternateCode unique among active ledgers of the company (update excludes itself)", message: "alternate-code error (text not read)"}
+      - {rule: "LedgerName unique per company + account group on create, per company on update, unless IsDuplicateAllowed (setting 52 = T)", message: "duplicate-name error (text not read)"}
+      - {rule: "The client save gate is narrow: missing name / group or a 14-char GSTIN are not blocked by the form; the server guard ladder is the real check"}
+    delete_checks_server: ["DAL repeats dependency checks (ledger used in transactions / outstanding) and is authoritative"]  # exact checks and message not read
+    browser_rules: ["GSTIN shorter than 15 -> 'Invalid GSTNo' (accounts.yaml)", "edit / delete of another company's ledger denied (AlertMsg.Denied)"]
+    verify_after_save: ["Party appears in sale / purchase party picker", "Opening balance appears in Outstanding and the ledger report", "GST history row on GSTIN change"]
+    verify_after_delete: ["A ledger with bills or vouchers cannot be deleted"]
+
+known_issues:
+  - "Bill-number lock is advisory (result ignored, released before insert, in-process fallback): concurrent saves can produce duplicate bill numbers (bill-save-flow.md section 2, CLAUDE.md section 9)."
+  - "Sale editor treats a response with recguid as success; a failed save that still carries recguid could look successful."  # unverified
+  - "A global HTTP-error subject can re-enable the sale Save button during a save and allow a second POST (ASY-03)."
+  - "FromResave = true (bulk SaveMultiImport) skips maintenance lock, FY check and business validation; not sent by any shipped Angular screen."
+  - "Purchase duplicate check concatenates partyBillNo into SQL; per-pod semaphore only (multi-pod race possible)."
+  - "Mobile delete (deletebillMobile) runs without a transaction and returns 'Records not found' for any exception."
+  - "Sale UpdateStock result is not inspected (overwritten by success), so a stock-update failure that returns a failed status may not abort the save."  # unverified (static inference in 03-backend-architecture.md)
+  - "SaleChallanBillOtherDetails is written only on insert; edits do not update fixed discounts / other head (F-05-03)."
+  - "Voucher server trusts complinkid / userlinkid from the body and soft-deletes by linkid without a complinkid filter."
+  - "Voucher numbering max+1 without lock (VOU-15)."
+
+test_ideas:
+  - "Save a sale bill, then check: list Bill No., stock of the batch, party ledger debit, Outstanding balance, GSTR-1 row. Delete it and check every one is reversed."
+  - "Cancel (not delete) a sale bill: bill stays listed as cancelled with the same number; stock and ledger reversed."
+  - "Sale qty greater than batch stock with Control Room 151 = No: server refuses with the item-stock message even if the browser check is skipped (e.g. two tabs selling the last units)."
+  - "Two sessions: open the same saved bill for modify; the second must get 'Bill already Open by <user>'."
+  - "Purchase bill with a supplier invoice no. already used for the same supplier in the same FY -> '<no.>Already Exists ForPurchaseBill' (status -2); same number for a different supplier is allowed."
+  - "Purchase bill then try to delete after selling part of the batch -> blocked."
+  - "Sale challan then convert to bill: stock moves once; challan no longer pending; delete the bill -> challan pending again and stock correct (MBC-1879)."
+  - "Sale order: stock unchanged; convert part to bill; order shows partial."
+  - "Receipt with bill adjustment: bill balance drops; delete the receipt -> balance restored; excess amount becomes advance."
+  - "Voucher modify with a number already used by another voucher of the same type -> rejected (status -2)."
+  - "Item with opening stock or used in a bill: delete refused; new unused item: delete works (isdelete = 1)."
+  - "Ledger: duplicate name with setting 52 = No refused; alternate code duplicate always refused."
+  - "Run any save while Data Correction / Alter Database is running -> 'Transaction locked' message."  # needs an admin to start a data correction
+
+sources:
+  - "codekb:api:margbookscoreapi:MargBooks.Sale:POST BillSales/Save; POST BillSales/SaveBillDetails; POST BillSales/deletebillMobile; POST BillSales/ClearOrder"
+  - "codekb:api:margbookscoreapi:MargBooks.Purchase:POST BillPurchase/Save; POST BillPurchase/IsBillOpened; POST BillPurchase/deletebillMobile"
+  - "codekb:api:margbookscoreapi:MargBooks.SalePurchaseMastersAPI:POST Common/CheckSalePurchaseValidation; Common/CheckDeleteValidation; Common/ResaveSalePurchaseProcess; StockOpeningBalance/Save"
+  - "codekb:api:margbookscoreapi:MargBooks.VoucherAPI:POST PaymentReceiptVoucher/Save; Save_m; GET IsVoucherExists"
+  - "codekb:api:margbookscoreapi:MargBooks.Item:POST Item/Save; Item/Save_m; MargBooks.Ledger:POST Ledger/Save; LedgerOpeningBalance/Save"
+  - "codekb:api:margbookscoreapi:margerpapi:POST Util/SaveTransactionLock; GET Util/getTransactionLock"
+  - "codekb:procedure:newmargDB:dbo.usp_mob_deletesalebill; usp_mob_deletePurchasebill; usp_ValidateSalePurchaseDelete; Usp_ResaveSalebill; Usp_itemstockbalance"
+  - "codekb:code:margbookscoreapi:margerpdal/SaleChallanBill.cs#InsertUpdateSalePurchase, #IsBillOpened, #checkCreditLimitForLedger"
+  - "codekb:code:margbookscoreapi:margerpdal/VoucherDal.cs#DeletePaymentVoucher; margerpdal/ItemMasterDal.cs#DeleteItem; margerpdal/InventoryProcess.cs#FillAccountDetailData; margerpdal/UtilityData.cs#GetUtlDataForTransaction; margerpbll/TempBillHold.cs#InsertUpdate"
+  - "codekb:md:margbookscoreapi:.claude/docs/bill-save-flow.md sections 1, 2, 4; business-rules.md section 7; datatype-reference.md 9a, 11; voucher-flow.md 2, 6.2, 6.5, 7, 13; api-flow.md 4; calculation-parity.md 15-16; CLAUDE.md section 9; stock-management/01 1.5; reviewer-notes-voucher-api.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/03-backend-architecture.md 2.5, 2.6, 2.7, 2.9; 05-database-and-persistence.md 2.4, 2.11; 10-document-conversion F5; 11-payment-outstanding-and-ledger.md 1, 3; 14-cross-feature-interactions INT-13; 18-unread-backend-files-verification 5; 19-open-items Q4; transaction-flow.md 7aa, 7ab, 7s; system-kb/modules/journeys.md; reviewer-notes-item-master.md; reviewer-notes-ledger-master.md"
+  - "jira (titles only): MBC-1879, MBC-855, MBC-3094, MBC-5355, MBC-13424, MBC-13294, MBC-14475, MBC-16291, MBC-18750, MBC-15350"
+
+gaps:
+  - "StringResource texts (ErrSalechallanBillitemstock, ErrSalechallanbillexits, ErrPurchasechallanalreadyexits, ledger duplicate / alternate-code errors, ErrBusinessRuleInvalidlinkid) are not in the index; only the resource names are known."
+  - "Exact maintenance-lock message text not read (doc paraphrase only)."
+  - "Body of usp_ValidateSalePurchaseDelete (what exactly blocks deleting an adjusted bill, and its message) not read."
+  - "Server-side purchase-return stock check (ManagePurchaseStock) not read."
+  - "Ledger DeleteLedger dependency checks and messages not read; the delete ActionType letter for Ledger/Save not confirmed."
+  - "Exact AccountingDetails row set per type (which ledger each of the 6 sale rows is) only known from one runtime capture; callType 5 meaning partly unclear."
+  - "Whether GSTReturn rows are written on sale save (seen on the delete path only)."
+  - "Counter Sale (dbo.CounterSale, CounterSale/Save + Delete), Stock Transfer and Physical Stock save rules not covered here (inventory.yaml has the screens)."
+  - "AlertMsg texts of the browser delete messages (deleteProhibited, deleteRecord, deleteConfirmation) not found in code-kb."

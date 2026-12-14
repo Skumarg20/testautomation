@@ -114,16 +114,43 @@ def case_where(c) -> str:
     return " · then ".join(out[:3]) if out else (c.menu or "")
 
 
+PW_TESTS = Path(__file__).resolve().parents[1] / "pw" / "tests"
+
+
+_PW = {"at": 0.0, "idx": {}}
+
+
+def _pw_spec(case_id: str) -> str:
+    """The case's Playwright script (pw/tests/<module>/<ID>.spec.ts), repo-relative; '' when there is none.
+    One scan of pw/tests a minute (the case list asks for every verified case)."""
+    if time.time() - _PW["at"] > 60:
+        idx = {}
+        if PW_TESTS.is_dir():
+            for f in sorted(PW_TESTS.glob("*/*.spec.ts")):
+                idx.setdefault(f.name[: -len(".spec.ts")], f.relative_to(PW_TESTS.parents[1]).as_posix())
+        _PW.update(at=time.time(), idx=idx)
+    return _PW["idx"].get(case_id, "")
+
+
 def ver_summary(c) -> dict | None:
     v = c.verification or {}
     if not v.get("status"):
         return None
     trade, gst = _company_trade(str(v.get("company") or ""))
     run = v.get("run") or {}
+    pw = v.get("playwright") or {}
+    spec = str(pw.get("spec") or "") or _pw_spec(c.id)
+    ok = v["status"] in ("verified", "corrected")
+    reviewer = str(v.get("reviewed_by") or "").strip()
     return {"status": v["status"], "label": VERDICT_LABEL.get(v["status"], v["status"]),
             "company": v.get("company") or "", "trade": trade, "gst": gst, "date": str(v.get("date") or ""),
             "passed": run.get("passed"), "total": run.get("total"),
-            "ready": v["status"] in ("verified", "corrected") and bool(c.steps)}
+            "ready": ok and bool(c.steps),
+            # Reviewed by a QA (reviewed_by in the case's verification block) and a passing script to run it with:
+            # Studio steps or a Playwright spec that passed in the live app (playwright.result)
+            "reviewedBy": reviewer,
+            "pw": spec, "pwResult": str(pw.get("result") or ""), "pwDate": str(pw.get("date") or ""),
+            "usable": ok and bool(reviewer) and (bool(c.steps) or (bool(spec) and pw.get("result") == "passed"))}
 
 
 def _author(case) -> tuple[str, str]:
@@ -391,12 +418,24 @@ def open_test(tid: str) -> dict:
 def load_cases(ids: list[str]) -> list[dict]:
     from ui import store
     from framework import test_env
+    from ui_studio import direct, executor
     cases = []
     for disp in ids:
+        meta = _meta(disp)
+        rec = _recorded_code(disp)
+        if rec and direct.can_direct(rec):
+            # a recorded test runs AS RECORDED (direct.py): its own lines, its own data, nothing added
+            co = executor.direct_company(rec)
+            cases.append({"id": yaml_id(disp), "display_id": disp, "name": (meta or {}).get("name") or disp,
+                          "module": (meta or {}).get("module") or "General",
+                          "author": (meta or {}).get("author") or "", "direct_code": rec, "company": co,
+                          "steps": [{"action": "script_line", "note": x["text"], "line": x["line"]}
+                                    for x in direct.steps_of(rec)],
+                          "destructive": True})
+            continue
         c = store.get(yaml_id(disp))
         if not c:
             raise KeyError(f"{disp}: test not found or has no runnable steps")
-        meta = _meta(disp)
         a, _ = _author(c)
         cases.append({"id": c.id, "display_id": disp, "name": c.title, "module": module_label(c.module),
                       "author": (meta["author"] if meta else a) or a or "test-case sheet (imported)",
@@ -405,6 +444,13 @@ def load_cases(ids: list[str]) -> list[dict]:
                                                        "verification": c.verification}),
                       "destructive": bool(c.destructive)})
     return cases
+
+
+def _recorded_code(disp: str) -> str:
+    """The script of a test that was RECORDED (not written in plain words), else ''."""
+    with state.db() as c:
+        r = c.execute("SELECT kind, code FROM tests WHERE id=?", (disp,)).fetchone()
+    return (r["code"] or "") if r and r["kind"] == "record" else ""
 
 
 def _clean(steps: list[dict]) -> list[dict]:
@@ -631,8 +677,14 @@ def save(code: str, name: str, module: str, priority: str, description: str, aut
     name, author = (name or "").strip(), (author or "").strip()
     if not module or not name or not author:
         raise ValueError("Module, test case name and Written by are required.")
+    from ui_studio import direct
     code = redact_code(code, extra_secrets)
     conv = script.to_steps(code)
+    as_recorded = source == "record" and direct.can_direct(code)
+    if as_recorded and (conv["unknown"] or not conv["steps"]):
+        # it runs as recorded (direct.py): the step file only lists what the Studio's runner can read
+        conv = {**conv, "unknown": [], "steps": conv["steps"] or [
+            {"action": "note", "value": "Recorded script: it runs as recorded (see the .spec.ts)"}]}
     if conv["unknown"] or not conv["steps"]:
         raise ValueError("The script has lines that cannot be replayed; fix them and replay again before saving.")
     old = _meta(tid) if tid else None

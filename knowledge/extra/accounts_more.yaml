@@ -1,0 +1,799 @@
+area: accounts_more
+summary: |
+  Accounts-side screens that no other knowledge file covered: MargPay merchant registration and pending upload
+  (Banking), Daily Cashbook stop billing / day closure approval / close billing day report, Group master and
+  Multi Currency master, the Agency-wise outstanding ledger list and its detail report, M.R. Collection
+  (selection + result), Patient/Customer outstanding, Missing/Duplicate/Cancelled bill report, Loyalty point
+  report, Bill of Material report, Sales Promotion report (also mounted as rate comparison), the Pay-In-Slip
+  (posted) list and Schedule Payment.
+  Report screens are read-only: they post a parameter object to a Reports/* endpoint (MargBooks.FastReport) and
+  render the returned dataset in an AG Grid with Export (PDF/Excel), Print, Share and Back. Routes with ":type"
+  take a report-type key that the report factory maps to a report class. Routes with ":urldata" carry an
+  encrypted filter block (EncrDecrService) built by the selection screen, so they cannot be opened directly
+  with a hand-made URL.
+  Element ids are not in the KB index for most of these screens; ids below are form-control names or grid refs
+  from the component and are marked unverified when they were not seen in a template.
+
+screens:
+  # ---------------------------------------------------------------- Banking > Merchant (MargPay registration)
+  - name: Merchant (MargPay merchant registration)
+    route: /banking/merchant
+    menu: "Banking > MargPay (menu row 944475617938640 is deleted, isdelete 1)"
+    component: MerchantComponent (src/app/Component/Banking/merchantRegistration/merchant.component.ts)
+    purpose: Register the company (new or existing user) as a MargPay merchant - registration, business detail, bank details and KYC documents - in a multi-step form with Previous / Next.
+    fields:
+      - label: New User / Existing User
+        id: Newuser
+        type: radio
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Merchant Id
+        id: MId
+        type: text
+        required: false
+        rules: ["Unique id comes from GET MerchantRegistration/GetMargPayUniqueId"]  # unverified
+        settings: []
+        trades: []
+      - label: Email
+        id: EmailId
+        type: text
+        required: true  # unverified
+        rules: []
+        settings: []
+        trades: []
+      - label: Mobile No.
+        id: MobileNo
+        type: text
+        required: true  # unverified
+        rules: []
+        settings: []
+        trades: []
+      - label: Alternate No.
+        id: AltNo
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Legal Name
+        id: LegalName
+        type: text
+        required: true  # unverified
+        rules: []
+        settings: []
+        trades: []
+      - label: Business Type
+        id: BusinessType
+        type: select
+        required: false
+        rules: ["Options (busType): Partnership, Proprietorship, Private Limited, Public Limited"]
+        settings: []
+        trades: []
+      - label: Line of Business
+        id: LineofBusiness
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Aggregator
+        id: Aggregator
+        type: select
+        required: false
+        rules: ["Options: Aggregator1, Aggregator2, Aggregator3 (hard-coded placeholders)"]
+        settings: []
+        trades: []
+      - label: Category
+        id: Category
+        type: select
+        required: false
+        rules: ["Options: Distributor (00001), Retailers (00002), Whole sale (00003)"]
+        settings: []
+        trades: []
+      - label: CIN / GST / PAN / Website
+        id: CINNo, GSTNo
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Partner Ref Code / Employee Ref Code
+        id: EmployeeRefCode
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Address1 / Address2 / City / State
+        id: Address1, Address2, City
+        type: text
+        required: false
+        rules: ["State list from country/getcountry + state autocomplete"]  # unverified
+        settings: []
+        trades: []
+      - label: Bank Name / Account Holder Name / Account No / IFSC Code
+        id: BankName, AccountHolderName, AccountNo, IFSCCode
+        type: text
+        required: false
+        rules: ["Bank list from GET BankReconciliation/GetBankDetails"]
+        settings: []
+        trades: []
+      - label: Documents (Browse / Delete)
+        id: uploadImage
+        type: file
+        required: false
+        rules: ["Browse uploads an image, Delete removes it (handlers uploadImage / deleteImage)"]
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons:
+      - "Browse"
+      - "Delete"
+      - "Previous"
+      - "Next"
+      - "Save (buttonEvent)"  # unverified
+    messages: []
+    flows:
+      - "Fill Registration -> Next -> Business Detail -> Next -> Bank Details -> Next -> documents -> Save: POST MerchantRegistration/Save (payload encrypted with EInvoiceEncDec/EncryptAES)"  # unverified
+      - "Server InsertMerchant writes dbo.MerchantMaster, dbo.BusinessDetails, dbo.BankDetails, dbo.MerchantDocuments in one transaction"
+      - "validate() uses commonService.IsValidForm(RegistrationForm) - the form's own required validators decide what blocks Next/Save"
+    rules:
+      - "The MargPay menu row is deleted (isdelete 1); the route still exists in banking.module.ts"
+
+  # ---------------------------------------------------------------- Banking > Pending Upload (MargPay)
+  - name: Pending Upload (MargPay)
+    route: /banking/pendingupload
+    menu: "no menu row matched"
+    component: PendingUploadComponent (src/app/Component/Banking/margPay/pendingUpload.component.ts)
+    purpose: Lists sale bills with a pending payment (due bills) that have not been uploaded to MargPay, with a sort-by dropdown.
+    fields:
+      - label: Sort by
+        id: SearchDropdown
+        type: select
+        required: false
+        rules: ["Default 'All' (sortByText); change re-sorts the grid (sortGridData)"]
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: "(selection)", id: "", type: checkbox, required: false, rules: [], settings: [], trades: []}
+      - {label: Date, id: InvoiceDate, type: date, required: false, rules: [], settings: [], trades: []}
+      - {label: Party, id: LedgerName, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Bill No., id: InvoiceNumber, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Bill Amount, id: InvoiceAmount, type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Status, id: "", type: text, required: false, rules: [], settings: [], trades: []}  # unverified (field name not seen)
+    buttons:
+      - "buttonEvent buttons (marg-button)"  # unverified
+    messages: []
+    flows:
+      - "Open -> GET Reports/GetPendingPaymentBills (proc dbo.Usp_GetDueBillData over SaleChallanBill / Outstanding / LedgerMaster) -> grid pendingUploadGrid"
+    rules: []
+
+  # ---------------------------------------------------------------- Daily Cashbook > Manage Approvals
+  - name: Day Closure Approval (Manage Approvals)
+    route: /cashbook/dayclosureapproval
+    menu: "Daily Cashbook > Manage Approvals"
+    component: DayClosureApproval (src/app/Component/CashBook/ApprovalDayClosure/dayclosureapproval.component.ts)
+    purpose: An approver approves or rejects operators' day closures / cash transfers; approving a transfer creates a payment voucher (dataType 55).
+    fields:
+      - label: Remarks (approve/reject popup)
+        id: remarks
+        type: text
+        required: false  # unverified
+        rules: ["Popup dayclosepopup (app-dayclosurepopup) asks for remarks"]
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: S.No., id: serialNumber, type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Operator Name, id: username, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Closing Date, id: stopdate, type: date, required: false, rules: [], settings: [], trades: []}
+      - {label: Closing Time, id: "", type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Opening Cash, id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Total Cash, id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Transfer Amount, id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Status, id: "", type: text, required: false, rules: ["Approve / Reject actions per row"], settings: [], trades: []}  # unverified
+    buttons:
+      - "Approve (row action)"  # unverified
+      - "Reject (row action)"  # unverified
+    messages:
+      - text: "AlertMsg.updateRecord"
+        when: "Approve/Reject succeeded (CashBook/UpdateRejectApprovalDataCashbook status 1); constant text not resolved in the KB"
+    flows:
+      - "Open -> GET CashBook/GetApprovalDataCashbook(complinkid, userlinkid) -> grid DayClosureApproval"
+      - "Approve/Reject -> GET CashBook/UpdateRejectApprovalDataCashbook(linkid, status, type) - type 2 updates dbo.DayClosure.ApprovalStatus, else dbo.DayClosureMenualCashTransfer"
+      - "On approve (ApprovalProcess status 2) -> GET common/generatebillno -> POST paymentreceiptvoucher/save (VoucherDataType 55) to post the cash transfer"
+    rules:
+      - "Rows with a pending approval block Stop Billing ('First, approve all the pending approvals.')"
+
+  # ---------------------------------------------------------------- Daily Cashbook > Stop Billing
+  - name: Stop Billing
+    route: /cashbook/stopbilling
+    menu: "no menu row; opened by Open/Close Cash Day > Stop Billing (OpenCloseCashdayComponent.StopBilling)"
+    component: StopbillingComponent (src/app/Component/CashBook/stopbilling/stopbilling.component.ts)
+    purpose: Close the operator's billing day - collection summary, cash denomination count, daily physical stock count and optional cash transfer to another user.
+    fields:
+      - label: Cash Transfer
+        id: isChecked
+        type: checkbox
+        required: true
+        rules: ["Must be ticked to save: 'Please Checked Cash Transfer'"]
+        settings: []
+        trades: []
+      - label: Transfer amount
+        id: trfAmt
+        type: number
+        required: false
+        rules: ["keyup typeTransferAmt"]
+        settings: []
+        trades: []
+      - label: Transfer amount to
+        id: selecteduser
+        type: select
+        required: false
+        rules: ["Users from GET user/list; role from GET userconfiguration/getuserrole"]
+        settings: []
+        trades: []
+      - label: Note Count(s) / Coin Count(s) (denomination grid)
+        id: noteInput
+        type: number
+        required: false
+        rules: ["Note entry is blocked when the denomination is not note-editable: 'Cannot insert note value. Enable from global settings.'"]
+        settings: ["global settings: note editable per denomination"]  # unverified
+        trades: []
+    grid_columns:
+      - {label: S. No., id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Type, id: "", type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Credit (Cr), id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Debit (Dr), id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: No. Of Transactions, id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Denomination, id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Note Count(s), id: noteInput, type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Coin Count(s), id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Item Name, id: "", type: text, required: false, rules: ["physical stock step"], settings: [], trades: []}
+      - {label: Item Code, id: "", type: text, required: false, rules: [], settings: [], trades: []}
+    buttons:
+      - "Back"
+      - "Next (nextBtnEvent)"
+    messages:
+      - text: "Denomination Required"
+        when: "Save while the denomination total has not been entered (cashClosingBal == NetCash)"
+      - text: "First, approve all the pending approvals."
+        when: "Save while day closure approvals are pending"
+      - text: "Please Checked Cash Transfer"
+        when: "Save without ticking Cash Transfer"
+      - text: "Cannot insert note value. Enable from global settings."
+        when: "A note count is typed for a denomination that is not note-editable"
+    flows:
+      - "Open -> POST CashBook/GetDayClosureList (proc dbo.DayClosurelist) -> collection grid topGrid; GET CashBook/GetDenominationList; POST CashBook/DayClosureItemList; GET CashBook/GetApprovalDataCashbook"
+      - "Next -> denomination -> Next -> physical stock -> Save: POST CashBook/SaveBillingCollection {linkid, CashAmount, TransferAmaount, ExpenseAmount, transfertolinkid} + denominations + physical stock"
+    rules:
+      - "Header shows 'Stop Billing', 'Opening Cash' and 'Date & Time'"
+
+  # ---------------------------------------------------------------- Master > Group
+  - name: Group Master (Group List)
+    route: /mstr/group
+    menu: "no menu row matched (also mounted at /group, /banking/group, /menu/group, /transaction/group, /report/group)"
+    component: GroupMasterComponent (src/app/Component/Master/Group/groupmaster.component.ts) + popup AddGroup
+    purpose: List, search, create, edit and delete item Groups (dbo.GroupMaster).
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules: ["Filters the grid locally (externalFilterChanged)"]
+        settings: []
+        trades: []
+      - label: Group Name (popup)
+        id: name
+        type: text
+        required: true
+        rules: ["Duplicate name (case-insensitive, trimmed) among the listed groups sets error isDuplicate and keeps focus (checkDuplicateGroup on keyup/focus)"]
+        settings: []
+        trades: []
+      - label: Status (popup)
+        id: prohibited
+        type: select
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: Group Name, id: name, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Action, id: "", type: action, required: false, rules: ["Edit/Delete icons shown only when RoleRight IsEdit / IsDelete = 1"], settings: [], trades: []}
+    buttons:
+      - "Create (openAddPopup)"
+      - "Save (popup buttonEvent)"
+      - "x (close popup)"
+    messages: []
+    flows:
+      - "Open -> GET Group/List -> grid"
+      - "Create/Edit -> AddGroup popup -> POST group/save (writes dbo.GroupMaster, dbo.AuditTrail)"
+    rules:
+      - "User Power form: GroupMaster/Master"
+
+  # ---------------------------------------------------------------- Master > Currency > Multi Currency
+  - name: Multi Currency
+    route: /mstr/multi-currency
+    menu: "Master > Currency > Multi Currency (menu linkid 136111972)"
+    component: MultiCurrencyComponent (src/app/Component/Master/MultiCurrency/multicurrency.component.ts) + popup MultiCurrencyCreation (title 'Currency Master')
+    purpose: List, create, edit and delete currencies (dbo.CurrencyMaster).
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Currency Code (ISO)
+        id: currencyname
+        type: text
+        required: true
+        rules: ["maxLength 15", "placeholder 'USD / INR / AED'"]
+        settings: []
+        trades: []
+      - label: Symbol
+        id: currencysymbol
+        type: text
+        required: true
+        rules: ["maxLength 45"]
+        settings: []
+        trades: []
+      - label: Currency Name
+        id: currstring
+        type: text
+        required: true
+        rules: ["maxLength 45", "placeholder 'Dollar / Rupee / Dirham'"]
+        settings: []
+        trades: []
+      - label: Sub Name
+        id: currsubstring
+        type: text
+        required: true
+        rules: ["maxLength 45", "placeholder 'Cents / Paise / Files'"]
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: Symbol, id: CurrencySymbol, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: ISO Code, id: CurrencyName, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Currency Name, id: currstring, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Sub Name, id: currsubstring, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Action, id: "", type: action, required: false, rules: ["Edit and delete always shown (isdelete 1, isedit 1 fixed)"], settings: [], trades: []}
+    buttons:
+      - "Create / F2 (createCurrency)"
+      - "Back"
+      - "Save (popup)"
+    messages: []
+    flows:
+      - "Open -> gRPC GrpcApiListMultiCurrency (REST Item/ListMultiCurrency) -> grid CurrencyGrid"
+      - "Create/Edit -> popup -> validate (IsValidForm) -> POST Item/Addmulticurrency"
+      - "Delete -> GET Item/DeleteMulticurrency (writes dbo.CurrencyMaster)"
+    rules:
+      - "The popup reads rights GetRoleRight('StoreMaster','Master') (copied from Store); Alt+F2 in the popup opens the Store Control Room panel"
+      - "No Of Decimal is commented out of the form"
+
+  # ---------------------------------------------------------------- Agency-wise outstanding (ledger list)
+  - name: Outstanding Agency Report (Agency Wise receivable)
+    route: /partymaster/outstanding-agency-report
+    menu: "Accounts _Report > Outstanding Report > Receivable > Agency Wise"
+    component: OutstandingagencyreportComponent (src/app/Component/Master/Ledger/outstandingagencyreport.component.ts)
+    purpose: Ledger-list style picker for the agency-wise outstanding report; selecting ledgers/agencies opens the detail report (/report/outstanding-agency-wise-detail/...).
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: Ledger Code, id: "", type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: GSTNO, id: "", type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Action, id: "", type: action, required: false, rules: [], settings: [], trades: []}
+    buttons:
+      - "F10 Filter"
+      - "Bulk Upload"
+      - "Single Ledger Refresh"
+      - "Import / Export / Print"
+      - "Back"
+    messages: []
+    flows:
+      - "Open -> GET Ledger/List (getLedgerListByFixedId) -> grid"
+      - "Single Ledger Refresh -> POST DatabaseUpdation/SingleLedgerDataCorrection"
+    rules:
+      - "Shared component: pageType() picks the title and ledger group by route (account-report, cashbankbook-report, outstanding-payable-report, ...)"
+      - "Drug / Route-Area / PDC columns appear by Control Room flags profilerLedgerModel.isDrug, isRouteArea, pdcManagement == 'T'"
+
+  # ---------------------------------------------------------------- Bill of Material report
+  - name: Bill of Material Report
+    route: /report/bomreport/:type
+    menu: "opened from Item Master (BOM item)"  # unverified
+    component: BillofMaterialReport (src/app/Component/Report/Accounting/billofmaterial/billofmaterial.report.ts)
+    purpose: Costing / production-planning report of a BOM item.
+    fields: []
+    grid_columns:
+      - {label: "(dynamic columns from Reports/BomReport)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}
+    buttons: ["Export PDF", "Export Excel", "Print", "Back"]
+    messages: []
+    flows:
+      - "Open -> POST Reports/BomReport {Parameter: complinkid, storelinkid, ledgerlinkid, itemLinkid, type, reportType: BomReport} -> proc dbo.sp_Bomreport"
+    rules:
+      - "type: 1 costing, 2 production planning on current stock, 3 production planning on vendor stock, 0 default"
+      - "A server failure returns an empty dataset (the DAL swallows the error) - an empty grid is not proof of no data"
+
+  # ---------------------------------------------------------------- Close Billing/Day report
+  - name: Close Billing/Day (Day Closing report)
+    route: /report/closingDayReport
+    menu: "no menu row matched"  # unverified
+    component: closingComponentReport (src/app/Component/Report/Accounting/DayClosingReport/CloseBillingDay.report.component.ts)
+    purpose: Read-only reconciliation preview of users' net cash for a date range - Opening Cash, Total Cash Sale, Total Cash Expenses, Net Cash, previous closing day.
+    fields:
+      - label: From
+        id: MatDatepicker[0]
+        type: date
+        required: false
+        rules: ["Default today; must be inside the financial year"]
+        settings: []
+        trades: []
+      - label: To
+        id: MatDatepicker[1]
+        type: date
+        required: false
+        rules: ["Default today; must be inside the financial year and not after Closing Date"]
+        settings: []
+        trades: []
+      - label: Closing Date
+        id: closingDate
+        type: date
+        required: false
+        rules: ["Today, shown dd-MM-yyyy"]
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: "Users' net cash table", id: maingrid, type: grid, required: false, rules: [], settings: [], trades: []}
+    buttons:
+      - "Go to manage Approvals (-> /cashbook/dayclosureapproval)"
+    messages:
+      - text: "AlertMsg.VoucherDateCheck"
+        when: "From or To date is outside the financial year (constant text not resolved in the KB)"
+      - text: "Please check Selected Date Range"
+        when: "Date range is invalid"  # unverified (exact condition)
+      - text: "Selected Date Range  cannot be more than Closing Date!"
+        when: "From or To date is after the Closing Date (two spaces after 'Range' are in the source)"
+    flows:
+      - "Change dates -> getReportData -> GET via _httpService.GetData (proc dbo.DayClosureCloseBillingDay over DayClosure / UserMaster)"
+    rules:
+      - "Save/Close buttons are commented out in the template - the screen does not close the day"
+      - "Amount decimals from Control Room decimalForAmount (default 2); currency symbol is the literal rupee sign"
+
+  # ---------------------------------------------------------------- Loyalty point / rate comparison
+  - name: Loyality Point Report
+    route: /report/loyality-point/:type
+    menu: "Accounts report menu (type lp-default / lp-detail)"  # unverified
+    component: LoyalityPointReportComponent (src/app/Component/Report/Accounting/LoyalityPoint/Loyalitypoint-report.component.ts)
+    purpose: Loyalty points earned/redeemed per party or patient; the same screen shows the batch-wise rate comparison (type batchcmp).
+    fields: []
+    grid_columns:
+      - {label: "(dynamic columns)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}
+    buttons: ["Export PDF", "Export Excel", "Print", "Back", "Design template (onChangeDesignTemplate)"]
+    messages: []
+    flows:
+      - "lp-default / lp-detail -> POST Reports/LoyalityPoint {Parameter, reportType: 7006} -> proc dbo.sp_loyalityPoint"
+      - "batchcmp -> POST Reports/BatchComparision -> proc dbo.SP_BatchWiseRateComparision; opened from the pre-stock report as /report/loyality-point/batchcmp;ag=<enc>;fDate;TDate"
+    rules:
+      - "type keys: lp-default (LoyalityPoint), lp-detail (LoyalityPointDetail), batchcmp (BatchComparision)"
+
+  # ---------------------------------------------------------------- Missing / Duplicate / Cancelled
+  - name: Missing Report (Missing / Duplicate / Cancelled bills)
+    route: /report/missing-report/:type
+    menu: "Accounts report menu (type mis-default)"  # unverified
+    component: MissingReportComponent (src/app/Component/Report/Accounting/MissingReport/missing-report.component.ts)
+    purpose: Bill-number gaps, duplicates and cancelled bills of a document series, with counters.
+    fields:
+      - label: Bill Series
+        id: BillSeries
+        type: select
+        required: false
+        rules: ["Series from GET Common/GetSeries; change re-runs the report (onChangeBillSeries)"]
+        settings: ["Shown only when Control Room 2320 'Multi Series' action index 6 = T (default T^^^^^^F, so hidden by default)"]
+        trades: []
+    grid_columns:
+      - {label: "(dynamic columns)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}
+    buttons:
+      - "All (btnAll)"
+      - "Missing (btnMissing)"
+      - "Duplicate (btnDuplicate)"
+      - "Cancelled (btnCancelled)"
+      - "Export PDF / Excel, Print, Back"
+    messages: []
+    flows:
+      - "Open -> POST Reports/MissingReport (multiSeriesLinkid, filterType) -> proc dbo.usp_MissingDuplicateCancelledReport"
+      - "Counter button -> filterReportData(0 All | 1 Missing | 2 Duplicate | 3 Cancelled) re-calls the API with filterType"
+    rules:
+      - "Counts (Missing / Duplicate / Cancelled) are filled only on the first call (isSumRequired); filtering does not refresh them"
+
+  # ---------------------------------------------------------------- M.R. Collection selection
+  - name: M.R Collection (selection)
+    route: /report/MrCollection
+    menu: "Accounts _Report > Misc. Report > MR Collection"
+    component: MRCollectionReport (src/app/Component/Report/Accounting/LedgerReport/mrCollection.Report.component.ts)
+    purpose: Choose date range, M.R.(s), party(s) and Summary/Detailed, then open the M.R. collection result.
+    fields:
+      - label: Date range
+        id: fromDate, toDate
+        type: date
+        required: false
+        rules: ["report-date-range child (GetDateRange)"]
+        settings: []
+        trades: []
+      - label: M.R
+        id: mrname
+        type: multiselect
+        required: true
+        rules: ["Picked in PendingChallanModelComponent modal; master data from SalesReport/LoadMaster"]
+        settings: []
+        trades: []
+      - label: Party
+        id: party
+        type: multiselect
+        required: false
+        rules: ["Empty = '0' (all parties)"]
+        settings: []
+        trades: []
+      - label: ReportType
+        id: reportType
+        type: select
+        required: false
+        rules: ["1 Summary, 2 Detailed; default 2"]
+        settings: []
+        trades: []
+    grid_columns: []
+    buttons: ["Back", "---Blank---", "--> All X", "OK", "Cancel"]
+    messages:
+      - text: "Kindly Select atleast One M.R"
+        when: "OK with no M.R. selected"
+    flows:
+      - "OK -> navigate /report/MrCollectionReport/MRCollectionDetail or /MRCollectionSummary with encrypted {MR, party, dates}"
+    rules: []
+
+  # ---------------------------------------------------------------- M.R. Collection result
+  - name: Report MRCollection (result)
+    route: /report/MrCollectionReport/:type/:urldata
+    menu: "opened from M.R Collection selection"
+    component: ReportMRCollection (src/app/Component/Report/Accounting/LedgerReport/reportMRCollection.component.ts)
+    purpose: M.R.-wise collection (receipts) summary or detail.
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Remarks (footer)
+        id: footerDetail.remarks
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: "(dynamic columns)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}  # unverified (grid ref)
+    buttons: ["Export PDF", "Export Excel", "Print", "Share Email", "WhatsApp", "Back", "Design template"]
+    messages: []
+    flows:
+      - "Open -> POST Reports/MRCollectionReport -> proc dbo.sp_MRCollectionSummary (reads Voucher, AccountingDetails, LedgerMaster)"
+    rules:
+      - ":type is MRCollectionDetail or MRCollectionSummary; :urldata is the encrypted filter from the selection screen"
+
+  # ---------------------------------------------------------------- Agency-wise outstanding detail
+  - name: Outstanding Agency Wise Detail Report
+    route: /report/outstanding-agency-wise-detail/:type/:urldata
+    menu: "opened from Outstanding Agency Report"
+    component: OutstandingAgencyWiseDetailReportComponent (src/app/Component/Report/Accounting/Outstanding/outstanding-agency-wise-detail-report.component.ts)
+    purpose: Receivable outstanding broken down by agency (item company) and party, summarised or detailed.
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Remarks
+        id: footerDetail.remarks
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: "(dynamic columns; grid id trialBal)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}
+    buttons: ["Send SMS", "Share", "What's App", "Excel", "PDF", "Email", "Print", "Drive", "Back"]
+    messages: []
+    flows:
+      - "Open -> POST Reports/GetOutstandingAgencyWiseDetail -> proc dbo.sp_OutstandingReportAgencyWsieDetails (Agencylinkidstr, ledgerlinkidstr, isSummarised)"
+      - "Back -> previous URL from urldata, else /partymaster/list"
+    rules:
+      - "Area / Route / MR filters are converted to a ledger list on the server before the proc runs"
+
+  # ---------------------------------------------------------------- Patient / Customer outstanding
+  - name: Patient Outstanding Report
+    route: /report/patientOutstandingReport/:type
+    menu: "Accounts report menu (type tb-ledger)"  # unverified
+    component: PatientOutstandingReportComponent (src/app/Component/Report/Accounting/PatientOutstanding/patientOutstanding.component.ts)
+    purpose: Outstanding per patient (Chemist) or per customer (other trades), using the trial balance template.
+    fields:
+      - label: Sale / Purchase (Narcotics)
+        id: SaleorPurchaseNarcotics
+        type: radio
+        required: false
+        rules: ["saleorpurchaseRadio"]
+        settings: []
+        trades: []
+      - label: Branch
+        id: branch
+        type: multiselect
+        required: false
+        rules: ["MultibranchComponent (branchChange)"]
+        settings: []
+        trades: []
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: "(dynamic columns)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}  # unverified (grid ref)
+    buttons: ["Export PDF", "Export Excel", "Print", "Share Email", "WhatsApp", "Back", "Design template"]
+    messages: []
+    flows:
+      - "Open -> POST Reports/PatientWiseOutstanding -> proc dbo.USP_PatientWiseOutstanding"
+    rules:
+      - "Report name is 'Patient Wise Outstanding' when the company business type is Chemist (5), else 'Customer Wise Outstanding'"
+      - "The factory maps type tb-ledger to TrialBalanceReport('Trial Balance : Ledger Wise'); the screen reuses the trial balance class"
+
+  # ---------------------------------------------------------------- Rate comparison (SalesPromtionReport)
+  - name: Rate Comparision (Sales Promotion report component)
+    route: /report/ratecomparision/:type
+    menu: "no menu row matched"  # unverified
+    component: SalesPromtionReport (src/app/Component/Report/Accounting/Salespromotion/SalesPromotionreport.ts)
+    purpose: Second mount of the Sales Promotion report component; the rate comparison navigation in the app uses /report/loyality-point/batchcmp instead.
+    fields: []
+    grid_columns:
+      - {label: "(dynamic columns)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}
+    buttons: ["Export PDF", "Export Excel", "Print", "Back", "Design template"]
+    messages: []
+    flows:
+      - "Open -> POST Reports/SchemeReport {Parameter, reportType: SalesPromotion} (same request as salespromotionreport)"
+    rules:
+      - "Static inference in the KB: nothing navigates to ratecomparision/:type"  # unverified
+
+  # ---------------------------------------------------------------- Sales Promotion report
+  - name: Sales Promotion Report
+    route: /report/salespromotionreport/:type
+    menu: "Report > Sales Promotion (/report/salespromotion selection screen, menu linkid 944475617950983) -> this result"
+    component: SalesPromtionReport (src/app/Component/Report/Accounting/Salespromotion/SalesPromotionreport.ts)
+    purpose: Scheme / sales promotion report over sale bills for a date range and scheme type.
+    fields: []
+    grid_columns:
+      - {label: "(dynamic columns)", id: reportGrid, type: grid, required: false, rules: [], settings: [], trades: []}
+    buttons: ["Export PDF", "Export Excel", "Print", "Back", "Design template"]
+    messages: []
+    flows:
+      - "Selection (SalespromotionSelection) -> this route -> POST Reports/SchemeReport -> proc dbo.usp_Salespromotionreport(complinkid, linkids, fromdate, todate, schemeType)"
+    rules:
+      - "Reads SchemeMaster / SchemeDetail / SchemeFreeItemDetail / SchemeComboOfferDetail with SaleChallanBill(Detail)"
+
+  # ---------------------------------------------------------------- Pay-In-Slip (posted) list
+  - name: Pay In Slip Posted
+    route: /transaction/payslip/:vtype/:dataType
+    menu: "Pay in Slip (/transaction/payslip/posted/63, menu linkid 528229314; extra2 /transaction/pdc/receipt/63)"
+    component: PayInSlipPostedComponent (src/app/Component/Transaction/PDC/payslip.posted.component.ts)
+    purpose: List of posted pay-in slips (PDC cheques deposited); open one to modify or create a new slip.
+    fields:
+      - label: Search
+        id: searchItems
+        type: text
+        required: false
+        rules: ["Filters locally on voucherNo, which is not a grid column - search likely matches nothing useful"]
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: Cheque Date, id: EntryDate, type: date, required: false, rules: ["Nepali calendar companies get EntryDate formatted"], settings: [], trades: []}
+      - {label: Slip No., id: SlipNo, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: No Of Cheque, id: "", type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Bank, id: CompanyBankName, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Amount, id: "", type: number, required: false, rules: [], settings: [], trades: []}
+    buttons:
+      - "Create / F2 (role gated) -> /transaction/pdc/receipt/63"
+    messages: []
+    flows:
+      - "Open -> GET paymentreceiptvoucher/GetPayInSlip {complinkid, datatype} -> grid (single select)"
+      - "Double-click / Enter -> /transaction/pdc/receipt/63;slipno=..;dt=<EntryDate>;bklinkid=.. (modify)"
+    rules:
+      - "vtype posted -> voucherType 63, title 'Pay In Slip : Posted'; payment -> 62 titled 'PDC Receipt'"
+      - "Typing focuses the search box; arrows/Home/End move; Enter opens the slip"
+
+  # ---------------------------------------------------------------- Schedule Payment
+  - name: Schedule Payment
+    route: /transaction/voucher/schedulepayment
+    menu: "no menu row matched"  # unverified
+    component: SchedulePaymentComponent (src/app/Component/Transaction/Voucher/schedule.payment.component.ts)
+    purpose: List payment vouchers (dataType 52) scheduled for a bank and date range, and execute the bank payment for selected ones.
+    fields:
+      - label: From / To date
+        id: fromDate, toDate
+        type: date
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Bank
+        id: bankLedgerLinkId
+        type: select
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Bank Account No.
+        id: bankAccountNo
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+      - label: Remarks
+        id: remarks
+        type: text
+        required: false
+        rules: []
+        settings: []
+        trades: []
+    grid_columns:
+      - {label: Schedule Date, id: entryDate, type: date, required: false, rules: [], settings: [], trades: []}
+      - {label: Transfer Amount, id: tmp_amount, type: number, required: false, rules: [], settings: [], trades: []}
+      - {label: Party Name, id: tmp_ledgername, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: Voucher Description, id: voucherNo, type: text, required: false, rules: [], settings: [], trades: []}
+      - {label: User Name, id: SchedulePayeeName, type: text, required: false, rules: [], settings: [], trades: []}
+    buttons:
+      - "Show / Get list (getVoucherList)"
+      - "Execute Payment (executePayment)"
+      - "Create (createNew)"
+    messages:
+      - text: "Record not exist!"
+        when: "Execute Payment with an empty grid"
+      - text: "Please select atleast one payment detail"
+        when: "Execute Payment with no row selected"
+    flows:
+      - "Get list -> List Global.apiPaymentReceiptVoucher.list {complinkid, datatype 52, fromdate, todate, isSchedulePayment true, bankLedgerLinkId} -> grid voucherListGrid"
+      - "Execute Payment -> openBankPayment (BankSchedulePaymentComponent popup) -> POST PaymentReceiptVoucher/UpdateSchedulePayment (writes dbo.Voucher)"  # unverified (popup -> API link)
+    rules: []
+
+sources:
+  - "codekb:screen:newmarg-webangular20 MerchantComponent, PendingUploadComponent, DayClosureApproval, StopbillingComponent, GroupMasterComponent, AddGroup, MultiCurrencyComponent, MultiCurrencyCreation, OutstandingagencyreportComponent, BillofMaterialReport, closingComponentReport, LoyalityPointReportComponent, MissingReportComponent, MRCollectionReport, ReportMRCollection, OutstandingAgencyWiseDetailReportComponent, PatientOutstandingReportComponent, SalesPromtionReport, PayInSlipPostedComponent, SchedulePaymentComponent"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/banking.md, cashbook.md, master.md, report.md"
+  - "codekb:md:newmarg-webangular20:.claude/docs/report-module/accounting-a-ledger-daybook-outstanding.md (sections 4.1, 8, 9, 10, 11.1)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/report-module/accounting-b-financial-statements.md (5.8 Bill of Material)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/simple-masters-b.md (5 Multi Currency)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/pdc-transaction-analysis.md (5.3 PayInSlipPostedComponent)"
+  - "codekb:code:newmarg-webangular20 stopbilling.component.ts#saveColletionAndDenominationData, setGridData; dayclosureapproval.component.ts#columnDefs, updateStatusRejected; CloseBillingDay.report.component.ts#getReportData; schedule.payment.component.ts#columnDefs, executePayment, getVoucherList; pendingUpload.component.ts#columnDefs; groupmaster.component.ts#columnDefs; add.group.component.ts#checkDuplicateGroup; SalesPromotionreport.ts#getReportData; merchant.component.ts"
+  - "codekb:api:margbookscoreapi CashBook/*, MerchantRegistration/Save, Reports/BomReport, Reports/LoyalityPoint, Reports/BatchComparision, Reports/MRCollectionReport, Reports/GetOutstandingAgencyWiseDetail, PaymentReceiptVoucher/UpdateSchedulePayment, PaymentReceiptVoucher/Save"
+  - "codekb:registry menu rows 944475617938640, 136111972, 528229314, 944475617950983; setting 2320"

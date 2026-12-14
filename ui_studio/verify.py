@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import hashlib
 import re
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -69,12 +71,30 @@ def _add_import(code: str, name: str, frm: str) -> str:
     return line + "\n" + code
 
 
+_OWN = threading.local()      # the MargBooks server of the QA whose script is checked now (server mode)
+
+
 def _env() -> dict:
     try:
         from ui import envs
-        return envs.apply_active() or {}
+        env = dict(envs.apply_active() or {})
     except Exception:  # noqa: BLE001
-        return {}
+        env = {}
+    own = getattr(_OWN, "url", "")
+    if own:                   # the QA tests on their own MargBooks (Settings > My MargBooks login)
+        env.update(app_url=own, login_url=own + "/login")
+    return env
+
+
+@contextmanager
+def own_url(url: str):
+    """Check a script against the QA's own MargBooks server instead of the Studio's shared one."""
+    old = getattr(_OWN, "url", "")
+    _OWN.url = (url or "").rstrip("/")
+    try:
+        yield
+    finally:
+        _OWN.url = old
 
 
 # ---------------------------------------------------------------- rules

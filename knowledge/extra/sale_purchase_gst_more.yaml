@@ -1,0 +1,607 @@
+area: sale_purchase_gst_more
+summary: |
+  Screens around sale, purchase and tax that no other knowledge file covers: E-Commerce SKU item mapping,
+  CRM Prescription Reminder, the two drill-down levels of the Mode of Payment report (month and bill),
+  the template-driven Sales report and its template designer, the bill re-save utility, the ERP-to-ERP
+  order screens (order/cart and order item detail), the Nepal (VAT country) statutory reports (Activity
+  Record, Sales/Purchase registers and returns, VAT Summary) and the GST Tax Clubbing export.
+  All reports are read-only (POST Reports/... in MargBooks.FastReport) except: Item Mapping (saves item
+  aliases with Item/MulticodeSave), Prescription Reminder (sends SMS and writes dbo.PrescriptionReminder),
+  Template Sale (saves a report template with Reports/Save), ERP Order (places orders with
+  ErpToErpOrder/ERPOrderPlace) and Tax Clubbing (downloads an Excel file built from GSTR-3B data).
+  The /report, /menu, /transaction, /mstr, /banking and /setup prefixes all lead to the same component
+  (each lazy module repeats the route); the route listed per screen is the one asked for.
+  Nepal reports are only meaningful for a Nepal company (calendar type 2 = Nepali dates). No screen here
+  reads a trade/business-type check found in code-kb unless stated.
+
+screens:
+  # ---------------------------------------------------------------- E-Commerce Item Mapping
+  - name: Item Mapping (E-Commerce SKU to item)
+    route: /mstr/crm/E-Commerce/itemMapping
+    menu: "CRM > E-Commerce (menu linkid 869805941; its pageurl is /report/crm/E-Commerce/itemMapping)"
+    purpose: Map marketplace (Vinculum and other channel) SKUs to MargBooks items by saving an item alias per marketplace; create a missing item from a SKU.
+    fields:
+      - label: "Search here.."
+        id: searchItems
+        type: text
+        required: false
+        rules: ["(input) filterGridData filters the grid rows"]
+      - label: Date filter (Today / thisweek / thisMonth / Yesterday / lastweek / lastmonth / Custom + Apply)
+        id: "Today, thisweek, thisMonth, Yesterday, lastweek, lastmonth, Apply"
+        type: radio
+        required: false
+        rules: ["Custom opens a from/to date (CustomDate, onDateKeyUp)"]  # unverified
+      - label: Type
+        id: itemmap
+        type: select
+        required: false
+        rules: ["(change) handleChange"]  # unverified (what the options are is not in code-kb)
+    grid_columns:
+      - label: SKU Code
+        type: text
+        required: false
+      - label: SKU Item Name
+        type: text
+        required: false
+      - label: M.R.P
+        type: number
+        required: false
+      - label: Item Name
+        type: text
+        required: false
+        rules: ["The matched MargBooks item (displayMappedItemName2)"]
+      - label: Status
+        type: text
+        required: false
+        rules: ["getStatusText: 'Mapped' when mappingStatus is Mapped or a MargBooks item (linkid > 0) is matched, else empty"]
+      - label: Action
+        type: button
+        required: false
+    buttons:
+      - "Home (homePage)"
+      - "Item sync (Itemsync)"
+      - "F2 / createItem: create a MargBooks item from the selected SKU (opens the item modal; ignored while a modal is open)"
+      - "Enter: map the selected SKU to an existing item"
+      - "F10: save the mapping (importBillWithItemMapping -> Item/MulticodeSave)"
+      - "Excel import (OpenExcelImportModel, verifyData, Import) in the shared itemmapping popup"  # unverified (shared Component/Shared/itemmapping.component.ts)
+    messages:
+      - text: "Select a Vinculum item to create."
+        when: "F2 / create with no grid row selected"
+      - text: "This SKU is already mapped."
+        when: "F2 / create on a row whose mappingStatus is Mapped"
+      - text: "A MargBooks item (${row.displayMappedItemName2}) is already matched. Press F10 to save the mapping."
+        when: "F2 / create on a row that already has a matched MargBooks item (linkid > 0)"
+      - text: "No matched items to save. Map an item (Enter) or create one (F2) first."
+        when: "Save (F10) with no pending row (pending = not Mapped, linkid > 0, ItemCode set)"
+      - text: "Item Already Mapped"
+        when: "Save: the item already has an alias for every returned marketplace (listed in EInvoiceErrorList)"
+      - text: "Duplicate Mapping is not allowed"
+        when: "Save: two pending rows point at the same MargBooks item (listed in EInvoiceErrorList)"
+      - text: "No marketplace Alias configuration was found for the returned channels."
+        when: "Save: no alias name in Item/getItemulticodelist matches the channel names"
+      - text: "Items not mapped , Do you want to map now ?"
+        when: "On the E-Commerce order dashboard when converting an order whose items are not mapped; Yes opens this screen"
+    flows:
+      - "Open: channel list v1/Setup/channelInfo, SKU list v1/ecomm/skulist, alias list Item/getItemulticodelist, items Item/ListNew"
+      - "Map: select a SKU row -> Enter -> pick a MargBooks item -> F10 -> POST Item/MulticodeSave (array of itemlinkid, ebusinesscomplinkid, code = SKU, ActionType A) -> rows become Mapped"
+      - "Create: F2 -> CommonData/CombinedDataItem -> item modal; missing company / salt / HSN are created with ItemCompany/Save, Salt/Save, HSN/Save"
+      - "Opened from the order dashboard (/report/crm/E-Commerce/dashboard) with only the order's unmapped items"
+    rules:
+      - "Aliases are stored in dbo.ItemMultiCodeMaster (one per item per marketplace)"
+      - "Server has no duplicate check in the list save (ItemMasterDal); the screen checks duplicates itself"
+      - "Shopify orders never need mapping (SKU is the item link)"
+      - "Every navigation in code uses /report/crm/E-Commerce/itemMapping; /mstr/... is the declared module route"
+
+  # ---------------------------------------------------------------- Prescription Reminder
+  - name: Prescription Reminder
+    route: /report/crm/prescription/:type
+    menu: "CRM > Prescription Reminder (menu linkid 869800296, /report/crm/prescription/cm-default)"
+    purpose: List patients whose prescriptions are due and send them a reminder SMS (Prescription Reminder Template, SMSType lookup 1181/8).
+    fields:
+      - label: "Sale / Purchase"
+        id: SaleorPurchaseNarcotics
+        type: radio
+        required: false
+        rules: ["(change) saleorpurchaseRadio"]  # unverified (shared trial-balance template; effect on this report not in code-kb)
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+        rules: ["Multi-branch / store selector (branchChange)"]  # unverified
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+        rules: ["externalFilterChanged filters the grid"]
+      - label: Remarks / Narration
+        id: footerDetail.remarks
+        type: text
+        required: false
+    grid_columns:
+      - label: "Date / Ledger Name / Amount / Remark"
+        type: grid
+        required: false
+        rules: ["Columns come from the shared trial.balance.component.html template; the report columns are built server side (Prescriptionreminder formatter)"]  # unverified
+    buttons:
+      - "Send SMS"
+      - "Share (Email / WhatsApp / PDF / Excel / Print)"
+      - "Back (backPage)"
+      - "Esc closes the window when opened as a popup"
+    messages:
+      - text: "SMS send successfully"
+        when: "Send SMS: RegisterUser/SendBulkSMSTemplate succeeded and Reports/InsertBulkReminderData saved the reminder rows"
+    flows:
+      - "Open: POST Reports/GetPrescriptionReminderData (Reporttype PrescriptionReminder 5004, From/To = financial year, DisplayDueData, parameters complinkid, billdate, entryDate)"
+      - "Send SMS: templates Template/List -> POST RegisterUser/SendBulkSMSTemplate -> POST Reports/InsertBulkReminderData (writes dbo.PrescriptionReminder) -> 'SMS send successfully'; popup closes"
+      - "Popup mode: opened with sharedData (isOpenedInPopup) shows due data only"
+    rules:
+      - "Due list procs: dbo.usp_GetDuePreciptionList / dbo.usp_GetDuePreciptionCount"
+      - "Shortcut window TrialBalanceShortcut; type from CRMReportFactory (cm-default)"
+    trades: ["Chemist [Pharmacy] (5) - prescriptions exist for pharmacy companies"]  # unverified
+
+  # ---------------------------------------------------------------- Mode of Payment month drill
+  - name: Mode Of Payment Month Report
+    route: /report/modeofpay/:type/payment-detail/:urldata
+    menu: "Drill-down from the Mode of Payment report (/report/modeofpay/:type, ModeOfPaymentReportComponent); no menu row of its own"
+    purpose: Payment-mode-wise sale collection (cash / UPI / bank ledgers as columns) for one month chosen on the Mode of Payment report.
+    fields:
+      - label: urldata (encrypted 'monthid@@yearid@@monthname')
+        id: urldata
+        type: route-param
+        required: true
+        rules: ["Decrypted in loadData: monthid, yearid, monthname; '/' in the cipher is written as '@@'"]
+    grid_columns:
+      - label: "Bill Date / Bill No / Party + one column per payment-mode ledger"
+        id: reportGrid
+        type: grid
+        required: false
+        rules:
+          - "Columns come from the server (usp_ModeofPaymentReport); headers like 'Cash Account', 'Phone Pay', 'Google Pay', 'Paytm', 'Hdfc Banks' get the currency symbol in grid and PDF"  # unverified (tenant-dependent ledger names)
+    buttons:
+      - "Back (backPage)"
+      - "Customise / Modify Design"
+      - "Export PDF / Excel, Print, Share (Drive)"
+      - "Shortcuts: M monthly, E daily, D date, F1 bill-wise summary details; C shows the AlertMsg.underDevelopment alert"
+    messages: []
+    flows:
+      - "Mode of Payment (Monthly) -> open a month row -> this screen -> open a day/bill -> Mode Of Payment Bill Report"
+      - "Data: POST Reports/GetModeofPayment (InventoryReportModel 'modeofpayment', ReportType ModeOfPayment, RdesignType 2, parameters complinkid, billdate, entryDate, userlinkid) with dates computed from monthid/yearid"
+    rules:
+      - "Server proc dbo.usp_ModeofPaymentReport reads SaleChallanBill, AccountingDetails, LedgerMaster, AccountGroupMaster"
+      - "Reads ControlRoomService.getControlRoomInfo() and isbranchallowed() on init"
+    settings: ["Branch selection when multi-branch is allowed (isbranchallowed)"]  # unverified
+
+  # ---------------------------------------------------------------- Mode of Payment bill drill
+  - name: Mode Of Payment Bill Report
+    route: /report/modeofpay/:type/payment-detail/bill/:urldata
+    menu: "Drill-down from Mode Of Payment Month Report, or F1 (bill-wise summary details) on the Mode of Payment report"
+    purpose: Bill-wise list of sale bills and how each was paid, for the chosen day/month.
+    fields:
+      - label: urldata (encrypted drill data)
+        id: urldata
+        type: route-param
+        required: true
+      - label: summaryDetails
+        id: summaryDetails
+        type: matrix-param
+        required: false
+        rules: ["F1 on the parent sets summaryDetails = 1 and passes toDate in the matrix params; sent to the proc as @summaryDetail"]
+    grid_columns:
+      - label: "Bill Date / Bill No / Party + payment-mode columns"
+        id: reportGrid
+        type: grid
+        required: false
+        rules: ["Server columns; same proc as the month report"]  # unverified
+    buttons:
+      - "Back"
+      - "Customise / Modify Design"
+      - "Drive (share), PDF / Excel export, Print"
+    messages: []
+    flows:
+      - "POST Reports/GetModeofPayment (getParameter / getDailyParameter use summaryDetails)"
+    rules:
+      - "Injects ControlRoomService (branch / report settings)"
+
+  # ---------------------------------------------------------------- Template Sale (designer)
+  - name: Template Sale (sales report template designer)
+    route: /report/sale-template
+    menu: "Opened from the Sales report (/report/salesreport); no menu row"
+    purpose: Design a column template for the Sales report by dragging columns into the grid and into Group By, then save it under a name.
+    fields:
+      - label: Template Name
+        id: templateName
+        type: text
+        required: true
+        rules: ["Empty name fails validateBeforeSave"]
+      - label: Settings / subtotal option
+        id: SubtotalOptionChange
+        type: select
+        required: false
+        rules: ["(change) SubtotalOptionChange"]  # unverified
+      - label: "Search here..."
+        type: text
+        required: false
+    grid_columns:
+      - label: Template preview grid (columns dropped by the user)
+        id: templateSale
+        type: grid
+        required: false
+        rules: ["Drag from the column list and drop on the grid (dropElementOnGrid) or on Group By (dropElementOnGroupBy)"]
+    buttons:
+      - "Save Template"
+      - "Group By Item (setGroupData)"
+    messages:
+      - text: "Template name required"
+        when: "Save Template with an empty Template Name (validateBeforeSave)"  # unverified (shown through alertService; the alert call itself not seen)
+    flows:
+      - "Save: TemplateSaveModel(TemplateDesignType.StockAndSalesAnalysis, columns, groupColumns, DesignType.DynamicColumnReport, actionType, linkid) -> POST Reports/Save -> writes dbo.ReportTemplate / dbo.Customreports (+ AuditTrail)"
+      - "After save returns to the Sales report"  # unverified (navigateByUrl seen, target not shown)
+    rules:
+      - "Heading in the template reads 'Stock Analysis' (shared design)"
+
+  # ---------------------------------------------------------------- Sales (template report)
+  - name: Sales (template-based sales report)
+    route: /report/salesreport
+    menu: "No menu row matched in code-kb"  # unverified
+    purpose: Show sales data in the layout of a saved sales report template; pick a template, or open the designer to make one.
+    fields:
+      - label: Template
+        id: templateSelectionChange
+        type: select
+        required: false
+        rules: ["Changing the template reloads data with that template's linkid (getSaleReportData)"]
+    grid_columns:
+      - label: Columns of the selected template
+        id: saleGrid
+        type: grid
+        required: false
+    buttons:
+      - "Button bar (buttonEvent / btnName) - opens the template designer (/report/sale-template)"  # unverified
+    messages: []
+    flows:
+      - "Open: template list (getTemplateList) -> first template -> getSaleReportData(templateLinkId) with getParameter() -> GetData -> filterGridData"
+    rules:
+      - "Report API endpoint name not listed in code-kb for this component"  # unverified
+
+  # ---------------------------------------------------------------- Bill re-save utility
+  - name: Pricelist Section Data (bill re-save utility)
+    route: /transaction/resave-billlist
+    menu: "No menu row matched"
+    purpose: List migrated / pending / already re-saved bills of a document type and re-save selected bills (recompute and save them again through the real editor). Despite the folder name it has no price-list logic.
+    fields:
+      - label: Bill type tabs (one per document type)
+        id: getallsalebillApi
+        type: button
+        required: false
+        rules: ["getallsalebillApi(datatype = 17, BillName, idtext, flag, CallType = 3); 11 template buttons each pass a different datatype"]
+    grid_columns:
+      - label: Challan No.
+        type: text
+        required: false
+      - label: Date
+        type: date
+        required: false
+      - label: Patient Name
+        type: text
+        required: false
+      - label: Party
+        type: text
+        required: false
+      - label: Amount
+        type: number
+        required: false
+      - label: Status
+        type: text
+        required: false
+      - label: Cr. Note No.
+        type: text
+        required: false
+      - label: "Product / Packing / Batch (+7 more in detail)"
+        type: grid
+        required: false
+    buttons:
+      - "Bill type buttons (getallsalebillApi)"
+      - "Show All / Migrated / Re-saved / Pending filters (isMigrated, isResaved, ShowAll, PendingBill)"  # unverified
+      - "Re-save selected (opens the re-save dialog)"
+    messages: []
+    flows:
+      - "Select bills -> getResaveBillsList: POST BillSales/ReSaveList {linkid: selected linkids, fromDate: first selected billDate, dataType, toDate} -> resaveBillLinkIds -> re-save dialog (mounts the editor off-screen with isResave = true)"
+    rules:
+      - "pageTitle is 'Delete Non Working Data' (copy-paste remnant)"
+      - "A failed BillSales/ReSaveList call shows the server's status message (alertService.showError)"
+      - "Reads ControlRoomService; CommonRightModify gates modification"  # unverified
+      - "Server: BillSalesController.GetListForReSave -> SaleChallanBill.GetListForReSave (dbo.SaleChallanBill)"
+
+  # ---------------------------------------------------------------- ERP to ERP order item detail
+  - name: Erp Ord Itemdetails (ERP-to-ERP order detail)
+    route: /transaction/erptoErpCart
+    menu: "Opened as a modal from Order Status (ErpOrderStatus.openItemDetails); the route exists but has no menu"
+    purpose: Show one ERP-to-ERP order (header and items) with Previous / Next through the order list.
+    fields:
+      - label: Distributor Name
+        type: label
+        required: false
+      - label: Order ID
+        type: label
+        required: false
+      - label: Order Amount
+        type: label
+        required: false
+      - label: Order Date
+        type: label
+        required: false
+      - label: Order Status
+        type: label
+        required: false
+        rules: ["Service states: Pending / Placed / Invoiced / Dispatched / Failed"]
+    grid_columns:
+      - {label: ITEM NAME, type: text, required: false}
+      - {label: PACK, type: text, required: false}
+      - {label: ITEM QTY, type: number, required: false}
+      - {label: BOUNCED QTY, type: number, required: false}
+      - {label: MRP, type: number, required: false}
+      - {label: PTR, type: number, required: false}
+      - {label: GST, type: number, required: false}
+      - {label: AMOUNT, type: number, required: false}
+    buttons:
+      - "Previous (previousOrderdetails)"
+      - "Next (nextOrderdetails; disabled at the last order)"
+      - "Close / x (close)"
+    messages: []
+    flows:
+      - "Order Status -> open an order -> this modal; data passed in (no API call of its own)"
+    rules:
+      - "Opened directly by URL it has no data (it expects modal input)"  # unverified
+
+  # ---------------------------------------------------------------- ERP to ERP order
+  - name: Erp Order (Generate ERP to ERP)
+    route: /transaction/erptoErpOrder
+    menu: "Digital > ERP to ERP > Generate ERP to ERP (menu linkid 1541136522418)"
+    purpose: Retailer searches distributor products (central ERP-to-ERP service), adds them to a cart per distributor and places purchase orders to distributors.
+    fields:
+      - label: "Search Product..."
+        id: serachProductText
+        type: text
+        required: false
+        rules: ["Search needs 3+ characters; (keydown) ItemSearch -> POST ErpToErpOrder/ErpSearchPartyProduct"]
+      - label: Select Distributor
+        id: selectedDistModel
+        type: multiselect
+        required: false
+        rules: ["Distributors with product counts from ErpToErpOrder/GetErpDistributorProductCount"]
+      - label: "Search..."
+        id: searchText
+        type: text
+        required: false
+        rules: ["Filters the distributor list (filterList)"]
+      - label: QTY.
+        id: product.orderQty
+        type: number
+        required: false
+        rules: ["AddToCart ignores the product when qty is empty or <= 0"]
+      - label: Dist. Name (cart / place order)
+        id: placeOrdselectedDistModel
+        type: select
+        required: false
+      - label: Cart quantity
+        id: item.orderQty
+        type: number
+        required: false
+        rules: ["+/- (AddOrLessQty), (change) calculateTotal; removeItem deletes a line"]
+    grid_columns:
+      - {label: PRODUCT NAME, type: text, required: false}
+      - {label: DISTRIBUTOR NAME, type: text, required: false}
+      - {label: PCK., type: text, required: false}
+      - {label: SYSTEM STOCK, type: number, required: false, rules: ["Local stock"]}
+      - {label: SERVER STOCK, type: number, required: false, rules: ["Distributor stock from the service"]}
+      - {label: SCHEME, type: text, required: false}
+      - {label: MARGIN, type: number, required: false}
+      - {label: PTR/MRP, type: number, required: false}
+      - {label: QTY., type: number, required: false}
+      - {label: Action, type: button, required: false}
+    buttons:
+      - "Add to Cart"
+      - "item(s) in cart / View Cart / Cart Item List"
+      - "Back to Order"
+      - "Place Order"
+      - "Order Status (/transaction/erpOrderStaus)"
+      - "Distributor Mapping (/mstr/distributorMapping)"
+      - "Select all (toggleSelectAll)"
+    messages:
+      - text: "Your cart is empty!"
+        when: "Cart view with no items"
+    flows:
+      - "Open: GET ErpToErpOrder/GetErp2ErpRegistration; ErpRegId <= 0 -> redirect to /transaction/erptoErpReg (registration); else GetErpDistributorProductCount and GET ErpToErpOrder/GetPendingCart (unsent carts come back)"
+      - "Search -> Add to Cart (one cart per distributor, kept in the browser) -> View Cart -> Place Order -> POST ErpToErpOrder/ERPOrderPlace (distCarts, RetailorId = ErpRegId) -> writes dbo.ERPtoERPOrderheader / ERPtoERPOrderDetail"
+      - "Service reply Sucess -> header status 1 (posted); otherwise status 0 and the cart reappears as pending"
+      - "Ledger balance of the distributor: GET Ledger/GetLedger"
+    rules:
+      - "Place Order needs a logged-in company, a non-empty cart and ErpRegId > 0"
+      - "Order amount per distributor = sum(orderQty * ptr) (server, ERPOrderPlace)"
+      - "Distributors must be mapped to ledgers (Distributor Mapping) and items to central items (/mstr/erpItemMap)"
+
+  # ---------------------------------------------------------------- Nepal Activity Record
+  - name: Nepal Audit Report (Activity Record)
+    route: /report/audit/:type
+    menu: "Accounts Report > Misc. Report > Activity Record (menu linkid 136111824, /report/audit/a-default)"
+    purpose: Nepal IRD activity record - who created / changed / deleted which document, for the last 7 days by default.
+    fields:
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+      - label: Type to search
+        id: SearchBox
+        type: text
+        required: false
+      - label: Remarks / Narration
+        id: footerDetail.remarks
+        type: text
+        required: false
+    grid_columns:
+      - label: Audit rows (server columns)
+        id: reportGrid
+        type: grid
+        required: false
+        rules: ["Shares the nepal-sales.component.html template (isOpenedInAudit = true)"]
+    buttons:
+      - "Back (backPage)"
+      - "toggleReport"
+      - "Export PDF / Excel, Send SMS, Drive, Modify Design"
+      - "Shortcut D: date range"
+    messages: []
+    flows:
+      - "POST Reports/GetNepalLogReportData with entryDate range -> dbo.NepalAuditTrail (or MongoDB log when MongoDBLogOn and not Electron)"
+    rules:
+      - "Default range = last 7 days (logDaysToDisplay = 7; comments say 30)"
+      - "A failed report call shows the server's status message (alertService.showError)"
+      - "dbo.AuditTrail is purged to five days on sale-bill saves, so older rows may be missing"
+      - "Calendartype 2 (Nepali calendar) formats dates with 'NC'"
+    trades: []
+    settings: ["Company country Nepal / Calendartype = 2"]  # unverified (screen does not block other countries in code-kb)
+
+  # ---------------------------------------------------------------- Nepal purchase register
+  - name: Nepal Purchase Register / Purchase Return
+    route: /report/nepal-purchase/:type
+    menu: "Accounts Report > Misc. Report > Purchase Register (9493861051, /report/nepal-purchase/np-default); Nepal Purchase Return (9493861052, /report/nepal-purchase/np-return)"
+    purpose: IRD purchase book (np-default, ReportType NepalPurchase 7021) or purchase return book (np-return, NepalPurchaseReturn 7022).
+    fields:
+      - label: ":type"
+        type: route-param
+        required: true
+        rules: ["np-default -> 7021; np-return -> 7022"]
+      - label: Bill Wise / Item Wise
+        id: issummary
+        type: toggle
+        required: false
+        rules: ["issummary 1 = Bill Wise, 0 = Item Wise; report name gets the suffix (toggleReport)"]
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+    grid_columns:
+      - label: Purchase book columns (server)
+        id: reportGrid
+        type: grid
+        required: false
+        rules: ["Client blanks zeros and formats a fixed list of amount keys with toFixed(decimals); no client arithmetic"]
+    buttons: ["Back", "toggleReport (Bill Wise / Item Wise)", "Export PDF / Excel", "Shortcut D: date range"]
+    messages: []
+    flows:
+      - "POST Reports/GetNepalSalesReportData {complinkid, entryDate, reportType, issummary} -> dbo.SalePurchaseBookNepal(complinkid, fromDate, toDate, reportType, issummary)"
+    rules:
+      - "Server trusts the client's Reporttype"
+      - "Calendartype 2 shows Nepali dates"
+
+  # ---------------------------------------------------------------- Nepal sales register
+  - name: Nepal Sales Register / Sales Return
+    route: /report/Nepal-sales/:type
+    menu: "Accounts Report > Misc. Report > Sales Register (9493861042, /report/Nepal-sales/ns-default); Nepal Sales Return (9493861050, /report/Nepal-sales/ns-return)"
+    purpose: IRD sales book (ns-default, NepalSales 7013) or sales return / credit note book (ns-return, NepalSalesReturnCreditNote 7020).
+    fields:
+      - label: ":type"
+        type: route-param
+        required: true
+        rules: ["ns-default -> 7013; ns-return -> 7020"]
+      - label: Bill Wise / Item Wise
+        id: issummary
+        type: toggle
+        required: false
+        rules: ["1 = Bill Wise, 0 = Item Wise"]
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+    grid_columns:
+      - label: Sales book columns (server)
+        id: reportGrid
+        type: grid
+        required: false
+    buttons: ["Back", "toggleReport (Bill Wise / Item Wise)", "Export PDF / Excel", "Shortcut D: date range"]
+    messages: []
+    flows:
+      - "POST Reports/GetNepalSalesReportData -> dbo.SalePurchaseBookNepal (reads SaleChallanBill / SaleChallanBillDetail)"
+    rules:
+      - "Same component as Purchase Register and VAT Summary (NepalSalesReportComponent)"
+
+  # ---------------------------------------------------------------- Tax clubbing
+  - name: Tax Club Open (GST Tax Clubbing)
+    route: /report/taxclubbing
+    menu: "No menu row matched; Back goes to /report/combine-report/<reportType>"
+    purpose: Opens the Tax Clubbing popup (TaxClubbingComponent) which clubs GST receivable / payable for a period, optionally posts it in books, and downloads an Excel built from GSTR-3B data.
+    fields:
+      - label: Period
+        id: period
+        type: select
+        required: true
+        rules: ["Month / quarter list (listMonthQuarter)"]  # unverified
+      - label: Avail Previous Month ITC
+        id: itcPrevMonth
+        type: checkbox
+        required: false
+      - label: Post in Books
+        id: posting
+        type: select
+        required: false
+        rules: ["Default 0"]
+      - label: Post A/c
+        id: postAc
+        type: select
+        required: false
+        rules: ["Ledger to post into when Post in Books is on"]  # unverified
+      - {label: Igst Receivable, id: igstReceivable, type: select, required: false}
+      - {label: Cgst Receivable, id: cgstReceivable, type: select, required: false}
+      - {label: Sgst Receivable, id: sgstReceivable, type: select, required: false}
+      - {label: Cess Receivable, id: cessReceivable, type: select, required: false}
+      - {label: Igst Payable, id: igstPayable, type: select, required: false}
+      - {label: Cgst Payable, id: cgstPayable, type: select, required: false}
+      - {label: Sgst Payable, id: sgstPayable, type: select, required: false}
+      - {label: Cess Payable, id: cessPayable, type: select, required: false}
+    grid_columns: []
+    buttons: ["Export / OK (buttonEvent)", "Back (backPage)"]
+    messages: []
+    flows:
+      - "Open /report/taxclubbing -> openFilter() opens the Tax Clubbing popup (reportName 'Tax Clubbing')"
+      - "OK -> POST MargExcelDataExport/ExportTaxClubbing (TaxClub {FromDate, ToDate, ...}) -> GSTR-3B data (GetGST3bReturnDataExportToExcel) -> .xlsx download"
+    rules:
+      - "Tables: reads LedgerMaster, writes AccountingDetails when posting"  # unverified (static graph)
+
+  # ---------------------------------------------------------------- Nepal VAT summary
+  - name: Nepal VAT Summary
+    route: /report/vatsummary/:type
+    menu: "Accounts Report > Misc. Report > VAT Summary (9493861053, /report/vatsummary/vatsummary)"
+    purpose: Nepal VAT summary (sales and purchase VAT by Nepali month) for the date range; ReportType VATSummary 7023.
+    fields:
+      - label: ":type"
+        type: route-param
+        required: true
+        rules: ["vatsummary -> 7023"]
+      - label: Store
+        id: storeLinkId
+        type: select
+        required: false
+    grid_columns:
+      - label: VAT summary columns (server)
+        id: reportGrid
+        type: grid
+        required: false
+    buttons: ["Back", "Export PDF / Excel", "Shortcut D: date range"]
+    messages: []
+    flows:
+      - "POST Reports/GetNepalSalesReportData -> dbo.NepalVatSummary(complinkid, fromDate, toDate) (uses NepalCalendarMapping, Sale/Purchase ChallanBill + Detail)"
+    rules:
+      - "issummary is not used by NepalVatSummary"
+
+sources:
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/master.md (itemMapping); .claude/docs/master-module/opening-balance-and-ecommerce.md 3.1, 3.3"
+  - "codekb:code:newmarg-webangular20:src/app/Component/Master/E-Commerce/Item-Mapping.component.ts#createItem, importBillWithItemMapping, getStatusText; order-dashboard.component.ts#setModelData"
+  - "codekb:registry:menu:869805941, 869800296, 1541136522418, 136111824, 9493861042"
+  - "codekb:md:margbookscoreapi:.claude/docs/menu-master/linkid-reference.md (Nepal menu rows 9493861050-9493861053)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/report.md (PrescriptionReminderComponent, ModeOfPaymentBillReportComponent, TemplateSaleComponent, NepalAuditReportComponent, TaxClubOpenComponent, TaxClubbingComponent)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/report-module/inventory-b-sales-analysis-and-misc.md sections 5 (Mode of Payment) and 10.1 (Prescription Reminder)"
+  - "codekb:code:newmarg-webangular20:prescription.reminder.component.ts#sendMail, InsertBulkReminderData; modeofpayment-month.component.ts#loadData; report-flow.md section 5"
+  - "codekb:code:newmarg-webangular20:template.sale.component.ts#saveTemplate, validateBeforeSave, buttonEvent; sales.component.ts#templateSelectionChange, getSaleReportData"
+  - "codekb:md:newmarg-webangular20:.claude/docs/price-list-modules/price-listdata-bill-resave.md, README.md; billResaved.component.ts#getResaveBillsList"
+  - "codekb:md:newmarg-webangular20:.claude/docs/erp-to-erp-order-analysis.md sections 1 and 6; system-kb/modules/transaction.md ErpToErpOrder; ErpOrder.component.ts#AddToCart, PlaceOrder, GetErp2ErpRegistration; margerpbll/ErpToErpOrderBal.cs#ERPOrderPlace"
+  - "codekb:md:newmarg-webangular20:.claude/docs/report-module/accounting-b-financial-statements.md 5.9 Nepal reports; nepal-sales.component.ts#executeShortcut; procs dbo.SalePurchaseBookNepal, dbo.NepalVatSummary"
+  - "codekb:md:newmarg-webangular20:.claude/docs/report-module/statutory-gst-tds-einvoice.md 1 and 4.5; openTaxClub.component.ts; TaxClubbing.component.ts; margerpdal/DataExport/TaxClub.cs#ExportTaxClubbing"
