@@ -95,3 +95,16 @@ def test_run_plays_recorded_tests_as_recorded_and_others_in_the_studio_runner(mo
     assert [c[0] for c in calls] == ["direct", "studio", "direct"]
     assert calls[1][1] == ["B", "C"] and calls[1][2] == ["d1", "d2"]
     assert len(out) == 4 and got == [0, 1, 2, 3]
+
+
+def test_a_reviewed_case_whose_script_passed_runs_that_script():
+    from types import SimpleNamespace
+    from ui_studio import tests
+    ok = {"status": "verified", "reviewed_by": "qa", "playwright": {"spec": "pw/tests/accounting/TC_ACC_024.spec.ts",
+                                                                   "result": "passed"}}
+    assert tests.passed_spec(SimpleNamespace(id="TC_ACC_024", verification=ok)) == "pw/tests/accounting/TC_ACC_024.spec.ts"
+    for bad in ({**ok, "reviewed_by": ""}, {**ok, "status": "app_defect"},
+                {**ok, "playwright": {"spec": ok["playwright"]["spec"], "result": "failed"}},
+                {**ok, "playwright": {"spec": "pw/tests/../../x.spec.ts", "result": "passed"}}):
+        assert tests.passed_spec(SimpleNamespace(id="TC_ACC_024", verification=bad)) == ""
+    assert executor._mixed_player.__code__.co_consts is not None

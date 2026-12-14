@@ -267,6 +267,12 @@ def play(cases: list[dict], opts: dict, on_step, on_log, owner: dict | None = No
             break
         out = Path(dirs[ci] if ci < len(dirs) else opts["dir"]).resolve()
         out.mkdir(parents=True, exist_ok=True)
+        if case.get("pw_spec"):
+            res = _play_spec(case, ci, out, opts, on_step, on_log, owner, stop, url)
+            results.append(res)
+            if on_case is not None:
+                on_case(ci, res)
+            continue
         spec_text, steps = build(case["direct_code"], url)
         name = f"r_{uuid.uuid4().hex[:10]}.spec.ts"
         spec = RUNS / name
@@ -331,6 +337,43 @@ def play(cases: list[dict], opts: dict, on_step, on_log, owner: dict | None = No
         if on_case is not None:
             on_case(ci, res)
     return results
+
+
+def _play_spec(case: dict, ci: int, out: Path, opts: dict, on_step, on_log, owner, stop, url: str) -> dict:
+    """A case's own Playwright script (pw/tests/..., reviewer-verified and passed live), run as it is with the QA's
+    login and MargBooks URL. It signs in and opens its company itself (lib/fixtures.ts)."""
+    import shutil as _sh
+    rel = case["pw_spec"][len("pw/"):] if case["pw_spec"].startswith("pw/") else case["pw_spec"]
+    live = bool(opts.get("display") or opts.get("headed"))
+    env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or ""})
+    on_log(f"Running the Playwright script {case['pw_spec']} with "
+           + ("your MargBooks login" if owner else "the Studio's MargBooks login")
+           + (f" on {urlparse(url).hostname}" if url else ""))
+    on_step(ci, 0, "doing", 0, None)
+    t0 = time.time()
+    r = _run_pw(rel, env, out, on_log, stop, None)
+    secs = round(time.time() - t0, 1)
+    shots = []
+    for p in sorted((out / "pw-output").rglob("*.png")) if (out / "pw-output").exists() else []:
+        name = f"pw_{len(shots) + 1:02d}_{p.name}"
+        try:
+            _sh.copy2(p, out / name)
+            shots.append(name)
+        except OSError:
+            pass
+    if r["stopped"] and stop is not None and stop.is_set():
+        on_step(ci, 0, "bad", secs, None)
+        return {"outcome": "failed", "error": "Stopped.", "failed_step": 0, "shots": shots, "seconds": secs,
+                "stopped": True}
+    if r["code"] == 0:
+        on_step(ci, 0, "ok", secs, None)
+        return {"outcome": "passed", "error": "", "failed_step": -1, "shots": shots, "seconds": secs}
+    msg, line = _first_error(r["report"])
+    if not msg:
+        msg = "\n".join(r["log"][-12:]) or f"The script ended with exit code {r['code']}."
+    on_step(ci, 0, "bad", secs, None)
+    return {"outcome": "failed", "error": _plain(msg) + (f" (line {line} of {case['pw_spec']})" if line else ""),
+            "failed_step": 0, "shots": shots, "seconds": secs}
 
 
 def run_tool(tool: str, owner: dict | None, out: Path, opts: dict, on_log, stop=None, extra: dict | None = None,

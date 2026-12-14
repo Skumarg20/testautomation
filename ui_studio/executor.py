@@ -267,9 +267,9 @@ def _mixed_player(job: dict, base):
         out, i = [], 0
         dirs = list(opts.get("case_dirs") or [])
         while i < len(cases):
-            kind = bool(cases[i].get("direct_code"))
+            kind = bool(cases[i].get("direct_code") or cases[i].get("pw_spec"))
             j = i
-            while j < len(cases) and bool(cases[j].get("direct_code")) == kind:
+            while j < len(cases) and bool(cases[j].get("direct_code") or cases[j].get("pw_spec")) == kind:
                 j += 1
             sub = dict(opts)
             if dirs:
