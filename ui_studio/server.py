@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from config.settings import ROOT, settings
-from ui_studio import accounts, companies, e2e, executor, fb_ai, feedback, fixer, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
+from ui_studio import accounts, companies, e2e, executor, fb_ai, feedback, fixer, team, grammar, learn, livefix, memory, mode, naming, recorder, remote_screen, script, state, tests, tracker, verify
 
 HERE = Path(__file__).resolve().parent
 PORT = mode.PORT
@@ -892,6 +892,9 @@ POST = {
     "/api/record/start": _no_record_on_server,
     "/api/record/prepare": record_prepare,
     "/api/record/prepare/stop": record_prepare_stop,
+    # the name of a recorded test, step by step like the team's cases (AI; a plain name without AI)
+    "/api/record/name": lambda b: naming.suggest(_str(b, "code"), b.get("modules") if isinstance(b.get("modules"), list) else None,
+                                                _str(b, "company")),
     "/api/record/stop": lambda b: recorder.stop(_my_recording(b.get("session", "")), _my_secrets(), _my_users()),
     "/api/record/paste": lambda b: recorder.paste(b.get("code", ""), _my_secrets(), b.get("login_test") is True,
                                                   _my_users()),

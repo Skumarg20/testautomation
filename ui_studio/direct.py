@@ -146,11 +146,14 @@ def _env(owner: dict | None, out: Path, opts: dict, extra: dict | None = None) -
 
 
 def _kill(proc: subprocess.Popen) -> None:
+    """Stop at once: the whole process group (node, the Playwright worker, the browser). SIGTERM let Playwright
+    run its teardown first, so a Stop on the server took a minute or more. A setting the test changed is in the
+    undo journal (pw/lib/undoJournal.ts) and the next run puts it back before its first test."""
     try:
         if os.name == "nt":
             subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=30)
         else:
-            os.killpg(proc.pid, signal.SIGTERM)
+            os.killpg(proc.pid, signal.SIGKILL)
     except Exception:  # noqa: BLE001
         try:
             proc.kill()
@@ -211,7 +214,7 @@ def _run_pw(spec_rel: str, env: dict, out: Path, on_log, stop: threading.Event |
             on_log(f"No result after {round(limit_s / 60)} minutes: stopped.")
             _kill(proc)
         time.sleep(0.25)
-    th.join(timeout=10)
+    th.join(timeout=2 if stopped else 10)       # stopped: nothing more to read
     drain()
     report = {}
     try:

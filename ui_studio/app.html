@@ -481,32 +481,17 @@ pre.cv{background:#0F1424;color:#DCE3F7;border-radius:8px;padding:10px;overflow:
       <div class="row" style="margin-bottom:10px">
         <h2 class="grow" style="margin:0" id="csTitle">All test cases</h2>
         <div class="seg" role="radiogroup" aria-label="Show" id="csShow">
-          <button data-show="all" class="on" role="radio" aria-checked="true">All</button><button data-show="auto" role="radio" aria-checked="false">Automated</button><button data-show="draft" role="radio" aria-checked="false">Not automated</button><button data-show="needsfix" role="radio" aria-checked="false" title="Saved as failed: waiting for a developer to fix">Needs fix</button><button data-show="scripts" role="radio" aria-checked="false">Scripts</button>
+          <button data-show="all" class="on" role="radio" aria-checked="true">All</button><button data-show="usable" role="radio" aria-checked="false" title="Checked in the live app and reviewed by a QA: safe to run">Ready to use</button><button data-show="auto" role="radio" aria-checked="false">Automated</button><button data-show="draft" role="radio" aria-checked="false">Not automated</button><button data-show="needsfix" role="radio" aria-checked="false" title="Saved as failed: waiting for a developer to fix">Needs fix</button>
         </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
         <select id="csTrade" class="inp" style="width:200px" aria-label="Trade">
           <option value="">All trades</option><option value="chemist">Chemist [Pharmacy]</option><option value="pharma">Pharma Distribution</option>
           <option value="billing">Billing [General]</option><option value="grocery">Supermarket / Grocery</option><option value="garment">Garment</option>
           <option value="mobile">Mobile Trade</option><option value="computer">Computer Hardware</option><option value="automobile">Automobile</option>
         </select>
-        <input id="csFind" class="inp" style="width:240px" placeholder="Search ID or title" aria-label="Search test cases">
-      </div>
-      <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
-        <span class="hint">Checked in the live app:</span>
-        <select id="csVer" class="inp" style="width:230px" aria-label="Verification result">
-          <option value="">All cases</option><option value="usable">Verified &amp; ready to use (QA reviewed)</option><option value="ready">Script ready (verified + corrected)</option>
-          <option value="verified">Verified</option><option value="corrected">Corrected</option>
-          <option value="app_defect">App defect</option><option value="blocked">Blocked</option>
-          <option value="not_applicable">Not applicable</option><option value="any">Any checked</option><option value="none">Not checked yet</option>
-        </select>
-        <select id="csGst" class="inp" style="width:190px" aria-label="Company type">
-          <option value="">GST and non-GST companies</option><option value="nongst">QA companies (no GST)</option><option value="gst">QA GST companies</option>
-        </select>
-        <select id="csSrc" class="inp" style="width:200px" aria-label="How the case was made">
-          <option value="">Made any way</option><option value="recorded">Made by Record</option><option value="written">Made by Write</option>
-          <option value="ai">AI script (not run yet)</option><option value="library">Library (imported)</option>
-        </select>
         <select id="csBy" class="inp" style="width:190px" aria-label="Added by"><option value="">Added by anyone</option></select>
-        <select id="csRev" class="inp" style="width:230px" aria-label="Reviewed by"><option value="">Reviewed by anyone</option></select>
+        <input id="csFind" class="inp" style="width:260px" placeholder="Search ID or title" aria-label="Search test cases">
         <span class="hint" id="csVerLine"></span>
       </div>
       <p class="hint" id="csLine" style="margin:0 0 8px"></p>
@@ -1191,9 +1176,10 @@ const guessName = () => { const m = rec.code.match(/test\('([^']+)'/); return m 
 /* the Save form: after a passing replay, or 'Save as failed' after a failed one (needs_fix) */
 function saveFormHtml(failed, early) {
     const fm = rec.fixMeta || null;
-    const nm = fm ? fm.name : rec.src === 'written' ? (cur?.name || '') : guessName(), md = fm ? fm.module : rec.src === 'written' ? (cur?.module || '') : '';
+    const an = rec.src === 'written' ? null : rec.autoName;
+    const nm = fm ? fm.name : rec.src === 'written' ? (cur?.name || '') : (guessName() || an?.name || ''), md = fm ? fm.module : rec.src === 'written' ? (cur?.module || '') : (an?.module || '');
     const opened = rec.src === 'written' && cur?.id;          // re-saving an opened test keeps what it had
-    const ds = fm ? (fm.description || '') : opened && cur.description != null ? cur.description : rec.src === 'written' ? (cur?.lines || []).filter(l => l.trim()).join(' → ') : '';
+    const ds = fm ? (fm.description || '') : opened && cur.description != null ? cur.description : rec.src === 'written' ? (cur?.lines || []).filter(l => l.trim()).join(' → ') : (an?.description || '');
     const pr = ({ p1: 'High', p2: 'Medium', p3: 'Low', high: 'High', medium: 'Medium', low: 'Low' })[String((fm && fm.priority) || (opened && cur.priority) || 'Medium').toLowerCase()] || 'Medium';
     return `<div class="savebox" ${failed ? 'style="border-color:var(--bad)"' : ''}>${early
       ? `<b style="font-size:15px;color:var(--warn)">Save now – replay later</b>
@@ -1205,7 +1191,7 @@ function saveFormHtml(failed, early) {
       <p class="hint" style="margin:4px 0 6px">Tell us what this test is so others can find it.</p>`}
       <div class="two"><div><label class="f" for="svMod">Module *</label><select id="svMod" class="inp"><option value="">Choose…</option>${allModules([md]).map(m => `<option ${m === md ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
       <div><label class="f" for="svPri">Priority</label><select id="svPri" class="inp">${['High', 'Medium', 'Low'].map(p => `<option ${p === pr ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
-      <label class="f" for="svName">Test case *</label><input id="svName" class="inp" value="${esc(nm)}">
+      <label class="f" for="svName">Test case *</label><input id="svName" class="inp" value="${esc(nm)}">${rec.src !== 'written' && !fm ? `<div class="hint" id="svNameBy">${an ? (an.by === 'ai' ? 'Name written by AI from your steps – change it if it is not right.' : 'Name made from your steps – change it if it is not right.') : ''}</div>` : ''}
       <label class="f" for="svDesc">Description</label><textarea id="svDesc" class="inp" rows="3" placeholder="What does this test prove?">${esc(ds)}</textarea>
       ${AUTH.server ? `<label class="f" for="svBy">Written by</label><input id="svBy" class="inp" value="${esc(rec.src === 'written' && cur?.id && cur?.author ? cur.author : (AUTH.user?.name || me))}" readonly style="background:#F6F8FB" title="Team mode: the logged-in user">`
         : `<label class="f" for="svBy">Written by *</label><input id="svBy" class="inp" list="usersList" value="${esc(me)}" placeholder="Type your name"><datalist id="usersList">${(ST.users || []).map(u => `<option value="${esc(u)}"></option>`).join('')}</datalist>`}
@@ -1654,6 +1640,20 @@ async function finishRec() {
   let r; try { r = await api('api/record/stop', { session: mine.session }); } catch (e) { mine.busy = false; toast(e.message); renderRecord(); return; }
   if (rec !== mine) return;
   mine.stopPoll?.(); hideScreen(); mine.busy = false; mine.fed = r.actions ?? mine.fed; mine.stage = 'recorded'; setCode(withRecCompany(r.code || '')); renderRecord(); toast(`Recording stopped – ${mine.fed} actions.`);
+  nameRec(mine);
+}
+/* the test's name, step by step like the team's cases (Goal → step → … → Validate …), written by AI from the
+   recorded steps (a plain name without AI). It fills the Save form; a name the QA typed is never replaced. */
+async function nameRec(mine) {
+  const code = $('#code').value; let r;
+  try { r = await api('api/record/name', { code, modules: allModules(), company: companyOf(code) }); } catch (e) { return; }
+  if (rec !== mine || !r || !r.name) return;
+  const was = mine.autoName; mine.autoName = r;
+  const n = $('#svName'), m = $('#svMod'), d = $('#svDesc');
+  if (n && (!n.value.trim() || n.value === (was?.name || guessName()))) n.value = r.name;
+  if (m && !m.value && r.module && [...m.options].some(o => o.value === r.module)) m.value = r.module;
+  if (d && !d.value.trim() && r.description) d.value = r.description;
+  const h = $('#svNameBy'); if (h) h.textContent = r.by === 'ai' ? 'Name written by AI from your steps – change it if it is not right.' : 'Name made from your steps – change it if it is not right.';
 }
 /* the server's recording screen inside this page (noVNC over api/record/screen) */
 let RFB_ = null;
@@ -1896,9 +1896,9 @@ function askVariantReason(top, body, by, name, mod) {
 }
 
 /* ---------- test cases, module wise ---------- */
-const CS = { mod: '*', show: 'all', find: '', trade: '', ver: '', gst: '', src: '', by: '', rev: '', page: 1, key: '', focus: '', auto: '' };   // auto: an ID the Studio searched for, not the QA   // focus: a case to show (its page)
+const CS = { mod: '*', show: 'all', find: '', trade: '', by: '', page: 1, key: '', focus: '', auto: '' };   // auto: an ID the Studio searched for, not the QA   // focus: a case to show (its page)
 let SCRIPTS = null, scriptProblem = '';
-try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'ver', 'gst', 'src', 'by', 'rev', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); } catch (e) { /* no storage: defaults */ }
+try { const s = JSON.parse(localStorage.getItem('ts.cases') || '{}'); ['mod', 'show', 'trade', 'by', 'find'].forEach(k => { if (s[k] != null && s[k] !== '') CS[k] = s[k]; }); if (s.ver === 'usable' && CS.show === 'all') CS.show = 'usable'; if (!['all', 'usable', 'auto', 'draft', 'needsfix'].includes(CS.show)) CS.show = 'all'; } catch (e) { /* no storage: defaults */ }
 const isDraft = t => t.draft && !t.steps;
 const CASE_TEXT = {};
 function writeAsText(id) {
@@ -1974,23 +1974,14 @@ async function renderCasesInner() {
   if (!scr && !TESTS.length) { $('#csList').innerHTML = '<div class="tc-empty">Could not load the test cases. Check that Test Studio is still running (studio.bat), then click Test cases again.</div>'; return; }
   // A trade shows its whole suite: cases tagged trade:all (common) plus trade:<that trade> (specific).
   const inTrade = t => !CS.trade || (t.ver && t.ver.trade === CS.trade) || (!t.ver && ((t.tags || []).includes('trade:all') || (t.tags || []).includes('trade:' + CS.trade)));
-  const inVer = t => { const v = t.ver; if (CS.gst && (!v || (CS.gst === 'gst') !== !!v.gst)) return false;
-    if (!CS.ver) return true; if (CS.ver === 'none') return !v; if (!v) return false;
-    if (CS.ver === 'any') return true; if (CS.ver === 'usable') return !!v.usable; if (CS.ver === 'ready') return v.ready; return v.status === CS.ver; };
-  // who reviewed the case (verification.reviewed_by): the QA it is linked to
-  const inRev = t => !CS.rev || (t.ver && t.ver.reviewedBy) === CS.rev;
-  // how a case was made and who added it (Record / Write in Studio, AI-written script, or the imported library)
-  const inSrc = t => !CS.src || caseSrc(t) === CS.src;
+  // who added it (Record / Write in Studio, an AI-written script, or the imported library)
   const inBy = t => !CS.by || caseBy(t) === CS.by;
   if (!scr) { const keep = CS.by, names = [...new Set(TESTS.map(caseBy))].sort((a, b) => a.localeCompare(b));
     $('#csBy').innerHTML = '<option value="">Added by anyone</option>' + names.map(n => `<option ${n === keep ? 'selected' : ''}>${esc(n)}</option>`).join('');
-    if (keep && !names.includes(keep)) CS.by = ''; $('#csBy').value = CS.by;
-    const rk = CS.rev, revs = [...new Set(TESTS.map(t => t.ver && t.ver.reviewedBy).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    $('#csRev').innerHTML = '<option value="">Reviewed by anyone</option>' + revs.map(n => `<option ${n === rk ? 'selected' : ''}>${esc(n)}</option>`).join('');
-    if (rk && !revs.includes(rk)) CS.rev = ''; $('#csRev').value = CS.rev || ''; }
-  const items = scr ? SCRIPTS.map(s => ({ ...s, module: s.label })) : TESTS.filter(t => inTrade(t) && inVer(t) && inSrc(t) && inBy(t) && inRev(t));
-  if (!scr) { const vt = TESTS.filter(inTrade), chk = vt.filter(t => t.ver), rdy = chk.filter(t => t.ver.ready).length, dfc = chk.filter(t => t.ver.status === 'app_defect').length;
-    $('#csVerLine').textContent = `${chk.length} of ${vt.length} checked in the app · ${chk.filter(t => t.ver.usable).length} ready to use (QA reviewed) · ${rdy} script ready · ${dfc} app defects`; }
+    if (keep && !names.includes(keep)) CS.by = ''; $('#csBy').value = CS.by; }
+  const items = scr ? SCRIPTS.map(s => ({ ...s, module: s.label })) : TESTS.filter(t => inTrade(t) && inBy(t));
+  if (!scr) { const vt = TESTS.filter(inTrade);
+    $('#csVerLine').textContent = `${vt.filter(t => t.ver && t.ver.usable).length} ready to use (checked in the app and QA reviewed)`; }
   const mods = [...new Set(items.map(t => t.module || 'General'))].sort((a, b) => a.localeCompare(b));
   if (CS.mod !== '*' && !mods.includes(CS.mod)) CS.mod = '*';
   const count = m => items.filter(t => m === '*' || t.module === m).length;
@@ -1998,7 +1989,7 @@ async function renderCasesInner() {
     mods.map(m => `<button class="cs-mod ${CS.mod === m ? 'on' : ''}" data-csmod="${esc(m)}" aria-current="${CS.mod === m}"><span>${esc(m)}</span><b>${count(m)}</b></button>`).join('');
   $$('#csShow button').forEach(b => { b.classList.toggle('on', b.dataset.show === CS.show); b.setAttribute('aria-checked', b.dataset.show === CS.show); });
   const q = CS.find.toLowerCase();
-  const key = [CS.mod, CS.show, CS.trade, CS.ver, CS.gst, CS.src, CS.by, CS.rev, CS.find].join('|');
+  const key = [CS.mod, CS.show, CS.trade, CS.by, CS.find].join('|');
   if (key !== CS.key) { CS.key = key; CS.page = 1; }                  // other module / filter / search: page 1
   const inMod = items.filter(t => CS.mod === '*' || t.module === CS.mod);
   const where = CS.mod === '*' ? 'All modules' : CS.mod;
@@ -2016,7 +2007,7 @@ async function renderCasesInner() {
     return;
   }
   const automated = t => !isDraft(t) || !!t.scripts;
-  const list = inMod.filter(t => (CS.show === 'all' || (CS.show === 'needsfix' ? !!t.needsFix : (CS.show === 'draft') !== automated(t)))
+  const list = inMod.filter(t => (CS.show === 'all' || (CS.show === 'usable' ? !!(t.ver && t.ver.usable) : CS.show === 'needsfix' ? !!t.needsFix : (CS.show === 'draft') !== automated(t)))
     && (!q || t.id.toLowerCase().includes(q) || (t.name || '').toLowerCase().includes(q)));
   const nAuto = inMod.filter(t => !isDraft(t)).length, nScr = inMod.filter(t => t.scripts).length, nNone = inMod.filter(t => isDraft(t) && !t.scripts).length;
   $('#csTitle').textContent = `${where} · ${list.length} test case${list.length === 1 ? '' : 's'}`;
@@ -2034,7 +2025,7 @@ function csPage(list, idOf) {
   const [rows, pg] = pageOf(list, CS.page, pageSize('cases')); CS.page = pg; return [rows, pg];
 }
 function csPager(total, pg) { $('#csPager').hidden = total <= PAGE_SIZES[0]; $('#csPager').innerHTML = pagerHtml(total, pg, pageSize('cases')); }
-function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, ver: CS.ver, gst: CS.gst, src: CS.src, by: CS.by, rev: CS.rev, find: autoFindOn() ? '' : CS.find })); } catch (e) { /* ignore */ } }
+function saveCS() { try { localStorage.setItem('ts.cases', JSON.stringify({ mod: CS.mod, show: CS.show, trade: CS.trade, by: CS.by, find: autoFindOn() ? '' : CS.find })); } catch (e) { /* ignore */ } }
 /* ---------- screenshot viewer (in-page, closable) ---------- */
 const LB = { list: [], i: 0 };
 function lbOpen(a) {
@@ -2066,7 +2057,7 @@ function clearAutoFind() {
 async function caseFromRun(id) {
   const t = TESTS.find(x => x.id === id);
   Object.assign(CS, { show: 'all', trade: '', ver: '', gst: '', src: '', by: '', rev: '', mod: (t && t.module) || '*', find: id, focus: id });
-  ['#csTrade', '#csVer', '#csGst', '#csSrc', '#csBy', '#csRev'].forEach(s => { if ($(s)) $(s).value = ''; }); setAutoFind(id);   // for this view only: not saved
+  ['#csTrade', '#csBy'].forEach(s => { if ($(s)) $(s).value = ''; }); setAutoFind(id);   // for this view only: not saved
   go('cases'); await renderCases.done;
   const el = [...$$('#csList .cs-case')].find(x => x.dataset.csid === id);
   if (!el) { toast(`${id} is not in the Test cases list.`); return; }
@@ -2429,8 +2420,8 @@ async function resumeRun() {
 }
 async function stopRun() {
   if (!renderRun.rid) return;
-  modal('Stop this run?', '<p>Tests that have not started will not run. The test that is running stops at its next step; its clean-up steps still run.</p>',
-    [{ label: 'Keep running' }, { label: 'Stop run', cls: 'r', fn: async () => { try { await api('api/run/stop', { id: renderRun.rid }); $('#btnStopRun').disabled = true; toast('Stopping the run…'); } catch (e) { toast(e.message); } } }]);
+  modal('Stop this run?', '<p>The test that is running stops now and tests that have not started will not run. A Control Room setting it changed is put back by the next run, before its first test.</p>',
+    [{ label: 'Keep running' }, { label: 'Stop run', cls: 'r', fn: async () => { try { await api('api/run/stop', { id: renderRun.rid }); $('#btnStopRun').disabled = true; $('#runTitle').textContent = 'Stopping…'; toast('Stopping the run…'); } catch (e) { toast(e.message); } } }]);
 }
 /* Control Room settings a run / replay changed. A quick save changes them without the Control Room ever being on
    screen, so this is where the QA sees what changed and that it was put back. events: [{company,label,from,to,how,at}] */
@@ -2697,13 +2688,8 @@ function boot() {
   });
   window.addEventListener('beforeunload', e => { if (svDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('#csTrade').addEventListener('change', e => { CS.trade = e.target.value; saveCS(); renderCases(); });
-  $('#csTrade').value = CS.trade || ''; $('#csVer').value = CS.ver || ''; $('#csGst').value = CS.gst || ''; $('#csFind').value = CS.find || '';
-  $('#csVer').addEventListener('change', e => { CS.ver = e.target.value; saveCS(); renderCases(); });
-  $('#csGst').addEventListener('change', e => { CS.gst = e.target.value; saveCS(); renderCases(); });
-  $('#csSrc').value = CS.src || '';
-  $('#csSrc').addEventListener('change', e => { CS.src = e.target.value; saveCS(); renderCases(); });
+  $('#csTrade').value = CS.trade || ''; $('#csFind').value = CS.find || '';
   $('#csBy').addEventListener('change', e => { CS.by = e.target.value; saveCS(); renderCases(); });
-  $('#csRev').addEventListener('change', e => { CS.rev = e.target.value; saveCS(); renderCases(); });
   $('#csPager').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && !b.disabled) { CS.page = +b.dataset.pg; renderCases().then(() => $('#csTitle').scrollIntoView({ block: 'start', behavior: 'smooth' })); } });
   $('#csPager').addEventListener('change', e => { if (e.target.matches('[data-pgsize]')) { setPageSize('cases', +e.target.value); CS.page = 1; renderCases(); } });
   $('#csList').addEventListener('toggle', e => { if (e.target.open) openCase(e.target); }, true);

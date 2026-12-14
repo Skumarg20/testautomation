@@ -357,7 +357,7 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
     return results
 
 
-STOP_GRACE = 240         # seconds a stopped worker gets for its clean-up steps before it is ended
+STOP_GRACE = 30          # seconds a stopped worker gets to put its settings back before it is ended (was 240)
 
 
 def _read_worker(proc, mark: str, on_step, on_log, errs: list | None = None, on_case=None):
