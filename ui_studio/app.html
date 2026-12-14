@@ -884,7 +884,7 @@ function track(type, data) {
   const e = Object.assign({ type, at: new Date().toTimeString().slice(0, 8), view: v }, data || {});
   if (typeof rec !== 'undefined' && rec && v === 'record') {
     e.stage = rec.stage; if (rec.job) e.job = rec.job;
-    const co = (typeof companyOf === 'function' && companyOf(rec.code || '')) || ($('#rCompany') || {}).value || (typeof recCompany === 'function' ? recCompany() : '');
+    const co = (typeof companyOf === 'function' && companyOf(rec.code || '')) || recCoValue() || (typeof recCompany === 'function' ? recCompany() : '');
     if (co) { e.company = co; e.trade = tradeOf(co); }
   }
   TRK.q.push(e); if (TRK.q.length > 400) TRK.q.splice(0, TRK.q.length - 400);
@@ -1008,6 +1008,7 @@ async function refreshState() {
   if ($('#recBat')) $('#recBat').textContent = `record.bat ${defaultStart()}`.trim();
   if ($('#rStart') && !$('#rStart').value && defaultStart()) $('#rStart').value = defaultStart();
   if (typeof rec !== 'undefined' && rec.stage === 'idle' && !rec.pasteMode && $('#rStart') && !$('#rCompany') && (ST.qa_companies || []).length) { renderRecord(); prepareRecEarly(); }
+  else if ($('#rCompany')) drawMyCo();     // drawn before the company list came: fill the dropdown now
   fbBadge(ST.feedback_open || 0);
 }
 const aiLine = () => `AI this month: ${(ST.ai?.used || 0).toLocaleString('en-IN')} tokens`;
@@ -1354,6 +1355,7 @@ function scriptQuickFixes(lines, at, err) {
 }
 /* the QA test company a test runs in: a '// studio: company NAME' line in the script (the runner opens it first) */
 /* the QA test company the QA records in (chosen BEFORE recording; remembered in this browser) */
+function recCoValue() { const v = ($('#rCompany') || {}).value || ''; return v === '__new' ? '' : v; }
 function recCompany() { try { return localStorage.getItem('ts.recCompany') || ''; } catch (e) { return ''; } }
 /* Opening the chosen company for a recording (sign in + switch) takes 20-60 s. It starts as soon as the company is
    known - when the Record screen opens with one chosen, or when the QA picks one - not when Record is pressed, so
@@ -1397,23 +1399,26 @@ function prepDraw() {
   const lg = $('#recPrepLog'); lg.scrollTop = lg.scrollHeight;
 }
 function prepareRecEarly() {
-  const c = ($('#rCompany') || {}).value || '';
+  const c = recCoValue();
   if (c && !$('#rLoginTest')?.checked && rec.stage === 'idle' && !rec.pasteMode) prepareRec(c);
 }
 function recCompanyPicker() {
   const cur = recCompany(), list = ST.qa_companies || [], mine = MYCO.list || [];
   const known = list.concat(mine.filter(c => !list.includes(c)));
   return `<label class="f" for="rCompany" style="margin-top:10px">Record in this company</label>
-    <div class="row" style="gap:6px"><input id="rCompany" class="inp grow" list="rCompanyList" data-reccompany autocomplete="off" placeholder="Choose from the list or type your company name…" value="${esc(known.includes(cur) ? cur : '')}">
-    <datalist id="rCompanyList">${coOptions()}</datalist>
+    <div class="row" style="gap:6px"><select id="rCompany" class="inp grow" data-reccompany>${coOptions(known.includes(cur) ? cur : '')}</select></div>
+    <div class="row" id="rCoNewRow" style="gap:6px;margin-top:6px" hidden><input id="rCompanyNew" class="inp grow" autocomplete="off" placeholder="Type the company name exactly as MargBooks shows it">
     <button class="btn" id="btnAddCo" type="button" title="Add the company typed here to the list (for everyone)">+ Add</button></div>
     <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" id="btnMyCo" type="button" ${MYCO.busy ? 'disabled' : ''} title="Sign in with your MargBooks login and read all the companies it can open">${MYCO.busy ? 'Reading your companies…' : mine.length ? '↻ Reload my companies' : '⟳ Load my companies'}</button><button class="btn sm" id="btnNewCo" type="button" ${MYCO.creating ? 'disabled' : ''} title="Create a new company in MargBooks with your login and record in it">${MYCO.creating ? 'Creating the company…' : '+ New company in MargBooks'}</button><span class="hint grow" id="myCoMsg">${esc(myCoMsg())}</span></div>
     <span class="hint" style="display:block;margin-top:4px">Load my companies signs in with your MargBooks login (Settings) and lists every company it can open; pick one and the recording starts in it. Not there? Create it with + New company. Use its parties and items (QA_Party_…, QA_Item_…): replay and Run use the same company.</span>`;
 }
-function coOptions() {
-  const list = ST.qa_companies || [], mine = MYCO.list || [];
-  return list.map(c => `<option value="${esc(c)}"${mine.includes(c) ? ' label="QA test company · your login"' : ' label="QA test company"'}></option>`).join('')
-    + mine.filter(c => !list.includes(c)).map(c => `<option value="${esc(c)}" label="your login (not a QA test company yet)"></option>`).join('');
+function coOptions(sel) {
+  const list = ST.qa_companies || [], mine = MYCO.list || [], other = mine.filter(c => !list.includes(c));
+  const o = c => `<option value="${esc(c)}"${c === sel ? ' selected' : ''}>${esc(c)}${mine.includes(c) && list.includes(c) ? '  ✓ your login' : ''}</option>`;
+  return `<option value=""${sel ? '' : ' selected'}>— Choose the company to record in —</option>`
+    + (list.length ? `<optgroup label="QA test companies (${list.length})">${list.map(o).join('')}</optgroup>` : '')
+    + (other.length ? `<optgroup label="Your MargBooks login's other companies (${other.length})">${other.map(o).join('')}</optgroup>` : '')
+    + '<option value="__new">✎ Type another company name…</option>';
 }
 function myCoMsg() {
   if (MYCO.err) return MYCO.err;
@@ -1421,7 +1426,9 @@ function myCoMsg() {
   return MYCO.list.length ? `${MYCO.list.length} companies of your login` : '';
 }
 function drawMyCo() {
-  const dl = $('#rCompanyList'); if (dl) dl.innerHTML = coOptions();
+  const dl = $('#rCompany'); if (dl && dl.value !== '__new') {
+    const all = (ST.qa_companies || []).concat(MYCO.list || []), v = dl.value || (all.includes(recCompany()) ? recCompany() : '');
+    dl.innerHTML = coOptions(v); }
   const m = $('#myCoMsg'); if (m) { m.textContent = myCoMsg(); m.style.color = MYCO.err ? 'var(--bad)' : ''; }
   const b = $('#btnMyCo'); if (b) { b.disabled = MYCO.busy; b.textContent = MYCO.busy ? 'Reading your companies…' : MYCO.list.length ? '↻ Reload my companies' : '⟳ Load my companies'; }
   const n = $('#btnNewCo'); if (n) { n.disabled = MYCO.creating; n.textContent = MYCO.creating ? 'Creating the company…' : '+ New company in MargBooks'; }
@@ -1488,10 +1495,10 @@ async function useRecCompany(typed) {
   const keep = n => { try { localStorage.setItem('ts.recCompany', n); } catch (er) { /* storage blocked */ } };
   if (!name) { keep(''); return; }
   const have = list.find(c => c.toLowerCase() === name.toLowerCase());
-  if (have) { $('#rCompany').value = have; keep(have); prepareRecEarly(); return; }
+  if (have) { const sel = $('#rCompany'); if (sel) { sel.innerHTML = coOptions(have); } const nr = $('#rCoNewRow'); if (nr) nr.hidden = true; keep(have); prepareRecEarly(); return; }
   modal('Add this company?', `<p>Add <b>${esc(name)}</b> to the companies tests can use?</p>
     <p class="hint">Tests recorded in it <b>save and delete data in it</b>, and everyone in the Studio will see it in this list. Add only a company made for testing, never a customer's real company. Type the name exactly as MargBooks shows it in its company list.</p>`,
-    [{ label: 'Cancel', fn: () => { $('#rCompany').value = list.includes(recCompany()) ? recCompany() : ''; } },
+    [{ label: 'Cancel', fn: () => { const sel = $('#rCompany'); if (sel) sel.innerHTML = coOptions(list.includes(recCompany()) ? recCompany() : ''); } },
      { label: 'Add company', cls: 'p', fn: async () => {
         let r; try { r = await api('api/companies/add', { name }); } catch (e) { toast(e.message); return; }
         ST.qa_companies = r.qa_companies; keep(r.name);
@@ -1606,13 +1613,13 @@ function doDiscard() {
 async function startRec() {
   const u = ($('#rStart')?.value || '').trim() || defaultStart();
   if (!/^https?:\/\/\S+\.\S+/.test(u)) { toast('Enter a valid start URL, e.g. ' + (defaultStart() || 'https://books6.margbooks.com/login')); $('#rStart')?.focus(); return; }
-  if ((ST.qa_companies || []).length && $('#rCompany') && !$('#rCompany').value && !$('#rLoginTest')?.checked) {
+  if ((ST.qa_companies || []).length && $('#rCompany') && !recCoValue() && !$('#rLoginTest')?.checked) {
     toast('Choose the QA company you will record in first: tests may save data only in a QA company.'); $('#rCompany').focus(); return;
   }
   const reuse = !!$('#rReuse')?.checked, loginTest = !!$('#rLoginTest')?.checked; let r;
   if (reuse && loginTest) { toast('A login test starts signed out: untick “reuse the saved login session”.'); return; }
   // the recording browser starts in the company the MargBooks login used last: open the chosen one first
-  const co = ($('#rCompany') || {}).value || '';
+  const co = recCoValue();
   if (co && !loginTest) {
     const btn = $('#btnRec'), t0 = Date.now();
     const tick = () => { const b = $('#btnRec'); if (b) { b.disabled = true; b.textContent = `Opening ${co} in MargBooks… ${Math.round((Date.now() - t0) / 1000)} s`; } };
@@ -2763,7 +2770,7 @@ function boot() {
     else if (id === 'btnFixerStop') { if (rec.fx) api('api/fixer/stop', { run: rec.fx.id }).catch(() => { }); }
     else if (id === 'btnFixerOk') fixerFeedback(true);
     else if (id === 'btnFixerNo') fixerFeedback(false);
-    else if (id === 'btnAddCo') useRecCompany(($('#rCompany') || {}).value || '');
+    else if (id === 'btnAddCo') useRecCompany(($('#rCompanyNew') || {}).value || '');
     else if (id === 'btnMyCo') loadMyCompanies(true);
     else if (id === 'btnNewCo') newCompanyModal();
     else if (id === 'btnPackRec') { if (rec.job) { download('bugpack', rec.job); toast('Bug pack downloading.'); } }
@@ -2789,9 +2796,12 @@ function boot() {
   });
   $('#recPanel').addEventListener('input', e => { if (e.target.id === 'rStart') rec.startUrl = e.target.value.trim();
     // a name picked from the list is used at once (a typed new name waits for Enter, leaving the box, or + Add)
-    if (e.target.id === 'rCompany' && ((ST.qa_companies || []).includes(e.target.value) || (MYCO.list || []).includes(e.target.value)) && e.target.value !== recCompany()) useRecCompany(e.target.value); });
+  });
   $('#recPanel').addEventListener('change', e => {
-    if (e.target.matches('[data-reccompany]')) { useRecCompany(e.target.value); return; }
+    if (e.target.matches('[data-reccompany]')) {
+      const nr = $('#rCoNewRow'); if (nr) nr.hidden = e.target.value !== '__new';
+      if (e.target.value === '__new') { $('#rCompanyNew')?.focus(); return; }
+      useRecCompany(e.target.value); return; }
     if (!e.target.matches('[data-company]')) return;
     setCode(setCompanyLine(rec.code, e.target.value));
     if (['failed', 'passed'].includes(rec.stage)) { rec.stage = 'reviewed'; rec.err = null; }   // replay it again in that company
