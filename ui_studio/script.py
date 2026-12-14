@@ -283,13 +283,20 @@ def _login_retry(awaits: list[tuple[int, str]], block: set[int]) -> set[int]:
     return extra
 
 
+# a step on a box of the login screen itself (password / user name): left over when the QA pressed Enter in the
+# password box after the login was already recorded. Those boxes are only on the login page.
+_LOGIN_BOX = re.compile(r"^await page\.(?:locator\('#(?:password|txtPassword|txtpassword|username|txtUserName|loginId)'\)"
+                        r"|getByPlaceholder\('(?:Password|Enter Password|Enter your password)'\)"
+                        r"|getByRole\('textbox', \{ name: '(?:Password|Enter Password)' \}\))\.", re.I)
+
+
 def replace_login(code: str) -> str:
     """Swap the recorded login for one login(page) line, so no password stays in the script."""
     if is_login_test(code):              # a login test keeps its login steps (passwords are cleaned by redact)
         return code
     idx = login_block(code)
     if not idx:
-        return code
+        return "\n".join(ln for ln in code.split("\n") if not _LOGIN_BOX.search(single_quotes(ln.strip())))
     ls = code.split("\n")
     first = min(idx)
     keep = []
@@ -298,6 +305,7 @@ def replace_login(code: str) -> str:
             keep.append("  await login(page);   // reads MB_USER / MB_PASS")
         if i not in idx:
             keep.append(ln)
+    keep = [ln for ln in keep if not _LOGIN_BOX.search(single_quotes(ln.strip()))]
     code = "\n".join(keep)
     if not re.search(r"import \{[^}]*\blogin\b[^}]*\} from '\.\./helpers/mb';", code):
         anchor = re.search(r"import \{[^}]*\} from '@playwright/test';", code)

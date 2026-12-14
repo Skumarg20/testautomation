@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from config.settings import ROOT, settings
-from ui_studio import accounts, companies, e2e, executor, fb_ai, feedback, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
+from ui_studio import accounts, companies, e2e, executor, fb_ai, feedback, fixer, team, grammar, learn, livefix, memory, mode, recorder, remote_screen, script, state, tests, tracker, verify
 
 HERE = Path(__file__).resolve().parent
 PORT = mode.PORT
@@ -95,6 +95,15 @@ def _mine(job_id: str):
     if mode.SERVER and not executor.can_see(job_id, me()):
         raise KeyError("run not found")
     return job_id
+
+
+def _my_fix(run_id: str) -> str:
+    """A Script Fixer run of one of this user's replays."""
+    r = fixer.RUNS.get(run_id)
+    if not r:
+        raise KeyError("fixer run not found")
+    _mine(r["job"])
+    return run_id
 
 
 def on_server_pc() -> bool:
@@ -198,6 +207,30 @@ def record_prepare_stop(b: dict) -> dict:
     return {"ok": True}
 
 
+def _signed_in_start(b: dict) -> tuple[str, str | None]:
+    """(start URL, signed-in state file) of a recording. The company opening just before (record_prepare) signed in
+    with this QA's login and saved that sign-in (framework.session_store): the recording browser opens with it on
+    the dashboard, in the chosen company, so no login screen shows and no login steps are recorded. A login test,
+    or no saved sign-in yet: the start URL as given (the login page)."""
+    url = str(b.get("url") or "")
+    if b.get("login_test"):
+        return url, None
+    from framework import session_store
+    from config.settings import settings as cfg
+    try:
+        if mode.SERVER:
+            owner = _owner() or {}
+            user, base = owner.get("mb_user") or "", owner.get("mb_url") or str(_env().get("app_url") or "")
+        else:
+            _env()
+            user, base = cfg.USER, cfg.BASE_URL
+        base = str(base or "").rstrip("/")
+        st = session_store.load(user, base) if user and base else None
+    except Exception:  # noqa: BLE001  (no MargBooks login set yet...: the recording starts as before, at the login)
+        return url, None
+    return (base + "/dashboard", st) if st else (url, None)
+
+
 def _no_record_on_server(b: dict):
     try:                                   # the QA may open another company while recording: forget where it was
         executor.LAST_CO.pop(str((_owner() or {}).get("mb_user") or ""), None)
@@ -216,9 +249,10 @@ def _no_record_on_server(b: dict):
                     recorder.SESSIONS.pop(sid, None)
                     remote_screen.close_screen(s.get("screen"))
         scr = remote_screen.open_screen(who)
+        url, st = _signed_in_start(b)
         try:
-            r = recorder.start(b.get("url", ""), bool(b.get("reuse_login")), bool(b.get("login_test")),
-                               screen=scr, owner=who)
+            r = recorder.start(url, bool(b.get("reuse_login")), bool(b.get("login_test")),
+                               screen=scr, owner=who, signed_in=st)
         except Exception:
             remote_screen.close_screen(scr)
             raise
@@ -228,7 +262,8 @@ def _no_record_on_server(b: dict):
                   "here. Record on your own PC (record.bat, or: python -m playwright codegen --target=playwright-test "
                   "<MargBooks URL>), copy ALL the code from the Playwright Inspector, paste it in “Recorded code” on "
                   "this screen and click “Use this code”.")
-    return recorder.start(b.get("url", ""), bool(b.get("reuse_login")), bool(b.get("login_test")))
+    url, st = _signed_in_start(b)
+    return recorder.start(url, bool(b.get("reuse_login")), bool(b.get("login_test")), signed_in=st)
 
 
 def _with_own_url(fn):
@@ -805,6 +840,8 @@ GET = {
     "/api/record/feed": lambda q: recorder.feed(_my_recording(_q(q, "session")), int(_q(q, "since", "0") or 0)),
     "/api/replay/status": lambda q: executor.replay_status(_mine(_q(q, "job"))),
     "/api/verify/livefix/status": lambda q: livefix.status(_mine(_q(q, "job"))),
+    "/api/fixer/status": lambda q: fixer.status(_my_fix(_q(q, "run"))),
+    "/api/fixer/patterns": lambda q: {"patterns": fixer.patterns(include_retired=True)},
     "/api/tests": lambda q: {"tests": tests.list_tests()},
     "/api/tests/open": lambda q: tests.open_test(_q(q, "id")),
     "/api/tests/case": lambda q: tests.case_detail(_q(q, "id")),
@@ -870,6 +907,9 @@ POST = {
     "/api/record/companies/stop": lambda b: companies.stop(_mine(_str(b, "job"))),
     "/api/replay/retry": lambda b: {"job": executor.retry(_mine(b.get("job", "")), _str(b, "code"))},
     "/api/companies/add": lambda b: add_company(b.get("name", "")),
+    "/api/fixer/start": lambda b: {"run": fixer.start(_mine(b.get("job", "")), b.get("code", ""), b.get("hint", ""))},
+    "/api/fixer/stop": lambda b: fixer.stop(_my_fix(b.get("run", ""))) or {"ok": True},
+    "/api/fixer/feedback": lambda b: fixer.feedback(_my_fix(b.get("run", "")), bool(b.get("accepted"))),
     "/api/replay/hint": lambda b: executor.fix_with_hint(_mine(b.get("job", "")), b.get("code", ""), b.get("hint", "")),
     "/api/replay/stop": lambda b: executor.stop_replay(_mine(b.get("job", ""))),
     "/api/save": save_test,

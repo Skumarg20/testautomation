@@ -132,6 +132,21 @@ def _pw_spec(case_id: str) -> str:
     return _PW["idx"].get(case_id, "")
 
 
+def passed_spec(c) -> str:
+    """The case's Playwright script, when a reviewer verified the case and that script passed in the live app
+    (and it is on this machine): then a run of the case runs the script. '' otherwise."""
+    v = c.verification or {}
+    pw = v.get("playwright") or {}
+    if v.get("status") not in ("verified", "corrected") or not str(v.get("reviewed_by") or "").strip() \
+            or pw.get("result") != "passed":
+        return ""
+    spec = str(pw.get("spec") or "") or _pw_spec(c.id)
+    root = PW_TESTS.parents[1]
+    if not spec.startswith("pw/tests/") or ".." in spec or not (root / spec).is_file():
+        return ""
+    return spec
+
+
 def ver_summary(c) -> dict | None:
     v = c.verification or {}
     if not v.get("status"):
@@ -437,6 +452,15 @@ def load_cases(ids: list[str]) -> list[dict]:
         if not c:
             raise KeyError(f"{disp}: test not found or has no runnable steps")
         a, _ = _author(c)
+        spec = passed_spec(c)
+        if spec:
+            # reviewer-verified and its Playwright script passed in the live app: the Studio runs THAT script
+            cases.append({"id": c.id, "display_id": disp, "name": c.title, "module": module_label(c.module),
+                          "author": (meta["author"] if meta else a) or a or "test-case sheet (imported)",
+                          "pw_spec": spec, "company": str((c.verification or {}).get("company") or ""),
+                          "steps": [{"action": "script_line", "note": f"Run the Playwright script {spec}", "line": 0}],
+                          "destructive": True})
+            continue
         cases.append({"id": c.id, "display_id": disp, "name": c.title, "module": module_label(c.module),
                       "author": (meta["author"] if meta else a) or a or "test-case sheet (imported)",
                       # made independent of what earlier tests left in the company (framework.test_env)

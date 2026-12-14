@@ -147,7 +147,9 @@ def month() -> str:
 
 def tokens_used() -> int:
     with db() as c:
-        r = c.execute("SELECT COALESCE(SUM(tin+tout),0) n FROM ai_usage WHERE month=?", (month(),)).fetchone()
+        # the Script Fixer agent has no monthly limit (fixer.py): its tokens are logged but not counted here
+        r = c.execute("SELECT COALESCE(SUM(tin+tout),0) n FROM ai_usage WHERE month=? AND feature<>'fixer'",
+                      (month(),)).fetchone()
     return int(r["n"])
 
 

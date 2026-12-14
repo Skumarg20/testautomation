@@ -195,7 +195,7 @@ def test_record_is_refused_on_the_server_with_a_way_out(srv):
 def test_record_works_directly_on_the_studio_pc(srv, monkeypatch):
     from ui_studio import recorder
     base, _ = srv
-    monkeypatch.setattr(recorder, "start", lambda url, reuse=False, login_test=False: {"session": "s1", "command": "x"})
+    monkeypatch.setattr(recorder, "start", lambda url, reuse=False, login_test=False, signed_in=None: {"session": "s1", "command": "x"})
     admin = _client()
     _call(admin, base, "/api/auth/login", {"username": "boss@qa.test", "password": "password123"})
     assert _call(admin, base, "/api/auth/state")[1]["local"] is True       # the browser runs on the Studio's PC
