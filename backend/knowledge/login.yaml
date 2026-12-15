@@ -1,0 +1,465 @@
+# MargBooks knowledge base - area: login (the sign-in app, repo margweblogin)
+# Built read-only from the code-kb MCP (margweblogin code + .claude/docs auth-flow.md, ARCHITECTURE.md, system-kb modules
+# app-signin / app-signup / app-forgetpassword / shared, blast-radius route and navigation maps) and from the repo's
+# test-cases/library/auth.yaml (texts seen live on pre-prod are marked "seen live").
+# Lines ending in "# unverified" were NOT confirmed by a code-kb result or a live run.
+# No user ids, passwords, tokens or login URLs with credentials are stored here.
+
+area: login
+summary: |
+  The sign-in app is a separate Angular 9 SPA (repo margweblogin) served at accounts*.margbooks.com
+  (pre-prod: accounts.premargbooks.com). It owns everything before the ERP opens: sign in, OTP / PIN / QR sign in,
+  MFA, IP allow-list, account (company) pick, forgot password, sign up (new tenant) - then hands the session to the
+  main ERP SPA (newmarg-webangular20) and gets out of the way.
+  Routes (app-routing.module.ts:14-27, 11 entries, NO route guards anywhere): /home, /registration (lazy),
+  /login and / (lazy LoginModule -> NewLoginComponent), /companylist/:type, /new-password, /new-password/:type,
+  /forgetpasswordNew, /forgetpasswordNew/:type, /reset and /forgetpassword (ForgetPasswordComponent).
+  Everything else is a modal: MFA Verification, IP Address Not Allowed, IP OTP choice, Reconfigure IP, Verify Your
+  Identity (OTP), Reset PIN, Login Another Way.
+  Main flow: user id -> password (or OTP / PIN / QR) -> [device PIN] -> [MFA when Data.MFAPhone set] ->
+  [IP allow-list modals when the API rejects the IP] -> [/companylist/:type when several accounts match] ->
+  HAND-OFF: window.location.href = Data.angularAppUrl + encodeURIComponent(btoa(fields joined by '/')).
+  The main SPA's /login?c=<payload> reads it back (atob(decodeURIComponent(...))), clears local storage, signs in
+  again, loads the Control Room and opens the dashboard (or the Organisation list).
+  Server side: MargBooks.RegistrationLogin API (LoginUserController, RegisterUserController, CompanyController);
+  login calls are rate limited (LoginRequestLimit 15/s, LoginNew 30/s) and failed attempts go to LoginAttemptMaster.
+
+screens:
+
+  # ------------------------------------------------------------------ sign in
+  - name: Sign In (two-step user id then password)
+    route: "/ and /login (also /login/:type) - NewLoginComponent, src/app/Signin/login.component.ts:30 (selector new-login)"
+    menu: none (before the app opens)
+    purpose: Sign in with a registered mobile number or e-mail and the password; other ways (OTP, PIN, QR, Sign In by Email) start here.
+    fields:
+      - label: Mobile / Email ID
+        id: userid
+        type: text
+        required: true
+        rules:
+          - "maxlength 50 (seen live, TC_AUTH_018)"
+          - "Valid as an e-mail (pattern ^[a-zA-Z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$) or an Indian mobile ^[6-9]\\d{9}$ (emailOrMobileValidator)"
+          - "Both identifiers work for the same account; password asked every time (careportal Login Procedures)"
+      - label: Password
+        id: password
+        type: text
+        required: true
+        rules:
+          - "Shown only after step 1 (SIGN IN on the user id); maxlength 16 (seen live)"
+          - "Eye icon toggles show/hide (showPassword)"
+          - "Red ! icon #ErrorRef-Password appears when empty (seen live)"
+      - label: Captcha
+        id: txtCapta
+        type: text
+        required: conditional
+        rules: ["Checked only after remainingAttempt < 0 (too many wrong passwords) - CheckCaptcha, warning AlertMsg.Captch  # unverified threshold"]
+    buttons:
+      - "SIGN IN (step 1, moves to the password step; pre-prod sometimes ignores the first click)"
+      - "SIGN IN / CONTINUE (step 2)"
+      - "Forgot Password? (step 2 only) -> /forgetpasswordNew/<encrypted user id>, no server call"
+      - "Login With OTP"
+      - "Sign In by Email"
+      - "Sign In by Scanning QR Code (heading 'Login with QR Code to continue with'; MargBooks mobile app > Desktop Login)"
+      - "Set My PIN / Enter PIN / Forgot Pin? / Remove PIN"
+      - "Sign Up -> /registration (NewLoginComponent.Registration)"
+      - "Home -> /home"
+    messages:
+      - text: "Please Enter Mobile No. Or Email Id"
+        when: step 1 SIGN IN with an empty user id (seen live, TC_AUTH_008)
+      - text: "Please Enter The Registered Mobile No. Or Email Id"
+        when: step 1 with an unknown user id (seen live, TC_AUTH_009)
+      - text: "Please Enter Password"
+        when: step 2 with an empty password (seen live, TC_AUTH_010)
+      - text: "Please Enter The Valid Password !"
+        when: correct user id, wrong password; transient toast, page stays on step 2 (seen live, TC_AUTH_007)
+      - text: "Invalid username id or password"
+        when: reported by users when valid credentials fail after a data update (Jira MBC-2864, text as typed in the ticket)  # unverified
+      - text: "Do you want to logout?"
+        when: the user is already signed in on another device (system-kb sign-in narrative)
+    flows:
+      - "user id -> SIGN IN -> password -> SIGN IN -> AuthenticateUser (login.component.ts:486-771) -> POST Loginuser/ValidLoginNew (lookup) -> POST Loginuser/Login -> optional PIN / MFA / IP checks -> /companylist/:type when several accounts -> hand-off"
+      - "On init the page calls Loginuser/GetDeviceDetails (device / PIN state) and ApplicationType/APIUrl"
+      - "Mobile browser: a device-detection screen (LoginDeviceDetection) asks to continue before AuthenticateUser runs (isMobileCheck && !ContinueLogin)"
+      - "BSS partner login (loginProvider 'Bss') pre-fills user id and password and signs in"
+      - "When the tenant DB is older than the app, DatabaseUpdation/UpdateTenantDatabase runs during sign-in ('While, we are creating everything perfect for you.' repairDBMsg in the main SPA)"
+    rules:
+      - "Two login components exist in margweblogin; the routes use Signin/login.component.ts (NewLoginComponent); Login/login.component.ts is the older one"
+      - "Unauthenticated deep links (/dashboard, /sale ...) in the main SPA redirect to <login host>/login (seen live, TC_AUTH_012)"
+      - "MargBooks allows one session per login; a second sign-in on another device asks to log out the other"
+      - "The test suite must use a login without MFA / PIN: an OTP or PIN screen after step 1 means the login has MFA"
+
+  - name: Login With OTP / Login Another Way
+    route: "none - OTP branch of NewLoginComponent; OtpLoginComponent (forgetpassword/OtpLogin.component.ts:21) is not routed (candidate dead code)"
+    menu: Sign In > Login With OTP
+    purpose: Sign in with a one-time code sent to the registered mobile (or e-mail) instead of the password.
+    fields:
+      - label: OTP
+        type: text
+        required: true
+        rules: ["OTP 0 / empty is refused by the server"]
+      - label: Captcha
+        id: captcha
+        type: text
+        required: conditional
+        rules: ["OtpLoginComponent only"]
+    buttons: ["Send OTP", "Verify Code", "Resend OTP", "Login By Mail", "Login By Mobile Number", "Login By password"]
+    messages:
+      - text: "Invalid OTP."
+        when: POST LoginUser/LoginWithOTP with OTP = 0 (LoginUserController.cs:580-640)
+      - text: "OTP Sent Successfully"
+        when: OTP request accepted (same text in the MFA and IP OTP flows)
+    flows:
+      - "Send OTP -> PharmaNxt/SendOTP (or Global.sendOTP when Global.isAzure = 1; writes OtpHits, rate limit 15/s) -> enter code -> LoginUser/LoginWithOTP (checks OtpHits via UserRegister.CheckOTP, then AuthenticateService.Login) -> hand-off"
+    rules:
+      - "Headings of OtpLoginComponent: 'Login Another Way', 'Login By Mail', 'Login By Mobile Number', 'Login By password'"
+      - "SMS/OTP cannot be automated on production; on pre-prod any OTP is accepted (test-suite decision D2)  # unverified"
+
+  - name: Device PIN (Set My PIN / Enter PIN / Reset PIN / Remove PIN)
+    route: "none - PIN panels of NewLoginComponent; Reset PIN modal = DeviceInformation (Component/Shared/deviceinformation.component.ts:14)"
+    menu: Sign In > Set My PIN / Enter PIN / Forgot Pin? / Remove PIN
+    purpose: Register this browser as a device and sign in later with a 4-digit PIN instead of the password.
+    fields:
+      - label: Enter PIN (4 boxes)
+        id: Pin1, Pin2, Pin3, Pin4
+        type: text
+        required: true
+        rules: ["One digit per box; the PIN is the 4 digits joined (CheckPin)"]
+      - label: Confirm PIN (4 boxes)
+        id: RPin1, RPin2, RPin3, RPin4
+        type: text
+        required: true
+        rules: ["Must equal Enter PIN box by box"]
+      - label: Please Enter the Registered Mobile No. or Email Id
+        id: userid
+        type: text
+        required: true
+      - label: "Reset PIN: Enter Current PIN / Enter New PIN / Confirm PIN"
+        id: Pin1..Pin12 (DeviceInformation)
+        type: text
+        required: true
+        rules: ["3 groups of 4 boxes"]
+    buttons: ["Set My PIN", "Enter PIN", "Forgot Pin?", "Remove PIN", "Cancel", "Login with -->", "--> Login with"]
+    messages:
+      - text: "PIN Created Successfully"
+        when: Set My PIN with matching PIN and Confirm PIN (NewLoginComponent.CheckPin, login.component.ts:1306-1329)
+      - text: "AlertMsg.sendEmail (text not in code-kb)"
+        when: Forgot Pin? - always shown after GET Loginuser/ForgetPin, whatever the result (forgetPin, login.component.ts:942-959)
+    flows:
+      - "Set My PIN -> PIN + Confirm -> POST RegisterUser/DeviceManagement {Emailid, Macaddress = browser fingerprint, Pin, ActionType 'a', isource 2, Useragent} -> device list refreshed"
+      - "Enter PIN -> POST Loginuser/LoginWithPin {Macaddress, Pin, sysip} -> hand-off"
+      - "Forgot Pin? -> GET Loginuser/ForgetPin {Macaddress} -> mail"
+      - "Remove PIN / logout a device -> RegisterUser/DeviceManagement (DeviceManagement table)"
+    rules:
+      - "The device is identified by a browser fingerprint (Macaddress); clearing site data loses the PIN registration"
+      - "Mismatch between PIN and Confirm PIN raises an error alert (text cut off in code-kb; main SPA copy starts 'Conform ...')  # unverified"
+      - "The careportal speaks of a 4 or 6 digit PIN; the code has 4 boxes"
+      - "The main SPA lock screen (LockScreen, lock.component.ts) also unlocks with the 4-digit PIN via Loginuser/LoginWithPin"
+
+  - name: MFA Verification (modal)
+    route: "none - MfaVerificationComponent (Signin/mfa-verification.component.ts:5), opened by CommonService.startOtpProcess (Common.service.ts:2009-2059)"
+    menu: none (appears after a correct password when the account has an MFA phone)
+    purpose: Second factor - an OTP to the registered MFA mobile before the hand-off.
+    fields:
+      - label: masked MFA mobile / e-mail (display)
+        id: mfaMobile, email
+        type: text
+        required: false
+        rules: ["Inputs from loginResponse.Data.MFAPhone and Data.registeredEmailId; number shown masked (maskedNumber)"]
+    buttons: ["Send OTP", "Continue", "× (close)"]
+    messages:
+      - text: "MFA Verification"
+        when: modal heading
+      - text: "OTP Sent Successfully"
+        when: OTP sent to the MFA phone  # unverified (text cut off after 'OTP Sent ' in code-kb)
+    flows:
+      - "Correct password -> response has Data.MFAPhone -> modal (backdrop static, Esc disabled) -> Send OTP -> GET Global.sendOTP / Global.otpVerify {MOBILE = MFAPhone} -> 'Verify Your Identity' OTP popup -> RegisterUser/CheckOTP -> hand-off"
+    rules:
+      - "MFA is switched on per user in the main app: User Profile > MFA toggle (User/ToggleUserMFA) and MFA phones (User/AddOrReadPhoneForMFA); main SPA alert 'Failed to refresh MFA list' when the phone list cannot be read"
+      - "Applies also to the company-list sign in and quick / auto login (startOtpProcess config isQuickLogin, isAutoLogin)"
+
+  - name: Verify Your Identity (OTP popup)
+    route: "none - DatefilterTemplate (Component/Shared/datefilter.template.ts:15, selector datefilter), reused for every OTP check"
+    menu: none
+    purpose: Enter the OTP sent to mobile and / or e-mail (sign-up, reset password, MFA, IP reset).
+    fields:
+      - label: OTP (mobile) / OTP (e-mail)
+        id: otp, otpEmail
+        type: text
+        required: true
+        rules: ["EmailMobileOtp 1 = e-mail only, 2 = mobile only, other = both"]
+    buttons: ["Verify Code", "Resend OTP", "Cancel", "× (close)"]
+    messages:
+      - text: "Verify Your Identity"
+        when: heading
+    flows: ["Verify Code -> POST RegisterUser/CheckOTP {MobileNumber, Email, OTPMobile, OTPEmail} -> wrong code marks wrongOptM / wrongOptE; a failed sign-up path calls LoginUser/Logout"]
+    rules: ["Sign-up success continues to RegisterUser/Save and company creation"]
+
+  - name: IP Address Not Allowed / IP OTP / Reconfigure IP (modals)
+    route: "none - IPNotAllowedComponent (Signin/ip.notallowed.component.ts), IpAddressOtpComponent (Signin/ip-address-otp.component.ts), IpAddressComponent (Signin/ip.address), ReconfigureIpAddressComponent; opened by CommonService.handleIPFlow (Common.service.ts:1876-2007)"
+    menu: none (after a correct password from an IP outside the user's allow-list)
+    purpose: Block sign-in from an IP that is not allowed and let the user reset or remove the restriction after an OTP.
+    fields:
+      - label: Current IP (display)
+        id: currentIP
+        type: text
+        required: false
+        rules: ["res.Data.ipData.CurrentIP, 'Unknown IP' when missing; IP type from res.Data.ipData.IPType"]
+      - label: Send OTP to (e-mail / mobile)
+        id: selectedMethod
+        type: select
+        required: true
+        rules: ["default 'email'; e-mail -> RegisterUser/SendIpEmailOTP, mobile -> Global.sendOTP / otpVerify with MODE 'IPOTP'"]
+      - label: IP Name
+        id: IPName
+        type: text
+        required: true
+      - label: IP type (single / list / range)
+        id: IPType
+        type: select
+        required: true
+        rules: ["type 2 needs at least one IPFrom; type 3 needs IPFrom and IPTo"]
+    buttons: ["Reset IP Address", "Remove IP Restriction", "Cancel", "Reconfigure IP Restriction", "Maybe Later", "Go to Login"]
+    messages:
+      - text: "IP Address Not Allowed"
+        when: modal heading
+      - text: "OTP Sent Successfully"
+        when: IP OTP sent (IpAddressOtpComponent.sendOtp)
+      - text: "No changes to save."
+        when: IP form saved without a change
+      - text: "IP Name is required."
+        when: IP Name blank
+      - text: "Please enter at least one IP Address."
+        when: type 2 with no IP
+    flows:
+      - "Wrong IP -> IP Address Not Allowed -> Reset IP Address (action status 1) -> choose e-mail / mobile -> OTP -> verify -> POST User/SaveIPAdressMaster -> sign-in continues"
+      - "Remove IP Restriction -> OTP -> restriction removed  # unverified"
+      - "Reconfigure prompt (ReconfigureIpAddressComponent: maybeLater / reconfigure)"
+    rules:
+      - "Res.Data.issuperadmin is passed to the modal (super admin options may differ)  # unverified"
+      - "IP list is kept per user and also managed in the main app User Profile > IP address"
+
+  - name: Select an account (company list)
+    route: "/companylist/:type - CompanyListComponent (Signup/company-list.component.ts:20)"
+    menu: none
+    purpose: When one mobile / e-mail belongs to several accounts (tenants / users), pick the account and enter its password.
+    fields:
+      - label: Enter password (one per account row)
+        id: "passwords[data.usermasterLinkid]"
+        type: text
+        required: true
+      - label: Enter the code shown above
+        type: text
+        required: conditional
+        rules: ["Captcha with '↻ Refresh Captcha'"]
+    grid_columns:
+      - label: account rows (name, plan badge e.g. 'Premium subscription - N days remaining')
+        type: grid
+        rules: ["badge text from the template '🔔 Premium subscription - 180 days remaining' (sample)  # unverified"]
+    buttons: ["Sign In", "Verify & Continue", "↻ Refresh Captcha", "× (close)", "Forgot Password", "Register", "Contact Support"]
+    messages:
+      - text: "Welcome back!"
+        when: heading
+      - text: "Select an account to sign in"
+        when: heading
+      - text: "Please Enter the Password"
+        when: Sign In on an account with an empty password (SingnUpWithPassword, company-list.component.ts:399-406)
+      - text: "Set PIN / Password Recovery"
+        when: other headings on the same page
+    flows:
+      - "Sign In -> POST LoginUser/ValidLoginNew (LoginSingUpType 1) -> IP flow (handleIPFlow) or MFA (startOtpProcess) when needed -> OTP (RegisterUser/CheckOTP) when asked -> hand-off"
+      - "Device checks: GET LoginUser/GetDeviceDetails, GetDeviceDetailsbyEmailId; logout of another device -> RegisterUser/DeviceManagement"
+    rules:
+      - "A login that has one account goes straight to the hand-off; the main SPA remembers the last company (checkedLinkId) and opens the dashboard directly (seen live, TC_AUTH_032)"
+      - "Jira: user with 2 companies could only enter the demo company (TC_AUTH_046)"
+
+  - name: Forgot password (Get back into your account)
+    route: "/forgetpasswordNew and /forgetpasswordNew/:type - ForgetPasswordNewComponent; older /forgetpassword and /reset - ForgetPasswordComponent"
+    menu: Sign In step 2 > Forgot Password?
+    purpose: Send a reset link / OTP to the registered e-mail or mobile, then set a new password.
+    fields:
+      - label: Mobile /Email ID
+        id: txtEmailId (emailid / mobileno)
+        type: text
+        required: true
+        rules: ["Pre-filled from the route parameter when opened from step 2 (decrypted user id)"]
+      - label: Captcha
+        id: txtCapta (captcha)
+        type: text
+        required: true
+        rules: ["maxlength 4; 4-character image of 4 spans; refresh icon redraws (generatenumber)"]
+      - label: New Password
+        id: txtpass (password)
+        type: text
+        required: true
+        rules:
+          - "maxLength 16"
+          - "Hints shown: 'Must be atleast 8 characters!', 'Must contain atleast 1 number!', 'Must contain atleast 1 in Capital Case!', 'Must contain atleast 1 Letter in Small Case!', 'Must contain atleast 1 Special characters!' (min length 8 validator is commented out in one variant)"
+      - label: Confirm Password
+        id: conpassword
+        type: text
+        required: true
+    buttons: ["Next", "Go Back", "Get OTP", "Get Mail", "Submit"]
+    messages:
+      - text: "Get back into your account"
+        when: heading (seen live)
+      - text: "To recover your account,begin by entering your email or mobile"
+        when: sub-heading (seen live; no space after the comma)
+      - text: "Wrong captcha number."
+        when: wrong captcha, no server call (seen live, TC_AUTH_050)
+      - text: "Confirm password does not match with password !"
+        when: confirm differs (global.ts:18517)
+      - text: "Recover your password / Reset Password / You have succcessfully set the password"
+        when: headings of ForgetPasswordComponent (spelling 'succcessfully' as in the template)
+    flows:
+      - "Mobile/Email + captcha -> Next -> POST Loginuser/ValidLoginNew (lookup only; unknown id gets an error and no mail) -> Get OTP / Get Mail -> RegisterUser/ForgotPasswordMail (mail with reset link) or OTP -> new password + confirm -> POST User/UpdateUserPassword -> sign in"
+      - "Go Back -> /login"
+    rules: ["Support tickets: reset mail not received (known complaint class)"]
+
+  - name: Sign Up (new registration)
+    route: "/registration - NewRegistrationComponent (Signup/registration.component.ts:39), lazy RegistrationModule"
+    menu: Sign In > Sign Up
+    purpose: Create a new MargBooks tenant with mobile (and e-mail), OTP, business type, then company creation.
+    fields:
+      - label: Mobile (country picker, India default)
+        id: mobileno (phone)
+        type: text
+        required: true
+        rules: ["India: exactly 10 digits, maxChar 10, digits only (appInputMask)", "country list from Country/List; country guessed from IP (Util/GetCountryName)"]
+      - label: Email
+        id: emailid (email)
+        type: text
+        required: conditional
+        rules: ["Shown for non-India countries; max 50; temporary-mail domains refused"]
+      - label: Have a referral code? (optional)
+        id: referalcode (isReferralCode)
+        type: text
+        required: false
+        rules: ["checked with User/GetPartnerDetailsBss before the OTP is sent; at least 3 characters"]
+      - label: Search country
+        id: searchText
+        type: text
+        required: false
+    buttons: ["SEND OTP / Send OTP & start free", "VERIFY OTP", "Resend OTP", "change (mobile)"]
+    messages:
+      - text: "Please enter a valid mobile number"
+        when: empty or short mobile, no OTP request (seen live)
+      - text: "Please enter a valid email address"
+        when: invalid e-mail (seen live)
+      - text: "Invalid Referral Code"
+        when: unknown referral code (global.ts InvalidPartnerCode)
+      - text: "kindly enter at least 3 characters."
+        when: referral code too short
+      - text: "This Mobile No. is already registered!"
+        when: mobile already registered (checkDublicateUser)  # unverified
+      - text: "E-Mail Already Registered"
+        when: duplicate e-mail (system-kb narrative)
+      - text: "Sign Up / Create your free account / Set up your MargBooks account in 60 seconds / Free for 07 days"
+        when: page headings and promises (old and new layout)
+    flows:
+      - "Mobile -> SEND OTP (validate, referral check) -> OTP -> VERIFY OTP (RegisterUser/CheckOTP) -> RegisterUser/NewSave -> business type step -> LoginUser/Login -> hand-off; the main SPA then opens Create Company directly when the user has no company (isuserdata = 1)"
+    rules:
+      - "Creates a real tenant and sends an SMS: never run on production; on pre-prod needs a clean-up rule"
+      - "Jira: OTP window opened with no mobile; new sign-up showed 'Invalid username / Password' (both must not happen)"
+
+  - name: Business type step (industry)
+    route: "part of the registration flow (business-type.component.html)"
+    menu: Sign Up > after OTP
+    purpose: Choose the trade (business type) of the new company.
+    fields:
+      - label: Select the industry that best fits your business
+        type: select
+        required: true
+        rules: ["Only the 8 active business types (2 Automobile, 3 Billing, 5 Chemist, 8 Garment, 12 Mobile, 13 Pharma Distribution, 17 Supermarket/Grocery, 19 Computer Hardware) - see INDEX.md"]
+    buttons: ["Continue  # unverified"]
+    messages:
+      - text: "the business type cannot be changed after company registration"
+        when: warning on the step (paraphrased in system-kb; exact text not in code-kb)  # unverified
+    flows: []
+    rules: ["The main app Create Company also refuses save without a type: 'Please select business type!'"]
+
+  - name: Hand-off to the main app (/login?c=)
+    route: "<angularAppUrl>login?c=<payload> in newmarg-webangular20 (Login/login.component.ts:182, :222)"
+    menu: none
+    purpose: Carry the signed-in session from the login app to the ERP SPA.
+    fields: []
+    buttons: []
+    messages: []
+    flows:
+      - "login app: credencial = btoa(userid + '/' + password + '/' + new Date() + '/' + apiversion + '/' + countryLinkid + '/' + email + '/' + username + '/' + externalsource); window.location.href = res.Data.angularAppUrl + encodeURIComponent(credencial) (Signin/login.component.ts:595-596, also :658, :672, :716, :1395, :1409; 22 hand-off navigations in 7 files)"
+      - "main SPA LoginComponent.ngOnInit: OAuth sign-out, logoutdata(old SessionId), clearLocalStorage, resetSharedData -> decode c -> sign in (Loginuser/Login) -> Control Room load (StaticData/ItemControlRoom, Company/UpdateCompanyProfileAndUser) -> /dashboard, or the Organisation list (/companymaster, 'Organisation List'), or Create Company for a brand-new user"
+      - "After login localStorage holds LoggedInUserInfo, access_token, SessionId, RoleRight, SortedFinYears, checkedLinkId; cookie isLockScreen exists (seen live)"
+    rules:
+      - "SECURITY (known, documented): the payload is base64 (not encryption) and contains the plain password; it stays in browser history and proxy logs (TC_AUTH_020 NEEDS DECISION). The format is a contract between the two repos - changing one side logs everyone out"
+      - "The login app sends the tenant headers (dbinfolinkid, complinkid, financialYearlinkid, userlinkid) but no Authorization header"
+      - "Header after login shows the company '(CODE)' and 'Books From dd-mm-yyyy to dd-mm-yyyy'; Profile menu has Switch (#switchOnly -> /user-company 'Organisation List'), Edit (#txtUsrProfile), Logout (seen live)"
+
+  - name: Home (landing)
+    route: "/home - HomeComponent (Home/home.component.ts)"
+    menu: Sign In > Home
+    purpose: Landing / marketing shell of the login app; LoginMargBook signs in with Loginuser/ValidLogin and hands off.
+    fields: []
+    buttons: []
+    messages: []
+    flows: ["Home.LoginMargBook -> Global.ValidLogin -> btoa(userid/password/date/apiversion) hand-off"]
+    rules: ["Rarely used directly  # unverified"]
+
+settings:
+  - id: MFA (User Profile toggle)
+    name: Multi-factor authentication per user
+    values: "on / off; MFA phone list"
+    default: off  # unverified
+    effect: "When on, sign-in opens the MFA Verification modal and needs an OTP to Data.MFAPhone"
+  - id: IP restriction (User Profile > IP address)
+    name: IP allow-list per user
+    values: "IP type 1 single  # unverified, 2 list, 3 range"
+    default: none
+    effect: "Sign-in from another IP opens 'IP Address Not Allowed'"
+  - id: Device PIN
+    name: Set My PIN
+    values: "4-digit PIN per browser fingerprint"
+    default: none
+    effect: "Enter PIN signs in without the password; Lock screen in the main app also accepts the PIN"
+  - id: Control Room auto-logout / lock screen
+    name: Auto logout (idle)
+    values: unknown
+    default: unknown  # unverified
+    effect: "Main SPA AppComponent sets idle timeout and the isLockScreen cookie; Jira asks to check it against the Control Room setting (TC_AUTH_045)"
+
+known_issues:
+  - "Hand-off URL carries the base64 password (documented hazard, TC_AUTH_020)"
+  - "No route guards in the login app (all routes public by design)"
+  - "Forgot Pin? always shows the success alert even if the API failed (result ignored, login.component.ts:942-959)"
+  - "OtpLoginComponent (Login Another Way) is not routed - candidate dead code"
+  - "Jira MBC-2864 / MBC-3095 / MBC-403 / MBC-815: valid credentials refused after a data update (support fix on the account)"
+  - "Support: account deactivated for non-usage cannot sign in until support re-activates it (TC_AUTH_043)"
+  - "Support: reset-password mail not received; invited user receives no mail although 'Invitation Sent' shows"
+  - "Mobile app shows 'invalid user id or password' while web works (MB-036209, mobile only)"
+  - "Sign-up Jira: OTP window opened with no mobile; unknown number shown 'Invalid username / Password'"
+
+test_ideas:
+  - "Step 1 empty -> 'Please Enter Mobile No. Or Email Id'; unknown id -> 'Please Enter The Registered Mobile No. Or Email Id'; step 2 empty -> 'Please Enter Password'; wrong password -> 'Please Enter The Valid Password !'"
+  - "Field limits: user id 50, password 16"
+  - "Forgot password: wrong captcha -> 'Wrong captcha number.' with no network call; refresh draws a new captcha; Go Back -> /login; opened from step 2 pre-fills the user id"
+  - "Sign Up: empty / 8-digit mobile -> 'Please enter a valid mobile number'; bad referral -> 'Invalid Referral Code'; 2-char referral -> 'kindly enter at least 3 characters.'"
+  - "Set My PIN with PIN != Confirm PIN -> error and no DeviceManagement call; matching -> 'PIN Created Successfully'"
+  - "After sign-in, open /login?c=<anything> in the main app: it must clear the old session first"
+  - "Logged-out user opening /dashboard is redirected to the login host"
+  - "Company list: Sign In with empty password -> 'Please Enter the Password'"
+  - "Never run MFA / OTP / IP / sign-up / reset flows on production logins; only the shared QA login on pre-prod, one tab at a time (MargBooks allows one tab per login)"
+
+sources:
+  - codekb:md:margweblogin:.claude/docs/auth-flow.md (sections 1, 2, 4)
+  - codekb:md:margweblogin:.claude/docs/ARCHITECTURE.md, .claude/CLAUDE.md (sections 4, 8)
+  - codekb:md:margweblogin:.claude/docs/system-kb/modules/README.md (Sign in, Sign up narratives), app-signin.md, app-signup.md, app-forgetpassword.md, shared.md
+  - codekb:md:margweblogin:.claude/docs/blast-radius/components/_routes.md, _navigation.md, navigation-permissions.md
+  - codekb:code:margweblogin:src/app/Signin/login.component.ts (AuthenticateUser, CheckPin, forgetPin, SendOtp)
+  - codekb:code:margweblogin:src/app/Services/Common.service.ts (handleIPFlow, startOtpProcess)
+  - codekb:code:margweblogin:src/app/Signin/ip-address-otp.component.ts (sendOtp)
+  - codekb:code:margweblogin:src/app/Signup/company-list.component.ts (onSignIn, SingnUpWithPassword)
+  - codekb:code:margweblogin:src/app/Signup/registration.component.ts (sendOtp, SendOtp, ResendOTP, VerifyOTP)
+  - codekb:code:margweblogin:src/app/Component/Shared/datefilter.template.ts (VerifyOTP)
+  - codekb:code:newmarg-webangular20:src/app/Login/login.component.ts (ngOnInit, CheckPin), Component/Shared/lock.component.ts
+  - codekb:api:margbookscoreapi:MargBooks.RegistrationLogin:POST LoginUser/LoginWithOTP, LoginNew, ValidLogin; margerpapi:POST PharmaNxt/SendOTP
+  - codekb:md:margbookscoreapi:.claude/docs/MEASURED-FACTS.md (3b second client repo)
+  - jira:MBC-2864, MBC-3095, MBC-815, MBC-403; support:cluster:login_licence:login
+  - repo: test-cases/library/auth.yaml (TC_AUTH_007-069, live findings on pre-prod)

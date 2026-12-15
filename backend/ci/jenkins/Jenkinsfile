@@ -1,0 +1,300 @@
+// =====================================================================================================
+// MargBooks post-deployment Test Impact Analysis (TIA) - Jenkins pipeline.
+//
+//   Plan ─► Smoke (fail-fast) ─► Fast wave ─► PARTIAL report ─► Rest wave ─► FINAL report (GO / NO-GO)
+//                                                                              └─► Regression wave (optional)
+//
+// Plan = validate map + tests → health check → deployed vs last-GO commits → change detection → impact
+//        → tiered test selection → duration-balanced shards (one per credential slot).
+// Design and how-tos: docs/TIA-PIPELINE.md.  Scripts: backend/ci/tia/.
+//
+// Job: "Pipeline script from SCM", Script Path = backend/ci/jenkins/Jenkinsfile.
+// Plugins: Pipeline, Git, Credentials Binding, Lockable Resources, HTML Publisher, JUnit
+//          (+ Docker Pipeline only if TIA_DOCKER_IMAGE is set; + Timestamper).
+//
+// Jenkins credentials (Manage Jenkins → Credentials), one set per environment:
+//   mb-<env>-cred-<k>     Username with password   MargBooks test login for slot k (k = 1..N)
+//   tia-app-repos         Username with password   read-only token for the app repos (user = token user name)
+//   tia-state-git         Username with password   push to THIS repo's tia-state branch
+//   tia-slack-webhook     Secret text   (optional)
+//   tia-teams-webhook     Secret text   (optional)
+// Lockable resources (Manage Jenkins → System → Lockable Resources): mb-<env>-cred-<k> for every slot.
+//   Any other job that uses one of these logins (nightly suite, Studio agents) must lock the same resource.
+//
+// Triggered by the deploy job, after a SUCCESSFUL deployment:
+//   build job: 'margbooks-tia', wait: false, parameters: [
+//     string(name: 'ENVIRONMENT', value: 'qa'),
+//     string(name: 'DEPLOYED_REPOS', value: "web=${env.GIT_COMMIT}"),
+//     string(name: 'DEPLOYED_AT', value: new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX"))]
+// =====================================================================================================
+import groovy.transform.Field
+
+// ─────────────────────────────────────────────────────────── configuration (edit for your Jenkins)
+@Field final Map ENVIRONMENTS = [
+  qa:      [app: 'https://books5.margbooks.com', login: 'https://accounts.margbooks.com'],   // TODO: QA URLs
+  staging: [app: 'https://books5.margbooks.com', login: 'https://accounts.margbooks.com'],   // TODO: staging URLs
+]
+@Field final String APP_REPOS_JSON = '''{
+  "web":   "https://github.com/<org>/newmarg-webangular20.git",
+  "api":   "https://github.com/<org>/margbookscoreapi.git",
+  "login": "https://github.com/<org>/margweblogin.git"
+}'''                                  // TODO: real clone URLs (HTTPS)
+@Field final String SLOTS          = '1,2,3,4,5'   // credential slots: add ",6" after creating mb-<env>-cred-6
+@Field final String TOOLS_LABEL    = 'tia-tools'   // agents with python 3.11+ and git (plan, reports)
+@Field final String RUNNER_LABEL   = 'playwright'  // agents with node 22 + git that can reach MargBooks
+@Field final String DOCKER_IMAGE   = ''            // e.g. 'mcr.microsoft.com/playwright:v1.65.2-noble' (Linux + Docker agents)
+@Field final int    SMOKE_TIMEOUT  = 20            // minutes per shard
+@Field final int    FAST_TIMEOUT   = 60
+@Field final int    REST_TIMEOUT   = 900           // full regression ≈ 15 h on 5 slots: self-hosted agents have no 6 h cap
+
+// ─────────────────────────────────────────────────────────── run state (filled by the Plan stage)
+@Field Map PLAN = [:]          // wave -> [slots: ['1','3'], serial: true/false]
+@Field List RESULT_STASHES = []
+@Field String MODE = ''
+@Field Map VERDICT = [:]       // stage -> verdict
+
+pipeline {
+  agent none
+  options {
+    timestamps()
+    skipDefaultCheckout()
+    buildDiscarder(logRotator(numToKeepStr: '60', artifactNumToKeepStr: '20'))
+  }
+  parameters {
+    choice(name: 'ENVIRONMENT', choices: ['qa', 'staging'], description: 'Where the app was deployed')
+    string(name: 'DEPLOYED_REPOS', defaultValue: '', description: 'Repos this deployment changed: web=<sha>,api=<sha>,login=<sha>. Empty = every repo at its default-branch head')
+    choice(name: 'MODE', choices: ['impacted+smoke', 'impacted-only', 'full'], description: 'A GLOBAL change forces full anyway')
+    string(name: 'BASE_SHA', defaultValue: '', description: 'Compare from (empty = the last commit that got GO here)')
+    choice(name: 'REMAINING', choices: ['async', 'skip', 'required'], description: 'Tier 4 (all other tests): after the final report / never / counts for the verdict')
+    string(name: 'BUDGET_MINUTES', defaultValue: '20', description: 'Wall-time budget of the fast wave (the partial report)')
+    string(name: 'DEPLOYED_AT', defaultValue: '', description: 'Deployment time (shown in the report)')
+  }
+
+  stages {
+    stage('TIA') {
+      // one TIA run per environment at a time; a second deployment queues (never cancels: settings put-back)
+      options { lock(resource: "tia-${params.ENVIRONMENT}") }
+      stages {
+
+        stage('Plan') {
+          steps {
+            script { node(TOOLS_LABEL) {
+              checkout scm
+              def envCfg = ENVIRONMENTS[params.ENVIRONMENT]
+              def py = pyBootstrap()
+              def n = SLOTS.split(',').size()
+              env.TIA_STARTED_EPOCH = "${(currentBuild.startTimeInMillis / 1000) as long}"   // report: wall time
+              run("${py} backend/ci/tia/validate.py --slots ${n}")
+              run("${py} backend/ci/tia/health_check.py --url ${envCfg.login} --url ${envCfg.app}")
+              withCredentials([usernamePassword(credentialsId: 'tia-state-git', usernameVariable: 'TIA_STATE_USER', passwordVariable: 'TIA_STATE_TOKEN')]) {
+                run("${py} backend/ci/tia/state_git.py load --dir .tia-state")
+              }
+              withCredentials([usernamePassword(credentialsId: 'tia-app-repos', usernameVariable: 'APP_REPOS_USER', passwordVariable: 'APP_REPOS_TOKEN')]) {
+                withEnv(["TIA_APP_REPOS=${APP_REPOS_JSON.replaceAll('\\s', '')}", "TIA_ENV=${params.ENVIRONMENT}",
+                         "TIA_DEPLOYED_REPOS=${params.DEPLOYED_REPOS}", "TIA_INPUT_BASE=${params.BASE_SHA}"]) {
+                  run("${py} backend/ci/tia/resolve_targets.py --state .tia-state --workdir _app --out out/targets.txt")
+                }
+              }
+              def targets = readFile('out/targets.txt').readLines().findAll { it.trim() }
+              run("${py} backend/ci/tia/detect_changes.py ${targets.collect { "--repo ${it}" }.join(' ')} --out out/changes.json")
+              run("${py} backend/ci/tia/build_dep_graph.py ${targets.collect { "--repo ${it.split(':')[0]}" }.join(' ')} --out out/dep-graph.json")
+              run("${py} backend/ci/tia/impact.py --changes out/changes.json --dep-graph out/dep-graph.json --mode ${params.MODE} --out out/impact.json")
+              run("${py} backend/ci/tia/select_tests.py --impact out/impact.json --history .tia-state/history.json --shards ${n} " +
+                  "--budget-minutes ${params.BUDGET_MINUTES} --remaining ${params.REMAINING} --out out/manifest.json")
+              run("${py} backend/ci/tia/shard.py --manifest out/manifest.json --slots ${SLOTS} --out out/shards")
+
+              for (w in ['smoke', 'fast', 'rest', 'regression']) {
+                def slots = readFile("out/shards/${w}/slots.txt").trim()
+                PLAN[w] = [slots: slots ? slots.split(/\s+/) as List : [], serial: readFile("out/shards/${w}/serial.txt").trim() != '']
+              }
+              MODE = readFile('out/mode.txt').trim()
+              currentBuild.description = "${params.ENVIRONMENT} · ${MODE} · " + PLAN.collect { k, v -> "${k}:${v.slots.size()}${v.serial ? '+s' : ''}" }.join(' ')
+              stash name: 'tia-plan', includes: 'out/**'
+              archiveArtifacts artifacts: 'out/**', fingerprint: false
+              echo "Plan: mode ${MODE}; waves ${PLAN}"
+            } }
+          }
+        }
+
+        stage('Smoke') {
+          when { expression { hasWork('smoke') } }
+          steps { script { runWave('smoke', true, SMOKE_TIMEOUT) } }
+        }
+
+        stage('Fast wave') {
+          when { expression { hasWork('fast') && !VERDICT.smokeFailed } }
+          steps { script { runWave('fast', false, FAST_TIMEOUT) } }
+        }
+
+        stage('Partial report') {
+          steps { script { node(TOOLS_LABEL) { report('partial', ['smoke', 'fast']) } } }
+        }
+
+        stage('Rest wave') {
+          when { expression { hasWork('rest') && !VERDICT.smokeFailed } }
+          steps { script { runWave('rest', false, REST_TIMEOUT) } }
+        }
+
+        stage('Final report') {
+          steps {
+            script {
+              node(TOOLS_LABEL) {
+                report('final', ['smoke', 'fast', 'rest'])
+                saveState('final')
+              }
+              def v = VERDICT.final
+              currentBuild.description += " · ${v}"
+              if (v != 'GO') {
+                // FAILURE = the promotion gate; the regression wave below still runs for the history
+                currentBuild.result = 'FAILURE'
+              }
+            }
+          }
+        }
+
+        stage('Regression wave (Tier 4)') {
+          when { expression { params.REMAINING == 'async' && hasWork('regression') && !VERDICT.smokeFailed } }
+          steps { script { runWave('regression', false, REST_TIMEOUT) } }
+        }
+
+        stage('Regression report') {
+          when { expression { params.REMAINING == 'async' && hasWork('regression') && !VERDICT.smokeFailed } }
+          steps { script { node(TOOLS_LABEL) { report('regression', ['smoke', 'fast', 'rest', 'regression']); saveState('regression') } } }
+        }
+      }
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════ helpers
+
+def hasWork(String wave) { PLAN[wave] && (PLAN[wave].slots || PLAN[wave].serial) }
+
+/** sh on Linux/macOS agents, bat on Windows agents: every command is a plain python/node/npm call. */
+def run(String cmd) { isUnix() ? sh(cmd) : bat(cmd) }
+
+/** A venv with PyYAML in the workspace; returns the interpreter path. TIA_PYTHON overrides the base python. */
+def pyBootstrap() {
+  if (isUnix()) {
+    sh "${env.TIA_PYTHON ?: 'python3'} -m venv .tia-venv && .tia-venv/bin/python -m pip install -q pyyaml==6.0.2"
+    return '.tia-venv/bin/python'
+  }
+  bat "${env.TIA_PYTHON ?: 'py -3'} -m venv .tia-venv && .tia-venv\\Scripts\\python.exe -m pip install -q pyyaml==6.0.2"
+  return '.tia-venv\\Scripts\\python.exe'
+}
+
+/** One wave: the shards in parallel (one per credential slot), then the @serial tests alone. */
+def runWave(String wave, boolean failFast, int timeoutMin) {
+  def branches = [:]
+  for (s in PLAN[wave].slots) {
+    def slot = s
+    branches["${wave} · slot ${slot}"] = { shard(wave, slot, false, failFast, timeoutMin) }
+  }
+  if (failFast) { branches.failFast = true }       // smoke: one red shard aborts the others
+  try {
+    if (branches) { parallel branches }
+    if (PLAN[wave].serial) { shard(wave, '1', true, failFast, timeoutMin) }
+  } catch (e) {
+    if (failFast) {
+      VERDICT.smokeFailed = true
+      unstable("Smoke failed: the deployment is broken. Later waves are skipped; the report says NO-GO.")
+    } else {
+      throw e
+    }
+  }
+}
+
+/**
+ * One shard = one credential = one browser. The credential is LOCKED first (lockable resource
+ * mb-<env>-cred-<slot>), so no other job or run can sign in with it meanwhile (one tab per MargBooks login);
+ * only then an executor is taken.
+ */
+def shard(String wave, String slot, boolean serial, boolean failFast, int timeoutMin) {
+  def credId = "mb-${params.ENVIRONMENT}-cred-${slot}"
+  def tag = "${wave}-${serial ? 'serial' : slot}"
+  def envCfg = ENVIRONMENTS[params.ENVIRONMENT]
+  lock(resource: credId) {
+    node(RUNNER_LABEL) {
+      def body = {
+        timeout(time: timeoutMin, unit: 'MINUTES') {
+          checkout scm
+          unstash 'tia-plan'
+          withCredentials([usernamePassword(credentialsId: credId, usernameVariable: 'MARGBOOKS_USER', passwordVariable: 'MARGBOOKS_PASS')]) {
+            withEnv(["MARGBOOKS_APP_URL=${envCfg.app}", "MARGBOOKS_LOGIN_URL=${envCfg.login}"]) {
+              run('npm ci --prefix test-scripts --no-audit --no-fund')
+              // the Playwright image has the browsers; a plain agent installs chromium once (cached in ~/.cache/ms-playwright)
+              if (!DOCKER_IMAGE) { run('npm exec --prefix test-scripts -- playwright install chromium') }
+              run("node backend/ci/tia/run-shard.mjs --wave ${wave} --slot ${slot}${serial ? ' --serial' : ''}${failFast ? ' --fail-fast' : ''}")
+            }
+          }
+        }
+      }
+      def inImage = { Closure c -> DOCKER_IMAGE ? docker.image(DOCKER_IMAGE).inside('--ipc=host --init') { c() } : c() }
+      try {
+        if (failFast) {
+          inImage(body)
+        } else {
+          // a crashed shard must not stop the others: its tests show up as "not run" -> INCOMPLETE
+          catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', message: "shard ${tag} crashed") { inImage(body) }
+        }
+      } finally {
+        archiveArtifacts artifacts: "res-${tag}/**", allowEmptyArchive: true
+        stash name: "res-${tag}", includes: "res-${tag}/results.json,res-${tag}/junit.xml", allowEmpty: true
+        RESULT_STASHES << "res-${tag}".toString()
+      }
+    }
+  }
+}
+
+/** Merge every shard of the given waves into one report, publish it, notify. */
+def report(String stage, List waves) {
+  checkout scm
+  unstash 'tia-plan'
+  def py = pyBootstrap()
+  dir('dl') {
+    deleteDir()
+    for (name in RESULT_STASHES.findAll { s -> waves.any { w -> s.startsWith("res-${w}-") } }) {
+      unstash name          // -> dl/res-<wave>-<slot>/results.json
+    }
+  }
+  def out = "report-${stage}"
+  withEnv(["DEPLOY_ENV=${params.ENVIRONMENT}", "DEPLOY_TIME=${params.DEPLOYED_AT}", "TIA_RUN_URL=${env.BUILD_URL}"]) {
+    run("${py} backend/ci/tia/merge_report.py --results-dir dl --manifest out/manifest.json --impact out/impact.json --stage ${stage} --out ${out}")
+  }
+  VERDICT[stage] = readFile("${out}/verdict.txt").trim()
+  publishHTML(target: [reportDir: out, reportFiles: 'index.html', reportName: "TIA ${stage} report",
+                       keepAll: true, alwaysLinkToLastBuild: true, allowMissing: false])
+  if (stage == 'final') { junit allowEmptyResults: true, testResults: "${out}/junit.xml" }
+  archiveArtifacts artifacts: "${out}/**"
+  echo readFile("${out}/summary.md")
+
+  def quietOn = stage == 'final' ? '' : '--only-on NO-GO,INCOMPLETE'
+  withOptionalSecret('tia-slack-webhook', 'SLACK_WEBHOOK_URL') {
+    withOptionalSecret('tia-teams-webhook', 'TEAMS_WEBHOOK_URL') {
+      run("${py} backend/ci/tia/notify.py --summary ${out}/summary.json ${quietOn}")
+    }
+  }
+}
+
+/** History always; the last-tested baseline only moves on GO (update_state.py decides). */
+def saveState(String stage) {
+  def py = pyBootstrap()
+  withCredentials([usernamePassword(credentialsId: 'tia-state-git', usernameVariable: 'TIA_STATE_USER', passwordVariable: 'TIA_STATE_TOKEN')]) {
+    run("${py} backend/ci/tia/state_git.py load --dir .tia-state")
+    run("${py} backend/ci/tia/update_state.py --state .tia-state --env ${params.ENVIRONMENT} --report report-${stage} --impact out/impact.json")
+    run("${py} backend/ci/tia/state_git.py save --dir .tia-state --message \"TIA ${params.ENVIRONMENT} ${env.BUILD_TAG} ${stage}: ${VERDICT[stage]}\"")
+  }
+  if (stage == 'regression') { run("${py} backend/ci/tia/metrics.py --history .tia-state/history.json") }
+}
+
+/** withCredentials for a secret that may not exist (webhooks are optional). */
+def withOptionalSecret(String id, String var, Closure body) {
+  def ran = false
+  try {
+    withCredentials([string(credentialsId: id, variable: var)]) { ran = true; body() }
+  } catch (e) {
+    if (ran) { throw e }    // the body itself failed: do not run it twice
+    echo "credential ${id} not set: skipped"
+    body()
+  }
+}

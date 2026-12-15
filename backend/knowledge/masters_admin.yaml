@@ -1,0 +1,1090 @@
+# MargBooks knowledge base - area: masters_admin
+# Built read-only from the code-kb MCP (production code + docs + Jira + careportal) and repo hints
+# (config/menu_sequence.json, locators/margbooks.yaml, config/control_room.json, the earlier UI crawl
+# artifacts/learning/ui/_earlier_20261203_175914/{sidebar,pages}.json, test-cases/library/*.yaml).
+# Lines ending in "# unverified" were NOT confirmed by a code-kb result (repo hint, careportal text, or inference).
+# No passwords, tokens or login URLs are stored here.
+
+area: masters_admin
+summary: |
+  Everything around the bills: sign-in, choosing the organisation (company) and financial year, the main menu,
+  users / roles / rights (User Power), company / branch setup, financial year creation, print formats, the small
+  masters (Area, Route, Unit, Station, Transport, M.R.), the Utilities & Tools screens (Data Backup, Import,
+  Transaction Locking, Merge Master, Repair DB ...) and the dashboard.
+  Sign-in lives in a separate app (margweblogin, accounts*.margbooks.com): user id -> password (or OTP / PIN / QR)
+  -> optional MFA and IP allow-list -> account pick -> hand-off to the main SPA. In the SPA the Organisation list
+  (/companymaster) picks the company; the dashboard has a 'Financial Year' dropdown to switch year.
+  Rights: a Role has per-menu check boxes (Full / Create / Edit / View / Delete / Print / Export / Cancel) plus
+  "Common Rights" (User Power ids). The browser hides/blocks; the backend does NOT enforce menu rights or
+  User Power, and Transaction Locking is also client-side only - a test must check the screen, not trust the API.
+  Control Room ids in the registry (e.g. 54 Route Master) differ from the ddl ids on the Control Room page
+  (e.g. select#ddl379); both are given below where known.
+  Most small masters follow one pattern: list (ag-grid) + add/edit modal, client duplicate check on key-up,
+  server duplicate check in the DAL, soft delete (isdelete), delete blocked when the record is used.
+
+screens:
+
+  # ------------------------------------------------------------------ sign-in app (margweblogin)
+  - name: Sign In
+    route: "/ and /login (login app, NewLoginComponent in Signin/login.component.ts)"
+    menu: none (before the app opens)
+    purpose: Sign in with Mobile / Email ID then Password, or Login with OTP, Sign In by Email, Sign In by Scanning QR Code.
+    fields:
+      - label: Mobile / Email ID
+        id: userid
+        type: text
+        required: true
+        rules:
+          - "Valid when it is an e-mail (pattern ^[a-zA-Z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$) or an Indian mobile ^[6-9]\\d{9}$ (emailOrMobileValidator)"
+          - "locator hint: input#userid / input[name=username], placeholder 'Email address or mobile number'  # unverified"
+      - label: Password
+        id: password
+        type: text
+        required: true
+        rules: ["Second step after CONTINUE  # unverified"]
+      - label: Enter PIN / Set My PIN / Forgot Pin? / Remove PIN
+        type: button
+        required: false
+        rules: ["Optional device PIN flow (Loginuser/LoginWithPin, RegisterUser/DeviceManagement)"]
+    buttons: ["SIGN IN / CONTINUE  # unverified", "Login With OTP", "Set My PIN", "Forgot Pin?", "Back"]
+    messages:
+      - text: "Invalid OTP."
+        when: OTP login with OTP 0 / empty (API LoginUser/LoginWithOTP)
+      - text: "Please Enter Mobile No. Or Email Id"
+        when: CONTINUE with empty user id  # unverified
+      - text: "Please Enter Password"
+        when: password step submitted empty  # unverified
+      - text: "Please Enter The Valid Password"
+        when: wrong password  # unverified
+      - text: "Do you want to logout?"
+        when: the user is already logged in on another device (system-kb login narrative)
+    flows:
+      - "1 user id -> CONTINUE -> 2 password -> SIGN IN -> (optional) device PIN -> (when Data.MFAPhone set) 'MFA Verification' modal -> (when the API rejects the IP) IP allow-list modals -> /companylist/:type when several accounts match -> hand-off to the main SPA (window.location.href = Data.angularAppUrl + payload)"
+      - "Forgot password: forgetPassword screens -> RegisterUser/ForgotPasswordMail -> User/UpdateUserPassword"
+    rules:
+      - "Two login components exist; routes use Signin/login.component.ts (NewLoginComponent); Login/login.component.ts is the older shell"
+      - "MargBooks allows one session per login on a device; a second sign-in asks to log out the other"
+
+  - name: Select an account (company list in the login app)
+    route: /companylist/:type
+    menu: none
+    purpose: When one mobile/e-mail maps to several accounts, pick the account and enter its password.
+    fields:
+      - label: Enter password
+        id: "passwords[data.usermasterLinkid]"
+        type: text
+        required: true
+      - label: Enter the code shown above
+        type: text
+        required: conditional
+        rules: ["Captcha, with '↻ Refresh Captcha'"]
+    buttons: ["Sign In", "Verify & Continue", "↻ Refresh Captcha"]
+    messages:
+      - text: "Welcome back!"
+        when: heading
+      - text: "Select an account to sign in"
+        when: heading
+      - text: "Wrong captcha number."
+        when: wrong captcha  # unverified
+    flows: ["pick account -> password -> Sign In (LoginUser/ValidLoginNew) -> OTP (RegisterUser/CheckOTP) when asked"]
+    rules: []
+
+  - name: IP Address restriction
+    route: none (modals IpAddressComponent / ip-address-otp / ip.notallowed / ReconfigureIpAddressComponent)
+    menu: "login flow, and User Profile > IP address"
+    purpose: Allow-list of IPs per user; sign-in from another IP is refused with 'IP Address Not Allowed'.
+    fields:
+      - label: IP Name
+        id: IPName
+        type: text
+        required: true
+      - label: IP type (single / list / range)
+        id: IPType
+        type: select
+        required: true
+        rules: ["type 2 needs at least one IPFrom; type 3 needs IPFrom and IPTo"]
+    buttons: ["Reset IP Address", "Remove IP Restriction", "Reconfigure IP Restriction"]
+    messages:
+      - text: "No changes to save."
+        when: save without changing the form
+      - text: "IP Name is required."
+        when: IP Name blank
+      - text: "Please enter at least one IP Address."
+        when: type 2 and no IP entered
+      - text: "IP Address Not Allowed"
+        when: sign-in from an IP not in the list (screen title)
+    flows: ["'Verify your identity' OTP to e-mail or mobile before resetting/removing the restriction"]
+    rules: []
+
+  # ------------------------------------------------------------------ organisation / company
+  - name: Organisation List (company selection)
+    route: /companymaster
+    menu: "Profile > Switch (company switch), also shown right after sign-in  # unverified"
+    purpose: List of organisations (CompanyMaster rows with ParentCompLinkid == 0) with branches as child rows; opening a row makes it the working company.
+    fields:
+      - label: Search here..
+        id: searchItems
+        type: text
+        required: false
+        rules: ["locator hint input[placeholder='Search here..']  # unverified"]
+    grid_columns:
+      - label: Company name / branches (tree)
+        type: grid
+        rules: ["two visible levels: organisation and its direct branches (getChild only keeps direct children)"]
+    buttons: ["open row (double click / cellClicked)", "close"]
+    messages:
+      - text: "Organisation List"
+        when: page heading  # unverified
+    flows:
+      - "double-click a row -> redirectTodashboard: resets shared data, stores the selected company, reloads Control Room (StaticData/ItemControlRoom, Company/UpdateCompanyProfileAndUser), goes to /dashboard"
+    rules:
+      - "Everything after the switch is scoped by complinkid: items, ledgers, vouchers and Control Room of company A must not show in company B"
+
+  - name: Create / Modify Company (Organisation) and Branch
+    route: /companymaster/company (organisation), /companymaster/branch (branch)
+    menu: "Master > Branch Master > Branch List > New (branch); Company from the Organisation list"
+    purpose: Company profile - name, GST, address, business type, financial year, licences, contacts, logo.
+    fields:
+      - label: Company Name
+        id: txtcompname / compname
+        type: text
+        required: true
+        rules: ["DB compname nvarchar(60) (usp_mob_CompanyUpdate)", "duplicate checked on save via Company/CheckDuplicateData"]
+      - label: Have GSTIN?
+        id: onGSTSwitchChange switch
+        type: checkbox
+        required: false
+        rules: ["when the registration type is 'Unregistered' gstin and gstinregdate are cleared and lose their validators"]
+      - label: GSTIN
+        id: gstnumber / gstin
+        type: text
+        required: conditional
+        rules:
+          - "checked on input by CheckValidGSTNo (server Util/CheckGSTIN with the state code)"
+          - "invalid GSTIN on save -> warning AlertMsg.ValidGst, focus back to tab 1 / gstnumber"
+          - "entering a GSTIN fills company details; a GSTIN with another state code asks 'State code not matched'"
+      - label: Address
+        id: address1 / address2 / address3
+        type: text
+        required: false
+        rules: ["DB nvarchar(60) each"]
+      - label: Country
+        id: ddlcountry / modelCountry
+        type: lookup
+        required: true
+      - label: State
+        id: ddlstate
+        type: lookup
+        required: true
+        rules: ["checkValidationInCountryAndState on blur"]
+      - label: Pin Code
+        type: text
+        required: false
+      - label: Code / Branch Code
+        type: text
+        required: conditional
+        rules: ["branch only; generated on name blur (createBranchCode); duplicate check on key-up (checkBranchCodeDuplicacy)"]
+      - label: Business Type
+        type: select
+        required: true
+        rules: ["businessTypeChangeHandler; drives trade-wise defaults (Control Room per business type)"]
+      - label: Calender Type
+        type: select
+        required: false
+      - label: Financial Year From / To
+        type: date
+        required: true
+        rules: ["financialYearFromChange / financialYearToChange; list from Company/GetFinancialYears"]
+      - label: Drug licence captions
+        type: text
+        required: false
+        settings: ["CR 4307 'Rename Drug Lic.No: 3' gives the 4th licence caption"]
+        trades: ["chemist / pharma"]
+      - label: E-mail (more e-mails), Website, Logo upload
+        type: text
+        required: false
+        rules: ["validateEmail, validateUrl on blur"]
+    buttons: ["Save", "Edit Upload", "Delete (logo)", "SetAgency", "Register Now"]
+    messages: []
+    flows:
+      - "Tabs: Basic Info, Details, Contact Details, More Info"
+      - "Save -> Company/CheckDuplicateData -> Company/Save -> (branch) Company/branchledgeredit -> Profiler/Save (centralised Control Room for the new company)"
+    rules:
+      - "The same component serves organisation and branch (currentPath == '/companymaster/branch')"
+      - "Branch caption comes from Control Room (Getbranchcaption)"
+      - "Agency selection filter uses CR 4336 'Fetch detail On the basis of Barcode'"
+
+  - name: Branch Master List
+    route: /companymaster/branchList
+    menu: Master > Branch Master > Branch Master List
+    purpose: Branches of the organisation (needs Multi branch management on).
+    fields: []
+    buttons: ["New", "Edit", "Delete"]
+    messages: []
+    flows: ["Other Branch Master menus: Price List (/companymaster/price), Branch Master Transfer (/companymaster/branchadmin?id=2), Pending Branch Master List (/companymaster/branchtransfer?id=1), Min/Max Qty (/companymaster/reorderqty)"]
+    rules: ["Branch companies (ParentCompLinkid > 0) cannot create a financial year ('Access Denied.')"]
+
+  # ------------------------------------------------------------------ navigation
+  - name: Main menu (sidebar) - full tree
+    route: n/a
+    menu: left sidebar
+    purpose: Top-level menus and children as seen in the QA companies (earlier crawl sidebar.json); items depend on the role and plan.
+    fields: []
+    buttons:
+      - "Dashboard (Alt + H)"
+      - "Master > Branch Master Master > Branch Master List | Price List | Branch Master Transfer | Pending Branch Master List | Min/Max Qty"
+      - "Master > Accounts Master > Ledger (/partymaster/list) | Group (/mstr/accountgroup) | Sale (/mstr/sale-type) | Purchase (/mstr/purchase-type) | Cost Centre > Cost Centre Group (/mstr/costcentregroup), Cost Centre Master (/mstr/costcentre)"
+      - "Master > Inventory Master > Item (/item-master/list) | Store (/mstr/store) | Rack Management | Rack | Agency (/agency-master/list) | Category | Multi Group | Salt | HSN/SAC | Unit (/mstr/unit) | Manufacturer"
+      - "Master > Rate Master > Party Wise Special Rate | Price List"
+      - "Master > Discount Master > Party Wise Agency Discount | Agency General Discount | Item wise Discount"
+      - "Master > Other Master > Customer (/chemist/patient) | Transport (/mstr/transport) | Doctor (/chemist/doctor) | Prescription | Station (/mstr/station)"
+      - "Master > Opening Balance > Ledger (/partymaster/opening-ledger) | Stock (/mstr/opening-stock)"
+      - "Master > Sales Promotions (/mstr/scheme/list) | TDS (/mstr/TDS) | Currency > Multi Currency, Exchange Rate | Party Incentive | Bundle (/mstr/combopack)"
+      - "Sale > Bill | Challan | Online Order | Quotation | Counter Sale | Stock Issue | Order | Return | Return Challan | Receive Challan | Draft | Fast Scanning | Price Diff.Sale C/N | Price Diff.Sale D/N"
+      - "Purchase > Bill | Challan | Quotation | Stock Receive | Order | Return | Return Challan | Issue Challan | BarCode Generation | Price Diff.Pur C/N | Price Diff.Pur D/N | purchase draft"
+      - "Accounting Trans. > P.D.Cheques Payment | P.D.Cheques /Cash | Receipt | Payment | Debit Note | Credit Note | Contra | Journal | PDC Cheque (Pay in Slip, Cheque Clearance, PDC Analytical Reports, Advance Cheque - Supplier/Customer) | Bank Reconciliation"
+      - "Stock Management > Stock Transfer | Physical Stock | Conversion (One To Many, Many To One) | Bill of Materials (Material Master, Material Issue, Material Receive, Material Direct Recieve)"
+      - "Daily Cashbook > Open/Close Cashday | Cash Deposits | Manage Approvals | Cash Transfer"
+      - "Banking > Online Payment | Online Statement | Onilne Reconciliation | Cheque Management"
+      - "Staff Register > Attendance & Payroll | Approvals & Leave | Run Payroll | Advances & Loans | Report | Settings (subscription add-on)"
+      - "Report | Other Products | Digital > Payment Device, Map Payment Device | CRM > Loyalty Management System, Home Delievery, Pending Approvals | Utilities & Tools (/mb/utillity-menu) | Online Store"
+    messages: []
+    flows:
+      - "Menu rows come from MenuMaster (super admin) or the tenant rolemenumaster (every other role) via UserConfiguration/RoleMenuData; Help/Settings/Shortcut/History/Profile/Logout sit in the header"
+      - "Keyboard shortcuts shown in the Shortcut panel: SALE BILL Alt + N, SALE BILL LIST Alt + M, SALE BILL CHALLAN Alt + C, PURCHASE BILL Alt + P, RECEIPT Alt + R, PAYMENT Ctrl + F2, COUNTER SALE Alt + A, ITEM LIST Alt + I, LEDGER LIST Alt + L, SETTINGS Ctrl+I, COMPANY F9, GROUP F8, ITEM LEDGER F4, STOCK ISSUE Alt + K, STOCK RECEIVE Alt + U, PARTY WISE OUTSTANDING Alt+O, RE-ORDER Ctrl+F1, FAST SCANNING CTRL + B, CALCULATOR Alt + F12  # unverified"
+    rules:
+      - "Spellings in the live menu are as shown ('Onilne Reconciliation', 'Home Delievery', 'Material Direct Recieve', 'purchase draft')  # unverified"
+      - "Unknown route for a role -> error page 'Oops! You are not authorized.'  # unverified"
+
+  - name: Utilities & Tools
+    route: /mb/utillity-menu
+    menu: Utilities & Tools
+    purpose: Hub page of tools; entries are hidden when the plan feature is disabled (UtilityMenuComponent.isplandisblecheckcss, e.g. Cost Reposting needs feature C00086).
+    fields: []
+    buttons:
+      - "Approval Process | Barcode Template | Cost Reposting | Data Backup (/setup/backup) | DataSync Details | Download From Server (/setup/TransactionDownload) | Download Invoice Design | Ease Of Gst | Edit Outstanding | Error Checking (/setup/correctData) | Export-Import Manager | Import Method (/setup/importmethod) | Invoice Design (/setup/managetemplate) | Invoice Template | Link Unit UQC | Merge Master (/setup/MergeMaster) | Multi-Editing | New Financial Year (/other/financialyear) | Non Working Data | Rearrange (/setup/rearrange) | Rebuilding Books (/setup/error-checking) | Recycle Bin | Repair DataBase (/setup/repairdb) | Repair Index (/setup/alterindex) | Report Designer (/setup/Customtemplate) | Scheduler | Service Provider | Tally Export | Transaction Import (/setup/transactionimport) | Transaction Locking (/support/txn-locking)"
+    messages: []
+    flows: ["Esc on a tool returns to /mb/utillity-menu (Data Backup)"]
+    rules: ["Routes are case-sensitive: /setup/transactionimport (ImportMethodComponent) and /setup/Transactionimport (Transactionimport) are different screens"]
+
+  - name: Dashboard
+    route: /dashboard (also /)
+    menu: Dashboard
+    purpose: Home page - sale/purchase figures, profit, due payments, charts, getting-started, Financial Year switch, branch switch.
+    fields:
+      - label: Financial Year
+        type: select
+        required: false
+        rules: ["changeFinacialYear; list from Company/GetFinancialYears; switching asks to confirm ('Yes')"]
+      - label: Branch
+        type: select
+        required: false
+        rules: ["branchChange"]
+      - label: Date filter (Today / custom)
+        type: date
+        required: false
+        rules: ["onDateKeyUp, CustomDate"]
+    buttons: ["refresh (refreshDashBoard)", "Settings (gear) -> Dashboard Setting", "goToControlRoom", "goToMultiEditing"]
+    messages:
+      - text: "Last Sync :"
+        when: header text beside 'Dashboard'  # unverified
+    flows:
+      - "Settings icon -> 'Dashboard Setting' window -> 'User Access & Privileges' -> Configure -> User List (careportal 296923)"
+    rules:
+      - "Figures come from DashBoard/* and Reports/GetProfitandloss; Jira shows repeated mismatches with Sale Analysis / registers - always compare with a report"
+
+  - name: Dashboard configuration
+    route: /dash-config
+    menu: Dashboard > settings  # unverified
+    purpose: Build custom dashboards (charts) per user.
+    fields:
+      - label: Dashboard
+        id: dashboard
+        type: select
+        required: false
+      - label: Dashboard Name
+        id: dashboardName
+        type: text
+        required: true  # unverified
+      - label: Users
+        id: userList
+        type: select
+        required: false
+    buttons: ["add chart", "Save"]
+    messages: []
+    flows: ["DashBoard/List, DashBoard/UserList, DashBoard/Save"]
+    rules: []
+
+  # ------------------------------------------------------------------ users / roles / rights
+  - name: User List / Roles (User Master)
+    route: "/mstr/usermaster (route 'usermaster' in other.masters.module.ts:142, lazy 'mstr'); role editor /mstr/user-config/:name (line 149)"
+    menu: "Dashboard Settings icon > User Access & Privileges > Configure (careportal)"
+    purpose: Two tabs - User (invite, edit, activate/deactivate, delete, Change Power) and Role (New, Edit, Clone, Delete).
+    fields:
+      - label: Search
+        id: searchItems
+        type: text
+        required: false
+    grid_columns:
+      - label: User name / Email / Mobile / Role / Status  # unverified
+        type: grid
+    buttons: ["Invite User", "Edit", "Delete", "Change Power", "Roles", "New (role)", "Edit (role)", "Clone (role)", "Delete (role)"]
+    messages:
+      - text: "Sorry, Pre-defined roles can't be deletable or editable, clone the role instead"
+        when: edit or delete a predefined role (AlertMsg.Predeineduser)
+      - text: "Selected role can't be deletable, it's used by N user's"
+        when: deleting a role in use (N = number of users)
+      - text: "Super admin role can't be editable"
+        when: Change Power on the Super Admin user
+      - text: "Do you want to delete selected role ?"
+        when: delete role confirm  # unverified
+    flows:
+      - "Role tab > New -> UserConfigComponent popup (create role); Edit -> same popup with the role; Clone -> new role from a source role (type a new name); Delete -> confirm -> UserConfiguration/RoleSave with isdelete = 1"
+      - "User tab > Change Power -> /mstr/user-config/<name>_<userlinkid> (title 'User Configurations')"
+      - "Status change -> User/UpdateUserStatus"
+    rules:
+      - "Fixed role ids: 237641991 Super Admin, 113942887 Admin, 492040292 Manager (default role of a new user), 150174331 Operator"
+      - "Guards are client-side only (backend does not check menu rights)"
+
+  - name: Invite User / Update User
+    route: none (modal AddNewUser, add.user.new.component.ts)
+    menu: User List > Invite User
+    purpose: Create or edit an operator with role, companies, stores, categories and agencies.
+    fields:
+      - label: Email ID
+        id: emailid
+        type: text
+        required: true
+        rules: ["pattern REGEX.emaildoubledot; max 60; disabled on Update", "duplicate in the grid -> 'Email ID already a part of this organisation.'-style error (field name + text)"]
+      - label: Mobile No.
+        id: mobileno
+        type: text
+        required: true
+        rules: ["digits only; India: exactly 10, other countries 5-17; disabled on Update; NOT checked for duplicates on the client"]
+      - label: User Id / User Name
+        id: username / name
+        type: text
+        required: true
+        rules: ["username max 50, name max 40; requiredWithMinLength"]
+      - label: Password / Confirm Password
+        id: userpassword / confirmpassword
+        type: text
+        required: conditional
+        rules: ["validatePassword on key-up; confirm must match (onConfirmPasswordChanged)"]
+      - label: Status
+        id: isactive
+        type: select
+        required: true
+        rules: ["default 1 (active)"]
+      - label: Role
+        id: operatortype
+        type: select
+        required: true
+        rules: ["default 492040292 (Manager)"]
+      - label: Copy Powers
+        id: copypowerlinkid
+        type: select
+        required: false
+      - label: Company / Store / Category / Item company mapping
+        id: seletedCompanyData
+        type: select
+        required: conditional
+        rules: ["companies -> umapdata; stores moduleType 1, categories 3, item companies 4"]
+      - label: More options (DOB, Address, Aadhaar, Photo, Reporting to)
+        id: moreoption
+        type: checkbox
+        required: false
+        rules: ["adhaarno max 16, address max 80"]
+    buttons: ["Invite User / Update", "close (x)"]
+    messages:
+      - text: "User Invited Successfully"
+        when: save of a new user  # unverified
+      - text: "Allowed 2 users only"
+        when: plan user limit reached  # unverified
+    flows: ["saveData -> User/SaveUser (ActionType A new / E edit)"]
+    rules:
+      - "Server: inviting an e-mail that already exists in the main or tenant DB switches the insert to an UPDATE of that user (no error) - a test must check it does not overwrite another user"
+
+  - name: Role Configurations (User Power)
+    route: popup UserConfigComponent; /mstr/user-config/<name>_<userlinkid> for a user
+    menu: User List > Roles > New / Edit / Clone; User > Change Power
+    purpose: Per-menu rights and Common Rights for a role.
+    fields:
+      - label: Role name
+        id: rolename / role
+        type: text
+        required: true
+      - label: Description
+        id: descriptionname
+        type: text
+        required: false
+      - label: Menu (left list)
+        id: Menu
+        type: select
+        required: false
+    grid_columns:
+      - label: Full / Create / Edit / View / Delete / Print / Export / Cancel
+        type: checkbox
+        rules: ["which boxes appear depends on the menu category", "ticking only changes memory; nothing is saved until Save / Update"]
+    buttons: ["Common Rights", "Save", "Update", "Esc (asks 'Save Changes')"]
+    messages:
+      - text: "Role saved successfully"
+        when: after Update (careportal 308219; code text may differ in case, tests saw 'Role Saved Successfully')  # unverified
+      - text: "Not Authorised"
+        when: a user without 'Bill Party Name change allowed' changes the party of a saved bill (careportal 308219)  # unverified
+    flows:
+      - "Open -> UserConfiguration/RoleMenuData (parent menus with 8 flags, child lists, RoleCommonrightsData) -> tick -> Save -> UserConfiguration/RoleSave; Common Rights -> UserConfiguration/UpdateRoleCommonrightsData"
+    rules:
+      - "Rights are read in the browser by GetRoleRight('<Form>','<Module>') (78 form/module pairs); no backend enforcement"
+      - "RoleMenuMasterUpdate (migration) deletes unlisted menus from every non-superadmin role"
+
+  - name: User Profile
+    route: /support/user-profile, /support/user-profile/:type  # unverified prefix
+    menu: header > Profile
+    purpose: Own profile - photo, language, phones/e-mails, change password, IP addresses, MFA toggle.
+    fields:
+      - label: Change password (old / new / confirm)
+        id: oldPassword / newPassword / confirmpassword
+        type: text
+        required: conditional
+      - label: MFA
+        type: checkbox
+        required: false
+        rules: ["onToggleMFA -> User/ToggleUserMFA; MFA phones via User/AddOrReadPhoneForMFA"]
+      - label: Language
+        type: select
+        required: false
+    buttons: ["Set phone primary", "Set email primary", "Delete IP address", "Add (IP)"]
+    messages: []
+    flows: []
+    rules: []
+
+  # ------------------------------------------------------------------ financial year
+  - name: Financial Year List / Create Financial Year
+    route: /other, /other/financialyear
+    menu: "Utilities & Tools > New Financial Year (system-kb: Other Tools > New Financial Year)"
+    purpose: Create the next financial year; list existing years; Update Outstanding.
+    fields:
+      - label: Current financial year
+        type: date
+        required: false
+        rules: ["read-only"]
+      - label: From / To (new year)
+        type: date
+        required: true
+        rules: ["a range that clashes with an existing year is refused with a warning"]
+    grid_columns:
+      - label: Financial Year From
+        type: grid
+      - label: Financial Year To
+        type: grid
+      - label: Action
+        type: grid
+    buttons: ["Create", "Save", "Update Outstanding"]
+    messages:
+      - text: "Access Denied."
+        when: a branch company (ParentCompLinkid > 0) opens the screen
+      - text: "Financial Year created successfully"
+        when: mobile app 'Create Year' (careportal 307711)  # unverified
+    flows:
+      - "Create -> modal 'Create Financial Year' (current year + new year shown) -> Save -> FinancialYear/Save -> IsNewFinancialYear stored, app reloads /dashboard -> 'Financial Year' dropdown on the dashboard -> pick year -> Yes"
+      - "Update Outstanding -> FinancialYear/UpdateOutstanding with the first year's dates"
+    rules:
+      - "Carried forward to the new year: ledger balances, outstanding, stock, Brk/Exp issue balances, pending challans and orders (careportal 302661)"
+      - "Work done later in the old year flows into the new year automatically (careportal 302661)"
+      - "Delete of a year runs sp_IsTransExistsInFinYear (sale, purchase, voucher) - a year with transactions cannot be removed"
+      - "'Carry Masters' and 'Carry Order and Challan (Pending)' options are commented out in the template"
+
+  # ------------------------------------------------------------------ utilities
+  - name: Data Backup
+    route: /setup/backup
+    menu: "Utilities & Tools > Data Backup (system-kb: Data Management > Data Backup)"
+    purpose: Ask the server for a CSV backup of the financial year; the link arrives by e-mail and in the history grid.
+    fields: []
+    grid_columns:
+      - label: Back up Date
+        type: grid
+      - label: User Name
+        type: grid
+      - label: File Type
+        type: grid
+      - label: Export Status
+        type: grid
+      - label: Download Link
+        type: grid
+    buttons: ["Send Link", "F2 = start backup", "Esc = back to Utilities"]
+    messages:
+      - text: "You will receive a backup download mail in 30 minutes"
+        when: after starting a backup (quoted by a customer in MBC-3335)  # unverified
+    flows: ["F2 / Send Link -> (OTP to mobile/e-mail per Jira) -> POST DataExport/CsvBackup {emailID, financialFromDate, financialToDate} -> history from DataExport/exportdatahistory"]
+    rules: ["The screen reuses the receipt menu id in its base class (permission effect not verified)"]
+
+  - name: Transaction Locking
+    route: /support/txn-locking (also /support/plan/txn-locking)
+    menu: Utilities & Tools > Transaction Locking
+    purpose: Freeze entries up to a date per module, with partial unlock windows.
+    fields:
+      - label: "Do you wish to lock all the modules ?"
+        id: changeFreezeModules
+        type: checkbox
+        required: false
+      - label: Freeze date
+        type: date
+        required: conditional
+      - label: Reason
+        id: reason
+        type: text
+        required: true  # unverified
+        rules: ["AddLockComponent popup"]
+    grid_columns:
+      - label: "Cards: Sales, Purchase, Sale Return, Purchase Return, Receipt, Payment, Debit Note, Credit Note, Journal, Contra"
+        type: grid
+        rules: ["status 0 not locked, 1 locked before To date, 2 partial unlock From-To, 3 locked before freeze date, 4 'Disable Partial Unlock From...'", "Sales / Purchase cards offer '*Partial unlock'"]
+    buttons: ["Lock All", "UnLock All", "Lock / Unlock (per card)", "Disable Partial Unlock"]
+    messages:
+      - text: "Transaction locked after datasync"
+        when: seen by testers  # unverified
+    flows: ["Save -> Util/SaveTransactionLock (TransactionLock + TransactionLockHistory); bill/voucher screens read Util/getTransactionLock through HelperService.validateTransactionLock"]
+    rules:
+      - "Lock is enforced ONLY in the browser: no sale, purchase or voucher save DAL reads the lock table"
+      - "Checked by: sale/purchase editors and lists, voucher and voucher list, pending approvals, recycle bin"
+
+  - name: Merge Master
+    route: /setup/MergeMaster
+    menu: Utilities & Tools > Merge Master
+    purpose: Merge one ledger into another or one item into another (cannot be undone).
+    fields:
+      - label: Merge Type
+        type: select
+        required: true
+        rules: ["Accounts Master or Inventory Master, taken from the user's own menu"]
+      - label: Merge
+        type: select
+        required: true
+        rules: ["Ledger or Item"]
+      - label: Merge From
+        type: lookup
+        required: true
+        rules: ["predefined ledger (fixedID > 0) cannot be the source"]
+      - label: Merge With
+        type: lookup
+        required: true
+        rules: ["must differ from Merge From; ledgers need the same Balancing Method"]
+    buttons: ["Merge"]
+    messages:
+      - text: "Pre-defined ledger  can't be Selected In From"
+        when: a predefined ledger chosen in Merge From (AlertMsg.PredefinedLedgerMerged, two spaces as in code)
+      - text: "Same item name cannot be selected."
+        when: same item on both sides (quoted in MBC-14561)  # unverified
+    flows: ["Merge -> type 'sure' to confirm -> ledger/LedgerMerging (proc mergingledger) or Item/ItemMerging (proc ItemMerging, recalculates item stock)"]
+    rules: ["Merged bills move to the target; Jira shows balances wrong after merge (MBC-14182) - check ledger balance and tax-paid ledgers after a merge"]
+
+  - name: Import Method / Transaction Import / Export-Import Manager
+    route: /setup/importmethod, /setup/importmethod/:actiontype, /setup/transactionimport, /setup/Transactionimport, /setup/itempricelist-import
+    menu: Utilities & Tools > Import Method / Transaction Import / Export-Import Manager
+    purpose: Excel import of masters and bills with a saved column-mapping method; item price list import.
+    fields:
+      - label: Method
+        type: select
+        required: true
+        rules: ["AddNewMethod popup creates a mapping method"]
+    buttons: ["Add New Method", "Import"]
+    messages:
+      - text: "Request maximum limit reached."
+        when: many new items created during multi-bill import (MBC-2361)  # unverified
+    flows: ["choose method -> upload Excel -> map items/ledgers -> import -> bills created"]
+    rules: ["Page title switches by URL ending; the heading should only read 'Transaction Import' (MBC-2361)"]
+
+  - name: Repair DataBase / Repair Index / Error Checking / Rebuilding Books
+    route: /setup/repairdb, /setup/alterindex, /setup/correctData, /setup/error-checking
+    menu: Utilities & Tools
+    purpose: Database repair and stock/ledger recalculation tools (one component for repairdb and alterindex, mode by route).
+    fields: []
+    buttons: ["Start  # unverified"]
+    messages: []
+    flows: []
+    rules: ["Destructive / long running - never run in a shared QA company during other tests"]
+
+  - name: Invoice Design / Report Designer / Invoice Template (print setup)
+    route: /setup/managetemplate, /setup/Customtemplate
+    menu: Utilities & Tools > Invoice Design / Report Designer / Invoice Template
+    purpose: Choose and design bill print formats (FastReport designer in an iframe; HTML templates).
+    fields:
+      - label: Set as default (per document type / series)
+        type: checkbox
+        required: false
+        rules: ["ReportTemplate.isdefault; per series via MultiSeries.printFormat"]
+    buttons: ["Set as default", "Design", "Preview  # unverified"]
+    messages: []
+    flows: ["Rights: Role Configurations > Utilities & Tools > 'Invoice Template' check box (careportal 307800)"]
+    rules:
+      - "CR 4102 InvoiceFormat (lookup 1239: 2 = 'Invoice Template') decides template vs design engine"
+      - "Print from the bill and print from the bill list have used different formats (MBC-7326, MBC-16252) - test both paths"
+
+  # ------------------------------------------------------------------ small masters
+  - name: Area master
+    route: "/mstr/area (other.masters.module.ts:132, lazy 'mstr')"
+    menu: Master > Other Master > Area (shown when CR 53 Route/Area is on)  # unverified
+    purpose: Areas under a route; used on ledgers and in reports.
+    fields:
+      - label: Route Name
+        id: routelinkid / autoCompleteRoute
+        type: lookup
+        required: true
+        rules: ["must be an existing route (isValidTypeHead)"]
+      - label: Area
+        id: areaname
+        type: text
+        required: true
+        rules: ["max 30 on screen; server refuses > 50 (ErrAreaNameLength)", "label can be renamed by Control Room"]
+    grid_columns:
+      - label: Area (caption from Control Room/profile)
+        type: grid
+    buttons: ["New", "Save", "Edit", "Delete"]
+    messages: []
+    flows: ["Save -> Area/Save (proc usp_AreaMasterSave)"]
+    rules:
+      - "Duplicate = same name (case-insensitive, trimmed) AND same route; server message key ErrAreaalreadyexist"
+      - "Client validate() compares an area id with a route id (bug) - the client duplicate guard is unreliable"
+      - "TotMR default 1, not shown"
+
+  - name: Route master
+    route: /mstr/route  # unverified
+    menu: Master > Other Master > Route (shown when CR 54 Route Master = Yes)  # unverified
+    purpose: Delivery routes; parent of areas.
+    fields:
+      - label: Route
+        id: routename
+        type: text
+        required: true
+        rules: ["max 30 (DB 40)", "duplicate name refused (ErrRoutealreadyexits)"]
+    buttons: ["New", "Save", "Edit", "Delete", "Alt+F2 settings panel"]
+    messages: []
+    flows: []
+    rules: ["Delete blocked when a ledger (Ledgermaster.Routlinkid) or an area uses the route"]
+
+  - name: Unit master
+    route: /mstr/unit
+    menu: Master > Inventory Master > Unit
+    purpose: Units of measure with UQC for GST returns.
+    fields:
+      - label: Unit Name
+        id: unitname
+        type: text
+        required: true
+        rules: ["max 10", "server: no special characters ^ ~ ` ! ' \\ #"]
+      - label: UQC
+        id: uqc / modelUqc
+        type: lookup
+        required: false
+        rules: ["lookup type 1036 GetUQC (45 values); 0 when none; used by GSTR-1 export"]
+    grid_columns:
+      - label: Unit Name
+        type: grid
+      - label: UQC
+        type: grid
+      - label: Action
+        type: grid
+    buttons: ["New", "Save", "Edit", "Delete"]
+    messages:
+      - text: "Data saved successfully !"
+        when: new unit saved
+      - text: "Data updated successfully !"
+        when: unit modified
+      - text: "Unit Name can not contain special character"
+        when: server refuses a name with ^ ~ ` ! ' \ #
+    flows: ["Link Unit UQC tool (Utilities) bulk-sets UQC -> Unit/UpdateUqc"]
+    rules: ["alias and printname exist in DB but not on screen"]
+
+  - name: Station / Transport masters
+    route: /mstr/station, /mstr/transport
+    menu: Master > Other Master > Station / Transport
+    purpose: Station (city) and transporter lists used on ledgers and e-way bill.
+    fields:
+      - label: Station name / Transport name
+        type: text
+        required: true
+        rules: ["duplicate name refused on the server (ErrStationalreadyexists; Transport by transportname)"]
+    buttons: ["New", "Save", "Edit", "Delete"]
+    messages: []
+    flows: []
+    rules: []
+
+  - name: M.R. (Salesman) master
+    route: "unknown (API mr/list)  # unverified"
+    menu: "Master > Other Master (shown when CR 56 M.R.Master is on)  # unverified"
+    purpose: Medical representative / salesman list picked on bills and receipts.
+    fields: []
+    buttons: []
+    messages: []
+    flows: []
+    rules:
+      - "CR 56 M.R.Master (3rd index renames the caption 'M.R.')"
+      - "M.R asked on bills when 'M.R Required In Sale?' (ddl5093) etc. are Yes; 'Pick M.R. From' Master / Direct / Loop  # unverified"
+
+  - name: Bank master / Narration master
+    route: none
+    menu: none
+    purpose: Not present as screens in the current web app.
+    fields: []
+    buttons: []
+    messages: []
+    flows: []
+    rules:
+      - "The Bank master folder is fully commented out, no controller (simple-masters-a section 3); banks are ledgers under the bank group"
+      - "No Narration master screen was found in the code-kb; 'Is Narration Mandatory in Accounting Transaction ?' (CR 4504) only forces narration on vouchers"
+
+  # ------------------------------------------------------------------ addenda (deepened 2026-12-03)
+  - name: Sign-in app screens (pointer)
+    route: "accounts*.margbooks.com - see knowledge/login.yaml"
+    menu: none
+    purpose: Full sign-in, OTP, PIN, MFA, IP restriction, company list, forgot password and sign-up details now live in login.yaml; the Sign In / Select an account / IP sections above are kept as a summary.
+    fields: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+
+  - name: User Master APIs and rights enforcement (addendum)
+    route: /mstr/usermaster
+    menu: "Dashboard Settings icon > User Access & Privileges"
+    purpose: Back-end facts for the User / Role tabs.
+    fields: []
+    buttons: []
+    messages: []
+    flows: ["User/List; UserConfiguration/GetuserRole; User/UpdateUserStatus (activate / deactivate); RoleSave; SaveUser; ProductPayment/GetAllData (seat count)"]
+    rules:
+      - "RoleMenuData is [AllowAnonymous]"
+      - "No User Power is enforced by the back end - every power is a client-side check"
+      - "Report header Print / Export buttons check the role right per report title"
+
+  - name: Invoice Template (Template Customize)
+    route: "/setup/managetemplate (ManageTemplateComponent)"
+    menu: "Utilities > Invoice Template (careportal)"
+    purpose: Pick and set the default print template per transaction.
+    fields:
+      - {label: Transaction (e.g. Sale bill), type: select, required: true, rules: []}
+    buttons: ["Set As Default", "Download / Upload design (InvoiceDesignDownloadComponent)", "Delete"]
+    messages: []
+    flows:
+      - "Utilities > Invoice Template -> 'Template Customize' window -> choose transaction -> pick template -> Set As Default (careportal)"
+      - "Control Room 'Invoice Format' = Invoice Design or Invoice Template (CR 4102), then Ctrl+F5 to reload (careportal)"
+      - "APIs: PrintTemplate/SaveUpdateprint, PrintTemplate/DeleteTemplate, Reports/ExportReportTemplate"
+    rules: ["A 'Parameter-Page' template also exists (careportal)"]
+
+  - name: Message templates (SMS / e-mail)
+    route: "/template (TemplateComponent)"
+    menu: unknown  # unverified
+    purpose: SMS / e-mail message templates.
+    fields: []
+    buttons: ["Save"]
+    messages: []
+    flows: ["Template/Save, Template/List"]
+    rules: []
+
+  - name: New Financial Year (careportal flow)
+    route: see Financial Year screen above
+    menu: "Financial Year window > Add New"
+    purpose: Create the next financial year.
+    fields: []
+    buttons: ["Add New", "Create Year"]
+    messages:
+      - text: "Financial Year created successfully"
+        when: popup after Create Year (careportal)
+    flows: ["Financial Year -> Add New -> 'Create Financial Year' -> Create Year -> success popup"]
+    rules: ["Before creating, sign in as supervisor with other users / nodes off (careportal)"]
+
+  - name: Recycle Bin
+    route: "/recyclebin (other.menu.module)"
+    menu: "shown when business type 5 (Chemist) or CustomerName == 'T'"
+    purpose: List deleted bills, restore or empty them.
+    fields: []
+    buttons: ["Restore", "Empty Trash"]
+    messages: []
+    flows:
+      - "Common/getDeletedBills lists deleted bills"
+      - "Restore -> USP_TransactionRestore then RecalculateItemWise; transaction lock is checked"
+      - "Empty Trash -> BillSales/Bill"
+    rules: []
+
+  - name: Create Company (save rules addendum)
+    route: see Create/Modify Company above
+    menu: Organisation List > Create/F2
+    purpose: Extra save rules.
+    fields: []
+    buttons: []
+    messages:
+      - text: "Please select business type!"
+        when: save with business type 0
+    flows: ["After save the main app loads the Control Room (Company/UpdateCompanyProfileAndUser, StaticData/ItemControlRoom) and opens the dashboard"]
+    rules:
+      - "Chemist and Pharma Distribution default to the secondary working style"
+      - "Save is blocked with the Transactionlock alert while data sync is on"
+      - "A brand-new user with no company (isuserdata = 1) is sent straight to Create Company"
+
+settings:
+  - id: 56
+    name: M.R.Master
+    values: "Yes / No (+ caption rename at index 3, default 'M.R.')"
+    default: "F (off) in the seed; ddl56 on the Control Room page; QA hint value No"
+    effect: Shows the M.R. master and M.R. pickers.
+  - id: 54
+    name: Route Master
+    values: Yes / No (+ caption rename)
+    default: "T in base, F for business type 5 and from v5.9; page field ddl379; QA hint No"
+    effect: Shows the Route master and route on ledgers; caption 'Route' can be renamed.
+  - id: 53
+    name: Route/Area
+    values: Yes / No (+ caption rename 'Area')
+    default: "page field ddl376"
+    effect: Area master and area on ledgers.
+  - id: 4004
+    name: Auto Software logout
+    values: "Never / After 5 Mins / After 10 Mins / After 15 Mins / Custom (page ddl312)"
+    default: Never
+    effect: Logs the user out after idle time.
+  - id: 4102
+    name: InvoiceFormat
+    values: "lookup 1239 (2 = Invoice Template)"
+    default: "^^^^^^2"
+    effect: Which print engine / format list the bill print uses.
+  - id: 4307
+    name: "Rename Drug Lic.No: 3"
+    values: text
+    default: ""
+    effect: Caption of the 4th licence field on the company form.
+  - id: 4336
+    name: Fetch detail On the basis of Barcode
+    values: Yes / No
+    default: ""
+    effect: Item filter in agency selection on the company form.
+  - id: 4039
+    name: Multi branch management
+    values: Yes / No
+    default: "No (page field ddl321)  # unverified id mapping"
+    effect: Branch masters, branch switch on the dashboard, rate/discount gating with CR 4373.
+  - id: 4504
+    name: Is Narration Mandatory in Accounting Transaction ?
+    values: Yes / No
+    default: No
+    effect: Voucher save refuses an empty narration.
+  - id: 4508
+    name: Optional fields for transactions (4508/4509)  # unverified exact name
+    values: Yes / No
+    default: ""
+    effect: Optional transaction fields, enforced on bill save/load.
+  - id: "ddl303"
+    name: Date Format
+    values: "dd/mm/yyyy (02/04/2019) / yyyy/mm/dd (2019/04/02) / mm/dd/yyyy (04/02/2019)"
+    default: dd/mm/yyyy
+    effect: Date display everywhere.  # unverified registry id
+  - id: "ddl470"
+    name: Multi Series
+    values: Yes / No
+    default: No
+    effect: Several number series per document; print format per series.  # unverified registry id
+  - id: "ddl4200 / ddl4201 / ddl4513 / ddl4514"
+    name: Sale BackDate Billing / Purchase BackDate BIlling / Sale Future Date Billing / Purchase Future Date Billing
+    values: Yes / No
+    default: No
+    effect: Allows bill dates before / after today.  # unverified registry ids
+  - id: "ddl4105 / ddl4106 / ddl4175"
+    name: Bill Direct print After Save / Show Printer List / ASK ORIGINAL/DUPLICATE FOR PRINT
+    values: Yes / No
+    default: No
+    effect: Print behaviour after save.  # unverified registry ids
+  - id: "ddl202"
+    name: Ledger Name Duplicate allowed?
+    values: Yes / No
+    default: No
+    effect: Ledger master duplicate check.  # unverified registry id
+  - id: "ddl4172 / ddl6017"
+    name: Station Required? / Transport Required
+    values: Yes / No
+    default: "Station Required? Yes; Transport Required No (QA hint)"
+    effect: Makes station / transport mandatory on the related forms.  # unverified
+  - id: "UP 54"
+    name: Back Date Billing Allowed - Common Rights
+    values: "index 6, default ^^^^^^3 for all four roles"
+    default: "3"
+    effect: User Power (not Control Room) - back-date billing in billing screens; client-side only.
+  - id: "UP 46"
+    name: Series Allowed - Common Rights
+    values: list of series
+    default: ""
+    effect: Filters the series picker on bills.
+  - id: "UP 17"
+    name: Allow to modify Rate and Discount in Sale -sale bill
+    values: Yes / No
+    default: ""
+    effect: Gates the rate/discount columns (with CR 4373).
+  - id: "UP 34 / 36 / 37 / 38 / 39"
+    name: "Bill Party Name change allowed / Allow to Manage Party Credit Limits / Stop Billing if Primary Limit Crossed / Temporary Limits / Short Limit - Common Rights"
+    values: Yes / No
+    default: "34 F, 36 T, 37 T, 38 F, 39 F"
+    effect: Common Rights in Role Configurations.
+  - id: "UP 1"
+    name: View Hide Ledger & Item - MASTER POWER
+    values: Y / N
+    default: N
+    effect: User power (Role Configurations); client-side only
+  - id: "UP 2"
+    name: Show Balance with Popup Screen
+    values: Y / N
+    default: Y
+    effect: User power
+  - id: "UP 3"
+    name: Allowed Billing from Store Room
+    values: code
+    default: A
+    effect: User power
+  - id: "UP 4-8"
+    name: "Edit upto Days for Receipt / Payment / Debit Note / Credit Note ..."
+    values: days
+    default: "365"
+    effect: Days back a voucher can be edited
+  - id: "UP 15"
+    name: Billing not Allowed on - Sale bill
+    values: encoded string
+    default: "^^^^4^^3 (Inventory group)"
+    effect: User power  # unverified
+  - id: "UP 32"
+    name: Pass Voucher on entry
+    values: T / F
+    default: F
+    effect: User power
+  - id: "UP 33"
+    name: Display Balance of
+    values: "All / Debtors / Creditors / Cash & Banks / W/O Cash & Bank"
+    default: unknown
+    effect: Which balances the user sees
+  - id: "UP 35"
+    name: Stores Allowed
+    values: store list
+    default: unknown
+    effect: Stores the user may bill from
+  - id: "UP 40"
+    name: "Allow Prohibited: Item / Ledger / Agency / SALT / MFR / Account Group"
+    values: T / F
+    default: "T for Super Admin / Admin, F for Operator"
+    effect: Use of prohibited masters
+  - id: "UP 49"
+    name: Data Import/Export
+    values: encoded string
+    default: "^^^^3^^2"
+    effect: Import / export rights  # unverified
+  - id: "UP 50"
+    name: "Data Freez upto / Prohibited / Hide / Close Master"
+    values: per key
+    default: unknown
+    effect: Master freeze rights
+  - id: "UP 52"
+    name: Report Configuration
+    values: T / F
+    default: F
+    effect: Configure button on reports
+  - id: "UP 53"
+    name: "Allow Hide: Item / Ledger"
+    values: T / F
+    default: unknown
+    effect: Hide masters
+  - id: "UP 54"
+    name: Back Date Billing Allowed
+    values: "codes 0-3"
+    default: "3"
+    effect: "Non-super-admin blocked on '1' or '3' in sale and '0' or '3' in purchase; works with CR 4200 / 4201"
+  - id: "UP 94"
+    name: Future bill date
+    values: code
+    default: "3 for Operator"
+    effect: Future-dated bills
+
+known_issues:
+  - "MBC-4818: item edit/delete still possible for a user whose role has no edit/delete right"
+  - "MBC-6777: view/edit/create rights for sale and purchase bills not working properly"
+  - "MBC-5372 / MBC-487: view right of sale/purchase bill denied but the user can still view"
+  - "MBC-13616: unable to edit/save a user role"
+  - "MBC-14222: modify right for Price Diff. debit note given but Modify button not shown"
+  - "MBC-12829: Sale and Purchase Draft menu added to user roles (improvement - new menus need rights)"
+  - "MBC-6483 / MBC-6511 / MBC-5821: company details not fetched from GSTIN after 'State code not matched'; signup with a new mobile sometimes shows 'Invalid username / Password'"
+  - "MBC-623 / MBC-677: 'Login another way' - mobile OTP not verified"
+  - "MBC-3330: OTP not sent"
+  - "MBC-17913: Logout does not work after switching browser tabs"
+  - "MBC-16586 / MBC-4854: trial balance difference after creating a new financial year / wrong openings of later years"
+  - "MBC-13829: ledger closing balance of one year differs from opening in the next year"
+  - "MBC-18179 / MBC-19034: opening balance added in an older financial year does not update stock"
+  - "MBC-4961: opening balance of a ledger cannot be saved in the first financial year"
+  - "MBC-975: challan carry-forward to next FY changes entry date / stock"
+  - "MBC-3335 / MBC-3819 / MBC-3597 / MBC-3598 / MBC-2762 / MBC-18795: Data Backup completes but the backup mail / OTP never arrives"
+  - "MBC-7326 / MBC-16252: bill printed after save uses a different format than print from the sale list"
+  - "MBC-17267 / MBC-15832 / MBC-5774: wrong print format or missing fields (party state, transport mode) in invoice designs"
+  - "MBC-14182 / MBC-7072 / MBC-2108: ledger merge leaves wrong balance or wrong tax-paid entries"
+  - "MBC-14561: duplicate item created automatically; merge refused 'Same item name cannot be selected.'"
+  - "MBC-2185 / MBC-3831 / MBC-13665 / MBC-13384 / MBC-3410: dashboard sale/purchase figures do not match Sale Analysis / registers; date filter and Today filter not working"
+  - "MBC-2361 / MBC-3556 / MBC-17609 / MBC-16222 / MBC-15684: Excel multi-bill import - 0 bills imported, only 1 item imported, false 'stock not available', 'Request maximum limit reached.'"
+  - "Code fact (locking-format-merge-gst 1.6): Transaction Locking is not enforced by any save API"
+  - "Code fact (menu-master appendix): backend does not enforce menu rights; RoleMenuMasterUpdate deletes unlisted menus from non-superadmin roles; User/UserMenu SQL references undefined alias 'mnu'"
+  - "Code fact (simple-masters-a 11): Area add form validate() compares an area id with a route id; Country add form duplicate test inverted"
+  - "Code fact (AddNewUser): inviting an existing e-mail updates that user instead of failing"
+
+test_ideas:
+  - "Rights: for every right removed in a role, sign in as that user and check the screen hides/blocks it (list, New, Edit, Delete, Print, Export); never rely on the API refusing it"
+  - "Predefined roles (Admin, Manager, Operator, Super Admin) cannot be edited or deleted - exact message; Clone works and needs a new name"
+  - "Delete a role in use -> 'Selected role can't be deletable, it's used by N user's'; after removing users the delete works"
+  - "Invite User: mobile must be 10 digits in India; e-mail duplicate inside the organisation is refused; an e-mail of a user from another organisation must not overwrite that user"
+  - "Deactivated user (Status) cannot sign in; reactivated can"
+  - "Company switch: data of company A (items, ledgers, bills, Control Room values) never shows in company B; dashboard figures change"
+  - "Financial year: Create is refused in a branch ('Access Denied.'); overlapping dates refused; after create the app returns to the dashboard and the Financial Year dropdown lists both years; closing balances (ledger, stock, outstanding, pending challans/orders) of year 1 equal openings of year 2"
+  - "Trial balance of the new year has no difference right after creation"
+  - "Transaction Locking: lock Sales up to a date -> a sale bill dated on/before it cannot be saved or modified from the editor, list, recycle bin and approvals; a partial-unlock window allows only that range; unlock restores"
+  - "Merge Master: predefined ledger as source refused; same record both sides refused; after merge the source disappears and the target balance = sum of both"
+  - "Unit: 11-character name refused (max 10); special characters refused by the server; UQC appears in GSTR-1"
+  - "Area: same name under the same route refused, same name under another route allowed"
+  - "Route delete blocked when used by a ledger or an area"
+  - "Print: the default format set in Invoice Design is used both when printing right after save and from the bill list"
+  - "Data Backup: history row appears with Export Status and a Download Link"
+  - "Auto Software logout (CR 4004) logs out after the chosen idle time"
+  - "Sign-in: empty user id, invalid e-mail/mobile pattern, wrong password, OTP 0 -> 'Invalid OTP.'; second device shows 'Do you want to logout?'"
+  - "Control Room captions (Route, Area, M.R., branch caption) renamed in Control Room appear on the master screens and grid headers"
+  - "Dashboard Net Sale for a date range equals the Sale Analysis / sale register for the same range"
+  - "Create Company with no business type -> 'Please select business type!'"
+  - "Operator with UP 54 = 1 cannot save a back-dated sale bill; Super Admin can"
+  - "Edit-upto-days power 0 -> a receipt of yesterday cannot be edited"
+  - "Invoice Template: Set As Default for Sale bill, then print from the bill and from the list - same template"
+  - "Recycle Bin: delete a bill, restore it - stock recalculated; locked period blocks the restore"
+  - "Remove a role right and call the API directly: back end accepts it (known - no server enforcement)"
+
+sources:
+  - "codekb:md:margweblogin:.claude/docs/auth-flow.md (section 1)"
+  - "codekb:md:margweblogin:.claude/docs/system-kb/modules/README.md#sign-in"
+  - "codekb:md:margweblogin:.claude/docs/system-kb/modules/app-signup.md (CompanyListComponent, NewRegistrationComponent)"
+  - "codekb:code:margweblogin:src/app/Signin/login.component.ts (emailOrMobileValidator, AuthenticateUser)"
+  - "codekb:code:margweblogin:src/app/Signin/ip.address.component.ts#IpAddressComponent.saveData"
+  - "codekb:api:margbookscoreapi:MargBooks.RegistrationLogin:POST LoginUser/LoginWithOTP"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/company-and-platform-masters.md (3.1, 3.2, 3.4, 3.6)"
+  - "codekb:screen:newmarg-webangular20:CreateCompanyMasterComponent, CompanyMasterComponent"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/master.md (Company, User)"
+  - "codekb:md:margbookscoreapi:.claude/docs/config-system/role-management-flow.md (1, 3)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/user-tds-ims-loyalty-scheme.md (2.2, 2.3)"
+  - "codekb:code:newmarg-webangular20:src/app/Component/Master/User/add.user.new.component.ts (createForm, defaults, checkDuplicate)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/blast-radius/shared/settings-catalog.md (5. User Power)"
+  - "codekb:md:margbookscoreapi:.claude/docs/config-system/user-power-registry.md; codekb:registry:power:54, power:14"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/financialyear.md; codekb:api:margerpapi:POST FinancialYear/Save"
+  - "codekb:md:newmarg-webangular20:.claude/docs/marg-setup-module/structure-routing-and-settings-link.md (4)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/marg-setup-module/import-backup-migration.md (2, 7)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/marg-setup-module/locking-format-merge-gst.md (0, 1.6, 2, 3.2)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/ui-folder-analysis/template-analysis-report-and-others.md (4.1 MargSetup)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/margsetup.md (Backup, TransactionLocking, Merge Master)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/simple-masters-a.md (4 Area, 11); simple-masters-b.md (8 Route, 15.1 Unit)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/backend-pattern-and-relationships.md (3 duplicate rules)"
+  - "codekb:code:margbookscoreapi:margerpdal/ApiClass/UnitMaster.cs (unitname regex)"
+  - "codekb:registry:setting:56, 54, 53, 4004, 4102, 4510; lookuptype:1239, 1005"
+  - "codekb:screen:newmarg-webangular20:DashBoardComponent, DashboardConfigComponent, UserMasterComponent, UserConfigComponent, UserProfileComponent, BackUpComponent, TransactionLockingComponent"
+  - "codekb:md:margbookscoreapi:.claude/docs/menu-master/appendix-backend-findings.md"
+  - "careportal:296923, 308219, 307800, 307040, 302661, 302794, 307711"
+  - "jira: see known_issues"
+  - "codekb:code:newmarg-webangular20:other.masters.module.ts (usermaster 142, user-config 149, area 132); other.menu.module (recyclebin)"
+  - "codekb:md:margbookscoreapi:.claude/docs/config-system/user-power-registry.md (ids 1-4, 15, 32-40, 49-54, 94)"
+  - "codekb:code:newmarg-webangular20:ManageTemplateComponent, InvoiceDesignDownloadComponent, TemplateComponent, CreateCompanyMasterComponent.save"
+  - "careportal: Template Customize / Set As Default; Invoice Format; New Financial Year"
+  - "repo hints: artifacts/learning/ui/_earlier_20261203_175914/sidebar.json and pages.json (menu tree, routes, shortcuts), config/control_room.json (ddl ids, defaults), config/menu_sequence.json, locators/margbooks.yaml, test-cases/library/{auth,users,company,utilities}.yaml"

@@ -6,9 +6,10 @@ The server runs it from a git checkout:  ~/teststudio   with  ./deploy.sh
 
 Where things live (a deploy never loses them):
   * Code ............................ ~/teststudio (git)
-  * Secrets (MargBooks login, AI keys) deploy/docker/studio.env   chmod 600, NEVER in git
+  * Secrets (MargBooks login, AI keys) backend/deploy/docker/studio.env   chmod 600, NEVER in git
   * Users, runs, settings, key ...... Docker volume "data"        (studio.db, *.json, secret.key)
-  * Test cases / locators ........... Docker volumes "testcases" / "locators"  (team-saved tests: testcases/saved)
+  * Test cases / locators ........... Docker volumes "testcases" / "locators"  (team-saved tests: test-cases/saved)
+  * Scripts the Studio records ...... Docker volume "tests_ts"    (mounted at test-scripts/recorded)
   * Backups ......................... Docker volume "backups"     (14 newest kept)
   The compose project is named "teststudio" in docker-compose.yml, so the volumes are the same whatever the folder.
 
@@ -22,10 +23,10 @@ Where things live (a deploy never loses them):
   restarts the container -> waits until it answers -> writes DEPLOYED_COMMIT.
 
   Options:
-    --sync-cases    also update the built-in test cases (testcases/library, trades, ...) and locators/ that changed in
+    --sync-cases    also update the built-in test cases (test-cases/library, trades, ...) and backend/locators/ changed in
                     git. Use it when a commit changed YAML test cases or locators. A file the team changed in the
                     Studio since the last deploy (e.g. an approved feedback fix) is KEPT and listed - merge it by hand.
-                    testcases/saved (the team's own tests) is never touched.
+                    test-cases/saved (the team's own tests) is never touched.
     --no-pull       deploy the folder as it is
     --branch NAME   deploy another branch
     --yes           no questions (careful: running tests are stopped by the restart)
@@ -42,13 +43,17 @@ Where things live (a deploy never loses them):
   git checkout <commit>
   ./deploy.sh --no-pull
   # back to normal later:  git checkout studio-team-release && ./deploy.sh
+  # Back to a commit from BEFORE the folder restructure (2026-12-15): its deploy.sh looks for the secrets in the old
+  # folder, so copy them there first:
+  #   mkdir -p deploy/docker && cp -p backend/deploy/docker/studio.env backend/deploy/docker/.env deploy/docker/ 2>/dev/null
 
   Database restore (only if a version broke the data):
     docker exec teststudio ls /app/backups                       # dated folders
-    docker compose -f deploy/docker/docker-compose.yml stop
+    docker compose -f backend/deploy/docker/docker-compose.yml stop
     docker run --rm -v teststudio_data:/data -v teststudio_backups:/b alpine \
-        cp /b/<YYYY-MM-DD_HHMM>/config/studio.db /data/studio.db
-    docker compose -f deploy/docker/docker-compose.yml start
+        cp /b/<YYYY-MM-DD_HHMM>/backend/config/studio.db /data/studio.db
+        # a backup made before 2026-12-15 has it at /b/<YYYY-MM-DD_HHMM>/config/studio.db
+    docker compose -f backend/deploy/docker/docker-compose.yml start
 
 
 3. ONE-TIME SETUP: turn the current ~/teststudio (copied files, not git) into a git checkout
@@ -59,10 +64,11 @@ Where things live (a deploy never loses them):
   cd ~
   git clone -b studio-team-release https://github.com/Skumarg20/testautomation.git teststudio-git
       # private repo: use a GitHub token (https://<user>:<token>@github.com/...) or a read-only deploy key
-  cp -p teststudio/deploy/docker/studio.env teststudio-git/deploy/docker/      # the secrets
-  [ -f teststudio/deploy/docker/.env ] && cp -p teststudio/deploy/docker/.env teststudio-git/deploy/docker/
+  cp -p teststudio/backend/deploy/docker/studio.env teststudio-git/backend/deploy/docker/      # the secrets
+  [ -f teststudio/backend/deploy/docker/.env ] && cp -p teststudio/backend/deploy/docker/.env teststudio-git/backend/deploy/docker/
   [ -f teststudio/DEPLOYED_COMMIT ] && cp teststudio/DEPLOYED_COMMIT teststudio-git/
-  chmod 600 teststudio-git/deploy/docker/studio.env
+  chmod 600 teststudio-git/backend/deploy/docker/studio.env
+  # (an old copy from before 2026-12-15 has the secrets in teststudio/deploy/docker/ instead)
   mv teststudio teststudio-old-$(date +%F)
   mv teststudio-git teststudio
   cd teststudio && chmod +x deploy.sh && ./deploy.sh
@@ -72,14 +78,31 @@ Where things live (a deploy never loses them):
 
 4. FIRST INSTALL ON A NEW SERVER
 --------------------------------
-  See ui_studio/DEPLOY.md (Docker section): Caddy snippet, the Caddy network, studio.env. Then  ./deploy.sh
+  See backend/ui_studio/DEPLOY.md (Docker section): Caddy snippet, the Caddy network, studio.env. Then  ./deploy.sh
   (no backup is made the first time - nothing to back up yet).
 
 
 5. GOOD TO KNOW
 ---------------
   * Logs:            docker logs -f --tail 100 teststudio
-  * Backup by hand:  docker exec teststudio python deploy/backup.py
+  * Backup by hand:  docker exec teststudio python backend/deploy/backup.py
   * Copy backups off the server too:  docker cp teststudio:/app/backups ./studio-backups
-  * Never commit: deploy/docker/studio.env, .env, config/environments.json, config/studio.db, kb.env.
+  * Never commit: backend/deploy/docker/studio.env, .env, backend/config/environments.json, backend/config/studio.db, kb.env.
   * Developers: work on a branch, open a pull request into studio-team-release; deploy only what is merged there.
+
+
+6. FIRST DEPLOY AFTER THE FOLDER RESTRUCTURE (2026-12-15)
+---------------------------------------------------------
+  The project now has four parts:  backend/ (Python, Docker files, deploy, CI)  frontend/ (the Studio page)
+  test-cases/ (YAML cases)  test-scripts/ (Playwright).  deploy/docker/ became backend/deploy/docker/.
+
+  The deploy.sh already on the server is the old one and does not know the new folders, so pull first:
+
+    cd ~/teststudio
+    git pull --ff-only
+    ./deploy.sh --no-pull
+
+  The new deploy.sh moves deploy/docker/studio.env and .env to backend/deploy/docker/ by itself (never over an
+  existing file), and makes the backup with the old container's backup script. The Docker volumes keep their names
+  and the team's data: "testcases" is now mounted at test-cases/, "locators" at backend/locators/, "tests_ts" at
+  test-scripts/recorded/. Check afterwards: sign in, the Test cases list shows the team's saved tests, run one test.

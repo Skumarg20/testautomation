@@ -7,11 +7,11 @@ after that. The rest of the regression suite can then run in the background.
 
 | Piece | File |
 |---|---|
-| Pipeline (Jenkins) | `ci/jenkins/Jenkinsfile` (setup: section 13) |
-| Impact map (change → module → feature) | `ci/tia/impact-map.yaml` |
-| Scripts (Python 3.11 + PyYAML) | `ci/tia/` — `validate`, `resolve_targets`, `detect_changes`, `build_dep_graph`, `impact`, `select_tests`, `shard`, `merge_report`, `notify`, `update_state`, `metrics`, `health_check`, `state_git`; shared `tia_lib.py`. Shard runner `run-shard.mjs` (Node) |
-| Playwright CI config | `pw/ci.config.ts` (headless, retries, timeouts, json/junit/blob/html) |
-| Unit tests | `tests/unit/test_tia.py` |
+| Pipeline (Jenkins) | `backend/ci/jenkins/Jenkinsfile` (setup: section 13) |
+| Impact map (change → module → feature) | `backend/ci/tia/impact-map.yaml` |
+| Scripts (Python 3.11 + PyYAML) | `backend/ci/tia/` — `validate`, `resolve_targets`, `detect_changes`, `build_dep_graph`, `impact`, `select_tests`, `shard`, `merge_report`, `notify`, `update_state`, `metrics`, `health_check`, `state_git`; shared `tia_lib.py`. Shard runner `run-shard.mjs` (Node) |
+| Playwright CI config | `test-scripts/ci.config.ts` (headless, retries, timeouts, json/junit/blob/html) |
+| Unit tests | `backend/tests/unit/test_tia.py` |
 | State (baseline commits + test history) | branch `tia-state`: `last_tested.json`, `history.json` |
 
 ---
@@ -22,7 +22,7 @@ after that. The rest of the regression suite can then run in the background.
 
 1. Three app repos are deployed: `margbookscoreapi` (.NET API, BLL/DAL, SQL procs), `newmarg-webangular20`
    (Angular web app) and `margweblogin` (sign-in app). In the map they are `api`, `web` and `login`.
-2. The test suite is `pw/` (Playwright 1.65.2, TypeScript): **2,122 specs** in 17 module folders. Each spec has a
+2. The test suite is `test-scripts/` (Playwright 1.65.2, TypeScript): **2,122 specs** in 17 module folders. Each spec has a
    header (`// Module: … Priority: … Category: …`, `// Tags: …`), `app.meta({ id, createsData })`, and
    `useCompany('QA …')`.
 3. **One MargBooks login allows one browser tab.** So one credential = one runner = one worker. Never more.
@@ -106,7 +106,7 @@ flowchart TD
 
 | Tier | Contents | Wave |
 |---|---|---|
-| T0 | `pw/tests/_smoke`, `@smoke` tag, `smoke.rules` (auth CORE p1, ≤ 120 s each) | **smoke** — fail-fast (`maxFailures 1`, no retries) |
+| T0 | `test-scripts/tests/_smoke`, `@smoke` tag, `smoke.rules` (auth CORE p1, ≤ 120 s each) | **smoke** — fail-fast (`maxFailures 1`, no retries) |
 | T1 | DIRECTLY impacted modules: feature-matched tests only when just a feature changed; p0 → p3 | **fast** as far as the budget allows, rest in **rest** |
 | T2 | INDIRECT modules + the rest of a feature-level module | **rest** |
 | T3 | Failed or flaky in the last 5 runs, not otherwise selected (cap 40) | **rest** |
@@ -117,7 +117,7 @@ Modes: `impacted+smoke` (default), `impacted-only` (no T0: quick re-check), `ful
 
 ---
 
-## 3. Impact map (`ci/tia/impact-map.yaml`)
+## 3. Impact map (`backend/ci/tia/impact-map.yaml`)
 
 The schema is described in the file's header. The short version:
 
@@ -150,13 +150,13 @@ isolation: shared               # or per_user
 selection: {fast_wave_budget_minutes: 20, history_window: 5, tier3_max: 40}
 ```
 
-The folder names come from code-kb (`knowledge/screens_index.yaml`: `src/app/Modules/*.module.ts`,
+The folder names come from code-kb (`backend/knowledge/screens_index.yaml`: `src/app/Modules/*.module.ts`,
 `src/app/Component/{Transaction,Master,Report,CashBook,...}`; API projects `MargBooks.<Area>`, shared
 `margerpbll` / `margerpdal` / `margerpmodel`). **The first job of Phase 1 is a coverage check** against real
 clones:
 
 ```bash
-python ci/tia/validate.py --app-repo web=../newmarg-webangular20 --app-repo api=../margbookscoreapi
+python backend/ci/tia/validate.py --app-repo web=../newmarg-webangular20 --app-repo api=../margbookscoreapi
 # example output:
 # [coverage] web: 3120 files, 40 ignored, 212 unmapped (6.9 %)
 #            unmapped   57  src/app/Component/Misc/   ...
@@ -167,7 +167,7 @@ unmapped file runs everything. That's safe, but slow.
 
 ## 4. Test tagging convention (Playwright)
 
-The spec header that `tools/yaml_to_spec.py` and the Studio already write **is** the metadata. Nothing new is
+The spec header that `backend/tools/yaml_to_spec.py` and the Studio already write **is** the metadata. Nothing new is
 needed for existing specs:
 
 ```ts
@@ -190,7 +190,7 @@ test('… → … → expected', { tag: ['@TC_CPUR_001', '@p2', '@purchase'] }, 
 | duration | `history.json` (EMA) → else an estimate from the spec | estimate |
 | read-only vs writes | `createsData`; `setSetting/ensureSetting/formSetting` = changes settings | **writes** (safe) |
 | serial | tag `@serial`, or `serial.modules` / `serial.ids` | parallel |
-| smoke | tag `@smoke`, `pw/tests/_smoke`, `smoke.ids` / `smoke.rules` | — |
+| smoke | tag `@smoke`, `test-scripts/tests/_smoke`, `smoke.ids` / `smoke.rules` | — |
 
 Today's gaps (validate.py): **348 specs without a `// Module:` line, 361 without a priority, 387 without
 `useCompany()`**. Specs without `useCompany()` run on whatever company the previous test left open, so they're
@@ -208,7 +208,7 @@ less balanced. New specs: run `validate.py --strict` in PR checks.
   same resource, and **don't give CI logins to people**. A login shared with a person working in Studio gets
   logged out on both sides (one tab per login).
 - **Secrets.** These stay in the Jenkins credential store. `withCredentials` hands them to the process as env vars
-  (`STUDIO_RUN_CREDS=1`), and Jenkins masks them in the console log. Playwright traces and reports run through `pw/lib` code that never logs the password,
+  (`STUDIO_RUN_CREDS=1`), and Jenkins masks them in the console log. Playwright traces and reports run through `test-scripts/lib` code that never logs the password,
   the PIN or the `login?c=` hand-off URL. `merge_report.py` also masks `password=…`, `token=…` and `login?c=…`
   in error text. Git tokens (`tia-app-repos`, `tia-state-git`) go to git through `GIT_CONFIG_*` environment variables: never on a command line, never printed.
 - **Balancing.** Longest-Processing-Time-first over **buckets** (a company's tests). Each test's duration comes
@@ -301,7 +301,7 @@ or forward the Teams channel. The partial report only notifies on `NO-GO` / `INC
 |---|---|---|
 | **1 — folder/tag mapping** (weeks 1–2) | Jenkins setup (section 13), 5 dedicated CI logins, real app-repo URLs in the Jenkinsfile, the `build job` step in the app deploy jobs. Run `validate.py --app-repo` and fix the map to < 5 % unmapped. Fix the 348/361/387 header gaps. Run **in shadow**: TIA plus the nightly full suite, compare. | 2 weeks of shadow runs with 0 selection misses; partial report ≤ 25 min |
 | **2 — dependency graph** (weeks 3–4) | Review what `build_dep_graph.py` adds (it runs on every build): TS import graph and C# project references → INDIRECT. Use code-kb's `.claude/docs/blast-radius` and screen → API → proc links (`kb_search`) to add API-endpoint and proc → screen edges to `dep-graph.json`. | fewer GLOBAL fallbacks; INDIRECT sets reviewed for 10 runs |
-| **3 — coverage-based TIA** (month 2–3) | Instrument a QA build: Angular with `babel-plugin-istanbul` / `@jsdevtools/coverage-istanbul-loader`; the .NET API under `dotnet-coverage collect --server-mode` (or coverlet). A fixture hook dumps `window.__coverage__` and asks the coverage server for a snapshot **per test**. Store `test-id → {files, functions}` (`ci/tia/coverage-map.json`), refreshed weekly by a full instrumented run. `impact.py` selects every test whose coverage touches a changed function, on top of the map rules, never instead of them. | selection ratio down ≥ 30 % with no rise in misses |
+| **3 — coverage-based TIA** (month 2–3) | Instrument a QA build: Angular with `babel-plugin-istanbul` / `@jsdevtools/coverage-istanbul-loader`; the .NET API under `dotnet-coverage collect --server-mode` (or coverlet). A fixture hook dumps `window.__coverage__` and asks the coverage server for a snapshot **per test**. Store `test-id → {files, functions}` (`backend/ci/tia/coverage-map.json`), refreshed weekly by a full instrumented run. `impact.py` selects every test whose coverage touches a changed function, on top of the map rules, never instead of them. | selection ratio down ≥ 30 % with no rise in misses |
 | **4 — history/ML prioritisation** (month 3+) | Score = P(fail \| changed files, module, author, test history) from `history.json` + git (logistic regression / gradient boosting, retrained weekly). Use it **only to order** T1–T3 and fill the fast wave; never to drop a required test. | median time-to-first-failure down; APFD metric tracked |
 
 ## 10. Risks and edge cases
@@ -325,7 +325,7 @@ or forward the Teams channel. The partial report only notifies on `NO-GO` / `INC
 
 ## 11. Metrics
 
-`python ci/tia/metrics.py --history .tia-state/history.json` (also printed at the end of the regression stage):
+`python backend/ci/tia/metrics.py --history .tia-state/history.json` (also printed at the end of the regression stage):
 
 | Metric | Definition | Target |
 |---|---|---|
@@ -339,11 +339,11 @@ or forward the Teams channel. The partial report only notifies on `NO-GO` / `INC
 
 ## 12. How to…
 
-**Add a module.** Create `pw/tests/<module>/` and add `modules.<module>` with `paths` and `depends_on` to the
+**Add a module.** Create `test-scripts/tests/<module>/` and add `modules.<module>` with `paths` and `depends_on` to the
 map. Add `depends_on: [<module>]` to the modules that break when it changes. `validate.py` fails until both exist.
 
 **Add a test.** Write the spec with the header (`// Module:`, `Priority:`), `app.meta({ id, createsData })`
-and `useCompany(...)`. Tag `@smoke` or `@serial` where it applies. Run `python ci/tia/validate.py --strict`.
+and `useCompany(...)`. Tag `@smoke` or `@serial` where it applies. Run `python backend/ci/tia/validate.py --strict`.
 
 **Add a credential.** Create a dedicated MargBooks login with access to the QA companies (no OTP/MFA). In
 Jenkins add the credential `mb-<env>-cred-<k>` (Username with password) and the lockable resource
@@ -377,10 +377,10 @@ nightly `MODE=full` build.
 **Run locally (no browser).** Clone the app repos, then:
 
 ```bash
-python ci/tia/detect_changes.py --repo web=../newmarg-webangular20:<base>..<head> --out out/changes.json
-python ci/tia/impact.py --changes out/changes.json --out out/impact.json
-python ci/tia/select_tests.py --impact out/impact.json --shards 5 --out out/manifest.json
-python ci/tia/shard.py --manifest out/manifest.json --slots 1,2,3,4,5 --out out/shards
+python backend/ci/tia/detect_changes.py --repo web=../newmarg-webangular20:<base>..<head> --out out/changes.json
+python backend/ci/tia/impact.py --changes out/changes.json --out out/impact.json
+python backend/ci/tia/select_tests.py --impact out/impact.json --shards 5 --out out/manifest.json
+python backend/ci/tia/shard.py --manifest out/manifest.json --slots 1,2,3,4,5 --out out/shards
 ```
 
 ## 13. Jenkins setup (one time)
@@ -402,7 +402,7 @@ python ci/tia/shard.py --manifest out/manifest.json --slots 1,2,3,4,5 --out out/
    | `tia-slack-webhook`, `tia-teams-webhook` | Secret text | optional |
 
 4. **Lockable resources:** `tia-qa`, `mb-qa-cred-1` … `mb-qa-cred-5` (same names for `staging`).
-5. **Job:** Pipeline → *Pipeline script from SCM* → this repo, Script Path `ci/jenkins/Jenkinsfile`. Run it once
+5. **Job:** Pipeline → *Pipeline script from SCM* → this repo, Script Path `backend/ci/jenkins/Jenkinsfile`. Run it once
    by hand so Jenkins learns the parameters. Then edit the `TODO` lines at the top: environment URLs and app-repo
    clone URLs.
 6. **Script approval:** the pipeline uses only standard steps; no in-process script approval should be needed. If

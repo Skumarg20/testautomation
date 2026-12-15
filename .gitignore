@@ -4,39 +4,47 @@ storage_state.json
 __pycache__/
 *.pyc
 .pytest_cache/
-config/environments.json
-config/ai.json
 logs/
 crawler-output/
 .venv/
 venv/
 .claude/
 .vscode/
-
-config/studio.db
-config/studio_settings.json
-__pycache__/
-*.pyc
-
-
-# Machine / environment specific (never in the repository)
-config/studio.db-wal
-config/studio.db-shm
-config/qa_company_ids.json
+DEPLOYED_COMMIT
+# Local backups made by backend/deploy/backup.bat
+backups/
 kb.env
 
-# Local backups made by deployackup.bat
-backups/
-deploy/docker/studio.env
-DEPLOYED_COMMIT
-deploy/docker/.env
+# Machine / environment specific (never in the repository): the Studio database, settings, secrets
+backend/config/environments.json
+backend/config/ai.json
+backend/config/studio.db
+backend/config/studio.db-wal
+backend/config/studio.db-shm
+backend/config/studio_settings.json
+backend/config/qa_company_ids.json
+backend/deploy/docker/studio.env
+backend/deploy/docker/.env
 
 # saved MargBooks sign-ins (framework/session_store.py): tokens, never commit
-config/sessions/
-config/extra_companies.json
+backend/config/sessions/
+backend/config/extra_companies.json
 
-# Playwright (pw/): installed packages, run output, saved sign-in
-pw/node_modules/
-pw/test-results/
-pw/playwright-report/
-pw/.auth/
+# Playwright (test-scripts/): installed packages, run output, saved sign-in (also in test-scripts/.gitignore)
+test-scripts/node_modules/
+test-scripts/test-results/
+test-scripts/playwright-report/
+test-scripts/.auth/
+
+# Folders of the layout before 2026-12-15: what is left there until backend/config/layout.py moved it
+# (a Studio database still in use, ...) must never be committed either
+/config/
+/pw/
+/tests_ts/
+/testcases/
+/locators/
+/deploy/docker/studio.env
+/deploy/docker/.env
+
+# written by a failing Studio request (and by its unit tests)
+_error_traceback.txt

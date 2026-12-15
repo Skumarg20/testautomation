@@ -6,8 +6,8 @@
 #   ./deploy.sh                    pull the latest code, back up, rebuild, restart, check health
 #   ./deploy.sh --no-pull          deploy the code as it is in this folder (no git pull)
 #   ./deploy.sh --branch NAME      pull this branch (default: the branch checked out)
-#   ./deploy.sh --sync-cases       also bring the built-in test cases (testcases/library, testcases/trades, ...) and
-#                                  locators/ in the code into the Studio (they live in Docker volumes; a rebuild alone
+#   ./deploy.sh --sync-cases       also bring the built-in test cases (test-cases/library, test-cases/trades, ...) and
+#                                  backend/locators/ in the code into the Studio (they live in Docker volumes; a rebuild alone
 #                                  does not update them). A file the team changed in the Studio is never overwritten:
 #                                  it is listed and skipped.
 #   ./deploy.sh --skip-backup      no backup before the restart (not recommended)
@@ -16,15 +16,15 @@
 #
 # What it never touches: the team's data. Users, run history, settings, saved tests, the key that encrypts the
 # MargBooks passwords are in Docker volumes (data, testcases, locators, ...), and the secrets in
-# deploy/docker/studio.env (chmod 600, never in git).
+# backend/deploy/docker/studio.env (chmod 600, never in git).
 #
-# Steps: checks -> git pull --ff-only -> are tests running? -> backup (deploy/backup.py, in the "backups" volume)
+# Steps: checks -> git pull --ff-only -> are tests running? -> backup (backend/deploy/backup.py, in the "backups" volume)
 #        -> docker compose build + up -d -> wait for /healthz -> [--sync-cases] -> write DEPLOYED_COMMIT.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
-COMPOSE_DIR="$ROOT/deploy/docker"
+COMPOSE_DIR="$ROOT/backend/deploy/docker"
 CONTAINER="teststudio"
 HEALTH_WAIT=120            # seconds to wait for the new container to answer /healthz
 
@@ -52,20 +52,32 @@ health() {
   docker exec "$CONTAINER" python -c "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8778/healthz', timeout=8)); print(d.get('running',0), d.get('waiting',0))" 2>/dev/null
 }
 
+# The project's folders were rearranged on 2026-12-15 (deploy/ -> backend/deploy/ ...). The secrets next to the compose
+# file are not in git, so a pull leaves them in the old folder: move them to the new one (never over an existing file).
+migrate_secrets() {
+  for f in studio.env .env; do
+    if [ -f "$ROOT/deploy/docker/$f" ] && [ ! -e "$COMPOSE_DIR/$f" ] && [ -d "$COMPOSE_DIR" ]; then
+      mv "$ROOT/deploy/docker/$f" "$COMPOSE_DIR/$f" && say "Moved deploy/docker/$f -> backend/deploy/docker/$f"
+    fi
+  done
+  rmdir "$ROOT/deploy/docker" "$ROOT/deploy" 2>/dev/null || true
+}
+
 # ---------------------------------------------------------------- checks
 command -v git >/dev/null    || die "git is not installed"
 command -v docker >/dev/null || die "docker is not installed"
 docker compose version >/dev/null 2>&1 || die "'docker compose' (v2) is not available"
 [ -d .git ] || die "$ROOT is not a git checkout. See DEPLOY_GUIDE.txt (one-time setup) to turn it into one."
-[ -f "$COMPOSE_DIR/docker-compose.yml" ] || die "deploy/docker/docker-compose.yml is missing"
+migrate_secrets
+[ -f "$COMPOSE_DIR/docker-compose.yml" ] || die "backend/deploy/docker/docker-compose.yml is missing"
 if [ -f "$COMPOSE_DIR/studio.env" ]; then
   perm="$(stat -c '%a' "$COMPOSE_DIR/studio.env" 2>/dev/null || echo '')"
-  [ "$perm" = "600" ] || warn "deploy/docker/studio.env should be chmod 600 (it is $perm): chmod 600 deploy/docker/studio.env"
+  [ "$perm" = "600" ] || warn "backend/deploy/docker/studio.env should be chmod 600 (it is $perm): chmod 600 backend/deploy/docker/studio.env"
 else
-  warn "deploy/docker/studio.env is missing: the MargBooks login and AI keys must then be set in the Studio's Settings."
+  warn "backend/deploy/docker/studio.env is missing: the MargBooks login and AI keys must then be set in the Studio's Settings."
 fi
-if git ls-files --error-unmatch deploy/docker/studio.env >/dev/null 2>&1; then
-  die "deploy/docker/studio.env is tracked by git - it holds secrets. Remove it from git first."
+if git ls-files --error-unmatch backend/deploy/docker/studio.env >/dev/null 2>&1; then
+  die "backend/deploy/docker/studio.env is tracked by git - it holds secrets. Remove it from git first."
 fi
 
 # ---------------------------------------------------------------- code
@@ -83,6 +95,7 @@ if [ "$PULL" = 1 ]; then
     fi
     say "git pull --ff-only ($(git rev-parse --abbrev-ref HEAD))"
     git pull --ff-only || die "git pull failed (the branch has diverged?). Fix it by hand, then run again."
+    migrate_secrets
   fi
 fi
 NEW_COMMIT="$(git rev-parse --short HEAD)"
@@ -109,7 +122,9 @@ fi
 if [ "$BACKUP" = 1 ]; then
   if running; then
     say "Backup (database, test cases, locators, settings, key) -> backups volume"
-    docker exec "$CONTAINER" python deploy/backup.py || die "Backup failed - not deploying. (--skip-backup to force)"
+    # the running container may still be of the layout before 2026-12-15 (deploy/backup.py)
+    docker exec "$CONTAINER" sh -c 'if [ -f backend/deploy/backup.py ]; then exec python backend/deploy/backup.py; else exec python deploy/backup.py; fi' \
+      || die "Backup failed - not deploying. (--skip-backup to force)"
   else
     warn "The Studio container is not running: no backup made (first install?)."
   fi
@@ -142,14 +157,16 @@ if [ "$SYNC" = 1 ]; then
   say "Bringing built-in test cases and locators into the Studio"
   copied=0; same=0; kept=0
   while IFS= read -r f; do
-    case "$f" in testcases/saved/*) continue ;; esac       # the team's saved tests: never from git
+    case "$f" in test-cases/saved/*) continue ;; esac       # the team's saved tests: never from git
     inbox="$(docker exec "$CONTAINER" sh -c "cat '/app/$f' 2>/dev/null | sha1sum" | cut -d' ' -f1)"
     new="$(sha1sum < "$f" | cut -d' ' -f1)"
     empty="$(printf '' | sha1sum | cut -d' ' -f1)"
     if [ "$inbox" = "$new" ]; then same=$((same + 1)); continue; fi
     old=""
-    if [ -n "$OLD_COMMIT" ] && git cat-file -e "$OLD_COMMIT:$f" 2>/dev/null; then
-      old="$(git show "$OLD_COMMIT:$f" | sha1sum | cut -d' ' -f1)"
+    # the file at the last deploy; before 2026-12-15 it was in testcases/ or locators/
+    of="$f"; git cat-file -e "$OLD_COMMIT:$of" 2>/dev/null || of="$(printf '%s' "$f" | sed -e 's#^test-cases/#testcases/#' -e 's#^backend/locators/#locators/#')"
+    if [ -n "$OLD_COMMIT" ] && git cat-file -e "$OLD_COMMIT:$of" 2>/dev/null; then
+      old="$(git show "$OLD_COMMIT:$of" | sha1sum | cut -d' ' -f1)"
     fi
     if [ "$inbox" = "$empty" ] || [ "$inbox" = "$old" ]; then
       docker exec "$CONTAINER" mkdir -p "/app/$(dirname "$f")"
@@ -158,7 +175,7 @@ if [ "$SYNC" = 1 ]; then
     else
       echo "      KEPT     $f  (changed in the Studio since the last deploy - compare by hand)"; kept=$((kept + 1))
     fi
-  done < <(git ls-files testcases locators)
+  done < <(git ls-files test-cases backend/locators)
   say "Test cases/locators: $copied updated, $same already the same, $kept kept (changed in the Studio)"
   [ -n "$OLD_COMMIT" ] || warn "No DEPLOYED_COMMIT from an earlier deploy: files that differ were kept, not overwritten."
 fi

@@ -1,0 +1,734 @@
+area: purchase
+summary: |
+  Purchase is the inward side of MargBooks: Purchase Bill (dataType 17), Purchase Challan (16), Purchase Order (18),
+  Stock Receive (19), Purchase Return / Debit Note (20), Purchase Return Challan (21), Brk/Exp Issue (22),
+  Brk/Exp Issue Challan (23), Purchase Quotation (24) and Price Diff (rate difference) Purchase C/N (221) / D/N (222).
+  One Angular list component (TransactionInListComponent) serves every purchase list route; the route does not decide
+  the type, a numeric TransactionMapper does (NewPurchaseBill 3, NewPurchaseChallan 4, NewPurchaseOrder 5,
+  PurchaseReturnDebitNote 6, PurchaseReturnChallan 7, StockReceive 10, purchaseQuotation 24).
+  Every purchase document is entered in one editor, TransactionInComponent, opened at /transaction (a tab) from Create/F2.
+  Header: date, party (supplier ledger), supplier invoice no./entry no., invoice date, type, store; item grid with
+  batch / expiry / MRP / rates for batch trades; additional-ledger (expense) grid; bill discount; Save (F10 / End).
+  Save posts BillPurchase/Save to PurchaseChallanBill/PurchaseChallanBillDetail; after save a Purchase Bill (17) or
+  Debit Note (20) on a bill-by-bill party can open the Bill Adjustment popup. Save also updates item master rates
+  (sp_ItemRatesUpdate: MRP, purchase rate, cost per piece, sale rate) and creates/updates batches.
+  Stock: challan, bill, stock receive add stock; debit note, return challan, Brk/Exp issue (and challan) remove stock;
+  order, quotation and rate-difference notes do not move stock.
+
+screens:
+  - name: Purchase Bill List
+    route: /purchase/purchasebook/bill
+    menu: Purchase > Bill
+    purpose: List of purchase bills of the date range; Create/F2 opens a new Purchase Bill; modify, delete, print from the list.
+    fields:
+      - label: Search
+        id: SearchBox
+        type: text
+        required: false
+        rules: ["placeholder 'Type to search' on list pages"]
+    buttons: ["Create/F2", "+ Create Purchase Bill", "F3 Modify", "Del Delete", "Filter", "WATCH VIDEO"]
+    messages: []
+    flows:
+      - "Open: Purchase > Bill (menu linkid 148544525) -> 'Purchase Bill List' heading -> F2 / Create opens the editor in a new tab."
+      - "Modify: select a row -> F3 Modify; the list first calls Util/getTransactionLock and BillPurchase/IsBillOpened (a bill opened elsewhere is warned)."
+      - "Delete: select a row -> Del Delete -> confirm; the server refuses when batch stock would go negative (see known_issues)."  # unverified
+    rules:
+      - "Data from BillPurchase/List (MargBooks.Purchase) with the dataType of the page."
+      - "Export from list: MargExcelDataExport/ExportSalePurchase; print templates from PrintTemplate/PrintTempList."
+
+  - name: Purchase Bill (entry editor)
+    route: /transaction
+    menu: Purchase > Bill > Create/F2
+    purpose: Enter a supplier's purchase invoice; adds stock, posts the supplier credit, updates item rates and batches.
+    fields:
+      - label: Bill Date
+        id: "txtbillDate<n> (id ends with a tab number, use input[id^=txtbillDate])"
+        type: date
+        required: true
+        rules:
+          - "Back date blocked when Control Room 4201 'Purchase BackDate BIlling' = F (TransactionInBusinessLogic.backDate); User Power 54 also blocks on '0' or '3'."
+          - "Future date blocked when Control Room 4514 'Purchase Future Date Billing' = F (FutureDate check); User Power 94 'future bill date' is consulted."
+        settings: ["4201 Purchase BackDate BIlling", "4514 Purchase Future Date Billing"]
+        trades: ["4201 and 4514 default T only for business type 3 (Billing [General]); F for all others"]
+      - label: Party Name
+        id: "txtLedgerName<n> / formcontrolname ledgerName"
+        type: lookup
+        required: true
+        rules:
+          - "Opens 'Select Party' window (ledger search box #SearchBox inside the modal)."
+          - "After choosing the party, pending orders / challans of that party may open (Control Room 286 Load Pending Orders, 140 Load Pending Challan)."
+          - "Choosing an item later calls BillPurchase/GetPurchaseBillDiscountDetails (party-wise purchase discount) and BillPurchase/LastPurchaseDetails (last deal)."
+      - label: Invoice No.
+        id: "txtentryNo<n> / formcontrolname entryNo"
+        type: text
+        required: true  # unverified
+        rules:
+          - "placeholder 'F11 - Import' (F11 opens purchase import)"
+          - "focusout runs invoiceNoFocusOut; keyup runs checkEntryNo (duplicate supplier invoice check)"  # unverified
+          - "txtentryNo is the supplier 'Invoice No.' (confirmed on screen by TC_CPUR_003: letters only -> 'Invoice No. Must Contains Numbers!' and the cursor stays in txtentryNo); txtPartyBillNo is the own Entry No."
+          - "Letters-only Invoice No. -> 'Invoice No. Must Contains Numbers!' (seen on screen, TC_CPUR_003)"
+      - label: Invoice Date
+        id: "txtisInvoiceDate<n>"
+        type: date
+        required: false  # unverified
+        rules: ["onInvoiceDateKeyDown / onInvoiceDateBlur handlers; server log names purchaseDate 'Invoice Date'"]
+      - label: Entry No.
+        id: "txtPartyBillNo<n>"
+        type: text
+        required: false  # unverified
+        rules: ["number series: getAutoGeneratedBillNo; CR 4362 'Series required in purchase' asks a series when T"]  # unverified
+      - label: MR
+        id: "txtmrname<n>"
+        type: lookup
+        required: conditional
+        rules: ["shown when 'MR required?' (txtisMRPurchase) = Yes in Purchase Bill settings"]  # unverified
+      - label: Type
+        id: "txtSaleType<n> (purchase type, billTypelinkid)"
+        type: lookup
+        required: conditional
+        rules:
+          - "asked only when Control Room 129 'Ask Purchase Type at the time of Billing?' = Yes (default No)"
+          - "purchase type carries the tax %, unless its fixedID is 11 (item-wise)"
+        settings: ["129 Ask Purchase Type at the time of Billing?"]
+      - label: Store
+        id: "txtStore<n>"
+        type: lookup
+        required: conditional
+        rules: ["multi-store only (Control Room 57 'Multi Store'); default from CR 4099 'Default Store'; a store must be selected before save"]
+      - label: Bill Discount
+        id: "txtbillDiscountPercentage<n>"
+        type: number
+        required: false
+        rules: ["bill discount %; spread on every item's taxable value (totalamountfortax)"]
+        settings: ["Ask Bill Discount & Item Discount on Billing (Configure button in Purchase Bill settings)"]
+      - label: Bill Disc. Amt.
+        id: "txtbillDiscountAmount<n>"
+        type: number
+        required: false
+        rules: ["amount alternative to Bill Discount %"]
+      - label: Bill Value
+        id: "txtbillValue<n>"
+        type: number
+        required: false
+        rules: ["supplier's total, compared with the computed total"]  # unverified
+    grid_columns:
+      - label: Product
+        id: "itemLinkID (cell #txt-itemLinkID-<row>)"
+        type: lookup
+        required: true
+        rules: ["Space/Enter opens 'Select Item' (search box input#searchItems)", "repeated item indicated per CR IndicateIfItemRepeatedInBill"]
+      - label: Batch
+        id: "batchLinkID (cell #txt-batchLinkID-<row>)"
+        type: lookup
+        required: conditional
+        rules: ["batch trades (chemist / pharma) open the batch window (TransactionInBatchComponent): Batch No., Exp. date, MFG date, MRP, rates A-H, free"]
+        trades: ["chemist", "pharma distribution"]
+      - label: Packing
+        id: tmp_packing
+        type: text
+        required: false
+        rules: ["display only"]  # unverified
+      - label: Qty
+        id: "quantity (cell #txt-quantity-<row>)"
+        type: number
+        required: true
+        rules: ["Rate-in-unit (CR 4319 'Rate In Unit in Purchase?') converts quantity for multi-unit items"]
+      - label: Free
+        id: "free (cell #txt-free-<row>)"
+        type: number
+        required: conditional
+        rules: ["shown when 'Free Quantity Required in Purchase' = Yes (all 16 QA companies: Yes)", "decimals per 'Free Quantity Required in Decimal' (Always / If In Master / As Per Master)"]
+      - label: Rate
+        id: "salePurchaseRate (cell #txt-salePurchaseRate-<row>)"
+        type: number
+        required: true
+        rules:
+          - "picked per CR 183 'Pick Rate, Discount, Deal in Purchase' (1 Last, 2 Party last, 3 Default, 4 No)"
+          - "zero rate: confirm when CR 233 'Indicate if Billing Rate is Zero' = 0 (Indicate On Item and Bill)"
+          - "Digits for Purchase Rate (default 7) and Decimal for Purchase Rate (default 2)"
+      - label: Addi Chrg %
+        id: AdditionalChargesPer
+        type: number
+        required: false
+        rules: []
+      - label: Addi Chrg Amt
+        id: AdditionalChargesAmt
+        type: number
+        required: false
+        rules: []
+      - label: Disc 1.%
+        id: discount1
+        type: number
+        required: false
+        rules: ["applies to (amount - scheme - volume discount), reduced by the 'less by' %; Disc 2 applies to what remains"]
+        settings: ["1013 Item Discount Applicable? (Both / Purchase / Sale / No)"]
+      - label: Amount
+        id: DisplayAmount
+        type: number
+        required: false
+        rules: ["calculated: quantity x rate - scheme - volume discount - item discounts (+ tax when inclusive display)"]
+      - label: "Additional Details (expense grid): Ledger / % / Amount"
+        id: "ledgerLinkID, percentage, amount (cells #txt-amount-<row>)"
+        type: grid
+        required: false
+        rules: ["freight / expense ledgers added to the bill; with CR 4501 = T the amount is spread into item cost (landing cost)"]
+    buttons:
+      - "F10 / End Save (btnSave<n>)"
+      - "Save As Draft (btnDraft<n>; only when 'PurchasebilldraftStartEnd' = T)"
+      - "Esc Close (btnEsc<n>)"
+      - "Last Deal (lastDeal)"
+      - "Upload & Auto Read Invoice"
+      - "Start Manual Entry"
+      - "F4 Ledger, F6 PDC, F8 Outstanding (party side panel)"
+    messages:
+      - text: "Please select minimum one item!"
+        when: "Save with no item rows (AlertMsg.itemNotFound, used by onProcessInSave)"
+      - text: "Back Date Billing Not Allowed"
+        when: "Save with bill date before today while CR 4201 = F (AlertMsg.BackDate; text read from the shared AlertMsg constant)"  # unverified
+      - text: "<no.>Already Exists ForPurchaseBill"
+        when: "Same supplier + an Invoice No. already used, on Enter in Invoice No. (cursor stays there; MBC-12557). Seen on screen TC_CPUR_004, 2026-11; exact spacing as shown"
+      - text: "Invoice No. Must Contains Numbers!"
+        when: "Invoice No. with letters only, on Enter (seen on screen TC_CPUR_003, 2026-11-19)"
+      - text: "items has rate value 0. Accept?"
+        when: "Save with zero-rate rows when CR 233 = 0; prefixed with the count (AlertMsg.ZeroRate; text read on the sale side)"  # unverified
+      - text: "Before approval you can not do any action"
+        when: "F10 / F3 / Del / C pressed on a purchase order opened from the approval matrix"
+      - text: "M.R.P should be greater than or equal to Pur. Rate."
+        when: "Batch window: MRP lower than purchase rate while CR 4163 'Billing rate greater then M.R.P on purchase' = F"
+      - text: "How would you like to create your purchase bill?"
+        when: "Opening a new Purchase Bill (choice Import Purchase Bill / Enter Manually)"  # unverified
+      - text: "Future Date Billing Not Allowed"
+        when: "Save with a future bill date while CR 4514 = F"  # unverified
+    flows:
+      - "Create (manual): Purchase > Bill > F2 -> choose 'Start Manual Entry' -> select party (Enter) -> Invoice No. (Enter) -> Invoice Date (Enter) -> Product (Enter, Select Item) -> Batch No./Exp (batch trades) -> Qty -> Free -> Rate -> Disc % -> Enter for next row -> Tab to footer -> Bill Disc. -> GST Summary / Rate checklist -> F10 Save."
+      - "Server call order seen at runtime: Common/CheckSalePurchaseValidation -> BillPurchase/Save -> TempBillHold/Delete x2 -> PaymentReceiptVoucher/OutstandingList -> BillSales/SaveBillAdjustment (bill adjustment only for Purchase Bill 17 and Debit Note 20)."
+      - "Load pending order/challan: select party -> 'Pending Purchase Orders' / 'Pending Challans of <party>' window -> select -> Save -> 'Pending Order Item' / 'Pending Challan Item' window -> Save -> items loaded -> Save bill."
+      - "Modify: list -> F3 Modify (BillPurchase/Get) -> change -> F10; back date rule: an edit cannot move the bill date earlier when back-date is off."  # unverified
+      - "Mode of payment: when CR 4321 'Mode of Payment required in Purchase' = T a payment window opens inside saveTransaction."
+      - "Draft: typing a bill auto-saves TempBillHold; Purchase > purchase draft lists drafts (Bill Date, Party, Type, Amount, Action)."
+    rules:
+      - "Calculation type from CR 130 'Calculation Type in Purchase' (1 Inclusive, 2 Exclusive (default), 3 Tax on MRP(inc.)); with 3 the tax base is the MRP."
+      - "Amount = quantity (converted for rate-in-unit) x rate; scheme value deducted (fractional free x rate or lot-rate); volume discounts (PurchaseVolumdiscount1/2: per unit, none, lump sum, weight, %); then Disc 1, then Disc 2; then bill discount share; then tax."
+      - "Tax % comes from the purchase type unless the type is item-wise; local vs inter-state decided by the party's state (IGST vs CGST+SGST)."
+      - "Landing cost (CR 4501 'Track additional cost of purchase' = T): expense rows on ledgers with Cost Apportionment 2 (by qty) / 3 (by value) are moved into item cost; row saved with amount 0; item cost = ItemTaxableValue / (qty + free) + apportioned expense."
+      - "On save the server runs sp_ItemRatesUpdate per item: updates ItemMaster (or BranchAgencyItem for a branch company) MRP, purchase rate, cost per piece, sale rate, net rate when the incoming value is non-zero."
+      - "Batch: Merge Batch Required? (CR 4327) = T merges into an existing batch only when item, store, batch name AND cost/rates are equal; a changed rate creates a second batch with the same name (fixed for PDF import 2026-11-18)."
+      - "Stock: Purchase Bill / Challan / Stock Receive add stock (billed and free stored apart)."
+      - "Accounting: supplier ledger credited, purchase ledger debited, GST input posted; Outstanding row for bill-by-bill suppliers."  # unverified
+
+  - name: Purchase Challan List / Purchase Challan
+    route: /purchase/purchasechallanbook
+    menu: Purchase > Challan
+    purpose: Goods received before the bill; moves stock but posts no ledger balance; converted into a Purchase Bill later.
+    fields: []
+    buttons: ["Create/F2", "+ Create Purchase Challan", "F3 Modify", "Del Delete"]
+    messages: []
+    flows:
+      - "Create: same editor and grid as Purchase Bill (dataType 16) -> F10."
+      - "Convert: open Purchase Bill for the same supplier -> 'Pending Challans' window (CR 140 Load Pending Challan: 1 Automatic, 2 Selection (default), 3 Not Required) -> select -> 'Pending Challan Item' -> Save."
+    rules:
+      - "Shown in the menu only when Control Room 'Purchase Challan' (design 505) = Yes."  # unverified
+      - "Caption of challans comes from Control Room ChallanCaption."
+      - "A converted challan must disappear from the pending list (see known_issues MBC-15777, MBC-18149)."
+
+  - name: Purchase Order List / Purchase Order
+    route: /purchase/purchaseorderbook
+    menu: Purchase > Order
+    purpose: Booking with a supplier; no stock or ledger effect; loaded into a challan or bill.
+    fields: []
+    buttons: ["Create/F2", "+ Create Purchase Order", "Configure"]
+    messages:
+      - text: "Process Purchase Order Define conditions on how you would like purchase orders to be sent for approval"
+        when: "Approval Process setup screen, workflow type 2 (Purchase Order)"
+    flows:
+      - "Create: Purchase > Order > F2 -> 'Select Party' -> items -> F10 (dataType 18, mapper 5). The editor's Save button is hidden by *ngIf only for NewPurchaseOrder; keyboard F10/End still saves."  # unverified
+      - "Approval: when CR 4399 'Setup Approval Process' = T and a condition matches, a comment popup appears, the order is saved, an approval request (Pending) is created and the order is locked; approver uses CRM > Pending Approvals; wfastatusid 3 Approved / 2 Rejected; only NULL, 0 or 3 orders can be pulled as pending."
+      - "Convert: Purchase Bill for the same party -> 'Pending Purchase Orders' window (CR 286 Load Pending Orders) -> select -> 'Pending Order Item' -> Save."
+    rules:
+      - "Menu shown when Control Room 4051 'Purchase Order' (design 504) = T (default T)."
+      - "Closing an order writes isdelete = 4."
+
+  - name: Purchase Return Debit Note List / Purchase Return Debit Note
+    route: /purchase/debitnote
+    menu: Purchase > Return
+    purpose: Return goods to the supplier; removes stock and debits the supplier.
+    fields:
+      - label: Returns of Bills
+        id: ""  # unverified
+        type: select
+        required: true
+        rules: ["Single (picks the party's last purchase bill) or Manual (type the bill number); Bill No., Date, Amount filled from the chosen bill; Ok shows its items to tick"]
+    buttons: ["Create/F2", "+ Create Purchase Return Debit Note", "Ok", "F10 / End Save"]
+    messages:
+      - text: "Purchase Return Debit Note Saved successfully"
+        when: "After save (text from a careportal article, not from code)"  # unverified
+    flows:
+      - "Create against a bill: Purchase > Return > F2 -> bill date -> party -> debit note no. -> 'Returns of Bills' popup (BillDetails: GetLastPurchaseBillDetailByPartyinfolinkid, GetPurchaseDetailsByBillno) -> Ok -> tick items -> Enter -> edit qty/rate -> End -> Save -> Bill Adjustment popup."
+      - "From return challans: select party -> 'Pending Challans' window -> select -> 'Pending Challan Item' -> Save -> Save."
+    rules:
+      - "dataType 20 (mapper 6); stock OUT; lines carry returnBillLinkId / returnItemBillLinkId of the original bill."
+      - "Last deal in returns per CR 230 'Batch or Item wise Last Deal in Return & BRK/EXP'."
+      - "Menu shown when Control Room 'Purchase Return' (design 509) = Yes."  # unverified
+
+  - name: Purchase Return Challan
+    route: /purchase/purchasereturnchallan
+    menu: Purchase > Return Challan
+    purpose: Goods sent back before the debit note; stock OUT; converted to a Debit Note.
+    fields: []
+    buttons: ["Create/F2"]
+    messages: []
+    flows: ["Create like a debit note (dataType 21, mapper 7); later load it from Purchase > Return via the Pending Challans window."]
+    rules: ["Menu shown when Control Room 'Purchase Return Challan' (design 510) = Yes; all 16 QA companies have No."]
+
+  - name: Stock Receive List / Stock Receive
+    route: /purchase/purchasebook
+    menu: Purchase > Stock Receive
+    purpose: Receive stock without a supplier bill (dataType 19, mapper 10); the closest thing to a GRN in MargBooks.
+    fields: []
+    buttons: ["Create/F2"]
+    messages: []
+    flows: ["Create in the same editor; can load a pending Purchase Order."]
+    rules: ["Stock IN; no supplier bill accounting."]  # unverified
+
+  - name: Purchase Quotation List / Purchase Quotation
+    route: /purchase/purchasequotationbook
+    menu: Purchase > Quotation
+    purpose: Supplier quotation (dataType 24); converted to order / challan / bill (itemLoadedFrom 24); no stock effect.
+    fields: []
+    buttons: ["Create/F2"]
+    messages: []
+    flows: ["Create -> F10; later load into an order or bill."]
+    rules: ["No stock, no ledger effect."]
+
+  - name: Brk/Exp Issue and Issue Challan
+    route: "/purchase/brkexpissue , /purchase/brkexpissuechallan (afterUpdatereturnUrl of brkexp.issuechallan.factory; was listed as /purchase/brkexpissue/challan)"
+    menu: "Purchase > Brk/Exp Issue (menu text may be hidden), Purchase > Issue Challan"
+    purpose: Send breakage / expired goods back to the supplier from the scrap store (dataType 22 / 23).
+    fields: []
+    buttons: ["Create/F2"]
+    messages: []
+    flows: ["Create -> party -> the screen loads the earlier purchase bill (GetLastPurchaseBillDetailByPartyinfolinkid) -> items -> Save."]
+    rules: ["Default store is the scrap store (StoreTypeEnum.scrapStore = 2).", "Stock OUT."]
+
+  - name: Price Diff. Purchase Credit Note / Debit Note
+    route: "/purchase/purchasediffcreditnote , /purchase/purchasediffdebitnote"
+    menu: "Purchase > Price Diff.Pur C/N , Purchase > Price Diff.Pur D/N"
+    purpose: Rate difference notes against a supplier (dataType 221 / 222); no stock effect.
+    fields: []
+    buttons: ["Create/F2"]
+    messages: []
+    flows: []
+    rules: ["No stock movement."]
+
+  - name: Purchase Drafts
+    route: /purchase/purchasedraft
+    menu: Purchase > purchase draft
+    purpose: Bills auto-saved while typing (TempBillHold); reopen or delete.
+    fields: []
+    grid_columns:
+      - {label: Bill Date, id: billdate, type: date, required: false, rules: []}
+      - {label: Party, id: "", type: text, required: false, rules: []}  # unverified
+      - {label: Type, id: "", type: text, required: false, rules: []}  # unverified
+      - {label: Amount, id: "", type: number, required: false, rules: []}  # unverified
+      - {label: Action, id: "", type: button, required: false, rules: ["edit / delete"]}
+    buttons: ["Enter (open draft)", "~ (toggle search)"]
+    messages:
+      - text: "Draft will be deleted"
+        when: "Opening a draft for edit (the draft is removed once opened)"
+      - text: "Are your sure to delete hold bill data ?"
+        when: "Delete action on a draft row"
+    flows: ["Open draft: double-click / Enter -> TempBillHold/DraftSingle -> editor opens with the data."]
+    rules: ["Draft list from TempBillHold/DraftList; delete posts TempBillHold/Delete."]
+
+  - name: Purchase Import (inside the Purchase Bill editor)
+    route: /transaction
+    menu: "Purchase > Bill > F2 > Upload & Auto Read Invoice (or F11 on Invoice No.)"
+    purpose: Create a purchase bill from a supplier file - Excel/CSV, PDF (auto read), Marg to Marg, GST Standard, Marg CSV, from e-mail.
+    fields:
+      - label: Proceed with global method / Proceed with my own method
+        id: "customRadio1 / customRadio2"
+        type: checkbox
+        required: true
+        rules: ["global method = auto-detected saved column mapping (Template/GetMethodForUser)"]
+      - label: Select File to Upload
+        id: txtImportFile
+        type: text
+        required: true
+        rules: ["file input"]
+      - label: Method Name
+        id: Method
+        type: lookup
+        required: conditional
+        rules: ["placeholder 'Select Method'"]
+      - label: Show Un-Matched
+        id: txtShowUnMatch
+        type: select
+        required: false
+        rules: ["Un-Matched / All - item mapping grid filter"]
+    buttons: ["Upload & Auto Read Invoice", "Proceed (F10)", "Next"]
+    messages: []
+    flows:
+      - "PDF: F2 -> Upload & Auto Read Invoice -> PDF File -> choose file -> Enter -> party -> party bill number -> Proceed / F10 -> verify mapped data -> Next -> bill loads in the grid -> Save."
+      - "Excel/CSV with a party already chosen uses the global method; before the 2026-11-18 fix the party silently became Cash Account."
+    rules:
+      - "Bill Import with CR 4 'Packing Required?' off matches mapped items on name only."
+      - "Re-importing an existing batch with a different rate created a duplicate batch name before the 2026-11-18 fix."
+
+  - name: Purchase Bill settings (Control Room from the editor)
+    route: /transaction
+    menu: "Purchase Bill editor > settings (Basic Setting / Advance Setting tabs)"
+    purpose: Quick Control Room for the purchase editor (ContRoomSettingPurchaseBill).
+    fields:
+      - {label: "Cursor wait on", id: onwhichfieldCursorshouldwait, type: select, required: false, rules: ["All / Quantity"]}
+      - {label: "Free Quantity Required in Purchase", id: freeQtyConditionOnPurchase, type: select, required: false, rules: ["No / Yes"]}
+      - {label: "Last deal in Purchase", id: lastDealInPurchase, type: select, required: false, rules: ["Batchwise / ItemWise / No (CR 228)"]}
+      - {label: "Cursor wait on Additional Ledgers in Billing", id: txtcursorwaitonadditionaledger, type: select, required: false, rules: ["Wait on Tab / Yes / No"]}
+      - {label: "Calculation Type in Purchase", id: calculationTypeForPurchase, type: select, required: false, rules: ["Inclusive / Exclusive / Tax on MRP(inc.) (CR 130)"]}
+      - {label: "Mode of Payment", id: txtModeOfPaymentPurchase, type: select, required: false, rules: ["No / Yes (CR 4321)"]}
+      - {label: "Net Scheme", id: txtnetScheme, type: select, required: false, rules: ["No / Yes"]}
+      - {label: "Show Party Status on Transaction", id: txtisPartyStatusOnTransaction, type: select, required: false, rules: ["No / Yes"]}
+      - {label: "Ask Purchase Type at the time of Billing?", id: txtisPurchaseTypeForBilling, type: select, required: false, rules: ["No / Yes (CR 129)"]}
+      - {label: "Ask Net Rate", id: askNetRate, type: select, required: false, rules: ["Ask always / Ask on * Key / No"]}
+      - {label: "Load Pending Challans", id: loadPendingChallans, type: select, required: false, rules: ["Automatic / Selection / Not Required (CR 140)"]}
+      - {label: "Ask Order No., Order Date and Delivery Date", id: askOrderNoOrderDeliveryDate, type: select, required: false, rules: ["No / Yes"]}
+      - {label: "MR required?", id: txtisMRPurchase, type: select, required: false, rules: ["No / Yes"]}
+      - {label: "Free Quantity Required in Decimal", id: freeQuantityRequiredinDecimal, type: select, required: false, rules: ["Always / If In Master / As Per Master"]}
+      - {label: "Indicate if Billing Rate is Zero", id: IndicateIfBillingRateIsZero, type: select, required: false, rules: ["Indicate On Item and Bill / Indicate On Item / No (CR 233)"]}
+      - {label: "Pick Rate, Discount, Deal in Purchase", id: pickRateAndDiscount, type: select, required: false, rules: ["Last / Party last / Default / No (CR 183)"]}
+      - {label: "Batch Window Index on", id: openBatchWindowIndexOn, type: select, required: false, rules: ["Expiry / MFG Date / FIFO Date / Batch Name"]}
+      - {label: "Track additional cost of purchase", id: ddlTrackAdditionalCostOfPurchase, type: select, required: false, rules: ["No / Yes (CR 4501)"]}
+    buttons: ["Configure (Ask Bill Discount & Item Discount on Billing)", "Configure (Net Scheme)", "Configure (Expiry & MFG)", "Configure (Pick Rates & Discounts from Order)"]
+    messages: []
+    flows: []
+    rules: []
+  # ------------------------------------------------------------------ ADDED 2026-12-03 (completeness pass, from code-kb; no UI check)
+  - name: Pending Challan / Order / Quotation Report (purchase and sale)
+    component: PendingChallanReportComponent
+    route: /report/pendingPurchasechallan , /report/pendingPurchaseorder , /report/pendingPurchasequotation ; sale side /report/pendingSalechallan , /report/pendingSaleorder , /report/pendingSalequotation
+    menu: null  # unverified
+    purpose: "Filter screen for pending documents; the page name and the type list depend on the URL (ngOnInit, pending-challan-report.component.ts:96-176)."
+    fields:
+      - {label: "Type", id: types, type: select, required: true, rules: "pendingPurchasechallan: 16 Purchase Challan, 21 Purchase Return Challan, 23 'Brk/Exp Isuue Challan' (sic); pendingSalechallan: 1 Sale Challan, 8 Sale Return Challan, 7 'Brk/Exp Recieve Challan' (sic); pendingSaleorder: 3 Sale Order", settings: [], trades: all}
+      - {label: "Status", id: StatusTypes, type: select, required: false, rules: "orders: '1' Pending, '2' Adjusted, ... (list cut off)", settings: [], trades: all}
+      - {label: "Date range", id: dateRange, type: date, required: true, settings: [], trades: all}
+      - {label: "MR", id: mr, type: select, required: false, rules: "shown only when isSale and Control Room MrfromSale == 'T'", settings: [], trades: all}
+    buttons:
+      - {label: OK, action: onClickOk}
+    messages: []
+    flows: []
+    rules:
+      - "reportName is 'Pending Challan' for challans and 'Pending Order' for orders."
+      - "The quotation page name and the purchase order type list were not read."  # unverified
+  - name: Bill of Material Receive list (Material Receive)
+    component: TransactionInListComponent
+    route: /purchase/matrecieve , /purchase/matdrrecieve
+    menu: "Stock Management > Material Receive"  # unverified
+    purpose: >-
+      Purchase-side list for BOM production receive (matrecieve) and BOM direct receive (matdrrecieve; dataType 233 per the stock docs).
+      Role rights: Receive -> GetRoleRight('MaterialReceive', ...); DirectRecieve -> 'BillofMaterial...' (docs text cut off).
+    fields: []
+    buttons: []
+    messages: []
+    flows:
+      - "Create BOM (/mstr/billofmaterialmater) -> Material Issue (/sale/matissue) -> Material Receive -> finished item stock up."  # unverified
+    rules:
+      - "Stock docs: a purchase-family line of type 1 (raw material) moves stock OUT only on 233 BOM direct receive; otherwise it has no stock effect."
+
+settings:
+  - id: 4201
+    name: Purchase BackDate BIlling
+    values: "T / F"
+    default: "F; T for business type 3 (Billing [General]). All 16 QA companies: No"
+    effect: "Purchase editor refuses a bill date before today when F (also User Power 54)."
+  - id: 4514
+    name: Purchase Future Date Billing
+    values: "T / F"
+    default: "F; T for business type 3. All 16 QA companies: No"
+    effect: "Purchase editor refuses a future bill date when F."
+  - id: 130
+    name: Calculation Type in Purchase
+    values: "1 Inclusive, 2 Exclusive, 3 Tax on MRP(inc.)"
+    default: "2 Exclusive"
+    effect: "Tax inclusive/exclusive in the purchase grid; 3 uses MRP as the tax base."
+  - id: 129
+    name: Ask Purchase Type at the time of Billing?
+    values: "Yes / No"
+    default: "No (index 6 F)"
+    effect: "Shows the Type (purchase type) field in the purchase header."
+  - id: 183
+    name: Pick Rate, Discount, Deal in Purchase
+    values: "1 Last, 2 Party last, 3 Default, 4 No"
+    default: "2 Party last"
+    effect: "Where the purchase rate/discount/deal of a new row comes from."
+  - id: 228
+    name: Batch or Item wise Last Deal in Purchase
+    values: "Batchwise / ItemWise / No"
+    default: "^^^^^^2"
+    effect: "Last Deal (Alt+D / Last Deal button) in purchase bill, challan, order."
+  - id: 230
+    name: Batch or Item wise Last Deal in Return & BRK/EXP
+    values: "0 Batchwise, 1 Itemwise"
+    default: "0"
+    effect: "Last deal in purchase return and Brk/Exp issue."
+  - id: 140
+    name: Load Pending Challan
+    values: "1 Automatic, 2 Selection, 3 Not Required"
+    default: "2 Selection"
+    effect: "Pending challans window after choosing the party (sale and purchase sections)."
+  - id: 286
+    name: Load Pending Orders
+    values: "Automatic / Selection / Not Required"
+    default: "^^^^^^1"
+    effect: "Pending orders window after choosing the party."
+  - id: 233
+    name: Indicate if Billing Rate is Zero
+    values: "0 Indicate on item and bill, 1 Indicate on item, 2 No"
+    default: "1 Indicate on item"
+    effect: "With 0 the save asks to accept zero-rate rows."
+  - id: 4163
+    name: Billing rate greater then M.R.P on purchase
+    values: "T / F"
+    default: "F"
+    effect: "With F the batch window refuses MRP lower than purchase rate / cost."
+  - id: 4321
+    name: Mode of Payment required in Purchase
+    values: "T / F"
+    default: "F"
+    effect: "Payment window inside purchase save."
+  - id: 4501
+    name: Track additional cost of purchase
+    values: "T / F"
+    default: "F"
+    effect: "Expense ledgers apportioned into item cost (landing cost)."
+  - id: 122
+    name: Land Cost - Purchase
+    values: "1 ALL, 2 Pur.Bill, 3 PerEnt, 4 PymtRcpt, 5 Claim, 6 CashRet"
+    default: "1"
+    effect: "Legacy; registry status NOT FOUND in Angular code."  # unverified
+  - id: 4327
+    name: Merge Batch Required?
+    values: "T / F"
+    default: "F"
+    effect: "Server MergeBatchPurchase merges an incoming batch into an existing same-name batch only if cost and rates are equal."
+  - id: 4341
+    name: Item merge in purchase
+    values: "T / F"
+    default: "F; T for business types 2, 8, 12, 19"
+    effect: "Same item entered twice is merged into one row."  # unverified
+  - id: 4375
+    name: Allow Modifications and Deletion in Purchase
+    values: "T / F"
+    default: "F (all 16 QA companies: No)"
+    effect: "No Angular reader found in the registry; effect unknown."  # unverified
+  - id: 4399
+    name: Setup Approval Process
+    values: "T / F"
+    default: "F"
+    effect: "Purchase Order approval workflow."
+  - id: 4051
+    name: Purchase Order
+    values: "T / F"
+    default: "T"
+    effect: "Purchase Order menu/feature (profiler key PurchaseOrder)."
+  - id: 4319
+    name: Rate In Unit in Purchase?
+    values: "Unit1 / Unit2 / Ask"
+    default: "Unit2 (QA control room read)"  # unverified
+    effect: "Multi-unit: which unit the purchase rate is entered in; MRP gets the same conversion."
+  - id: 4317
+    name: Multi Unit Required In Purchase
+    values: "No / Yes"
+    default: "No (all 16 QA companies)"
+    effect: "Multi-unit entry in purchase."  # unverified
+  - id: 4362
+    name: Series required in purchase
+    values: "No / Yes"
+    default: "No (all 16 QA companies)"
+    effect: "Number series selection for the purchase entry no."  # unverified
+  - id: 4406
+    name: Show Purchase costing in unit
+    values: "Unit1 / Unit2 / Ask"
+    default: "Unit2"  # unverified
+    effect: "Unit-1 cost display in the batch details panel."
+  - id: 1013
+    name: Item Discount Applicable?
+    values: "Both / Purchase / Sale / No"
+    default: "Both"  # unverified
+    effect: "Whether item discount columns show in purchase."  # unverified
+
+known_issues:
+  - "MBC-13915: inclusive purchase showed the wrong value in the Amount column."
+  - "MBC-1010 / MBC-6840: amount / tax not calculated in a purchase bill."
+  - "MBC-616: wrong amount in a purchase bill with multi currency."
+  - "MBC-18145 (To Do): serial-no-wise item cost correct on first save, shows purchase rate as cost after reopening the bill."
+  - "MBC-6584 / MBC-6654 / MBC-5747: purchase bill cannot be deleted - batch stock going negative error."
+  - "MBC-14475 / MBC-16291 / MBC-18750: deleting or reconverting a purchase return debit note says batch required; batch not shown when reopened."
+  - "MBC-12659: same item twice in a manual debit note reduced batch stock twice (10 instead of 5)."
+  - "MBC-18334 (To Do): debit note saved as draft cannot be edited; still shown in purchase draft."
+  - "MBC-17055 (To Do): purchase challan -> bill conversion shows qty multiplied by conversion."
+  - "MBC-15777 / MBC-18149: purchase challans already converted to a bill still listed as pending."
+  - "MBC-16523: purchase order shown as converted though never converted."
+  - "MBC-15778: converting a purchase challan into a bill gave bad request."
+  - "MBC-13943 / MBC-16636: converting a purchase bill into a sale bill picked the purchase rate instead of the default sale rate / MRP."
+  - "transaction-flow 7af (fixed 2026-11-18): Excel/CSV import reset an already-selected party to Cash Account."
+  - "data-import-flow 9 (fixed 2026-11-18): batch merge created duplicate same-name batches on re-import with a different rate."
+
+test_ideas:
+  - "Back date / future date: QA companies have 4201 and 4514 = No, so a purchase dated yesterday must be refused with 'Back Date Billing Not Allowed'; test both before and after changing the setting, and restore it."
+  - "Item master update: after saving a purchase with a new MRP / rate, open the item (or Last Deal) and check MRP, purchase rate and cost changed (sp_ItemRatesUpdate); a zero value must not overwrite."
+  - "Batch trades (QA Chemist, QA Pharma Distribution): batch window - MRP below purchase rate must show 'M.R.P should be greater than or equal to Pur. Rate.' when 4163 = No."
+  - "Stock effect per type: bill/challan/stock receive increase stock (free qty too); debit note, return challan, Brk/Exp issue decrease; order/quotation do not."
+  - "Debit note against a bill: return qty limited to the original qty; batch kept; deleting the debit note must not ask for batch (MBC-14475)."
+  - "Same item twice in one debit note: batch stock reduces only by the total qty (MBC-12659)."
+  - "Challan -> bill conversion: converted challan disappears from Pending Challans; qty not multiplied by unit conversion (MBC-17055)."
+  - "Order -> bill: order shown as converted only after a bill uses it; approval-locked orders (4399) cannot be loaded until Approved."
+  - "Inclusive vs Exclusive (CR 130): same qty/rate gives different taxable value; check Amount column for inclusive (MBC-13915)."
+  - "Local vs inter-state supplier: CGST+SGST vs IGST split in GST Summary."
+  - "Bill discount % and amount: discount spread per item, taxable value lower, totals match Bill Value."
+  - "Landing cost (4501 = Yes): freight ledger with cost apportionment by qty/value raises item cost, expense row saved with amount 0."
+  - "Delete a purchase bill whose stock was already sold must be refused (stock negative), others deleted; list refreshes."
+  - "Bill Adjustment popup opens after saving a Purchase Bill / Debit Note for a bill-by-bill supplier, not after challan/order/quotation."
+  - "Draft: typing then closing leaves a draft in Purchase > purchase draft; opening it shows 'Draft will be deleted'."
+  - "Zero rate row: with CR 233 = Indicate On Item and Bill, save asks to accept zero-rate items."
+  - "Mode of Payment (4321 = Yes): payment window appears on save; with No it does not."
+  - "PDF / Excel import with a party chosen first must keep that party (7af fix)."
+
+entry_screen_factories:
+  # Read from src/app/Model/TransactionFactory/*.ts constructors (newmarg-webangular20). Save/update texts are the
+  # AlertMsg constant names (the AlertMsg dictionary text is not in code-kb) or the literal string when the code has one.
+  - factory: purchase.bill.factory.ts
+    pageHeading: "Purchase Bill"
+    save_msg: AlertMsg.PurchaseBillSaved
+    update_msg: AlertMsg.PurchaseBillUpdated
+    afterUpdatereturnUrl: "/purchase/purchasebook"
+    generateNoLable: "Invoice No."
+    controls: "showGstSummary true, isPendingChallanList true, isPendingOrderList true, ispendingQuotationList true, isInvoiceDate true"
+  - factory: purchase.challan.factory.ts
+    pageHeading: "Purchase Challan"
+    save_msg: AlertMsg.PurchaseChallanSaved
+    update_msg: AlertMsg.PurchaseChallanUpdated
+    afterUpdatereturnUrl: "purchase/purchasechallanbook"
+    generateNoLable: "Challan No."
+    controls: "isPendingOrderList true, ispendingQuotationList true, isPendingChallanList false, isInvoiceDate false"
+  - factory: purchase.order.factory.ts (Order and Quotation; constructor takes a Quotation flag)
+    pageHeading: "Quotation ? 'Purchase Quotation' : 'Purchase Order'"
+    save_msg: "AlertMsg.purchaseQuotationSaved / AlertMsg.purchaseOrderSaved"
+    update_msg: "AlertMsg.PurchaseQuotationUpdated / AlertMsg.purchaseOrderUpdated"
+    afterUpdatereturnUrl: "purchase/purchasequotationbook / purchase/purchaseorderbook"
+    generateNoLable: "Quotation No. / Order No."
+    controls: "isStore false; grid has a second Rate column on forex_salePurchaseRate"
+  - factory: purchase.debitnote.factory.ts (Purchase Return Debit Note)
+    pageHeading: "Purchase Return debit Note"
+    save_msg: AlertMsg.purchaseReturnNoteSaved
+    update_msg: AlertMsg.purchaseReturnUpdated
+    afterUpdatereturnUrl: "purchase/debitnote"
+    generateNoLable: "Dr. Note"
+    controls: "isPendingChallanList true (pending purchase return challans), isBillList true (party's last bills), isInvoiceNumber true"
+  - factory: purchase.returnchallan.factory.ts
+    pageHeading: "Purchase Return Challan"
+    save_msg: "Purchase Return Challan Saved successfully!"
+    update_msg: "Purchase Return Challan updated successfully!"
+    afterUpdatereturnUrl: "purchase/purchasereturnchallan"
+    generateNoLable: "Challan No."
+    controls: "isBillList true"
+  - factory: purchase.stockrecieve.factory.ts (Stock Receive)
+    pageHeading: "Stock Receive"
+    save_msg: "pageHeading + AlertMsg.BillSaved"
+    update_msg: "pageHeading + AlertMsg.BillUpdated"
+    afterUpdatereturnUrl: "/purchase/purchasebook"
+    generateNoLable: "Invoice No."
+    controls: "isPendingChallanList true, isPendingOrderList true, ispendingQuotationList false"
+  - factory: brkexp.issue.factory.ts (Brk/Exp Issue)
+    pageHeading: "Brk/Exp Issue"
+    save_msg: "Breakage Expiry Issue Saved successfully!"
+    update_msg: "Breakage Expiry Issue updated successfully!"
+    afterUpdatereturnUrl: "/purchase/brkexpissue"
+    generateNoLable: "Bill No."
+    controls: "isStore false, isPendingChallanList true, isBillList true, isInvoiceNumber true"
+  - factory: brkexp.issuechallan.factory.ts (Brk/Exp Issue Challan)
+    pageHeading: "Brk/Exp Issue Challan"
+    save_msg: "Breakage Expiry Issue Challan Saved successfully!"
+    update_msg: "Breakage Expiry Issue Challan updated successfully!"
+    afterUpdatereturnUrl: "/purchase/brkexpissuechallan"
+    generateNoLable: "Bill No."
+    controls: "isStore false"
+  - factory: purchase.ratediff.debitnote.factory.ts
+    pageHeading: "Purchase RateDiff Debit Note"
+    save_msg: AlertMsg.BillSaved
+    update_msg: AlertMsg.BillUpdated
+    afterUpdatereturnUrl: "/purchase/purchasediffdebitnote"
+    generateNoLable: "Invoice No."
+    controls: "isBillList true; grid adds Disc 1 Value, Vol. Disc1, Scheme Value (hide:true)"
+  - factory: purchase.ratediff.creditnote.factory.ts
+    note: "Constructor not read; expected same shape as the debit note"  # unverified
+
+tab_captions:
+  # TransactionComponent.getTransacationType (transaction.component.ts:268-302); the list tab adds " List".
+  purchase_tabs: ["Purchase <ChallanCaption>", "Purchase Order", "Purchase Return Debit Note", "Purchase Return <ChallanCaption>", "Brk/Exp Issue"]
+  bill_no_caption: "Common.getDynamicBillNoCaption: 'Bill No.' (Purchase Bill, Stock Receive), 'Challan No.', 'Order No.', 'Quotation No.', 'Cr Note No.' (BrkExp Issue)"
+  role_right_menu_names: "GetRoleRight menuText for purchase: Bill, Challan, ReturnChallan, Order, Quotation, RateDiffPurchaseCreditNote, RateDiffPurchaseDebitNote"
+
+grid_columns:
+  # Common column template of the purchase factories; headerName (field).
+  common:
+  - {header: "<profilerItemModel.barcodeCaption>", field: tmp_barcode, rule: "hidden when the item code column is visible"}
+  - {header: "Code", field: cus_itemCode, rule: "visible only when isBarcodedRequired == '3' and isItemCodeRequired != 'N'"}
+  - {header: "Product", field: itemLinkID, rule: "width 250"}
+  - {header: "<getPackingColName()>", field: tmp_packing, rule: "shown when CR 4 Packing = 'T'"}
+  - {header: "MRP", field: mrp, rule: "hidden when IsmrpvisiblePurchase == 'F'; applySettingOnColumn also hides it for supermarket (Issupermarket)"}
+  - {header: "Batch", field: batchLinkID, rule: "hidden when workstyle == '1'; debit note, many-to-one and one-to-many also hide it when ParametersInventory == 'T'"}
+  - {header: "Exp. Date", field: expiryDate}
+  - {header: "Unit", field: rateInUnit}
+  - {header: "Qty", field: quantity, rule: "width 60 chemist else 80"}
+  - {header: "Unit-2", field: unitFromEnteredValue}
+  - {header: "Unit-1", field: unitToEnteredValue}
+  - {header: "Free", field: free}
+  - {header: "Rate", field: salePurchaseRate, rule: "setrateheader renames it from DefaultBillingRateforstore: 'Cost' or the rate text"}
+  - {header: "<cgstHeading> / <sgstHeading> / igst", field: "cgstvalue / sgstvalue / igst", rule: "cgst/sgst removed for an inter-state supplier"}
+  - {header: "discounts", field: "discount1value / discount2 / volumediscount", rule: "editable when CR 33 discount Y/P and purchaseItemDiscount"}
+  cursor_rule: "CR 4024 purchase cursor wait (CFG-17)"
+  parameter_popup: ["MRP", "Sale Rate", "P.Rate"]
+
+list_columns:
+  purchase_list: "transactionin.list: setInvoiceHeading() -> 'Order No.' (order), '<ChallanCaption> No.' (challan), 'Quotation No.' (quotation), else 'Invoice No.' on field partyBillNo; TransactionList.Date (billDate); TransactionList.Party (tmp_LedgerName); remaining columns truncated in code-kb"
+  purchase_list_rest: "Amount and action columns expected after Party"  # unverified
+  draft_list: ["Bill Date (billdate)", "Party (partyname)", "Type (datatypename)", "Amount (amount)", "Action (ActionComponent)"]
+
+shortcuts:
+  app_wide: "Alt+P Purchase Bill, Alt+U Stock Receive (CR 4057), Ctrl+F2 Payment voucher; same F-35 table as sale.yaml shortcuts.app_wide; IsAdd 0 -> 'Permission Denied.'"
+  browserShortCut:
+    - "transactionin.component.ts:14956-15192"
+    - "F10 / F3 / Del / C while the bill waits in the approval matrix -> 'Before approval you can not do any action'"
+    - "Last Deal toggle shows 'Show Last Deal enabled' / 'Show Last Deal disabled'"
+    - "Remaining keys of browserShortCut not readable in code-kb (expected same grid keys as sale: Del, Home/End, F2, F3, F10)"  # unverified
+
+save_checks:
+  - "ValidateDataForTransaction: AlertMsg.DataWarning then redirect when purchase type, ledger or store lists are empty"
+  - "onProcessInSave order: itemNotFound -> isInvalidControl -> back date / future date -> zero-rate confirm (CR 233 = '0') -> saveTransaction"
+  - "AlertMsg.StoreError when no store is selected (text truncated in code-kb: 'Store not selecte...')"
+  - "AlertMsg.SaleBillExistWithStock when removing a row of a stock transfer that already has a sale bill"
+  - "validateBeforesave drops rows with qty and free both 0, or a missing batch / parameters (not for Order and Quotation)"
+  - "CalculateAdditionalChargesAmt: additional charge on free qty adds an expense row with fixedID 78"
+
+sources:
+  - "codekb:code:newmarg-webangular20:src/app/Model/TransactionFactory/purchase.bill, purchase.challan, purchase.order, purchase.debitnote, purchase.returnchallan, purchase.stockrecieve, brkexp.issue, brkexp.issuechallan, purchase.ratediff.debitnote factories"
+  - "codekb:code:newmarg-webangular20:transactionin.component.ts#onProcessInSave, ValidateDataForTransaction, browserShortCut (14956-15192), CalculateAdditionalChargesAmt; transactionin.list setInvoiceHeading"
+  - "codekb:code:newmarg-webangular20:transaction.component.ts#getTransacationType; Common.getDynamicBillNoCaption"
+  - "codekb:screen:newmarg-webangular20:TransactionInComponent (src/app/Component/Transaction/InverntoryTransaction/transactionin.component.ts)"
+  - "codekb:screen:newmarg-webangular20:TransactionInListComponent; navigation-permissions.md route table for src/app/Modules/purchase.module.ts"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/02-frontend-architecture.md (F-37, F-38 save pipelines)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/17-purchase-sale-entry-reference.md (TransactionInBusinessLogic calculation)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/08-tax-expenses-and-roundoff.md (CALC-TAX-04, E10 landed cost)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/13-configuration-and-number-series.md (2.2 back/future date)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/sales-purchase/10-document-conversion-and-bill-adjustment.md (F5)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/transaction-flow.md (7ab runtime purchase saves, 7h, 7af)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/journeys.md (PO -> challan -> bill -> payment)"
+  - "codekb:md:margbookscoreapi:.claude/docs/stock-management/01-requirements-and-functional-spec.md (1.5 stock direction)"
+  - "codekb:md:margbookscoreapi:.claude/docs/data-import-flow.md (9 batch merge)"
+  - "codekb:procedure:newmargDB:dbo.sp_ItemRatesUpdate; codekb:api:margbookscoreapi:MargBooks.Purchase:POST BillPurchase/Save"
+  - "codekb:code:...TransactionInBatchComponent.rateValidation; TransactionInDraftComponent.gridActions; TransactionInComponent.browserShortCut"
+  - "codekb:registry:setting 4201, 4514, 130, 129, 183, 228, 230, 140, 286, 233, 4163, 4321, 4501, 122, 4327, 4341, 4375, 4399, 4051"
+  - "codekb:registry:menu:603375625260236 (Purchase > Return /purchase/debitnote)"
+  - "careportal:296545, 309567, 296929, 307459, 301282, 309464, 308780"
+  - "jira: MBC-13915, 1010, 6840, 616, 18145, 6584, 6654, 5747, 14475, 16291, 18750, 12659, 18334, 17055, 15777, 18149, 16523, 15778, 13943, 16636"
+  - "repo hints: artifacts/learning/ui/_earlier_20261203_175914/pages.json (pages 14-26), sidebar.json; config/control_room.json; config/qa_baseline/*.json; test-cases/library/purchase.yaml"

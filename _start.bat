@@ -25,6 +25,11 @@ if not exist "%~dp0.venv\Scripts\activate.bat" (
 
 call "%~dp0.venv\Scripts\activate.bat"
 
+REM  The Python code is in backend\ (since 2026-12-15). PYTHONPATH for this window; the .pth file for anything that
+REM  starts .venv\Scripts\python by itself (the Windows service, the logon task, a scheduled backup).
+set "PYTHONPATH=%~dp0backend"
+>"%~dp0.venv\Lib\site-packages\testautomation_backend.pth" echo %~dp0backend
+
 python -c "import dotenv, playwright, yaml" >nul 2>&1
 if errorlevel 1 (
   echo.

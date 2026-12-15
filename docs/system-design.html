@@ -93,7 +93,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <!-- container -->
 <rect class="bl" x="425" y="28" width="520" height="590" rx="12"/>
 <text class="l" x="440" y="50">Docker container "teststudio" · 8 GB · 6 CPU · volumes for data, tests, artifacts</text>
-<rect class="bx" x="450" y="66" width="470" height="78" rx="8"/><text class="t" x="466" y="94">Studio server · ui_studio/server.py</text><text class="s" x="466" y="114">accounts + sessions · JSON API · serves the one-page UI (app.html)</text><text class="s" x="466" y="132">standard-library HTTP, port 8778</text>
+<rect class="bx" x="450" y="66" width="470" height="78" rx="8"/><text class="t" x="466" y="94">Studio server · backend/ui_studio/server.py</text><text class="s" x="466" y="114">accounts + sessions · JSON API · serves the one-page UI (app.html)</text><text class="s" x="466" y="132">standard-library HTTP, port 8778</text>
 <line class="ar" x1="402" y1="230" x2="420" y2="230"/><polyline class="ar" points="420,230 432,230 432,105 448,105" marker-end="url(#a)"/>
 <rect class="bx" x="450" y="170" width="148" height="96" rx="8"/><text class="t" x="462" y="196">Authoring</text><text class="s" x="462" y="216">Record · Write</text><text class="s" x="462" y="233">grammar · script</text><text class="s" x="462" y="250">verify · memory</text>
 <rect class="bx" x="611" y="170" width="148" height="96" rx="8"/><text class="t" x="623" y="196">Job manager</text><text class="s" x="623" y="216">executor.py</text><text class="s" x="623" y="233">replay · run · AI fix</text><text class="s" x="623" y="250">queue, live status</text>
@@ -105,7 +105,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <rect class="bx" x="450" y="420" width="470" height="84" rx="8"/><text class="t" x="466" y="446">framework/ · the test engine</text><text class="s" x="466" y="466">step_runner · page objects (transaction form, lookup, grid) · locator store + heal</text><text class="s" x="466" y="484">safety guard · test_env (preconditions) · control_room + cr_api (quick save)</text>
 <line class="rt" x1="765" y1="396" x2="765" y2="418" marker-end="url(#r)"/>
 <rect class="bs" x="450" y="530" width="110" height="64" rx="8"/><text class="t" x="462" y="556">studio.db</text><text class="s" x="462" y="574">SQLite</text>
-<rect class="bs" x="570" y="530" width="110" height="64" rx="8"/><text class="t" x="582" y="556">testcases/</text><text class="s" x="582" y="574">YAML + .spec.ts</text>
+<rect class="bs" x="570" y="530" width="110" height="64" rx="8"/><text class="t" x="582" y="556">test-cases/</text><text class="s" x="582" y="574">YAML + .spec.ts</text>
 <rect class="bs" x="690" y="530" width="110" height="64" rx="8"/><text class="t" x="702" y="556">locators/</text><text class="s" x="702" y="574">app memory</text>
 <rect class="bs" x="810" y="530" width="110" height="64" rx="8"/><text class="t" x="822" y="556">artifacts/</text><text class="s" x="822" y="574">runs, 30 days</text>
 <line class="ar" x1="685" y1="504" x2="685" y2="528" marker-end="url(#a)"/>
@@ -180,7 +180,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <text class="s" x="210" y="160">Every setting change is sent to the screen the moment it happens:</text>
 <text class="lr" x="210" y="182">[SETTING CHANGED] | QA Chemist | Ask Party in Retail Billing | Don't Ask | Ask | quick save (checked on the server)</text>
 </svg>
-<figcaption>Locators are found in order: hand-written <code>locators/margbooks.yaml</code>, the crawler's registry, a live search on the page, and AI healing last. A test whose trade does not match the company, or whose feature is switched off and locked, is skipped with that reason instead of failing.</figcaption>
+<figcaption>Locators are found in order: hand-written <code>backend/locators/margbooks.yaml</code>, the crawler's registry, a live search on the page, and AI healing last. A test whose trade does not match the company, or whose feature is switched off and locked, is skipped with that reason instead of failing.</figcaption>
 </figure>
 <table class="stack">
 <thead><tr><th>Measured</th><th>Before</th><th>Now</th><th>Where</th></tr></thead>
@@ -217,16 +217,16 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <line class="rt" x1="240" y1="182" x2="268" y2="182" marker-end="url(#r)"/><line class="rt" x1="510" y1="182" x2="538" y2="182" marker-end="url(#r)"/><line class="rt" x1="740" y1="182" x2="768" y2="182" marker-end="url(#r)"/>
 </g>
 </svg>
-<figcaption>The map from a Control Room row to its field id, position and option codes is <code>config/cr_api_map.json</code>, built by <code>tools/cr_calibrate.py</code> and kept only for rows whose saved value matched the screen in every company checked. A save is refused unless the request's company is the QA company the page is in. <code>CR_FAST=0</code> turns the quick path off.</figcaption>
+<figcaption>The map from a Control Room row to its field id, position and option codes is <code>backend/config/cr_api_map.json</code>, built by <code>backend/tools/cr_calibrate.py</code> and kept only for rows whose saved value matched the screen in every company checked. A save is refused unless the request's company is the QA company the page is in. <code>CR_FAST=0</code> turns the quick path off.</figcaption>
 </figure>
 </div></section>
 
 <section id="knowledge" class="band"><div class="wrap">
 <h2>The Studio knows the app from a crawl, the source code, and what testers teach it</h2>
 <div class="cols">
-<div class="card"><h3>UI crawler</h3><p><code>framework/crawler.py</code> walks every menu in order with all settings on, waits for each page to be ready and records every field (id, label, CSS, XPath, dropdown options) into <code>locators/locators_registry.json</code>. Settings are restored after. Done for 6 of 8 trades; Automobile is partial and Billing General is not started.</p></div>
-<div class="card"><h3>App memory</h3><p><code>ui_studio/memory.py</code> joins the registry, the screen list and words testers taught (<code>config/studio_aliases.json</code>). The Write screen checks every line against it. Stability order: formcontrolname, id, name, placeholder, position.</p></div>
-<div class="card"><h3>Source knowledge</h3><p>The core API, the Angular app and the login app were read through the code knowledge base (405 screens and routes) into <code>knowledge/*.yaml</code>. That review found 32 built-in cases with wrong expectations. Wiring this knowledge into the AI prompts is still open.</p></div>
+<div class="card"><h3>UI crawler</h3><p><code>backend/framework/crawler.py</code> walks every menu in order with all settings on, waits for each page to be ready and records every field (id, label, CSS, XPath, dropdown options) into <code>backend/locators/locators_registry.json</code>. Settings are restored after. Done for 6 of 8 trades; Automobile is partial and Billing General is not started.</p></div>
+<div class="card"><h3>App memory</h3><p><code>backend/ui_studio/memory.py</code> joins the registry, the screen list and words testers taught (<code>backend/config/studio_aliases.json</code>). The Write screen checks every line against it. Stability order: formcontrolname, id, name, placeholder, position.</p></div>
+<div class="card"><h3>Source knowledge</h3><p>The core API, the Angular app and the login app were read through the code knowledge base (405 screens and routes) into <code>backend/knowledge/*.yaml</code>. That review found 32 built-in cases with wrong expectations. Wiring this knowledge into the AI prompts is still open.</p></div>
 </div>
 </div></section>
 
@@ -241,7 +241,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <tr><td>Feedback</td><td>Marks each feedback Valid / Not valid / Needs info with a reason; drafts the test-case change</td><td>Applied only after admin approval, with backup, unchanged-file check and activity log; Studio code is never changed automatically</td></tr>
 <tr><td>Failure reason</td><td>Fills in when local rules in <code>explain.py</code> have no answer</td><td>Says whose side the problem is on: test, app, data or login</td></tr>
 </tbody></table>
-<p>Provider: <code>framework/ai.py</code>, Gemini free tier or Anthropic, with a token limit and an answer cache in <code>studio.db</code>. Also around the AI: Reports (runs, steps, screenshots, downloads), the Team view for the admin (who did what, coverage, most-failed and flaky tests), and a session tracker that logs what a QA pressed and what failed so real problems can be fixed later.</p>
+<p>Provider: <code>backend/framework/ai.py</code>, Gemini free tier or Anthropic, with a token limit and an answer cache in <code>studio.db</code>. Also around the AI: Reports (runs, steps, screenshots, downloads), the Team view for the admin (who did what, coverage, most-failed and flaky tests), and a session tracker that logs what a QA pressed and what failed so real problems can be fixed later.</p>
 </div></section>
 
 <section id="data" class="band"><div class="wrap">
@@ -249,12 +249,12 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <table class="stack">
 <thead><tr><th>Store</th><th>What is in it</th><th>On the server</th></tr></thead>
 <tbody>
-<tr><td><code>config/studio.db</code> (SQLite)</td><td>Studio accounts and session hashes, saved-test details, runs, needs-fix list, feedback, AI usage and cache</td><td>volume <code>/data</code></td></tr>
-<tr><td><code>testcases/</code></td><td>3,309 built-in cases (trades, library) and saved Studio tests <code>saved/TC_nnn.yaml</code></td><td>volume</td></tr>
-<tr><td><code>tests_ts/</code></td><td>The <code>.spec.ts</code> script of each saved test, for developers</td><td>volume</td></tr>
-<tr><td><code>locators/</code></td><td>Hand-written locators and the crawler's registry (app memory)</td><td>volume</td></tr>
+<tr><td><code>backend/config/studio.db</code> (SQLite)</td><td>Studio accounts and session hashes, saved-test details, runs, needs-fix list, feedback, AI usage and cache</td><td>volume <code>/data</code></td></tr>
+<tr><td><code>test-cases/</code></td><td>3,309 built-in cases (trades, library) and saved Studio tests <code>saved/TC_nnn.yaml</code></td><td>volume</td></tr>
+<tr><td><code>test-scripts/recorded/</code></td><td>The <code>.spec.ts</code> script of each saved test, for developers</td><td>volume</td></tr>
+<tr><td><code>backend/locators/</code></td><td>Hand-written locators and the crawler's registry (app memory)</td><td>volume</td></tr>
 <tr><td><code>artifacts/</code></td><td>Each run's screenshots, video, trace, report and bug pack; kept 30 days</td><td>volume</td></tr>
-<tr><td><code>config/cr_api_map.json</code></td><td>Control Room row → field map for the quick save</td><td>inside the image</td></tr>
+<tr><td><code>backend/config/cr_api_map.json</code></td><td>Control Room row → field map for the quick save</td><td>inside the image</td></tr>
 <tr><td><code>backups/</code></td><td>A copy taken before every deploy</td><td>volume</td></tr>
 </tbody></table>
 </div></section>
@@ -287,15 +287,15 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <table class="stack">
 <thead><tr><th>Folder</th><th>Main files</th><th>Job</th></tr></thead>
 <tbody>
-<tr><td><code>ui_studio/</code></td><td>server, app.html, executor, worker, recorder, remote_screen</td><td>The Studio: API, UI, jobs, browser workers, recording</td></tr>
-<tr><td><code>ui_studio/</code></td><td>grammar, script, verify, livefix, memory</td><td>Writing and checking scripts</td></tr>
-<tr><td><code>ui_studio/</code></td><td>tests, feedback, fb_ai, explain, team, tracker, accounts, state</td><td>Saved tests, reports, feedback, team view, users, storage</td></tr>
-<tr><td><code>framework/</code></td><td>step_runner, test_env, control_room, cr_api, qa_company, test_data</td><td>Running steps, preconditions, settings, companies, test data</td></tr>
-<tr><td><code>framework/</code></td><td>locator_store, heal, live_locator, safety, netguard, page_ready</td><td>Finding elements, healing, guarding, waiting</td></tr>
-<tr><td><code>framework/</code></td><td>crawler, code_scanner, ai</td><td>Learning the app, AI provider</td></tr>
-<tr><td><code>pages/</code></td><td>transaction_form, lookup, ag_grid, sale_bill_page, retail_billing</td><td>Page objects for MargBooks screens</td></tr>
-<tr><td><code>tools/</code></td><td>cr_calibrate, learn_all, trade_duplicates, qa_baseline</td><td>Maintenance: settings map, crawling, duplicate report, baselines</td></tr>
-<tr><td><code>tests/unit/</code></td><td>740 tests</td><td>No browser; run before every commit</td></tr>
+<tr><td><code>backend/ui_studio/</code></td><td>server (the page: frontend/app.html), executor, worker, recorder, remote_screen</td><td>The Studio: API, UI, jobs, browser workers, recording</td></tr>
+<tr><td><code>backend/ui_studio/</code></td><td>grammar, script, verify, livefix, memory</td><td>Writing and checking scripts</td></tr>
+<tr><td><code>backend/ui_studio/</code></td><td>tests, feedback, fb_ai, explain, team, tracker, accounts, state</td><td>Saved tests, reports, feedback, team view, users, storage</td></tr>
+<tr><td><code>backend/framework/</code></td><td>step_runner, test_env, control_room, cr_api, qa_company, test_data</td><td>Running steps, preconditions, settings, companies, test data</td></tr>
+<tr><td><code>backend/framework/</code></td><td>locator_store, heal, live_locator, safety, netguard, page_ready</td><td>Finding elements, healing, guarding, waiting</td></tr>
+<tr><td><code>backend/framework/</code></td><td>crawler, code_scanner, ai</td><td>Learning the app, AI provider</td></tr>
+<tr><td><code>backend/pages/</code></td><td>transaction_form, lookup, ag_grid, sale_bill_page, retail_billing</td><td>Page objects for MargBooks screens</td></tr>
+<tr><td><code>backend/tools/</code></td><td>cr_calibrate, learn_all, trade_duplicates, qa_baseline</td><td>Maintenance: settings map, crawling, duplicate report, baselines</td></tr>
+<tr><td><code>backend/tests/unit/</code></td><td>740 tests</td><td>No browser; run before every commit</td></tr>
 </tbody></table>
 </div></section>
 
