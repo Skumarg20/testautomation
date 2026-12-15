@@ -92,7 +92,6 @@ def main():
         "config/menu_sequence.json": "menu_sequence",
         "framework/ai.py": "GEMINI_URL",
         "framework/menu_tree.py": "Inventory Master",
-        "ui/app.html": "tape-wrap",
         "config/settings.py": "BROWSER_MAXIMIZE",
         "framework/browser.py": "detect_screen",
         "framework/netguard.py": "netguard",

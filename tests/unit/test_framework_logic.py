@@ -405,15 +405,6 @@ def test_logout_wale_test_pehchane_jate_hain():
             f"{c.id} logout karta hai par 'breaks_session' tag nahi hai"
 
 
-def test_runner_session_tootne_par_dobara_login_karta_hai():
-    import inspect
-    from ui import runner
-    src = inspect.getsource(runner._run_one)
-    assert "app_ready" in src, "runner session check nahi karta"
-    assert "breaks_session" in src, "logout wale test aakhir me nahi jaate"
-    assert "CLICK_LOG.clear()" in src, "har run ka log alag nahi hai"
-
-
 # ---------- API ka intezaar, page reload, autolearn ----------
 
 def test_search_fixed_sleep_ki_jagah_API_ka_intezaar_karta_hai():
@@ -448,22 +439,6 @@ def test_locator_na_mile_to_khud_seekhta_hai():
     from framework.base_page import BasePage
     src = inspect.getsource(BasePage.find)
     assert "_learn" in src, "missing locator par khud nahi seekhta"
-
-
-def test_control_room_off_feature_FAIL_nahi_SKIP_hai():
-    """
-    Mode of Payment jaisa feature Control Room me off ho to Sale Bill me wo
-    window aati hi nahi. App theek hai -- test chal nahi sakta. Ye SKIP hai.
-    """
-    import inspect
-    from framework.control_room import FeatureOff, require, is_on
-    assert is_on("Yes") is True and is_on("No") is False
-    assert is_on("Don't Ask") is False
-    src = inspect.getsource(require)
-    assert "FeatureOff" in src
-    from ui import runner
-    rsrc = inspect.getsource(runner._run_one)
-    assert "FeatureOff" in rsrc and 'outcome, err = "skipped"' in rsrc
 
 
 # ---------- asli run se mile bug ----------
@@ -534,13 +509,6 @@ def test_bina_naksha_wale_test_draft_mark_hain():
             f"{c.id} draft hai par wajah nahi likhi"
 
 
-def test_runner_draft_ko_skip_karta_hai_fail_nahi():
-    import inspect
-    from ui import runner
-    src = inspect.getsource(runner._run_one)
-    assert '"draft"' in src and '"outcome": "skipped"' in src
-
-
 def test_pages_me_lambe_fixed_sleep_nahi_bache():
     """
     Har "1500ms ruko" ek andaza hai. Dheema internet ho to kam pad jata hai
@@ -562,19 +530,6 @@ def test_pages_me_lambe_fixed_sleep_nahi_bache():
 
 
 # ---------- trade ke hisaab se test ----------
-
-def test_doosre_trade_ka_test_FAIL_nahi_SKIP_hota_hai():
-    """
-    Pharma ka test general-trade company pe chal hi nahi sakta -- wahan
-    patient/doctor/batch hote hi nahi. Use laal dikhana jhooth hoga.
-    """
-    import inspect
-    from framework.step_runner import TradeMismatch, StepRunner
-    src = inspect.getsource(StepRunner._dispatch_once)
-    assert "TradeMismatch" in src, "expect_trade FAIL kar raha hai SKIP ki jagah"
-    from ui import runner
-    assert "TradeMismatch" in inspect.getsource(runner._run_one)
-
 
 def test_pharma_ke_test_expect_trade_se_shuru_hote_hain():
     """
@@ -729,19 +684,6 @@ def test_gemini_pehle_anthropic_backup():
     assert g < a, "Anthropic pehle try ho raha hai -- Gemini free tier pehle hona chahiye"
 
 
-def test_AI_test_chalata_nahi_sirf_likhne_me_madad_karta_hai():
-    """
-    Test ka matlab hi ye hai ki wo har baar bilkul ek jaisa chale. Agar AI
-    har run me step banaye to natija badalta rahega aur test bekaar ho jayenge.
-    Isliye AI sirf test LIKHNE me lagta hai, CHALANE me nahi.
-    """
-    import inspect
-    from ui import runner
-    src = inspect.getsource(runner._run_one)
-    assert "framework.ai" not in src and "import ai" not in src, \
-        "runner AI use kar raha hai -- test chalana niyam-aadharit rehna chahiye"
-
-
 def test_AI_sirf_bachi_hui_lines_ke_liye_chalta_hai():
     import inspect
     from ui import nl
@@ -830,23 +772,6 @@ def test_control_room_ki_settings_yaad_rakhi_jati_hain():
 def test_setting_ki_value_sahi_padhi_jati_hai(value, expected):
     from framework.control_room import is_on
     assert is_on(value) is expected
-
-
-def test_setting_OFF_hone_par_test_SKIP_hota_hai_FAIL_nahi():
-    import inspect
-    from framework import control_room as cr
-    src = inspect.getsource(cr.require)
-    assert "FeatureOff" in src
-    assert "bug NAHI" in src or "bug nahi" in src.lower()
-    from ui import runner
-    assert "FeatureOff" in inspect.getsource(runner._run_one)
-
-
-def test_run_ke_shuru_me_control_room_padha_jata_hai():
-    import inspect
-    from ui import runner
-    src = inspect.getsource(runner._run_one)
-    assert "control_room" in src, "run me Control Room padha hi nahi jata"
 
 
 def test_catalogue_scan_se_pehle_page_ka_intezaar_karta_hai():
@@ -1548,16 +1473,6 @@ def test_char_alag_log_hain():
     from framework.logbook import KINDS
     for k in ("scanner", "ai", "generator", "execution"):
         assert k in KINDS
-
-
-def test_run_ka_itihaas_DISK_par_rehta_hai():
-    """Server band karte hi itihaas ud jata tha."""
-    import inspect
-    from framework import logbook
-    assert logbook.HISTORY.name == "execution_history.json"
-    assert "json.dumps" in inspect.getsource(logbook._save_history)
-    from ui import runner
-    assert "record_result" in inspect.getsource(runner._run_one)
 
 
 def test_har_test_ke_saath_pichhla_natija_aata_hai():

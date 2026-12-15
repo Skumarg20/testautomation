@@ -7,8 +7,7 @@ Test Studio server (port 8778). Standard library only, like ui/server.py.
 In server mode every page and call needs a Studio login (ui_studio.accounts), each QA's runs use their own
 MargBooks login in a separate process, and settings that change the Studio for everybody are for admins only.
 
-All logic is in the other ui_studio modules; this file only routes HTTP <-> JSON. The old UI (ui/server.py,
-port 8777) keeps working unchanged and shares the same tests, environments and app memory.
+All logic is in the other ui_studio modules; this file only routes HTTP <-> JSON.
 """
 from __future__ import annotations
 

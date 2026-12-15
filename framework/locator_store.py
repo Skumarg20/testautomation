@@ -53,7 +53,7 @@ class LocatorStore:
         if node is None:
             raise LocatorNotFound(
                 f"'{key}' locators file me nahi hai. "
-                f"`python -m agent.discover --page {page}` chalao ya manually add karo."
+                f"Test Studio me us screen ko record karo ya locators_registry.json me manually add karo."
             )
         return node if isinstance(node, list) else [node]
 

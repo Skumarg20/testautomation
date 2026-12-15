@@ -1,8 +1,7 @@
 # Test Studio
 
 The new no-code UI for MargBooks QA, built from `Test_Studio_Mockup_final.html` and `IMPLEMENTATION_PROMPT.md`,
-on top of this project. Start it with **`studio.bat`** → http://localhost:8778.
-The old UI (`ui.bat`, port 8777) is unchanged and shares the same tests, environments and app memory.
+on top of this project. Start it with **`studio.bat`** → http://localhost:8778.
 
 ```
 Record (Playwright codegen) ─┐

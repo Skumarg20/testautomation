@@ -4,7 +4,7 @@
 // Source: Downloads/TestCases (3).xlsx, sheet "Invoice Designer". Module: utilities (Invoice Designer)
 // Company QA GST Chemist (lib/invoiceDesign.ts). A QA_ID_Sale_01 of an earlier run is deleted first so the case starts
 // clean (the other FE_ID cases make it again when missing). Selectors from the earlier live draft
-// (pw/not_proper_specs/FE_ID_002.spec.ts, 11-Dec-2026).
+// (11-Dec-2026, in git history).
 import { test, expect } from '../../lib/fixtures';
 import * as id from '../../lib/invoiceDesign';
 import * as ids from '../../lib/invoiceDesignSteps';
