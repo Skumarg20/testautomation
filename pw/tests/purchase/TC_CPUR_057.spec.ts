@@ -1,159 +1,84 @@
 // TC_CPUR_057: The same additional ledger twice in one purchase bill stops the save
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: trade:all, negative, charges, unverified, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Manual steps: purchase bill -> Additional Details -> freight 100 -> freight again 50 -> Save
-//   - Open question: re-checked KB - 08-tax-expenses 2.3 confirms duplicate additional ledgers are rejected at save with AlertMsg.DublicateAddLedger (transactionin.component.ts:10442-10457); text not found in a second code query.
-//   - KB: codekb md sales-purchase/17 part-4 (save stops for duplicate additional ledgers)
-// Expected:
-//   - Save is stopped because of the duplicate additional ledger
-// Destructive: yes
-// spec-hash: 7c5c8cb0968dbf79
-import { test, expect } from '../../lib/fixtures';
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Module: purchase   Priority: p2   Trade: all
+// Preconditions (sheet):
+//   1. Any QA test company, e.g. QA Billing General
+//   2. Supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%)
+//   3. An additional (expense) ledger such as 'Freight - Inward' offered in Additional Details
+//   4. Add / Modify rights on Purchase > Bill
+// Expected (sheet):
+//   1. On the first save an alert for the duplicate additional ledger (AlertMsg.DublicateAddLedger) appears and the bill
+//      is NOT saved; the bill stays open
+//   2. No new bill with this Invoice No. appears in Purchase > Bill list at that point
+//   3. After removing the duplicate row the bill saves with one Freight row of 100 (Invoice Value = 1,220.00 if freight is not taxed)
+// Notes:
+//   - 1,220.00 needs GST -> QA GST Billing General. Invoice No. QA-CPUR-057-<run> (sheet example QA-2411-01).
+//   - Expected 2 "at that point": leaving the bill to look at the list would lose it (one tab only), so it is checked
+//     on the open bill: after the alert the same bill is still open with its Invoice No. and no saved toast came (a
+//     save always opens a new bill). After the final save the list holds exactly one row of this Invoice No.
+//   - The bill of this run is deleted in clean-up.
+import { test } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
 
-test('The same additional ledger twice in one purchase bill stops the save → in QA GST Billing General → save → open Purchase List → Save is stopped because of the duplicate additional ledger', { tag: ['@TC_CPUR_057', '@p2', '@purchase'] }, async ({ app }) => {
+test('Same additional ledger twice stops the save → QA GST Billing General → Alt+P → QA_Supplier → Start Manual Entry → Invoice No. QA-CPUR-057 → QA_Item_GST12 Qty 10, Rate 100 → Additional Details: Freight - Inward 100 → Freight - Inward again 50 → F10 → duplicate additional ledger alert, bill not saved and still open → delete the second Freight row → F10 → saved with one Freight row 100, Invoice Value 1,220.00', { tag: ['@TC_CPUR_057', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_057', createsData: true });
+  // Step 1: open the QA company (GST twin of QA Billing General)
   await app.useCompany('QA GST Billing General');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+p');
+  // Step 2: Alt+P -> new Purchase Bill
+  await pur.home(app);
+  await app.press('Alt+p', { note: 'Alt+P: new Purchase Bill' });
   await app.waitText('Select Party');
-  await app.sleep(1.5);
-  // Search QA_Supplier_Reg
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier_Reg', { insideModal: true });
-  await app.sleep(2.5);
-  // QA_Supplier_Reg
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  // How would you like to create your purchase bill? -> Enter Manually
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  // Party selected
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier_Reg');
-  // Supplier invoice no. (new each run)
-  await app.fill('input[id^="txtentryNo"]', 'QA{now}');
-  // Remember this run's invoice no.
-  await app.readValue('input[id^="txtentryNo"]', 'inv');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Invoice date: today
-  await app.press('Enter');
   await app.sleep(2);
-  // Open the item list on line 1 (it may already be open)
-  await app.press('Space', { target: '#txt-itemLinkID-0', optional: true, note: 'Open the item list on line 1 (it may already be open)' });
-  await app.waitText('Select Item');
-  await app.sleep(1);
-  // Search QA_Item_GST12
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  // Line 1 is QA_Item_GST12
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]');
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  // Qty 10
-  await app.fill('#txt-quantity-0', '10', { insideModal: true });
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
+  // Steps 3-4: QA_Supplier, Enter; 'Start Manual Entry'
+  await pur.pickPartyOr(app, 'QA_Supplier', 'QA_Supplier_Reg');
+  // Step 5: Invoice No. new, Enter; Enter keeps Invoice Date = today
+  await pur.billHeader(app, 'QA-CPUR-057-{now}');
+  // Steps 6-7: QA_Item_GST12, Qty 10, Free Enter, Rate 100, Disc Enter
+  await pur.itemLine(app, 0, 'QA_Item_GST12', 10, 0, 100);
+  // Step 8: Tab until 'Additional Details'
+  await app.press('Tab', { note: 'Tab: Additional Details' });
   await app.sleep(1.5);
-  // Free 0
-  await app.press('Enter', { target: '#txt-free-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  // Rate 100
-  await app.fill('#txt-salePurchaseRate-0', '100', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  // Disc: next line
-  await app.press('Enter');
-  await app.sleep(2);
-  // Additional Details: empty line
-  await app.click('xpath=(//div[@row-index="2"]//div[@col-id="ledgerLinkID"])[1]');
-  await app.sleep(1);
-  // Spacebar: expense ledgers
-  await app.press('Space', { target: '#txt-ledgerLinkID-2' });
-  await app.waitText('Select Expense');
-  await app.sleep(1);
-  // Freight - Inward
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="Freight - Inward"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.press('Enter', { target: '#txt-percentage-2' });
-  await app.sleep(1);
-  await app.press('Control+A', { target: '#txt-amount-2' });
-  // Freight 100
-  await app.fill('#txt-amount-2', '100', { insideModal: true });
-  await app.press('Enter', { target: '#txt-amount-2' });
-  await app.sleep(2);
-  // Next empty additional line
-  await app.click('xpath=(//div[@row-index="3"]//div[@col-id="ledgerLinkID"])[1]');
-  await app.sleep(1);
-  await app.press('Space', { target: '#txt-ledgerLinkID-3' });
-  await app.waitText('Select Expense');
-  await app.sleep(1);
-  // Same Freight ledger again
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="Freight - Inward"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(1.5);
+  // Step 9: Spacebar -> Freight - Inward -> Enter -> Amount 100 -> Enter
+  await pur.additionalLedger(app, 2, 'Freight - Inward', { amount: 100 });
+  // Step 10: next blank row: the SAME Freight ledger -> Amount 50
+  await pur.additionalLedger(app, 3, 'Freight - Inward', { amount: 50 });
   await app.screenshot('TC_CPUR_057_second_row');
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  // Alert for the duplicate additional ledger
-  await app.assertVisible('xpath=//ngb-modal-window[contains(translate(.,"LEDGR","ledgr"),"ledger")]');
+  // Step 11: F10 (or End)
+  await app.press('F10', { note: 'F10: save' });
+  await app.sleep(2.5);
+  await app.press('F10', { optional: true, unlessText: 'Ledger', note: 'F10 again (Bill Discount -> Bill Value)' });
+  await app.sleep(2.5);
+  // Expected 1: alert for the duplicate additional ledger
+  // TODO live: exact text of AlertMsg.DublicateAddLedger (KB: transactionin.component.ts:10442-10457; text not in the KB)
+  await app.assertVisible('xpath=//ngb-modal-window[contains(translate(.,"LEDGR","ledgr"),"ledger")][not(contains(.,"Select Expense"))]', { note: 'Duplicate additional ledger alert' });
   await app.screenshot('TC_CPUR_057_alert');
-  await app.click('#btnOk', { optional: true, insideModal: true });
-  await app.press('Escape', { optional: true });
+  // Step 12: read the alert, close it
+  await app.click('#btnOk', { optional: true, insideModal: true, note: 'Alert: OK' });
+  await app.press('Escape', { optional: true, ifText: 'ledger', note: 'Close the alert' });
   await app.sleep(1.5);
-  // Bill still open, not saved
-  await app.assertValue('input[id^="txtentryNo"]', '{ctx.inv}');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
+  // Expected 1-2: not saved, the bill stays open with its Invoice No.
+  await app.assertNoText('Purchase Bill saved successfully!', { note: 'Not saved' });
+  await app.assertValue('input[id^="txtentryNo"]', 'QA-CPUR-057-{now}', { note: 'The same bill is still open' });
+  // Step 12: delete the second Freight row (Delete key on the row) and F10 again
+  // TODO live: which key removes an Additional Details row (sheet: Delete) and whether a confirm follows
+  await app.click('xpath=(//div[@row-index="3"]//div[@col-id="ledgerLinkID"])[1]', { note: 'Second Freight row' });
+  await app.press('Delete', { note: 'Delete the duplicate row' });
   await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
+  await app.click('#btnYes', { optional: true, insideModal: true, note: 'Confirm row delete (when asked)' });
   await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  // Purchase > Bill (list)
-  await app.openScreen('purchase_list');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // No bill with this Invoice No.
-  await app.assertNotVisible('xpath=//div[@role="row"]//div[@col-id="partyBillNo" and normalize-space(.)="{ctx.inv}"]');
+  // Expected 3: one Freight row of 100, Invoice Value 1,220.00
+  await app.assertNotVisible('xpath=//div[@row-index="3"]//div[@col-id="ledgerLinkID"][contains(.,"Freight")]', { note: 'Only one Freight row left' });
+  await app.assertVisible(pur.invoiceValue('1,220.00'), { note: 'Invoice Value 1,220.00 (1,120.00 + 100)' });
+  await pur.savePurchaseBill(app);
+  await app.assertText('Purchase Bill saved successfully!');
+  await pur.leaveBill(app);
+  await pur.findBill(app, 'QA-CPUR-057-{now}');
+  await app.assertNotVisible(`xpath=(//div[@role="row"][.//div[@col-id="partyBillNo"][normalize-space(.)="QA-CPUR-057-{now}"]])[2]`, { note: 'Exactly one bill with this Invoice No.' });
+  await app.assertVisible(`${pur.billRow('QA-CPUR-057-{now}')}[contains(.,"1,220.00")]`, { note: 'Bill listed with 1,220.00' });
   await app.screenshot('TC_CPUR_057');
+
   await app.cleanup(async () => {
-    // Esc: close any open window
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Exit without saving: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Close the bill without saving
-    await app.closeForm({ optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Close the party list of a new blank form
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
+    await pur.deleteBill(app, 'QA-CPUR-057-{now}');
   });
 });

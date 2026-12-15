@@ -1,0 +1,240 @@
+# =====================================================================================================
+# impact-map.yaml - change -> module -> feature -> tests, for the post-deployment TIA pipeline.
+#
+# Version-controlled. validate.py fails the pipeline (and PRs to this repo) when:
+#   * a folder under pw/tests/ has no module here,
+#   * a module here has no tests and is not marked `no_tests_ok: true`,
+#   * a depends_on names an unknown module,
+#   * a glob is malformed.
+#
+# HOW MATCHING WORKS (impact.py)
+#   1. ignore      -> the file is listed as "ignored" (docs, unit tests) and selects nothing.
+#   2. globals     -> GLOBAL impact: the whole suite runs (full regression), whatever the mode.
+#   3. modules.<m>.features.<f>.paths -> DIRECT on module m, feature f (only that feature's tests go first).
+#   4. modules.<m>.paths              -> DIRECT on module m (all its tests).
+#   5. keyword_rules (path contains a word) -> DIRECT on the module, confidence "keyword" (flagged in report).
+#   6. dependency graph (dep-graph.json, Phase 2) -> files that import the changed file -> their modules INDIRECT.
+#   7. still nothing  -> UNMAPPED: climb to the nearest mapped parent folder (INDIRECT on its modules);
+#                        if none, `unmapped_policy` decides (default: full regression). Never silently ignored.
+#   After that, every module whose depends_on (transitively) contains a DIRECT module becomes INDIRECT.
+#
+# Paths are globs relative to each app repo root, prefixed by the repo key: "<repo>:<glob>".
+#   '**' = any folders, '*' = within one folder, '{a,b}' = either. Case-insensitive.
+# Repo keys must match the names passed to detect_changes.py (--repo <key>=...).
+# =====================================================================================================
+version: 1
+
+repos:
+  api:   {name: margbookscoreapi,      what: ".NET API, BLL/DAL, SQL procs"}
+  web:   {name: newmarg-webangular20,  what: "Angular web app"}
+  login: {name: margweblogin,          what: "Angular sign-in app"}
+
+# What to do with a changed file no rule maps and no mapped parent folder claims.
+#   full            -> full regression (safest; default)
+#   smoke+indirect  -> smoke + every module of that repo as INDIRECT
+unmapped_policy: full
+
+# Kind detection (detect_changes.py) feeds these switches.
+kinds:
+  db-schema:  global        # CREATE/ALTER/DROP TABLE, migrations -> GLOBAL
+  config:     global        # appsettings, environment.ts, web.config, Docker/k8s files -> GLOBAL
+  dependency: global        # NuGet / npm version changes, Angular / .NET upgrades -> GLOBAL
+  api-contract: direct      # controller route / proto / swagger change -> DIRECT on the module + its dependents
+
+ignore:
+  - "*:**/*.md"
+  - "*:.claude/**"
+  - "*:docs/**"
+  - "*:**/*.{png,jpg,jpeg,gif,svg,ico}"
+  - "api:MargBooks.UnitTests/**"
+  - "*:**/*.spec.ts"            # Angular unit tests
+  - "*:.github/**"
+  - "*:.vscode/**"
+  - "*:.editorconfig"
+
+globals:
+  # shared core / auth / framework / DB schema -> full regression
+  - "api:margerpmodel/**"                       # models shared by every API project
+  - "api:margerpdal/Common/**"
+  - "api:margerpbll/Common/**"
+  - "api:MargBooks.OpenAPIShared/**"
+  - "api:**/Auth*/**"
+  - "api:**/Middleware/**"
+  - "api:**/Program.cs"
+  - "api:**/Startup.cs"
+  - "api:**/Migrations/**"
+  - "web:src/app/app-routing.module.ts"
+  - "web:src/app/app.module.ts"
+  - "web:src/app/Layout/**"                      # shell, side menu, utility menu: every screen
+  - "web:src/app/Component/Shared/**"
+  - "web:src/app/Model/TransactionFactory/**"   # the one Bill editor every sale/purchase document uses
+  - "web:src/app/**/{interceptor,interceptors,guard,guards}/**"
+  - "web:src/app/**/*.{interceptor,guard}.ts"
+  - "web:src/app/UtililityComponent/ControlRoom/**"  # Control Room settings drive every trade/screen
+  - "web:src/{styles,main,polyfills}.*"
+  - "login:**"                                   # sign-in app: every test signs in
+
+# Modules = the folders under pw/tests/. depends_on: "I break when these change".
+modules:
+  sales:
+    depends_on: [masters, inventory, accounting, gst]
+    paths:
+      - "web:src/app/Modules/sales.module.ts"
+      - "web:src/app/Component/Transaction/Sale*/**"
+      - "web:src/app/Component/Transaction/**/*{sale,Sale,challan,Challan,quotation,Quotation,pos,POS,countersale,CounterSale}*"
+      - "api:MargBooks.Sale/**"
+      - "api:margerpbll/**/*Sale*"
+      - "api:margerpdal/**/*Sale*"
+      - "api:**/{Procedures,StoredProcedures,SQL,Sql}/**/*{Sale,sale,CounterSale,Pos}*"
+    features:
+      sale_bill:
+        paths: ["web:src/app/Component/Transaction/**/*SaleBill*", "api:**/*SaleBillSave*"]
+        select: {title_regex: "Sale > Bill|Sale Bill"}
+      pos:
+        paths: ["web:src/app/**/{pos,POS,CounterSale}*/**"]
+        select: {title_regex: "POS|Counter Sale"}
+
+  purchase:
+    depends_on: [masters, inventory, accounting, gst]
+    paths:
+      - "web:src/app/Modules/purchase.module.ts"
+      - "web:src/app/Component/Transaction/Purchase*/**"
+      - "web:src/app/Component/Transaction/**/*{Purchase,purchase}*"
+      - "api:MargBooks.Purchase/**"
+      - "api:margerpbll/**/*Purchase*"
+      - "api:margerpdal/**/*Purchase*"
+      - "api:**/{Procedures,StoredProcedures,SQL,Sql}/**/*{Purchase,purchase}*"
+    features:
+      purchase_import:
+        paths: ["web:src/app/**/*{Import,import}*{Purchase,purchase}*"]
+        select: {title_regex: "Import Purchase"}
+
+  accounting:
+    depends_on: [masters]
+    paths:
+      - "web:src/app/Modules/{ledger,cashbookrouting}.module.ts"
+      - "web:src/app/Component/CashBook/**"
+      - "web:src/app/Component/Transaction/**/*{Voucher,voucher,Receipt,Payment,Journal,Contra}*"
+      - "api:margerpbll/**/*{Voucher,Ledger,Outstanding,PaymentVoucher}*"
+      - "api:margerpdal/**/*{Voucher,Ledger,Outstanding}*"
+      - "api:**/{Procedures,StoredProcedures,SQL,Sql}/**/*{Voucher,Ledger,Outstanding,Pdc}*"
+    features:
+      outstanding:
+        paths: ["*:**/*{Outstanding,outstanding}*"]
+        select: {ids: ["FE_OS_*"], title_regex: "Outstanding"}
+
+  gst:
+    depends_on: [masters]
+    paths:
+      - "web:src/app/Component/Report/**/*{Gst,GST,gstr,GSTR,EInvoice,EWay,Eway}*"
+      - "api:**/*{Gst,GST,Gstr,GSTR,EInvoice,EWayBill}*"
+      - "api:**/{Procedures,StoredProcedures,SQL,Sql}/**/*{gstr,Gstr,GSTR,Gst}*"
+
+  masters:
+    depends_on: []
+    paths:
+      - "web:src/app/Modules/{item,agency,other.masters,company}.module.ts"
+      - "web:src/app/Component/Master/**"
+      - "web:src/app/UI/Master/**"
+      - "web:src/app/Component/Chemist/**"
+      - "api:margerpbll/**/*{Item,Party,Station,Agency,Manufacturer,Salt,Hsn,HSN,Unit,MemberShip}*"
+      - "api:margerpdal/**/*{Item,Party,Station,Agency,Manufacturer,Salt}*"
+
+  inventory:
+    depends_on: [masters]
+    paths:
+      - "web:src/app/Component/Report/**/*{Stock,stock,Batch,Barcode,Reorder}*"
+      - "web:src/app/Modules/barcode.module.ts"
+      - "api:**/*{Stock,Inventory,Batch,Barcode,Store,Rack,Bom,BOM}*"
+
+  reports:
+    depends_on: [sales, purchase, accounting, inventory]
+    paths:
+      - "web:src/app/Modules/report.module.ts"
+      - "web:src/app/Component/Report/**"
+      - "api:MargBooks.FastReport/**"
+      - "api:**/{Procedures,StoredProcedures,SQL,Sql}/**/{rpt,Rpt,report,Report}*"
+
+  utilities:
+    depends_on: [masters]
+    paths:
+      - "web:src/app/Modules/{margsetup,other.home,other.menu,templates}.module.ts"
+      - "web:src/app/Component/MargSetup/**"
+      - "web:src/app/Component/TemplateDesigns/**"
+      - "web:src/app/UtililityComponent/**"
+      - "web:src/app/DataSync/**"
+      - "api:**/*{PrintTemplate,Backup,Restore,Import,Export,Tally}*"
+
+  users:
+    depends_on: []
+    paths:
+      - "web:src/app/Modules/{admin,usermapped}.module.ts"
+      - "web:src/app/Component/admin/**"
+      - "api:**/*{User,Role,Rights,Power}*"
+
+  company:
+    depends_on: []
+    paths:
+      - "web:src/app/Modules/company.module.ts"
+      - "api:**/*{Company,FinancialYear,Organisation,Branch}*"
+
+  auth:
+    depends_on: []
+    paths: ["web:src/app/{Signin,Signup,Login,forgetpassword,Registration}/**"]
+  dashboard:
+    depends_on: [sales, purchase, accounting]
+    paths: ["web:src/app/Modules/dashboard.module.ts", "web:src/app/Component/Dashboard/**"]
+  banking:
+    depends_on: [accounting]
+    paths: ["web:src/app/Modules/banking.module.ts", "web:src/app/Component/Banking/**", "api:**/*{Bank,Cheque,PayIn}*"]
+  crm:
+    depends_on: [masters]
+    paths: ["web:src/app/Modules/crm.module.ts", "web:src/app/Component/**/{Crm,CRM,crm}*/**", "api:**/*{Crm,Prescription}*"]
+  online_store:
+    depends_on: [masters, inventory]
+    paths: ["web:src/app/Component/Online-Store/**", "api:**/*{OnlineStore,ECommerce}*"]
+  support:
+    depends_on: []
+    paths: ["web:src/app/Modules/support.module.ts", "web:src/app/Component/**/{support,Support}/**"]
+  general:
+    depends_on: []
+    paths: []
+    no_tests_ok: true
+
+# Last-resort word rules for files the globs above miss (SQL procs named usp_..., BLL classes ...).
+# A hit is DIRECT but marked confidence: keyword in the report so someone adds a proper path rule.
+keyword_rules:
+  - {words: [salebill, salechallan, salereturn, countersale, quotation], module: sales}
+  - {words: [purchasebill, purchasechallan, purchasereturn, purchaseorder], module: purchase}
+  - {words: [voucher, ledger, outstanding, receipt, payment, journal, contra, pdc], module: accounting}
+  - {words: [gstr, einvoice, ewaybill, hsn], module: gst}
+  - {words: [stock, batch, barcode, inventory], module: inventory}
+  - {words: [item, party, agency, salt, manufacturer], module: masters}
+  - {words: [report, register, summary, daybook, trialbalance, balancesheet], module: reports}
+  - {words: [user, role, rights], module: users}
+
+# Tier 0 - always run first (fail-fast). @smoke tag, pw/tests/_smoke, listed ids, or header rules.
+smoke:
+  ids: []
+  rules:
+    - {module: auth, category: CORE, priority: p1}
+  # a RULE-picked smoke test must be at most this long (estimate or history); an explicit @smoke tag wins
+  max_test_seconds: 120
+  # keep the smoke wave short: validate.py warns when the smoke set exceeds this many minutes on N slots
+  max_minutes: 6
+
+# Tests that must not share the environment with any other runner. Tag a spec '@serial', or list here.
+serial:
+  modules: [company]            # creates companies / financial years for the whole organisation
+  ids: []
+
+# Data isolation between credentials (see docs/TIA-PIPELINE.md, "Test data isolation").
+#   shared   - all credentials see the SAME QA companies: every company is owned by exactly one shard
+#              per wave (BASELINE_EACH_TEST resets a company's settings at each test start).
+#   per_user - each credential has its OWN copy of the QA companies: tests are spread freely.
+isolation: shared
+
+selection:
+  fast_wave_budget_minutes: 20   # wall-time target for Tier 0 + first part of Tier 1 (the partial report)
+  history_window: 5              # "recently failed" = failed/flaky in the last N runs
+  tier3_max: 40                  # cap on Tier 3 (history-based) extras

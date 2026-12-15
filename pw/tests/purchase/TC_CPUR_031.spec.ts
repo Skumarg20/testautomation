@@ -1,191 +1,57 @@
 // TC_CPUR_031: Free quantity in a purchase adds to stock but not to the amount
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p1
-// Tags: trade:all, stock, calculation, ai-script, not-run-yet, conf:high
-// Preconditions:
-//   - Settings: Free Quantity Required in Purchase = Yes
-//   - Manual steps: Create purchase bill -> item qty 10 free 2 rate 50 -> Save -> check stock
-//   - KB: e2e_scripts/scenarios/purchase-return-debit-note.md (stock moves by qty + free), registry setting 189
-// Expected:
-//   - Line amount = 10 x 50 = 500.00 (free not charged)
-//   - Item stock rises by 12
-// Destructive: yes
-// spec-hash: 9db979f70a7e6290
-import { test, expect } from '../../lib/fixtures';
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Module: purchase   Priority: p1   Trade: all
+// Preconditions (sheet):
+//   1. Company QA Billing General (any QA trade company works the same way)
+//   2. Supplier QA_Supplier_Reg and item QA_Item_GST12 (GST 12%)
+//   3. Purchase bill setting 'Free Quantity Required in Purchase' = Yes
+//   4. Note the stock of QA_Item_GST12 (Master > Item list, Stock column)
+//   5. Admin user;  6. DESTRUCTIVE: the bill is deleted afterwards
+// Expected (sheet):
+//   1. Line amount = 10 x 50 = 500.00 (free not charged); GST 60.00; Invoice Value 560.00
+//   2. Item stock rises by 12 (10 + 2 free)
+// Company / data notes: GST 60.00 needs a GST company -> QA GST Billing General (QA Billing General has no GST).
+//   QA_Supplier is used when QA_Supplier_Reg is missing. Invoice No. QA-CPUR-031-<run>; the bill is deleted in clean-up.
+import { test } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
 
-test('Free quantity in a purchase adds to stock but not to the amount → in QA GST Billing General → set Free Quantity Required in Purchase = Yes → save → Line amount = 10 x 50 = 500.00 (free not charged)', { tag: ['@TC_CPUR_031', '@p1', '@purchase'] }, async ({ app }) => {
+test('Free quantity adds to stock, not to the amount → QA GST Billing General → Free Quantity Required in Purchase = Yes → note QA_Item_GST12 stock → Purchase > Bill → Create (F2) → QA_Supplier_Reg → Invoice No. QA-CPUR-031 → QA_Item_GST12 Qty 10, Free 2, Rate 50 → line amount 500.00, GST 60.00, Invoice Value 560.00 → F10 / End → saved → stock up by 12', { tag: ['@TC_CPUR_031', '@p1', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_031', createsData: true });
-  await app.useCompany('QA GST Billing General', { preconds: ['Free Quantity Required in Purchase = Yes'] });
-  // Precondition: Free Quantity Required in Purchase = Yes
+  // Step 1: open the company (GST twin, see header)
+  await app.useCompany('QA GST Billing General');
+  // Precondition 3 (put back after the test)
+  // Live 15-Dec-2026: QA GST Billing General has no Control Room row with this label (only '... in Sale' / '... in
+  // Decimal'); the purchase grid shows the Free column anyway, and the Free cell below proves it. Not a blocker.
   await app.ensureSetting('Free Quantity Required in Purchase = Yes', { optionalEnv: true });
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  await app.setSetting('Free Quantity Required in Purchase = Yes');
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Item list (Alt+I)
-  await app.press('Alt+i');
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(3);
-  // Stock of QA_Item_GST12
-  await app.readValue('xpath=//div[@role="row"][.//div[@col-id="Product" and normalize-space(.)="QA_Item_GST12"]]//div[@col-id="Opening"]', 's', { note: 'Stock of QA_Item_GST12' });
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+P');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Search QA_Supplier
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier');
-  // Invoice No. QA-031-{now}
-  await app.fill('input[id^="txtentryNo"]', 'QA-031-{now}');
-  await app.press('Enter');
-  await app.sleep(1);
-  // past Invoice Date
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]', { optional: true });
-  await app.sleep(1);
-  // Item list
-  await app.press('Space');
-  await app.waitText('Select Item');
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]');
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  await app.fill('#txt-quantity-0', '10', { insideModal: true });
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-free-0' });
-  await app.fill('#txt-free-0', '2', { insideModal: true });
-  await app.assertValue('#txt-free-0', '2');
-  await app.press('Enter', { target: '#txt-free-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  await app.fill('#txt-salePurchaseRate-0', '50', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  // Disc: next line
-  await app.press('Enter');
-  await app.sleep(2);
-  // CGST 30.00
-  await app.assertVisible('xpath=//div[normalize-space()="CGST"]/following-sibling::div[1][normalize-space(translate(.," "," "))="30.00"]');
-  // SGST 30.00
-  await app.assertVisible('xpath=//div[normalize-space()="SGST"]/following-sibling::div[1][normalize-space(translate(.," "," "))="30.00"]');
-  // Invoice Value 560.00 (free not charged)
-  await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"560.00")]');
+  // Precondition 4: stock of QA_Item_GST12 before
+  await pur.readItemStock(app, 'QA_Item_GST12', 's');
+
+  // Step 2: Purchase > Bill -> Create (F2)
+  await pur.newPurchaseBill(app);
+  // Step 3: QA_Supplier_Reg, Enter; Start Manual Entry; pending window closed
+  await pur.pickPartyOr(app, 'QA_Supplier_Reg', 'QA_Supplier');
+  // Step 4: Invoice No. QA-CPUR-031, Enter; Enter for Invoice Date = today
+  await pur.billHeader(app, 'QA-CPUR-031-{now}');
+  // Step 5: QA_Item_GST12, Qty 10, Free 2, Rate 50 (Batch Details filled when it opens)
+  await pur.itemLine(app, 0, 'QA_Item_GST12', 10, 2, 50);
+  // Step 6 / Expected 1: line Amount 500.00, Goods Value 500.00, GST 60.00 (CGST 30 + SGST 30), Invoice Value 560.00
+  // TODO live: col-id of the line Amount cell (guessed 'amount')
+  await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="amount" or @col-id="Amount"][contains(.,"500.00")]', { note: 'Line amount 500.00 (free not charged)' });
+  await app.assertVisible('xpath=//*[normalize-space()="Goods Value"]/following::*[contains(translate(normalize-space(.),",",""),"500.00")][1]', { note: 'Goods Value 500.00' });
+  await app.assertVisible(pur.taxValue('CGST', '30.00'), { note: 'CGST 30.00' });
+  await app.assertVisible(pur.taxValue('SGST', '30.00'), { note: 'SGST 30.00 (GST 60.00)' });
+  await app.assertVisible(pur.invoiceValue('560.00'), { note: 'Invoice Value 560.00' });
   await app.screenshot('TC_CPUR_031_bill');
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  // second F10 (first stops on Bill Value)
-  await app.press('F10', { optional: true });
-  await app.sleep(2);
-  // Bill Adjustment: Save
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.click('xpath=//ngb-modal-window[contains(.,"Transport Detail")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  // Saved: a new purchase bill opens
-  await app.waitText('Select Party');
-  await app.sleep(1.5);
-  // Close the supplier list
-  await app.press('Escape');
-  await app.sleep(1.5);
-  // Close the empty bill
-  await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Sale (folds Purchase)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill (list)
-  await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // Bill QA-031-{now} listed with 560.00
-  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-031-{now}"]][contains(.,"560.00")]');
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Item list (Alt+I)
-  await app.press('Alt+i');
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(3);
-  // Stock rises by 12 (10 + 2 free)
-  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="Product" and normalize-space(.)="QA_Item_GST12"]]//div[@col-id="Opening" and normalize-space(.)="{ctx.s+12}"]', { note: 'Stock rises by 12 (10 + 2 free)' });
+  // Step 7: F10 / End; Save in a confirmation window
+  await pur.savePurchaseBill(app);
+  await app.assertText('Purchase Bill saved successfully!');
+  await pur.leaveBill(app);
+  // Step 8 / Expected 2: Item list stock up by 12 (10 + 2 free)
+  await pur.assertItemStock(app, 'QA_Item_GST12', 's', 12);
+  await app.screenshot('TC_CPUR_031');
+
   await app.cleanup(async () => {
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
-    // Side menu: Sale (folds Purchase)
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-    await app.sleep(2);
-    // Side menu: Purchase
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-    await app.sleep(2);
-    // Purchase > Bill (list)
-    await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-    await app.waitText('Purchase Bill List');
-    await app.sleep(3);
-    // Focus QA-031-{now}
-    await app.click('xpath=//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-031-{now}"]]//div[@col-id="tmp_LedgerName"]');
-    await app.sleep(1);
-    // Three-dot menu
-    await app.click('xpath=//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-031-{now}"]]//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]');
-    await app.sleep(2);
-    await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { insideModal: true });
-    await app.sleep(2);
-    await app.waitText('Do you want to delete this Bill No.- QA-031-{now}');
-    // Confirm delete
-    await app.clickText('Yes', { insideModal: true });
-    await app.sleep(4);
-    // QA-031-{now} deleted
-    await app.assertNotVisible('xpath=//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-031-{now}"]]');
-    await app.press('Alt+H');
-    await app.sleep(2);
+    await pur.deleteBill(app, 'QA-CPUR-031-{now}');
   });
 });

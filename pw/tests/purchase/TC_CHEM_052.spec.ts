@@ -1,5 +1,5 @@
 // TC_CHEM_052: Brk/Exp Issue to supplier: saved with "Breakage Expiry Issue Saved successfully!"
-// Source: "Ten Points Test Cases.xlsx" (11-Dec-2026), reviewer columns: Review verdict "Review – usable";
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "11-12-2026" (same rows as "Ten Points Test Cases.xlsx" of 11-Dec-2026, re-checked 14-Dec), reviewer columns: Review verdict "Review – usable";
 //   the steps below are the reviewer's "Validated Manual Test Steps", one block per step. This spec is the source.
 // Module: purchase   Priority: p1   Trade: chemist, pharma
 // Preconditions (sheet):
@@ -21,6 +21,7 @@
 // Sources: pw/lib/purchaseSteps.ts; brkexp.issue.factory.ts (heading, message); purchase/TC_CPUR_075 (party balance column)
 import { test } from '../../lib/fixtures';
 import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
 const expRow = '//ngb-modal-window//div[@role="row"][.//div[@col-id="batchName" and normalize-space()="QA_B_EXP"]]';
 const supplierBalance = `xpath=(//ngb-modal-window//div[@role="row"][.//div[@col-id="LedgerName" and ${pur.sameText('QA_SUPPLIER')}]]//div[@col-id="0"])[1]`;
@@ -29,6 +30,8 @@ const supplierBalance = `xpath=(//ngb-modal-window//div[@role="row"][.//div[@col
 for (const company of ['QA Chemist', 'QA Pharma Distribution']) test(`Brk/Exp Issue to supplier saves → ${company} → BRK/EXP Issue = Yes → note QA_BATCH_ITEM stock and QA_SUPPLIER balance → Purchase > Brk/Exp Issue → Create (+) → Entry Date today → QA_SUPPLIER → Bill Details: Manual, OK → QA_BATCH_ITEM → batch QA_B_EXP → Qty 2 → Save (F10 / End) → "Breakage Expiry Issue Saved successfully!" → listed today → stock down by 2 → supplier balance changed`, { tag: ['@TC_CHEM_052', '@p1', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_052', createsData: true });
   await app.useCompany(company);
+  // Test data (missing in QA Chemist, 15-Dec-2026): QA_BATCH_ITEM with expired batch QA_B_EXP is created when absent
+  await td.ensureBatchItem(app);
   // Precondition 2
   await app.ensureSetting('BRK/EXP Issue = Yes');
   // Precondition 5: stock before

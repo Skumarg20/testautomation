@@ -19,8 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 KEEP = 14
 FOLDERS = ["testcases", "locators", "config/qa_baseline"]
 FILES = ["config/environments.json", "config/ai.json", "config/qa_company_ids.json", "config/qa_data.json", "config/case_details.json", "config/e2e_company_map.json",
-         "config/studio_settings.json", "config/studio_aliases.json", "config/control_room.json", ".env",
-         "e2e_scripts/.env"]
+         "config/studio_settings.json", "config/studio_aliases.json", "config/control_room.json", ".env"]
 
 
 def backup(dest_root: Path) -> Path:

@@ -1,131 +1,60 @@
 // TC_CPUR_048: 'Item merge in purchase' = No lets the same item be added twice without an error
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: trade:all, settings, regression, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Settings: Item merge in purchase = No
-//   - Manual steps: purchase challan / bill -> same item twice -> Save
-//   - KB: jira:MBC-1379 (same item exists error even after disabling merge)
-// Expected:
-//   - No 'same item exists' error; both rows are saved separately
-// Destructive: yes
-// spec-hash: e06666a00355f261
-import { test, expect } from '../../lib/fixtures';
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Module: purchase   Priority: p2   Trade: all
+// Preconditions (sheet):
+//   1. Company QA Billing General (any QA trade company works the same way)
+//   2. Supplier QA_Supplier_Reg and item QA_Item_GST12
+//   3. Control Room 'Item merge in purchase' (4341) = No
+//   4. Admin user;  5. DESTRUCTIVE: the bill is deleted afterwards
+// Expected (sheet):
+//   1. No 'same item exists' error on line 2 or at save
+//   2. The saved document keeps two separate rows (5 and 3)
+// Notes: the sheet allows Purchase > Challan or Purchase > Bill; Purchase > Bill is used. The old script ran in
+//   QA Computer Hardware; the sheet's company QA Billing General is used now (no GST amount is checked).
+//   Invoice No. QA-CPUR-048-<run>; the bill is deleted in clean-up. JIRA MBC-1379 (same item error with merge off).
+import { test } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
 
-test('\'Item merge in purchase\' = No lets the same item be added twice without an error → in QA Computer Hardware → No \'same item exists\' error; both rows are saved separately', { tag: ['@TC_CPUR_048', '@p2', '@purchase'] }, async ({ app }) => {
+const qtyAt = (row: number, q: number) =>
+  `xpath=//div[@row-index="${row}"][contains(.,"QA_Item_GST12")]//div[@col-id="quantity"][normalize-space(.)="${q}" or normalize-space(.)="${q}.00"]`;
+
+test('Item merge in purchase = No keeps the same item twice → QA Billing General → Item merge in purchase = No → Purchase > Bill → Create (F2) → QA_Supplier_Reg → Invoice No. QA-CPUR-048 → line 1 QA_Item_GST12 Qty 5 Rate 50 → line 2 QA_Item_GST12 Qty 3 Rate 50 → no "same item exists" error → F10 / End → saved → re-open from the list → two rows (5 and 3)', { tag: ['@TC_CPUR_048', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_048', createsData: true });
-  await app.useCompany('QA Computer Hardware', { preconds: ['Item merge in purchase = No'] });
-  // Precondition: Item merge in purchase = No
-  await app.ensureSetting('Item merge in purchase = No', { optionalEnv: true });
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(3);
-  // Precondition (CR 4341)
-  await app.setSetting('Item merge in purchase = No');
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(3);
-  await app.press('Alt+p');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Supplier QA_Supplier
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.fill('[formcontrolname="entryNo"]', 'QA-CPUR-048-{now}');
-  await app.press('Enter');
-  await app.sleep(1);
-  // Invoice date: today
-  await app.press('Enter');
-  await app.sleep(2);
-  // Store: Main Store
-  await app.press('Enter', { target: 'input[id^="txtStore"]', optional: true });
-  await app.sleep(2);
-  // Cursor on Item cell of line 1
-  await app.assertVisible('#txt-itemLinkID-0:focus');
-  // Item list
-  await app.press('Space', { target: '#txt-itemLinkID-0' });
-  await app.waitText('Total no of items');
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(2);
-  // Pick QA_Item_GST12
-  await app.press('Enter', { target: 'input#searchItems', note: 'Pick QA_Item_GST12' });
-  await app.sleep(3);
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  // Qty 5
-  await app.fill('#txt-quantity-0', '5', { insideModal: true });
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1.5);
-  await app.press('Enter', { target: '#txt-free-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  // Rate 50
-  await app.fill('#txt-salePurchaseRate-0', '50', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Cursor on Item cell of line 2
-  await app.assertVisible('#txt-itemLinkID-1:focus');
-  // Item list
-  await app.press('Space', { target: '#txt-itemLinkID-1' });
-  await app.waitText('Total no of items');
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(2);
-  // Pick QA_Item_GST12
-  await app.press('Enter', { target: 'input#searchItems', note: 'Pick QA_Item_GST12' });
-  await app.sleep(3);
-  await app.press('Control+a', { target: '#txt-quantity-1' });
-  // Qty 3
-  await app.fill('#txt-quantity-1', '3', { insideModal: true });
-  await app.press('Enter', { target: '#txt-quantity-1' });
-  await app.sleep(1.5);
-  await app.press('Enter', { target: '#txt-free-1' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-1' });
-  // Rate 50
-  await app.fill('#txt-salePurchaseRate-1', '50', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-1' });
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // No 'same item exists' error on line 2
-  await app.assertNoText('already exist');
-  await app.assertVisible('xpath=//div[@row-index="0"][contains(.,"QA_Item_GST12")]');
-  // Two separate rows
-  await app.assertVisible('xpath=//div[@row-index="1"][contains(.,"QA_Item_GST12")]');
+  // Step 1: open QA Billing General
+  await app.useCompany('QA Billing General');
+  // Precondition 3: CR 4341 = No (put back after the test)
+  await app.ensureSetting('Item merge in purchase = No');
+
+  // Step 2: Purchase > Bill -> Create (F2)
+  await pur.newPurchaseBill(app);
+  // Step 3: QA_Supplier_Reg; Invoice No. QA-CPUR-048; Enter for date
+  await pur.pickPartyOr(app, 'QA_Supplier_Reg', 'QA_Supplier');
+  await pur.billHeader(app, 'QA-CPUR-048-{now}');
+  // Step 4: line 1 QA_Item_GST12, Qty 5, Rate 50
+  await pur.itemLine(app, 0, 'QA_Item_GST12', 5, 0, 50);
+  // Step 5: line 2 the same item, Qty 3, Rate 50
+  await pur.itemLine(app, 1, 'QA_Item_GST12', 3, 0, 50);
+  // Expected 1: no 'same item exists' error on line 2
+  await app.assertNoText('already exist', { note: "No 'same item exists' error on line 2" });
+  await app.assertNoText('Same Item', { note: "No 'same item' alert" });
+  await app.assertVisible(qtyAt(0, 5), { note: 'Line 1: QA_Item_GST12 x 5' });
+  await app.assertVisible(qtyAt(1, 3), { note: 'Line 2: QA_Item_GST12 x 3' });
   await app.screenshot('TC_CPUR_048_lines');
-  // Save the purchase
-  await app.press('F10');
-  await app.sleep(3);
-  // Confirm Bill Value
-  await app.press('Enter');
-  await app.sleep(2);
-  // Save window / Bill Adjustment: Save (when asked)
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  // Amount to New Ref -> Proceed (when asked)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  await app.assertNoText('already exist');
-  // Saved: a new purchase bill opens
-  await app.waitText('Select Party');
+  // Step 6: F10 / End; Save in a confirmation window
+  await pur.savePurchaseBill(app);
+  await app.assertNoText('already exist', { note: "No 'same item exists' error at save" });
+  await app.assertText('Purchase Bill saved successfully!');
+  await pur.leaveBill(app);
+  // Step 7: re-open the document from its list
+  await pur.findBill(app, 'QA-CPUR-048-{now}');
+  await pur.openBill(app, 'QA-CPUR-048-{now}');
+  // Expected 2: two separate rows (5 and 3)
+  await app.assertVisible(qtyAt(0, 5), { note: 'Saved bill row 1: 5' });
+  await app.assertVisible(qtyAt(1, 3), { note: 'Saved bill row 2: 3' });
   await app.screenshot('TC_CPUR_048');
+
   await app.cleanup(async () => {
-    // Esc Close on the unsaved bill
-    await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // A new purchase bill may open with the supplier list
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
+    await pur.deleteBill(app, 'QA-CPUR-048-{now}');
   });
 });

@@ -1,5 +1,6 @@
 // TC_CPUR_006: Supplier choose-list opens on Enter in Party Name and shows ledgers to pick
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: purchase   Priority: p2
 // Tags: trade:all, positive, ui, passed
 // Preconditions:
@@ -10,7 +11,7 @@
 // spec-hash: 9c4df3cf07c8108c
 import { test, expect } from '../../lib/fixtures';
 
-test('Supplier choose-list opens on Enter in Party Name and shows ledgers to pick → in QA Mobile Trade → go to /dashboard → Select Party window opens (Total No of Ledgers shown); typing jumps t…', { tag: ['@TC_CPUR_006', '@p2', '@purchase'] }, async ({ app }) => {
+test('Supplier choose-list on a new Purchase Bill → QA Mobile Trade → Alt+P → Select Party window with Total No of Ledgers → type QA_Sup → QA_Supplier is the first highlighted row → Enter → Party Name = QA_Supplier → cursor on Invoice No.', { tag: ['@TC_CPUR_006', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_006', verifiedOn: '2026-11-19', createsData: false });
   await app.useCompany('QA Mobile Trade');
   await app.goto('/dashboard');

@@ -1,5 +1,6 @@
 // TC_CPUR_001: Create/F2 on Purchase > Bill shows the choice Import Purchase Bill or Enter Manually
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: purchase   Priority: p2
 // Tags: trade:all, positive, ui, passed
 // Preconditions:
@@ -13,7 +14,7 @@
 // spec-hash: eb43526db9e57d13
 import { test, expect } from '../../lib/fixtures';
 
-test('Create/F2 on Purchase > Bill shows the choice Import Purchase Bill or Enter Man… → in QA Computer Hardware → A pop-up offers two options: Import Purchase Bill (Upload & Auto Read…', { tag: ['@TC_CPUR_001', '@p2', '@purchase'] }, async ({ app }) => {
+test('Create/F2 on Purchase > Bill offers Import or Enter Manually → QA Computer Hardware → Alt+H → side menu Purchase > Bill → Create/F2 → supplier list first → QA_Supplier, Enter → pop-up: Import Purchase Bill (Upload & Auto Read Invoice) and Enter Manually (Start Manual Entry) → Start Manual Entry → pop-up closed, cursor on Invoice No.', { tag: ['@TC_CPUR_001', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_001', verifiedOn: '2026-11-20', createsData: false });
   await app.useCompany('QA Computer Hardware');
   await app.press('Alt+H');

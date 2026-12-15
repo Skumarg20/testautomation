@@ -1,0 +1,129 @@
+- id: TC_043
+  module: sales
+  title: Future Date Not Allowed → Open Control Room → Disable Future-Date Billing
+    → Open Sale Bill → Enter Future Date
+  priority: p2
+  tags:
+  - studio
+  - babu
+  - from:creation.spec.ts
+  - priority-medium
+  destructive: false
+  preconditions:
+  - Created by Babu | 2026-12-07 12:59
+  - 'Source: Babu''s creation.spec.ts (Playwright), converted to Studio steps'
+  - 'Note: Settings: Sale Future Date Billing = No (set by the test, put back after
+    it)'
+  expected:
+  - Alert 'Future Date Billing Not Allowed'
+  steps:
+  - action: use_company
+    value: QA GST Chemist
+    no_baseline: true
+    note: Open the QA test company QA GST Chemist
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: ensure_setting
+    value: Sale Future Date Billing = No
+    note: 'Control Room: Sale Future Date Billing = No for this test (put back after
+      it)'
+  - action: press
+    value: Alt+n
+    note: 'Alt+N: new Sale Bill'
+  - action: wait_text
+    value: Party Name
+  - action: sleep
+    value: 4
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Select Party"]]//*[normalize-space()="×"]
+    inside_modal: true
+    optional: true
+    note: Close the party list (if it opened) to reach the date
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//input[contains(@class,"mydate")]
+    note: Bill date
+  - action: press
+    target: xpath=//input[contains(@class,"mydate")]
+    value: Control+a
+  - action: fill
+    target: xpath=//input[contains(@class,"mydate")]
+    value: '{today+1}'
+    note: Tomorrow's date
+  - action: press
+    target: xpath=//input[contains(@class,"mydate")]
+    value: Enter
+  - action: wait_text
+    value: Future Date Billing Not Allowed
+    note: 'Alert: Future Date Billing Not Allowed'
+  - action: sleep
+    value: 1.5
+  - action: assert_not_visible
+    target: xpath=//input[contains(@class,"mydate")][@value="{today+1}"]
+    optional: true
+  - action: screenshot
+    value: BABU_CR_FUTURE_NO
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    note: Esc Close
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Close without saving? Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true

@@ -1,5 +1,6 @@
 // TC_COTH_144: Alt+P opens a new Purchase Bill from the dashboard
-// Source YAML: testcases/trades/common_other_e2e.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "11-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_other_e2e.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: purchase   Priority: p2
 // Tags: trade:all, keyboard, shortcut, passed
 // Preconditions:
@@ -9,7 +10,7 @@
 // spec-hash: 99e576e02e8b8221
 import { test, expect } from '../../lib/fixtures';
 
-test('Alt+P opens a new Purchase Bill from the dashboard → in QA Computer Hardware → Purchase Bill create screen opens', { tag: ['@TC_COTH_144', '@p2', '@purchase'] }, async ({ app }) => {
+test('Alt+P opens a new Purchase Bill from the dashboard → QA Computer Hardware → Alt+H, confirm leave → dashboard → Alt+P → new Purchase Bill with its supplier list (Select Party) → tab "Purchase Bill 1" → header Invoice No. → Purchase Bill create screen opens', { tag: ['@TC_COTH_144', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_COTH_144', verifiedOn: '2026-11-20', createsData: false });
   await app.useCompany('QA Computer Hardware');
   await app.press('Alt+H');

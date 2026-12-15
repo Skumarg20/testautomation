@@ -13,15 +13,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright PIP_DISABLE_PIP_VERSION_CHECK=1 TZ=Asia/Kolkata
 
 # the exact libraries the Studio was tested with, Chromium and its Linux libraries
-COPY deploy/requirements-lock.txt deploy/requirements-e2e-lock.txt /tmp/lock/
+COPY deploy/requirements-lock.txt /tmp/lock/
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libatomic1 tzdata sqlite3 \
     xvfb x11vnc openbox xdotool novnc \
  && pip install --no-cache-dir -r /tmp/lock/requirements-lock.txt 'cryptography>=44,<47' \
  && python -m playwright install --with-deps chromium \
- && python -m venv /opt/e2e-venv \
- && /opt/e2e-venv/bin/pip install --no-cache-dir -r /tmp/lock/requirements-e2e-lock.txt \
- && /opt/e2e-venv/bin/python -m playwright install chromium \
  && rm -rf /var/lib/apt/lists/* /root/.cache
 
 WORKDIR /app
@@ -32,7 +29,6 @@ COPY --from=pwdeps /pw/node_modules /app/pw/node_modules
 RUN cd /app/pw && find tests -name '*.spec.ts' | while read -r f; do grep -qxF "$f" server-tests.txt || rm -f "$f"; done \
  && echo "Playwright scripts on the server: $(find tests -name '*.spec.ts' | wc -l)"
 RUN useradd --create-home --uid 10001 studio \
- && ln -sfn /opt/e2e-venv /app/e2e_scripts/.venv \
  && mkdir -p /data /app/artifacts /app/logs /app/backups \
  && chmod +x /app/deploy/docker/entrypoint.sh \
  && chown -R studio:studio /app /data /ms-playwright

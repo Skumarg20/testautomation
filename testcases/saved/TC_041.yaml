@@ -1,0 +1,248 @@
+- id: TC_041
+  module: sales
+  title: Create Sale Bill by Description → Open Sale Bill → Fill Header → Add Items
+    by Description → Save Bill
+  priority: p2
+  tags:
+  - studio
+  - babu
+  - from:creation.spec.ts
+  - priority-medium
+  destructive: true
+  preconditions:
+  - Created by Babu | 2026-12-07 12:59
+  - 'Source: Babu''s creation.spec.ts (Playwright), converted to Studio steps'
+  - 'Note: Data: QA_Item_GST12 (MRP 120, 12%), QA_Item_GST5 (MRP 60, 5%); party QA_Party_Debtor'
+  - 'Note: Patient & Doctor Name Must = Yes: Sample Patient is picked'
+  expected:
+  - Bill saved (print window), Invoice Value 268.80
+  steps:
+  - action: use_company
+    value: QA GST Chemist
+    no_baseline: true
+    note: Open the QA test company QA GST Chemist
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: ensure_setting
+    value: 'Calculation Type in Sale #1 = Exclusive'
+    note: 'Control Room: Calculation Type in Sale #1 = Exclusive for this test (put
+      back after it)'
+  - action: press
+    value: Alt+n
+    note: 'Alt+N: new Sale Bill'
+  - action: wait_text
+    value: Select Party
+    note: The party list opens (Ask Party in Retail Billing = Ask)
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+    note: Pick QA_Party_Debtor
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+    note: 'Header: party filled'
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Select Item"]]//*[normalize-space()="×"]
+    inside_modal: true
+    optional: true
+    note: Close the item list if it opened by itself
+  - action: sleep
+    value: 1
+  - action: click
+    target: '[formcontrolname="PatientName"]'
+    note: Patient Name
+  - action: press
+    value: Space
+  - action: wait_text
+    value: PATIENT LIST
+  - action: sleep
+    value: 2
+  - action: click_text
+    value: Sample Patient
+    inside_modal: true
+  - action: sleep
+    value: 2
+  - action: assert_value
+    target: '[formcontrolname="DoctorName"]'
+    value: Sample Doctor
+    note: Doctor fills in by itself
+  - action: click
+    target: '[formcontrolname="ledgerName"]'
+  - action: press
+    value: Space
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+    note: Pick QA_Party_Debtor
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+    note: 'Header: party filled'
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell, row 1
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Open Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+    note: Search QA_Item_GST12
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(.,"QA_Item_GST12")]
+    note: Item found
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Take QA_Item_GST12
+  - action: wait_text
+    value: Closing Qty.
+    note: Batch window
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Take the batch
+  - action: sleep
+    value: 1.5
+  - action: press
+    target: '#txt-unitToEnteredValue-0'
+    value: Control+a
+  - action: fill
+    target: '#txt-unitToEnteredValue-0'
+    value: '2'
+    note: Qty 2
+  - action: press
+    target: '#txt-unitToEnteredValue-0'
+    value: Enter
+  - action: sleep
+    value: 1.2
+  - action: press
+    target: '#txt-salePurchaseRate-0'
+    value: Enter
+    note: Keep the rate
+  - action: sleep
+    value: 1.2
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"][contains(translate(normalize-space(.),",",""),"QA_Item_GST12")]
+    note: Row 1 itemLinkID = QA_Item_GST12
+  - action: assert_visible
+    target: xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"268.80")]
+    note: Invoice Value 268.80
+  - action: read_value
+    target: xpath=//*[normalize-space(text())="Bill No."]/following::input[1]
+    save_as: bno
+    note: 'Bill No. (Babu: entryNo)'
+  - action: press
+    value: F10
+    note: F10 Save
+  - action: sleep
+    value: 2
+  - action: press
+    value: F10
+  - action: wait_text
+    value: This is the total amount you need to collect
+    note: Mode Of Payment window
+  - action: click_text
+    value: SAVE
+    inside_modal: true
+    note: 'SAVE (unpaid: party balance)'
+  - action: wait_text
+    value: Select Format
+    note: Print window = bill saved
+  - action: press
+    value: Escape
+    note: Close the print window
+  - action: sleep
+    value: 4
+  - action: screenshot
+    value: BABU_CR_DESC
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    note: Esc Close
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Close without saving? Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true

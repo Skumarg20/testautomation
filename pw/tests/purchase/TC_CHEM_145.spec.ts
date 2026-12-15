@@ -1,5 +1,5 @@
 // TC_CHEM_145: Purchase of a new batch: batch window asks batch, expiry, MRP, rates; stock created per batch
-// Source: "Ten Points Test Cases.xlsx" (11-Dec-2026), reviewer columns: Review verdict "Review – usable";
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "11-12-2026" (same rows as "Ten Points Test Cases.xlsx" of 11-Dec-2026, re-checked 14-Dec), reviewer columns: Review verdict "Review – usable";
 //   the steps below are the reviewer's "Validated Manual Test Steps", one block per step. This spec is the source.
 // Module: purchase   Priority: p1   Trade: chemist, pharma
 // Preconditions (sheet):
@@ -19,6 +19,7 @@
 // Sources: pw/lib/purchaseSteps.ts; purchase/TC_GRBI_031 (#txtmrp, #txtratea), sales/TC_053 (sale batch window)
 import { test } from '../../lib/fixtures';
 import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
 const batchRow = 'xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="batchName" and normalize-space()="QA_B_NEW"]]';
 // Batch Details window, seen live 11-Dec-2026: the margins are not a box but the line "New" of the table
@@ -29,6 +30,8 @@ const margin = 'xpath=(//ngb-modal-window[contains(.,"Batch Details")]//*[normal
 for (const company of ['QA Chemist', 'QA Pharma Distribution']) test(`Purchase of a new batch → ${company} → Expiry Date Required = Yes → Purchase > Bill → Create → QA_Supplier_Reg → Invoice No. QA-P-001 → QA_BATCH_ITEM → Batch QA_B_NEW, Exp 12/2027 → Pur. Rate 80 → MRP 120, Sale rate A 100, Tab, read Margin → Qty 10, Free 1 → Save (F10 / End) → saved → Sale > Bill → QA_BATCH_ITEM batch window: QA_B_NEW stock 11, MRP 120, expiry 12/2027`, { tag: ['@TC_CHEM_145', '@p1', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_145', createsData: true });
   await app.useCompany(company);
+  // Test data (missing in QA Chemist, 15-Dec-2026): QA_BATCH_ITEM with expired batch QA_B_EXP is created when absent
+  await td.ensureBatchItem(app);
   // Precondition 2: 'Expiry Date Required' (CR 116) = Yes is the trade default. The Control Room has no row with
   // that label (seen live 11-Dec-2026), so it is left to the company baseline; the Exp. Date cell below proves it.
   await app.ensureSetting('Expiry Date Required = Yes', { optionalEnv: true });

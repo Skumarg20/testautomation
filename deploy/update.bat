@@ -25,7 +25,6 @@ if errorlevel 1 (
 
 echo [3/6] Libraries ...
 .venv\Scripts\python -m pip install -q -r deploy\requirements-lock.txt
-if exist e2e_scripts\.venv e2e_scripts\.venv\Scripts\python -m pip install -q -r deploy\requirements-e2e-lock.txt
 
 echo [4/6] Unit tests (nothing goes live if they fail) ...
 .venv\Scripts\python -m pytest tests\unit -q -p no:cacheprovider

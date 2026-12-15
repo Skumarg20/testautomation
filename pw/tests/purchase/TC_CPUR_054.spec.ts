@@ -1,5 +1,6 @@
 // TC_CPUR_054: Freight added as an Additional Ledger raises the purchase bill value
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: purchase   Priority: p1
 // Tags: trade:all, calculation, charges, passed
 // Preconditions:
@@ -13,7 +14,7 @@
 // spec-hash: 60ebc1931a4cf52a
 import { test, expect } from '../../lib/fixtures';
 
-test('Freight added as an Additional Ledger raises the purchase bill value → in QA GST Mobile Trade → save → Bill value = goods value + tax + 100 freight; the freight ledger is d…', { tag: ['@TC_CPUR_054', '@p1', '@purchase'] }, async ({ app }) => {
+test('Freight as an Additional Ledger raises the purchase bill value → QA GST Mobile Trade → Ledger list: Freight - Inward balance before → Alt+P → QA_Supplier_Reg → Start Manual Entry → QA_Item_GST12 Qty 10, Rate 100 → Additional Details: Spacebar → Freight - Inward → amount 100 → CGST 60, SGST 60, Invoice Value 1,220.00 → save → Freight - Inward debited by 100', { tag: ['@TC_CPUR_054', '@p1', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_054', verifiedOn: '2026-11-19', createsData: true });
   await app.useCompany('QA GST Mobile Trade');
   await app.press('Escape', { optional: true });
@@ -137,9 +138,14 @@ test('Freight added as an Additional Ledger raises the purchase bill value → i
   await app.sleep(1.5);
   // Save
   await app.press('Enter');
-  await app.waitText('Bill Adjustment');
-  // Save the bill adjustment
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { insideModal: true });
+  // Live 15-Dec-2026 (QA GST Mobile Trade): no Bill Adjustment window came; the bill saved and the next bill's
+  // 'Select Party' opened. Wait for either; save the adjustment only when it is shown.
+  const adj = app.page.locator('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]');
+  const next = app.page.locator('xpath=//ngb-modal-window[contains(.,"Select Party")]');
+  for (let t = 0; t < 60 && !(await adj.count()) && !(await next.count()); t++) await app.sleep(0.5);
+  await app.note(`After save: ${(await adj.count()) ? 'Bill Adjustment window' : (await next.count()) ? 'saved, next bill (Select Party)' : 'nothing'}`);
+  // Save the bill adjustment (when shown)
+  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { insideModal: true, optional: true });
   await app.sleep(2);
   // Proceed (when asked)
   await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });

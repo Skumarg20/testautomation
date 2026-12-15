@@ -19,6 +19,9 @@ test('Packing Required? = No hides Packing on Create Item and in master grids â†
   await app.press('Alt+h');
   await app.sleep(2);
   await app.setSetting('Packing Required? = No');
+  // Reviewer remark (14-Dec-2026): after a setting change the page must be refreshed before Create Item / the list show it
+  await app.reload();
+  await app.sleep(6);
   await app.assertSetting('Packing Required? = No');
   await app.press('Alt+h');
   await app.sleep(2);
@@ -44,10 +47,15 @@ test('Packing Required? = No hides Packing on Create Item and in master grids â†
   await app.waitText('Item List');
   await app.sleep(2);
   // No Packing column (11-Dec-2026: Item List headers carry no col-id; found by the header text "Packing", seen live)
-  await app.assertNotVisible('xpath=//div[@role="columnheader"][normalize-space()="Packing"]');
+  // Live 15-Dec-2026: the header cell holds more than its text (menu / filter icons), so the column is found by the
+  // header's text element
+  await app.assertNotVisible('xpath=//*[contains(@class,"ag-header-cell-text")][normalize-space()="Packing"]');
   await app.press('Alt+h');
   await app.sleep(2);
   await app.setSetting('Packing Required? = Yes');
+  // Reviewer remark (14-Dec-2026): after a setting change the page must be refreshed before Create Item / the list show it
+  await app.reload();
+  await app.sleep(6);
   await app.press('Alt+h');
   await app.sleep(2);
   // Item list
@@ -72,5 +80,5 @@ test('Packing Required? = No hides Packing on Create Item and in master grids â†
   await app.waitText('Item List');
   await app.sleep(2);
   // Packing column shown
-  await app.assertVisible('xpath=//div[@role="columnheader"][normalize-space()="Packing"]');
+  await app.assertVisible('xpath=//*[contains(@class,"ag-header-cell-text")][normalize-space()="Packing"]');
 });

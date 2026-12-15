@@ -120,3 +120,9 @@ Client checks (trades.yaml `trade_enum`): `checkIsChemistOrPharmaBusType` is tru
 ## Related files
 - `knowledge/case_review.md`: the test cases in `testcases/trades/*.yaml` checked against this knowledge, plus behaviours no case covers yet.
 - `config/control_room.json`, `config/qa_baseline/*.json`: where the catalogue's QA values came from.
+
+### `e2e_scenarios/` and `e2e_specs/` (kept 2026-12-15)
+
+Scenario tables (37 files) and test plans (36 files) from the removed Python e2e project (`e2e_scripts/`). Many
+test cases cite them as `e2e_scripts/scenarios/<name>.md` or `e2e_scripts <name>.md`: read
+`knowledge/e2e_scenarios/<name>.md` / `knowledge/e2e_specs/<name>.md`. See `e2e_scenarios/README.md`.

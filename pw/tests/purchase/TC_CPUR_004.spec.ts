@@ -1,5 +1,6 @@
 // TC_CPUR_004: Same supplier + same Invoice No. alerts 'Bill No already exists' when the number is entered
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: purchase   Priority: p1
 // Tags: trade:all, negative, validation, passed
 // Preconditions:
@@ -14,7 +15,7 @@
 // spec-hash: 73a4f4b04c8e8b65
 import { test, expect } from '../../lib/fixtures';
 
-test('Same supplier + same Invoice No. alerts \'Bill No already exists\' when the numbe… → in QA Computer Hardware → save → As soon as the duplicate Invoice No. is entered (Enter) the alert <no…', { tag: ['@TC_CPUR_004', '@p1', '@purchase'] }, async ({ app }) => {
+test('Duplicate supplier Invoice No. is refused on Enter → QA Computer Hardware → Alt+P → QA_Supplier → Start Manual Entry → new Invoice No. → QA_Item_GST12 Qty 1, Free 0, Rate 80 → save (Bill Adjustment, New Ref) → Alt+P → QA_Supplier → same Invoice No., Enter → "<no.>Already Exists ForPurchaseBill" at once → cursor stays on Invoice No.', { tag: ['@TC_CPUR_004', '@p1', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_004', verifiedOn: '2026-11-20', createsData: true });
   await app.useCompany('QA Computer Hardware');
   await app.press('Alt+H');
@@ -67,7 +68,10 @@ test('Same supplier + same Invoice No. alerts \'Bill No already exists\' when th
   await app.assertValue('#txt-free-0', '0');
   await app.press('Enter', { target: '#txt-free-0' });
   await app.sleep(1.5);
-  // Rate 80
+  // Rate 80 (14-Dec review, validated step 17: the old script only pressed Enter and kept the item's last rate)
+  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
+  await app.fill('#txt-salePurchaseRate-0', '80', { insideModal: true });
+  await app.assertValue('#txt-salePurchaseRate-0', '80');
   await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
   await app.sleep(1.5);
   await app.press('Enter');

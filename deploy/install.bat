@@ -10,13 +10,13 @@ set PORT=%STUDIO_PORT%
 if "%PORT%"=="" set PORT=8778
 
 echo.
-echo [1/7] Python 3.11 or newer ...
+echo [1/6] Python 3.11 or newer ...
 where python >nul 2>&1
 if errorlevel 1 ( echo   Python is not installed: install Python 3.12 from python.org, then run this again. & pause & exit /b 1 )
 python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
 if errorlevel 1 ( echo   Python 3.11 or newer is needed. & pause & exit /b 1 )
 
-echo [2/7] Studio libraries (the exact versions it was tested with) ...
+echo [2/6] Studio libraries (the exact versions it was tested with) ...
 if not exist .venv python -m venv .venv
 .venv\Scripts\python -m pip install -q --upgrade pip
 .venv\Scripts\python -m pip install -q -r deploy\requirements-lock.txt
@@ -24,14 +24,7 @@ if errorlevel 1 ( echo   Installing the libraries failed: check the internet / p
 .venv\Scripts\python -m playwright install chromium
 if errorlevel 1 ( echo   Installing Chromium failed. & pause & exit /b 1 )
 
-echo [3/7] Python scripts (e2e_scripts) ...
-if exist e2e_scripts (
-  if not exist e2e_scripts\.venv python -m venv e2e_scripts\.venv
-  e2e_scripts\.venv\Scripts\python -m pip install -q -r deploy\requirements-e2e-lock.txt
-  e2e_scripts\.venv\Scripts\python -m playwright install chromium
-)
-
-echo [4/7] First admin ...
+echo [3/6] First admin ...
 .venv\Scripts\python -c "from ui_studio import accounts; import sys; sys.exit(0 if any(u['role']=='admin' for u in accounts.list_users()) else 1)" >nul 2>&1
 if errorlevel 1 (
   set /p ADMIN_EMAIL=  E-mail of the first admin ^(their login^):
@@ -40,18 +33,18 @@ if errorlevel 1 (
   echo   An admin already exists.
 )
 
-echo [5/7] App under test (MargBooks URL, login, company) ...
+echo [4/6] App under test (MargBooks URL, login, company) ...
 if not exist config\environments.json (
   echo   Not set yet. After this script: run studio.bat once on this server, open Settings ^> App under test,
   echo   fill the MargBooks URL, login and company, tick "Allow tests that create or change data" if wanted, Save.
 )
 
-echo [6/7] Firewall: allow port %PORT% on this server (needs Administrator) ...
+echo [5/6] Firewall: allow port %PORT% on this server (needs Administrator) ...
 netsh advfirewall firewall show rule name="Test Studio" >nul 2>&1
 if errorlevel 1 netsh advfirewall firewall add rule name="Test Studio" dir=in action=allow protocol=TCP localport=%PORT% >nul 2>&1
 if errorlevel 1 ( echo   Could not add the firewall rule: run this as Administrator, or open port %PORT% by hand. )
 
-echo [7/7] Windows service (keeps the Studio running after logoff and reboot) ...
+echo [6/6] Windows service (keeps the Studio running after logoff and reboot) ...
 where nssm >nul 2>&1
 if errorlevel 1 (
   echo   NSSM not found. Download it from https://nssm.cc, put nssm.exe in PATH, then run deploy\service.bat.

@@ -1,5 +1,6 @@
 // TC_CPUR_002: Purchase > Bill (+) quick-create opens the entry window directly
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: purchase   Priority: p3
 // Tags: trade:all, positive, ui, unverified, passed
 // Preconditions:
@@ -11,7 +12,7 @@
 // spec-hash: d3f2d121e716416f
 import { test, expect } from '../../lib/fixtures';
 
-test('Purchase > Bill (+) quick-create opens the entry window directly → in QA Automobile → The Purchase Bill entry window opens (route /transaction) ready for a…', { tag: ['@TC_CPUR_002', '@p3', '@purchase'] }, async ({ app }) => {
+test('Purchase > Bill (+) opens the entry window directly → QA Automobile → dashboard → Purchase > Bill list → Create (F2) → supplier list → Esc → blank bill (cursor on date, no party, empty grid) → leave → (+) next to Purchase > Bill → supplier list → Esc → Purchase Bill entry window (route /transaction) ready for a new bill', { tag: ['@TC_CPUR_002', '@p3', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_002', verifiedOn: '2026-11-19', createsData: false });
   await app.useCompany('QA Automobile');
   // Dashboard
@@ -64,6 +65,8 @@ test('Purchase > Bill (+) quick-create opens the entry window directly → in QA
   // Purchase Bill entry window ready for a new bill
   await app.assertVisible('input[id^="txtbillDate"]:focus');
   await app.assertText('Purchase Bill');
+  // Expected: the entry window is the route /transaction (14-Dec review: the old script did not check the route)
+  if (!app.failed) expect(app.page.url(), 'Purchase Bill entry window route').toContain('/transaction'); // TODO live: confirm the route
   await app.screenshot('TC_CPUR_002_plus');
   await app.cleanup(async () => {
     await app.press('Alt+H');

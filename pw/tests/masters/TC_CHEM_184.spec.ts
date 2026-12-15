@@ -80,14 +80,42 @@ test('Item Other Info: minimum margin, prohibited, visibility and MFR saved for 
   // Mandatory fields (11-Dec-2026: the converted key sequence skipped Unit-2, so the cursor never reached HSN/SAC)
   await fillMandatoryItemFields(app, 'QA_Itm184_TMP');
   // Open Other Info
+  // Reviewer remark (14-Dec-2026): tick the Advance Info checkbox first, then the Other Info fields can be edited
+  if (!(await app.page.locator('#moreInfo').isChecked().catch(() => false))) await app.click('#moreInfo', { note: 'Tick Advance Info' });
+  await app.sleep(2);
   await app.clickText('Other Info');
   await app.sleep(2);
   // Min. Margin % = 10
   await app.fill('xpath=//*[normalize-space(text())="Min. Margin %"]/ancestor::*[.//select or .//input][1]//*[self::select or self::input][1]', '10');
   await app.select('xpath=//*[normalize-space(text())="Prohibited"]/ancestor::*[.//select or .//input][1]//*[self::select or self::input][1]', 'No');
   await app.select('xpath=//*[normalize-space(text())="Visibility"]/ancestor::*[.//select or .//input][1]//*[self::select or self::input][1]', 'Show');
-  // MFR
-  await app.fill('xpath=//*[normalize-space(text())="MFR"]/ancestor::*[.//select or .//input][1]//*[self::select or self::input][1]', 'QA_MFR');
+  // MFR (live 15-Dec-2026: label 'MFR.Name', box #mfrname 'Select MFR' is an autocomplete: a typed name is kept only
+  // when it is taken from the suggestions). Type it, take the QA_MFR suggestion.
+  await app.click('#mfrname', { note: 'MFR.Name' });
+  await app.page.locator('#mfrname').pressSequentially('QA_MFR', { delay: 80 });
+  await app.sleep(2.5);
+  const sugg = await app.page.evaluate(() => [...document.querySelectorAll('ngb-typeahead-window button, .dropdown-menu.show *, [role=listbox] [role=option]')]
+    .map((e) => ((e as HTMLElement).innerText || '').trim()).filter(Boolean));
+  await app.note('MFR suggestions: ' + JSON.stringify([...new Set(sugg)].slice(0, 15)));
+  await app.screenshot('TC_CHEM_184_mfr');
+  await app.click('xpath=(//ngb-typeahead-window//button | //*[@role="option"])[normalize-space()="QA_MFR"]', { optional: true, note: 'Take QA_MFR' });
+  // Missing test data (live 15-Dec-2026): QA_MFR did not exist; the box offers 'F2 - Create New'. Create it there, as
+  // a user would (the manufacturer form opens with the typed name), save, and it is taken into the item.
+  if ((await app.page.locator('#mfrname').inputValue().catch(() => '')) !== 'QA_MFR' || !sugg.includes('QA_MFR')) {
+    if (await app.page.getByText('F2 - Create New').first().isVisible().catch(() => false)) {
+      await app.press('F2', { target: '#mfrname', note: 'F2 - Create New manufacturer QA_MFR (missing test data)' });
+      await app.waitText('Manufacturer', { note: 'Manufacturer form' });
+      await app.sleep(2);
+      const nm = app.page.locator('ngb-modal-window [formcontrolname="name"]').first();
+      if (!(await nm.inputValue().catch(() => ''))) await app.fill('ngb-modal-window [formcontrolname="name"]', 'QA_MFR', { insideModal: true });
+      await app.screenshot('TC_CHEM_184_mfr_create');
+      await app.press('F10', { note: 'Save the manufacturer' });
+      await app.sleep(3);
+      await app.click('#btnYes', { optional: true, insideModal: true });
+      await app.sleep(2);
+      await app.note('MFR box after creating QA_MFR: ' + (await app.page.locator('#mfrname').inputValue().catch(() => '')));
+    }
+  }
   await app.sleep(2);
   await app.press('Enter');
   await app.sleep(1);
@@ -111,10 +139,14 @@ test('Item Other Info: minimum margin, prohibited, visibility and MFR saved for 
   await app.click('xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Itm184_TMP"]]//button[starts-with(@id,"Grideditbtn")]');
   await app.waitText('Modify Item');
   await app.sleep(3);
+  // Reviewer remark (14-Dec-2026): tick the Advance Info checkbox first, then the Other Info fields can be edited
+  if (!(await app.page.locator('#moreInfo').isChecked().catch(() => false))) await app.click('#moreInfo', { note: 'Tick Advance Info' });
+  await app.sleep(2);
   await app.clickText('Other Info');
   await app.sleep(2);
-  await app.assertValue('xpath=//*[normalize-space(text())="Min. Margin %"]/ancestor::*[.//select or .//input][1]//*[self::select or self::input][1]', '10');
-  await app.assertValue('xpath=//*[normalize-space(text())="MFR"]/ancestor::*[.//select or .//input][1]//*[self::select or self::input][1]', 'QA_MFR');
+  // the saved 10 is shown as 10.00 (live 15-Dec-2026)
+  await app.assertValue('xpath=//*[normalize-space(text())="Min. Margin %"]/ancestor::*[.//select or .//input][1]//*[self::select or self::input][1]', '10.00');
+  await app.assertValue('input[placeholder="Select MFR"]', 'QA_MFR');
   await app.screenshot('TC_CHEM_184');
   await app.cleanup(async () => {
     await app.press('Escape');

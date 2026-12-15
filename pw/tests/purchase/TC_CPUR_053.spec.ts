@@ -1,122 +1,63 @@
 // TC_CPUR_053: Item with no store selected cannot be saved in a purchase bill
-// Source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: trade:all, negative, validation, unverified, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Settings: Multi Store = Yes
-//   - Manual steps: purchase bill -> item row with store cleared -> Save
-//   - Open question: re-checked KB - 02-frontend-architecture.md F-38 quotes AlertMsg.StoreError as 'Store not selecte...' (cut); full text not found in a second code query.
-//   - KB: codekb md sales-purchase/17 part-4 (save stops for an item without a store)
-// Expected:
-//   - Save is stopped and the row without store is pointed out
-// Destructive: yes
-// spec-hash: 18b6f871932bf0a4
-import { test, expect } from '../../lib/fixtures';
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
+// Old source YAML: testcases/trades/common_purchase_stock.yaml (converted by tools/yaml_to_spec.py; this spec is now the source, edit it here)
+// Module: purchase   Priority: p2   Trade: all
+// Preconditions (sheet):
+//   1. Company QA Billing General (any QA trade company works the same way)
+//   2. Supplier QA_Supplier_Reg and item QA_Item_GST12
+//   3. Control Room 'Multi Store' = Yes
+//   4. Admin user
+// Expected (sheet):
+//   1. Save is stopped with a store error ('Store not selected ...') pointing to the row
+//   2. Nothing is saved
+// Notes: the sheet's company QA Billing General is used (the old script used QA GST Billing General; no GST amount is
+//   checked here). The store message text is cut in the KB ('Store not selecte...', AlertMsg.StoreError).
+//   Invoice No. QA-CPUR-053-<run>. Nothing is saved, so there is nothing to delete.
+import { test } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
 
-test('Item with no store selected cannot be saved in a purchase bill → in QA GST Billing General → set Multi Store = Yes → pick QA_Supplier → save → Save is stopped and the row without store is pointed out', { tag: ['@TC_CPUR_053', '@p2', '@purchase'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CPUR_053', createsData: true });
-  await app.useCompany('QA GST Billing General', { preconds: ['Multi Store = Yes'] });
-  // Precondition: Multi Store = Yes
-  await app.ensureSetting('Multi Store = Yes', { optionalEnv: true });
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  await app.setSetting('Multi Store = Yes');
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+P');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Search QA_Supplier
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier');
-  // Invoice No. QA-053-{now}
-  await app.fill('input[id^="txtentryNo"]', 'QA-053-{now}');
-  await app.press('Enter');
-  await app.sleep(1);
-  // past Invoice Date
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]', { optional: true });
-  await app.sleep(1);
-  // Item list
-  await app.press('Space');
-  await app.waitText('Select Item');
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]');
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  await app.fill('#txt-quantity-0', '10', { insideModal: true });
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1.5);
-  await app.press('Enter', { target: '#txt-free-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  await app.fill('#txt-salePurchaseRate-0', '100', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  // Disc: next line
-  await app.press('Enter');
-  await app.sleep(2);
-  // Store cell (col-id guessed)
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="storeLinkID"]');
+test('Purchase line without a store is refused → QA Billing General → Multi Store = Yes → Purchase > Bill → Create (F2) → QA_Supplier_Reg → Invoice No. QA-CPUR-053 → QA_Item_GST12 Qty 10, Free 0, Rate 100 → clear the Store cell → F10 / End → "Store not selected" error for the row → Esc, Yes → nothing saved', { tag: ['@TC_CPUR_053', '@p2', '@purchase'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CPUR_053', createsData: false });
+  // Step 1: open QA Billing General
+  await app.useCompany('QA Billing General');
+  // Precondition 3: Multi Store = Yes (put back after the test)
+  await app.ensureSetting('Multi Store = Yes');
+
+  // Step 2: Purchase > Bill -> Create (F2)
+  await pur.newPurchaseBill(app);
+  // Step 3: QA_Supplier_Reg, Enter; Start Manual Entry; pending window closed
+  await pur.pickPartyOr(app, 'QA_Supplier_Reg', 'QA_Supplier');
+  // Step 4: Invoice No. QA-CPUR-053, Enter; Enter for Invoice Date = today
+  await pur.billHeader(app, 'QA-CPUR-053-{now}');
+  // Step 5: QA_Item_GST12, Qty 10, Free 0, Rate 100 (Batch Details: M.R.P. 150 when it opens)
+  await pur.itemLine(app, 0, 'QA_Item_GST12', 10, 0, 100);
+  // Step 6: clear the Store cell of line 1
+  // TODO live: col-id / editor id of the line Store cell (guessed storeLinkID, as in the old script)
+  await app.click('xpath=//div[@row-index="0"]//div[@col-id="storeLinkID"]', { note: 'Line 1: Store cell' });
   await app.sleep(1);
   await app.press('Control+a');
-  // Clear Store
-  await app.press('Delete');
-  await app.press('Escape', { optional: true });
+  await app.press('Delete', { note: 'Clear the Store' });
   await app.sleep(1);
-  await app.press('F10');
-  await app.sleep(2);
-  // Save stopped with a store error
-  await app.waitText('Store');
+  await app.press('Escape', { optional: true, ifText: 'Select Store', note: 'Close the store list if it opened' });
+  await app.sleep(1);
+  // Step 7: F10 / End
+  await app.click('button[id^="btnSave"] >> visible=true', { note: 'F10 / End Save' });
+  await app.sleep(2.5);
+  await app.click('button[id^="btnSave"] >> visible=true', { optional: true, unlessText: 'Store not', note: 'F10 / End Save again (Bill Discount -> Bill Value -> save)' });
+  await app.sleep(2.5);
+  await app.click('button[id^="btnSave"] >> visible=true', { optional: true, unlessText: 'Store not', note: 'F10 / End Save again' });
+  await app.sleep(2.5);
+  // Step 8 / Expected 1: a store error for the row
+  // TODO live: full message text (KB: 'Store not selecte...'); the row number in it
+  await app.assertText('Store not selected', { note: "Save stopped: 'Store not selected ...'" });
+  await app.assertNoText('Purchase Bill saved successfully!', { note: 'Not saved' });
   await app.screenshot('TC_CPUR_053');
-  // Still on the unsaved bill
-  await app.assertVisible('input[id^="txtentryNo"]');
+  // Step 9: Esc (Close) and Yes: close the bill without saving
   await app.cleanup(async () => {
-    // Leave the bill unsaved
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Escape', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
+    await pur.leaveBill(app);
   });
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Sale (folds Purchase)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill (list)
-  await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // Nothing saved
-  await app.assertNotVisible('xpath=//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-053-{now}"]]');
+  // Expected 2: nothing saved
+  await pur.purchaseBillList(app);
+  await app.assertNotVisible(pur.billRow('QA-CPUR-053-{now}'), { note: 'No bill QA-CPUR-053 in the list' });
+  await pur.home(app);
 });

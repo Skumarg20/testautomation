@@ -21,21 +21,26 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 LIST = ROOT / "pw" / "server-tests.txt"
 NEW_FILE = ROOT / "testcases" / "library" / "reviewed_playwright.yaml"
-DATE = "2026-12-11"
+DATE = __import__("datetime").date.today().isoformat()   # the day the new ones are marked
 
 SHEETS = {  # file: (sheet, id column, reviewer, where the company is)
     "accounting test cases11_12_corrected.xlsx": ("Sheet1", "TC ID", "QA reviewer (accounting test cases11_12.xlsx)"),
     "Outstanding_FE_OS_001-020_Results.xlsx": ("Results", "TC ID", "QA reviewer (Outstanding FE_OS_001-020 sheet)"),
     "Invoice_Design_Final_Report.xlsx": ("Case Results", "TC ID", "QA reviewer (invoice_design_2_reviewed.xlsx)"),
     "TestCase_withRemark.xlsx": ("Item", "TC ID", "QA reviewer (TestCase_withRemark.xlsx, Item sheet)"),
+    "control room.xlsx": ("Sheet1", "TC ID", "Preeti (control room.xlsx, Control Room review)"),
+    "TestCases (3).xlsx": ("Outstanding", "TC ID", "QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045)"),
 }
-COMPANY = {"FE_OS": "QA Chemist", "FE_ID": "QA GST Chemist"}
+COMPANY = {"FE_CR_001": "QA Computer Hardware", "FE_OS_035": "QA Automobile", "FE_OS_02": "QA GST Billing General",
+           "FE_OS_03": "QA GST Billing General", "FE_OS_04": "QA GST Billing General", "FE_OS": "QA Chemist", "FE_ID": "QA GST Chemist", "FE_CR": "QA GST Chemist"}
 _CO = re.compile(r"Company:?\s*(QA [A-Za-z ]+?)\s*(?:[(.,;\n]|$)")
 
 
 def _rows(folder: Path) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for f, (sh, idc, who) in SHEETS.items():
+        if not (folder / f).is_file():          # a result sheet that is not in this folder
+            continue
         ws = openpyxl.load_workbook(folder / f, read_only=True, data_only=True)[sh]
         rows = list(ws.iter_rows(values_only=True))
         hdr = [str(h or "").strip() for h in rows[0]]

@@ -150,7 +150,15 @@ export async function createParty(app: App, party: string): Promise<void> {
 export async function pickParty(app: App, party: string): Promise<void> {
   await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', party, { insideModal: true, note: `Search ${party}` });
   await app.sleep(2.5);
-  await app.press('Enter', { target: 'input#SearchBox', note: `Party ${party}` });
+  // Live 14-Dec-2026 (FE_OS_029, 044): an Enter sent before the list was filtered took the first row, Cash Account.
+  // Wait for the party's own row and click it first (as itemLine does for the item).
+  const row = app.page.locator(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${party}"]`).first();
+  if (await row.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false)) {
+    await row.click();
+    await app.press('Enter', { note: `Party ${party}` });
+  } else {
+    await app.press('Enter', { target: 'input#SearchBox', note: `Party ${party}` });
+  }
   await app.sleep(3);
 }
 
@@ -671,6 +679,11 @@ export async function saleReturn(app: App, party: string, amount: number): Promi
   if (/Allow Without Bill No/.test(await topModalText(app))) {
     await app.click('#btnYes', { insideModal: true, note: 'Allow Without Bill No.? Yes' });
   }
+  // Live 14-Dec-2026 (FE_OS_024, 026): with 'Mode of Payment required in Sale = Yes' the return asks Mode Of Payment
+  // too: SAVE with nothing paid (the credit stays on the party)
+  if (await until(app, async () => /Mode Of Payment/.test(await topModalText(app)), 3000)) {
+    await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { insideModal: true, note: 'Mode Of Payment on the return: SAVE, nothing paid' });
+  }
   await app.waitText('Sale Return Credit Note Saved Successfully');
   await app.sleep(2);
   if (await seen(app, 'Bill Adjustment')) throw new Error('Bill Adjustment opened while creating the sale return: the reviewer says it does not (11-Dec-2026)');
@@ -767,9 +780,12 @@ export async function outstanding(app: App, party: string, shot?: string, opts: 
   const balance = (await app.page.locator(`xpath=//div[@role="row"][.//div[@col-id="LedgerName" and normalize-space(.)="${party}"]]//div[@col-id="0"]`).first().innerText().catch(() => '')).trim();
   await app.click(cell, { note: `Party ${party}` });
   await app.sleep(1);
-  await app.press('Enter', { note: 'Bill-wise view' });
+  // Live 14-Dec-2026 (FE_OS_027): a plain Enter opened another ledger ('General Ledger- Outstanding') because the grid's
+  // keyboard focus was on another row: Enter is sent to the party's own cell, and the title is checked.
+  await app.press('Enter', { target: cell, note: 'Bill-wise view' });
   await app.waitText('Due Date');
   await app.sleep(3);
+  await app.waitText(`${party}- Outstanding`, { note: `the bill-wise view is ${party}'s` });
   const raw = await app.page.evaluate(async () => {
     const v = document.querySelector('.ag-body-viewport') as HTMLElement | null;
     const seenRows: Record<string, Record<string, string>> = {};

@@ -70,6 +70,11 @@ const MENU_HINT = /lft-cmp|id="menu|sidebar|side-menu|menu-\d/i;
 const FIXED_DOC = /(?<![\w{.])(0{3,}\d{1,4}|[A-Z]{2}0\d{3,})(?!\w)/;
 /** companies this worker (one signed-in browser) has selected afresh: see useCompanyStep */
 const FRESH_COMPANIES = new Set<string>();
+/** Companies whose settings were checked against the baseline in this run (this worker). Speed, 15-Dec-2026: the check
+ *  took ~25 s at the start of EVERY test. Each test puts back what it changed (journal, replayed at the next test's
+ *  start when a run stopped), so the full check runs once per company per run; set STUDIO_BASELINE_ONCE=0 for every test. */
+const BASELINED = new Set<string>();
+const BASELINE_ONCE = !['0', 'false', 'no'].includes(String(process.env.STUDIO_BASELINE_ONCE ?? '1').toLowerCase());
 const LITERAL = /normalize-space\((?:text\(\)|\.)?\)\s*=\s*"([^"]+)"/g;
 const GRID_EDITOR = /^#txt-([A-Za-z][A-Za-z0-9_]*)-(\d+)$/;
 const COL_ID = /@col-id="([^"]+)"|\[col-id="([^"]+)"\]/;
@@ -808,8 +813,11 @@ export class App {
     this.vars._company = await qa.current(this.page);
     // the baseline only at the test's FIRST company: a later use_company (back from a master screen, TC_058) must not
     // put back what the test itself set meanwhile
-    const useBase = settings.ALLOW_DESTRUCTIVE && !st.noBaseline && settings.BASELINE_EACH_TEST && !this.baselineDone;
+    const useBase = settings.ALLOW_DESTRUCTIVE && !st.noBaseline && settings.BASELINE_EACH_TEST && !this.baselineDone
+      && !(BASELINE_ONCE && BASELINED.has(key));
+    if (!this.baselineDone && BASELINE_ONCE && BASELINED.has(key)) this.say('      company settings were checked earlier in this run: not checked again');
     this.baselineDone = true;
+    if (useBase) BASELINED.add(key);
     if (useBase || st.preconds?.length) {
       this.preDone = await testEnv.prepareCompany(this.page, String(name), st.preconds, (s) => this.say(s), useBase);
     }

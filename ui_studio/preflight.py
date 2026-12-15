@@ -137,6 +137,8 @@ def https():
 
 
 def scripts_env():
+    if not (ROOT / "e2e_scripts").exists():
+        return "PASS", "no Python e2e scripts in this install (removed 2026-12-15; tests are Playwright specs in pw/)"
     py = ROOT / "e2e_scripts" / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not py.exists():
         return "WARN", "Python scripts (e2e_scripts) have no environment: they cannot run (Studio tests still work)"

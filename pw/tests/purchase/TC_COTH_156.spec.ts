@@ -1,5 +1,5 @@
 // TC_COTH_156: Pur. Import header icon opens Upload Purchase Bills with Enter Data Manually and Excel File options
-// Source: "Ten Points Test Cases.xlsx" (11-Dec-2026), reviewer columns: Review verdict "Review – usable";
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "11-12-2026" (same rows as "Ten Points Test Cases.xlsx" of 11-Dec-2026, re-checked 14-Dec), reviewer columns: Review verdict "Review – usable";
 //   the steps below are the reviewer's "Validated Manual Test Steps", one block per step. This spec is the source.
 // Module: purchase   Priority: p2   Trade: all
 // Preconditions (sheet): company QA Billing General; user with Purchase Bill create right

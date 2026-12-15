@@ -1,5 +1,5 @@
 // TC_CHEM_146: Purchase batch window shows the margin after the rate is entered
-// Source: "Ten Points Test Cases.xlsx" (11-Dec-2026), reviewer columns: Review verdict "Review – usable";
+// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "11-12-2026" (same rows as "Ten Points Test Cases.xlsx" of 11-Dec-2026, re-checked 14-Dec), reviewer columns: Review verdict "Review – usable";
 //   the steps below are the reviewer's "Validated Manual Test Steps", one block per step. This spec is the source.
 // Module: purchase   Priority: p2   Trade: chemist, pharma
 // Preconditions (sheet): company QA Chemist (repeat in QA Pharma Distribution); item QA_BATCH_ITEM; supplier QA_Supplier_Reg
@@ -13,6 +13,7 @@
 // Sources: pw/lib/purchaseSteps.ts; purchase/TC_GRBI_031 (#txtmrp, #txtratea)
 import { test, expect } from '../../lib/fixtures';
 import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
 // Batch Details window, seen live 11-Dec-2026: the margins are not a box but the line "New" of the table
 // 'Cost with Deal | Cost w/o Deal | Sale/Pur. margin% | MRP v/s Purchase% | Rate-A%'. That line is read as text.
@@ -22,6 +23,8 @@ const margin = 'xpath=(//ngb-modal-window[contains(.,"Batch Details")]//*[normal
 for (const company of ['QA Chemist', 'QA Pharma Distribution']) test(`Purchase batch window recalculates the margin → ${company} → Purchase > Bill → Create → QA_Supplier_Reg → QA_BATCH_ITEM → Batch QA_B_MRG, MRP 120 → Pur. Rate 80 → Sale rate A 100, Tab → read Margin → Sale rate A 110, Tab → read Margin → the two margins differ, no error → Esc, close without saving`, { tag: ['@TC_CHEM_146', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_146', createsData: false });
   await app.useCompany(company);
+  // Test data (missing in QA Chemist, 15-Dec-2026): QA_BATCH_ITEM with expired batch QA_B_EXP is created when absent
+  await td.ensureBatchItem(app);
   // Step 1: Open Purchase > Bill > Create, pick QA_Supplier_Reg
   await pur.newPurchaseBill(app);
   // (QA_Supplier_Reg is not in every QA company: the existing supplier QA_Supplier is used where it is missing)

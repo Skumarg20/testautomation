@@ -43,12 +43,13 @@ test('Create Item shows Advanced Info tabs Quantity, Other Info, Rate and Discou
   await app.assertText('Minimum');
   await app.screenshot('TC_CMAS_059');
   await app.cleanup(async () => {
-    // Esc Close the form without saving
-    await app.click('xpath=//button[contains(normalize-space(.),"Esc")][contains(normalize-space(.),"Close")]', { optional: true });
+    // Press Esc (the key, as the case says) to close the form without saving
+    await app.press('Escape', { note: 'Esc' });
     await app.sleep(1.5);
     await app.click('#btnYes', { optional: true, insideModal: true });
     await app.sleep(2);
-    await app.press('Alt+h');
-    await app.sleep(2);
   });
+  // Reviewer remark (14-Dec-2026): after Esc the system goes to the Dashboard (nothing saved)
+  await app.waitText('Net Sale', { note: 'Dashboard after Esc' });
+  expect(app.page.url(), 'the Dashboard after Esc').toContain('/dashboard');
 });

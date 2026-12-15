@@ -213,3 +213,151 @@ export async function deleteListRow(app: App, no: string, col = ''): Promise<voi
   await app.clickText('Yes', { optional: true, insideModal: true });
   await app.sleep(4);
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Added 14-Dec-2026 for "Ten Points Test Cases (2).xlsx", sheet "14-12-2026" (TC_CPUR_*). New functions only; the
+// ones above are unchanged. Selectors come from the converted specs of the same screens (TC_CPUR_031/054/055/057/061,
+// TC_CPUR_014 pencil, TC_PUR_080 Date Filter) and knowledge/purchase.yaml.
+
+/** XPath of the footer 'Invoice Value' showing `v` (e.g. "1,120.00"). */
+export const invoiceValue = (v: string) =>
+  `xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"${v}")]`;
+
+/** XPath of a footer tax row (CGST / SGST / IGST) showing `v`. */
+export const taxValue = (tax: string, v: string) =>
+  `xpath=//div[normalize-space()="${tax}"]/following-sibling::div[1][normalize-space(translate(.," "," "))="${v}"]`;
+
+/** One number cell of line `row` (quantity / free / salePurchaseRate / discount1): select all, type, Enter. */
+export async function cellAt(app: App, row: number, col: string, value: string | number): Promise<void> {
+  // Live 15-Dec-2026 (TC_CPUR_048, QA Billing General): an item with two units shows 'Unit-2' and '<unit>' (PCS)
+  // columns instead of Qty, so #txt-quantity-N is not there; the cursor already stands in the PCS cell. Then the
+  // quantity goes into the focused cell (its id is logged).
+  if (col === 'quantity' && !app.pendingFailure
+    && !(await app.page.locator(`#txt-quantity-${row}`).first().waitFor({ state: 'visible', timeout: 2500 }).then(() => true, () => false))) {
+    const id = await app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || '');
+    await app.note(`Line ${row + 1}: no Qty cell; quantity typed in the focused cell ${id ? '#' + id : '(no id)'}`);
+    const tgt = id ? `#${id}` : undefined;
+    await app.press('Control+a', tgt ? { target: tgt } : {});
+    for (const ch of String(value)) await app.press(ch, tgt ? { target: tgt, note: `Line ${row + 1}: quantity = ${value}` } : { note: `Line ${row + 1}: quantity = ${value}` });
+    await app.press('Enter', tgt ? { target: tgt } : {});
+    await app.sleep(1.5);
+    return;
+  }
+  await app.press('Control+a', { target: `#txt-${col}-${row}` });
+  await app.fill(`#txt-${col}-${row}`, value, { insideModal: true, note: `Line ${row + 1}: ${col} = ${value}` });
+  await app.press('Enter', { target: `#txt-${col}-${row}` });
+  await app.sleep(1.5);
+}
+
+/** Line `row`: Product = `item` from the 'Select Item' list (Enter). */
+export async function pickItemAt(app: App, row: number, item: string): Promise<void> {
+  await app.press('Space', { target: `#txt-itemLinkID-${row}`, optional: true, unlessText: 'Select Item', note: `Open the item list on line ${row + 1} (it may already be open)` });
+  await app.waitText('Select Item');
+  await app.sleep(1);
+  await app.fill('input#searchItems', item, { insideModal: true, note: `Search ${item}` });
+  await app.sleep(3);
+  await app.press('Enter', { target: 'input#searchItems' });
+  await app.sleep(3);
+  await app.assertVisible(`xpath=//div[@row-index="${row}"]//div[contains(.,"${item}")]`, { note: `Line ${row + 1} is ${item}` });
+}
+
+/**
+ * "Product = <item> (Enter), Qty (Enter), Free (Enter), Rate (Enter); if the 'Batch Details' window opens for a new
+ * batch, type M.R.P. <mrp> and press Enter"; Disc: Enter (next line).
+ */
+export async function itemLine(app: App, row: number, item: string, qty: number | string, free: number | string, rate: number | string,
+  mrp: number | string = 150): Promise<void> {
+  await pickItemAt(app, row, item);
+  // TODO live: in a batch-wise company the batch cell comes before Qty; the 'Batch Details' window is answered below
+  await app.press('Enter', { target: `#txt-batchLinkID-${row}`, optional: true, note: 'Batch: keep / new (only in a batch-wise company)' });
+  await cellAt(app, row, 'quantity', qty);
+  await cellAt(app, row, 'free', free);
+  await cellAt(app, row, 'salePurchaseRate', rate);
+  await app.click('#dontStore', { optional: true, insideModal: true, note: "Update Change Rate: Don't Store (when asked)" });
+  await app.fill('#txtmrp', mrp, { optional: true, ifText: 'Batch Details', insideModal: true, note: `Batch Details: M.R.P. ${mrp} (only for a new batch)` });
+  await app.press('Enter', { optional: true, ifText: 'Batch Details', note: 'Batch Details: Enter' });
+  await app.sleep(1);
+  await app.press('Enter', { target: `#txt-discount1-${row}`, optional: true, note: 'Disc: Enter (next line)' });
+  await app.sleep(1.5);
+}
+
+/**
+ * Footer 'Additional Details' row `row` (the first free row is 2 in the converted specs: rows 0/1 are the goods and
+ * tax lines of the same grid): Spacebar -> 'Select Expense' -> `ledger` -> Enter -> % -> Amount.
+ */
+export async function additionalLedger(app: App, row: number, ledger: string, v: { percent?: number | string; amount?: number | string }): Promise<void> {
+  await app.click(`xpath=(//div[@row-index="${row}"]//div[@col-id="ledgerLinkID"])[1]`, { note: `Additional Details: row ${row}` });
+  await app.sleep(1);
+  await app.press('Space', { target: `#txt-ledgerLinkID-${row}`, note: 'Spacebar: expense ledgers' });
+  await app.waitText('Select Expense');
+  await app.sleep(1);
+  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', ledger, { optional: true, insideModal: true, note: `Search ${ledger}` });
+  await app.sleep(1.5);
+  await app.click(`xpath=//ngb-modal-window//div[@col-id][normalize-space()="${ledger}"]`, { insideModal: true, note: ledger });
+  await app.press('Enter');
+  await app.sleep(1.5);
+  if (v.percent !== undefined) {
+    await app.press('Control+a', { target: `#txt-percentage-${row}` });
+    await app.fill(`#txt-percentage-${row}`, v.percent, { note: `% = ${v.percent}` });
+  }
+  await app.press('Enter', { target: `#txt-percentage-${row}` });
+  await app.sleep(1);
+  if (v.amount !== undefined) {
+    await app.press('Control+a', { target: `#txt-amount-${row}` });
+    await app.fill(`#txt-amount-${row}`, v.amount, { note: `Amount = ${v.amount}` });
+    await app.press('Enter', { target: `#txt-amount-${row}` });
+    await app.sleep(2);
+  }
+}
+
+/** XPath of the Purchase Bill List row of supplier invoice no. `inv` (column partyBillNo). */
+export const billRow = (inv: string) => `xpath=${listRow(inv, 'partyBillNo')}`;
+
+/**
+ * Purchase > Bill list: "Use the Date Filter so the test bill's date is included and click Apply; type the bill's
+ * Invoice No. in the search box to find the row". The list shows This Week by default (a bill of today is in it).
+ */
+export async function findBill(app: App, inv: string): Promise<void> {
+  await purchaseBillList(app);
+  // TODO live: Date Filter (Alt+D) button text is 'Apply' (sheet) or 'Ok' (GSTR-2 in TC_PUR_080); both are tried
+  await app.press('Alt+d', { optional: true, note: 'Date Filter' });
+  await app.sleep(1.5);
+  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Apply" or normalize-space()="Ok" or normalize-space()="OK"]', { optional: true, insideModal: true, ifText: 'Date Filter', note: 'Date Filter: Apply (today is in the range)' });
+  await app.sleep(3);
+  // TODO live: the list search box placeholder (Item / Ledger lists use 'Search here..')
+  await app.fill('xpath=(//input[@id="SearchBox" or @placeholder="Search here.." or contains(@placeholder,"Search")])[1]', inv, { optional: true, note: `Search ${inv}` });
+  await app.sleep(2.5);
+  await app.assertVisible(billRow(inv), { note: `Bill ${inv} is in the list` });
+}
+
+/** "Press Enter on the bill": focus the row and Enter (pencil as the fallback); the bill opens for modify. */
+export async function openBill(app: App, inv: string): Promise<void> {
+  await app.click(`xpath=${listRow(inv, 'partyBillNo')}//div[@col-id="tmp_LedgerName"]`, { note: `Focus row ${inv}` });
+  await app.sleep(1);
+  await app.press('Enter', { note: 'Enter on the bill' });
+  await app.sleep(4);
+  await app.click(`xpath=${listRow(inv, 'partyBillNo')}//button[contains(@class,"edit")]`, { optional: true, unlessText: 'Invoice Value', note: 'Pencil (when Enter did not open it)' });
+  await app.sleep(4);
+  await app.assertValue('input[id^="txtentryNo"]', inv, { note: `Bill ${inv} is open` });
+}
+
+/** Clean-up: Purchase > Bill list -> row of `inv` -> three dots -> Delete -> Yes (every step optional). */
+export async function deleteBill(app: App, inv: string): Promise<void> {
+  await leaveBill(app);
+  await purchaseBillList(app);
+  await deleteListRow(app, inv, 'partyBillNo');
+  await home(app);
+}
+
+/** Ledger list (Alt+L): the balance of `ledger` is stored as ctx.<saveAs> (selector of TC_CPUR_054). */
+export const ledgerBalance = (ledger: string) =>
+  `xpath=//div[@col-id="0"][ancestor::div[@row-index=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="${ledger}"]]/@row-index]]`;
+
+export async function openLedgerList(app: App, search: string): Promise<void> {
+  await home(app);
+  await app.press('Alt+L');
+  await app.waitText('Ledger Master');
+  await app.sleep(2);
+  await app.fill('input[placeholder="Search here.."]', search);
+  await app.sleep(2.5);
+}

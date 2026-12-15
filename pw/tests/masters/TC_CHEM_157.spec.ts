@@ -58,6 +58,9 @@ test('Prescription Create Shows Header Fields And Grid Columns → Open Prescrip
   await app.sleep(1.5);
   await app.click('#btnYes', { optional: true, insideModal: true });
   await app.sleep(2);
+  // Reviewer remark (14-Dec-2026): after Esc the Prescription list is shown
+  await app.waitText('Prescription List', { note: 'after Esc the Prescription list is shown' });
+  expect(app.page.url(), 'back on the Prescription list').not.toContain('/prescription-create');
   await app.press('Alt+h');
   await app.sleep(2);
 });
