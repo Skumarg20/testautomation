@@ -154,7 +154,7 @@ def taught() -> dict:
 
 def _screen_words() -> dict[str, list[str]]:
     try:
-        from ui.nl import SCREEN_WORDS
+        from ui_studio.nl import SCREEN_WORDS
         return SCREEN_WORDS
     except Exception:  # noqa: BLE001
         return {}

@@ -83,7 +83,7 @@ def test_back_bar_is_dropped_when_the_qa_leaves_by_the_nav_or_goes_back():
 
 
 def test_list_tests_answers_from_the_fresh_list_without_the_lock(store_tmp, monkeypatch):   # noqa: F811
-    from ui import store
+    from ui_studio import store
     store.save(name="A", description="", module="sales", case_id="TC_LST_X", steps=[{"action": "sleep", "value": "1"}])
     studio_tests._LIST.update(key=None, out=None, at=0.0)
     studio_tests.list_tests()

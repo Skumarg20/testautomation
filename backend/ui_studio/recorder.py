@@ -93,7 +93,7 @@ def _drain(s: dict):
 def _secrets() -> list[str]:
     vals = [settings.PASSWORD, settings.PIN]
     try:
-        from ui import envs
+        from ui_studio import envs
         vals.append((envs.apply_active() or {}).get("password"))
     except Exception:  # noqa: BLE001
         pass
@@ -129,7 +129,7 @@ def redact(code: str) -> str:
 def _users() -> list[str]:
     vals = [settings.USER]
     try:
-        from ui import envs
+        from ui_studio import envs
         vals.append((envs.apply_active() or {}).get("user"))
     except Exception:  # noqa: BLE001
         pass

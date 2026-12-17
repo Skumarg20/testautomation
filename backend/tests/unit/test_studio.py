@@ -194,7 +194,7 @@ def test_login_line_with_comment_and_dialog_click_replay():
 
 
 def test_single_argument_select_option_and_close_button_filter_convert():
-    from ui import codegen_import as c
+    from ui_studio import codegen_import as c
     assert c._one("await page.locator('#ddl200').selectOption('2');") == \
         {"action": "select", "target": "#ddl200", "value": "2"}
     st = c._one("await page.getByRole('button').filter({ hasText: '×' }).click();")
@@ -417,7 +417,7 @@ def test_recorded_password_never_stays_in_the_script():
 
 @pytest.fixture
 def saved(tmp_path, monkeypatch):
-    from ui import store
+    from ui_studio import store
     monkeypatch.setattr(store, "SAVED", tmp_path / "saved")
     (tmp_path / "saved").mkdir()
     monkeypatch.setattr(store, "list_all", lambda: __import__("framework.case_loader", fromlist=["x"]).load_all(tmp_path / "saved"))
@@ -447,7 +447,7 @@ def test_save_requires_module_name_and_author():
 
 def test_bug_pack_has_everything_and_no_password(saved, tmp_path, monkeypatch):
     import io, zipfile
-    from ui import envs
+    from ui_studio import envs
     d = tmp_path / "run"
     d.mkdir()
     (d / "run.webm").write_bytes(b"v")
@@ -505,7 +505,7 @@ def test_api_write_flow_over_http(http):
 
 
 def test_api_state_settings_never_leak_the_password(http, monkeypatch):
-    from ui import envs
+    from ui_studio import envs
     monkeypatch.setattr(envs, "apply_active", lambda: {"name": "d", "app_url": "https://x", "login_url": "https://x/login",
                                                        "user": "u", "password": "TopSecret1", "company": "C"})
     s, st = http("/api/state")

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from ui import tools
+from ui_studio import tools
 from ui_studio import state
 
 WALK = [("login", "Log in", r"sign(ed)? in|logged in|login ok|login"),

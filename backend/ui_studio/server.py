@@ -1,5 +1,5 @@
 """
-Test Studio server (port 8778). Standard library only, like ui/server.py.
+Test Studio server (port 8778). Standard library only.
 
     python -m ui_studio.server        (or studio.bat)                 one tester, this PC (local mode)
     STUDIO_MODE=server python -m ui_studio.server  (studio-server.bat) the QA team, in the browser (see DEPLOY.md)
@@ -644,7 +644,7 @@ def users_save(b: dict) -> dict:
 
 
 def _env() -> dict:
-    from ui import envs
+    from ui_studio import envs
     return envs.apply_active() or {}
 
 
@@ -725,7 +725,7 @@ def get_settings() -> dict:
 
 
 def post_settings(b: dict) -> dict:
-    from ui import envs
+    from ui_studio import envs
     env = envs.apply_active() or {}
     if not env.get("name"):
         raise Bad("No environment is set up yet.")
@@ -1503,7 +1503,7 @@ def _quiet(fn):
 
 
 def main():
-    from ui import envs
+    from ui_studio import envs
     envs.apply_active()
     try:
         settings.validate()

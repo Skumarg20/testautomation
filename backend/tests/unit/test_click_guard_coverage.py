@@ -160,7 +160,7 @@ def test_kisi_function_me_shadowed_import_nahi_hai():
     """
     import ast
     bad = []
-    for folder in ("framework", "pages", "ui", "config"):
+    for folder in ("framework", "pages", "ui_studio", "config"):
         assert (ROOT / "backend" / folder).is_dir(), folder
         for f in (ROOT / "backend" / folder).glob("*.py"):
             try:

@@ -158,7 +158,7 @@ def test_saving_after_stop_does_not_say_all_steps_are_done():
 # ================================================================ cases: /api/tests under load
 
 def test_tests_list_is_encoded_once_and_gzipped(store_tmp, monkeypatch):   # noqa: F811
-    from ui import store
+    from ui_studio import store
     store.save(name="A", description="", module="sales", case_id="TC_ENC_X", steps=[{"action": "sleep", "value": "1"}])
     studio_tests._LIST.update(key=None, out=None, at=0.0)
     dumps = []

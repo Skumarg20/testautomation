@@ -39,7 +39,7 @@ def main():
 
     print("\n-- Folder structure --")
     root = Path(__file__).resolve().parents[2]
-    FOLDERS = ["backend/framework", "backend/pages", "backend/ui", "backend/ui_studio", "backend/config", "backend/locators",
+    FOLDERS = ["backend/framework", "backend/pages", "backend/ui_studio", "backend/config", "backend/locators",
                "backend/tests", "frontend", "test-cases", "test-scripts"]
     for d in FOLDERS:
         check(f"{d}/ folder", (root / d).is_dir(),
@@ -67,7 +67,7 @@ def main():
         "backend/framework/dump.py": "MARKER",
         "backend/framework/doctor.py": "Health Check",
         "backend/locators/margbooks.yaml": "searchItems",
-        # 06_search.yaml ab _examples/ me hai (library khali kar di gayi).
+        # 06_search.yaml was only a sample; the samples folder (_examples/) has been removed.
         # Login ke case hi bundled hain, isliye unhi se version jaanchte hain.
         "test-cases/01_auth.yaml": "unregistered_user",
         "backend/framework/screens.py": "sale_bill",
@@ -85,7 +85,7 @@ def main():
         "backend/framework/heal.py": "SLIM_DOM_JS",
         "backend/pages/retail_billing.py": "party_state",
         "backend/framework/code_scanner.py": "SKIP_DIRS",
-        "backend/ui/codegen_import.py": "LOCATOR_CALL",
+        "backend/ui_studio/codegen_import.py": "LOCATOR_CALL",
         "backend/framework/mapping.py": "confidence",
         "backend/framework/logbook.py": "execution_history",
         "backend/config/prerequisites.json": "ask_item_discount",

@@ -158,7 +158,7 @@ def _apply_active_environment(path=None):
     """
     UI me chuna hua environment yahin lag jaye -- HAR entry point ke liye.
 
-    Pehle ye sirf ui/runner me lagta tha. Isliye control-room.bat, login.bat,
+    Pehle ye sirf purane UI (ab hata diya) me lagta tha. Isliye control-room.bat, login.bat,
     pom-check.bat waghairah seedha .env padh rahe the aur GALAT COMPANY khol
     dete the -- jabki UI me doosri company chuni hui thi.
 

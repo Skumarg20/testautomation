@@ -91,7 +91,7 @@ def test_script_failures_are_explained_in_plain_words():
 def test_write_as_script_runs_in_the_background_with_stages(monkeypatch, tmp_path):
     import time as _t
     monkeypatch.setattr(state, "DB", tmp_path / "studio.db")          # the activity log must not touch the real one
-    from ui import store
+    from ui_studio import store
     monkeypatch.setattr(store, "get", lambda cid: type("C", (), {"id": "TC_X"})())
     monkeypatch.setattr(e2e, "scripts_for_case", lambda cid: [])
 
@@ -111,7 +111,7 @@ def test_write_as_script_runs_in_the_background_with_stages(monkeypatch, tmp_pat
 
 
 def test_a_case_with_a_script_opens_it_without_writing(monkeypatch):
-    from ui import store
+    from ui_studio import store
     monkeypatch.setattr(store, "get", lambda cid: type("C", (), {"id": "TC_Y"})())
     monkeypatch.setattr(e2e, "scripts_for_case", lambda cid: [{"node": "tests/y.py::test_y"}])
     r = e2e.new_script_start("TC_Y")

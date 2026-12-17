@@ -67,7 +67,7 @@ def _clean(v, limit: int, secrets: list[str]) -> str:
 
 def _env() -> str:
     try:
-        from ui import envs
+        from ui_studio import envs
         e = envs.apply_active() or {}
         return f"{str(e.get('app_url') or '').replace('https://', '')} · {e.get('company') or ''}".strip(" ·")
     except Exception:  # noqa: BLE001

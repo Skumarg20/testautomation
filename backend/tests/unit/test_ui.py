@@ -1,5 +1,5 @@
 """
-Logic of ui/envs.py (MargBooks environments) and the menu tree, used by Test Studio -- no browser, no MargBooks.
+Logic of ui_studio/envs.py (MargBooks environments) and the menu tree, used by Test Studio -- no browser, no MargBooks.
 
 (The old tester UI on port 8777 and its HTTP tests were removed on 2026-12-15; Test Studio replaced it.)
 """
@@ -35,7 +35,7 @@ def clean_envs(tmp_path):
     chhodi hui haalat agle test ko gira deti thi. Akele chalane par pass,
     saath me fail: aisa bug dhoondhna sabse mushkil hota hai.
     """
-    from ui import envs
+    from ui_studio import envs
     old = envs.FILE
     envs.FILE = tmp_path / "environments.json"
     envs.save(envs._blank())
@@ -80,7 +80,7 @@ def test_purane_environments_json_ke_khali_khaane_bhar_jate_hain(tmp_path):
     jabki .env me dono bhare the -- aur file ek baar ban jaye to us purani
     haalat me atki reh jati.
     """
-    from ui import envs
+    from ui_studio import envs
     from config.settings import settings
     old_file = envs.FILE
     envs.FILE = tmp_path / "old.json"
@@ -100,7 +100,7 @@ def test_purane_environments_json_ke_khali_khaane_bhar_jate_hain(tmp_path):
 
 def test_bhari_hui_value_kabhi_nahi_badalti(tmp_path):
     """User ne jaan-boojh kar jo value daali hai, .env usse na dabaye."""
-    from ui import envs
+    from ui_studio import envs
     from config.settings import settings
     old_file = envs.FILE
     envs.FILE = tmp_path / "mine.json"
@@ -124,7 +124,7 @@ def test_naya_environment_writes_ON_ke_saath_banta_hai(tmp_path):
     Writes band rakhne se aadhe test SKIP ho jate the aur suite adhoori
     lagti thi. Ye QA ka tool hai aur demo company par chalta hai.
     """
-    from ui import envs
+    from ui_studio import envs
     old = envs.FILE
     envs.FILE = tmp_path / "new.json"
     try:

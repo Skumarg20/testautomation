@@ -465,7 +465,7 @@ def test_download_error_does_not_show_the_server_path(srv, monkeypatch):   # noq
 
 
 def test_bug_pack_env_names_the_company_the_run_used(store_tmp, tmp_path):
-    from ui import store
+    from ui_studio import store
     store.save(name="Chem", description="", module="sales", case_id="TC_CHEM_X",
                steps=[{"action": "use_company", "value": "QA Pharma Distribution"}, {"action": "sleep", "value": "1"}])
     with state.db() as c:

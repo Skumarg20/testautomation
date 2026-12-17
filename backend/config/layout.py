@@ -28,7 +28,7 @@ from pathlib import Path
 # old folder (from the project root) -> new folder
 MOVES = [
     ("config", "backend/config"), ("locators", "backend/locators"), ("framework", "backend/framework"),
-    ("pages", "backend/pages"), ("ui", "backend/ui"), ("ui_studio", "backend/ui_studio"), ("tools", "backend/tools"),
+    ("pages", "backend/pages"), ("ui", "backend/ui_studio"), ("ui_studio", "backend/ui_studio"), ("tools", "backend/tools"),
     ("ci", "backend/ci"), ("deploy", "backend/deploy"), ("tests", "backend/tests"),
     ("testcases", "test-cases"), ("knowledge", "backend/knowledge"),
     ("tests_ts", "test-scripts/recorded"), ("pw", "test-scripts"),

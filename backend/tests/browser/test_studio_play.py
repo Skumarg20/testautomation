@@ -40,7 +40,7 @@ def fake_app(tmp_path, monkeypatch):
         page.goto(url)
         return BasePage(page)
 
-    from ui import envs
+    from ui_studio import envs
     monkeypatch.setattr(envs, "apply_active", lambda: {})      # keep the settings the test sets
     import framework.auth as auth
     import framework.browser as browser

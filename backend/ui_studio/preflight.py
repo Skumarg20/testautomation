@@ -67,7 +67,7 @@ def browser():
 
 
 def environment():
-    from ui import envs
+    from ui_studio import envs
     e = envs.apply_active() or {}
     missing = [k for k in ("app_url", "user", "password", "company") if not e.get(k)]
     if missing:

@@ -160,7 +160,7 @@ def test_the_company_line_makes_the_test_open_that_qa_company_first():
 # ---------------------------------------------------------------- saving never overwrites a test
 
 def test_a_new_test_never_takes_a_number_whose_file_exists(tmp_path, monkeypatch):
-    from ui import store
+    from ui_studio import store
     saved = tmp_path / "saved"
     saved.mkdir()
     for n in (1, 2, 13, 31):

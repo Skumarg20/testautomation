@@ -76,7 +76,7 @@ _OWN = threading.local()      # the MargBooks server of the QA whose script is c
 
 def _env() -> dict:
     try:
-        from ui import envs
+        from ui_studio import envs
         env = dict(envs.apply_active() or {})
     except Exception:  # noqa: BLE001
         env = {}

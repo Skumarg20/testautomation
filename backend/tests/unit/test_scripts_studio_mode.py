@@ -16,7 +16,7 @@ def test_company_list_gives_only_qa_company_ids():
 
 @pytest.fixture
 def env_settings(monkeypatch, tmp_path):
-    from ui import envs
+    from ui_studio import envs
     active = {"app_url": "https://books6.margbooks.com/", "login_url": "https://books6.margbooks.com/login",
               "user": "u@x.in", "password": "Pw#12345", "company": "CHEMIST AUTOMATION (AGENT)", "allow_writes": True}
     monkeypatch.setattr(envs, "apply_active", lambda: dict(active))
@@ -38,7 +38,7 @@ def test_studio_env_points_the_scripts_at_settings_with_the_guard(env_settings):
 
 
 def test_writes_off_in_settings_means_no_company_may_be_written(env_settings, monkeypatch):
-    from ui import envs
+    from ui_studio import envs
     monkeypatch.setattr(envs, "apply_active", lambda: {**env_settings, "allow_writes": False, "company": "QA Garment"})
     env = e2e.studio_env()
     assert env["STUDIO_QA_COMPLINKIDS"] == "" and env["STUDIO_DEFAULT_COMPANY"] == "QA Garment"

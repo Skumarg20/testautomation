@@ -36,7 +36,7 @@ def isolated(tmp_path, monkeypatch):
 
 @pytest.fixture
 def store_tmp(tmp_path, monkeypatch):
-    from ui import store
+    from ui_studio import store
     monkeypatch.setattr(store, "SAVED", tmp_path / "saved")
     (tmp_path / "saved").mkdir()
     monkeypatch.setattr(store, "list_all", lambda: __import__("framework.case_loader", fromlist=["x"]).load_all(tmp_path / "saved"))
@@ -210,7 +210,7 @@ def test_qa_cannot_read_shared_settings(srv):
 
 
 def test_admin_test_login_waits_for_a_run_with_the_same_margbooks_user(srv, monkeypatch):
-    from ui import envs
+    from ui_studio import envs
     monkeypatch.setattr(envs, "apply_active", lambda: {"name": "e", "user": "shared@mb"})
     seen = []
     monkeypatch.setattr(server, "test_login", lambda env=None: seen.append(dict(executor._busy["mb"])) or {"ok": True})

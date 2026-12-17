@@ -2,7 +2,7 @@
 Replay, AI auto-fix and Run for Test Studio.
 
 The browser part is ONE function (_play). It uses the project's own login, safety
-guards, netguard and StepRunner, exactly like ui/runner.py, and adds: per-step status,
+guards, netguard and StepRunner, exactly like the old UI runner did, and adds: per-step status,
 per-step screenshots, video and trace. Everything around it (job state, fix loop,
 database, reports) is plain Python and does not need a browser.
 """
@@ -483,7 +483,7 @@ def trace_secrets(extra: list[str] | None = None) -> list[str]:
     import os
     vals = [os.environ.get("MARGBOOKS_PASS", ""), getattr(settings, "PASSWORD", ""), getattr(settings, "PIN", "")]
     try:
-        from ui import envs
+        from ui_studio import envs
         vals.append((envs.apply_active() or {}).get("password") or "")
     except Exception:  # noqa: BLE001
         pass
@@ -731,7 +731,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
     from framework.screens_check import ensure_neutral
     from framework.control_room import FeatureOff, SettingLocked
     from framework import control_room as _cr_live
-    from ui import envs
+    from ui_studio import envs
 
     envs.apply_active()
     _cr_live.ON_EVENT = lambda e: on_log(setting_line(e))

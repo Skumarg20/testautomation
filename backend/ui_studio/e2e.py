@@ -413,7 +413,7 @@ WRITING: dict[str, dict] = {}                 # "Write as a script" jobs: AI tak
 def new_script_start(case_id: str, who: str = "") -> dict:
     """Start writing a case's script in the background (the screen shows its stage). One job per case: a second
     click joins the job that is running. A case that already has a script just opens it."""
-    from ui import store
+    from ui_studio import store
     from ui_studio import tests
     c = store.get(tests.yaml_id(case_id))
     if not c:
@@ -464,7 +464,7 @@ def new_script(case_id: str, progress=None) -> dict:
     Lands next to the module's other scripts as test_studio_<case>.py and names the scenario ID, so the
     catalogue links it back to the case. Never overwrites a file.
     """
-    from ui import store
+    from ui_studio import store
     from ui_studio import tests
     c = store.get(tests.yaml_id(case_id))
     if not c:
@@ -570,7 +570,7 @@ def studio_env(owner: dict | None = None) -> dict:
     The scripts' own .env (premargbooks) is overridden: environment variables win over it. Writes are allowed only
     in the QA test companies (their ids from the app's company list), and none at all when Settings has
     "Allow tests that create or change data" off."""
-    from ui import envs
+    from ui_studio import envs
     from framework.qa_company import TEST_COMPANIES
     from ui_studio import qa_ids
     e = envs.apply_active() or {}

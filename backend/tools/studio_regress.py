@@ -62,7 +62,7 @@ def run_worker(n: int, only: list[str] | None = None, limit: int = 0) -> None:
     from config.settings import settings
     settings.ALLOW_DESTRUCTIVE = True
     type(settings).ALLOW_DESTRUCTIVE = True
-    from ui import envs
+    from ui_studio import envs
     orig = envs.apply_active
 
     def _apply():

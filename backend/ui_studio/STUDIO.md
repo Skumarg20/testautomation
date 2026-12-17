@@ -45,12 +45,12 @@ Write (plain words)  ────────┘   (Write: lines -> Generate cod
 | `app.html` | The UI: the mockup's CSS, markup and flow, simulation replaced by API calls. |
 | `memory.py` | App memory built from the crawler's registry + `backend/framework/screens.py` + taught words (`backend/config/studio_aliases.json`). Stability score: formcontrolname > id > name > placeholder > position. |
 | `grammar.py` | The step grammar, live check, palette, lines → YAML steps. 0 tokens. |
-| `script.py` | lines → `.spec.ts`; `.spec.ts` → YAML steps (reuses `backend/ui/codegen_import.py`); Chrome Recorder JSON. |
+| `script.py` | lines → `.spec.ts`; `.spec.ts` → YAML steps (reuses `codegen_import.py`); Chrome Recorder JSON. |
 | `verify.py` | Local rules, AI only for what rules cannot judge. |
 | `executor.py` | Replay, AI auto-fix loop, Run; the one browser function `_play`. |
 | `recorder.py` | Starts codegen (argv list, no shell), follows its output file, redacts passwords. |
 | `tests.py` | Save (YAML + `.spec.ts`), tests list, runs, report HTML, bug pack zip. |
-| `learn.py`, `bulk.py`, `state.py` | Learn the app (wraps `backend/ui/tools.py`), bulk bills, SQLite (`backend/config/studio.db`) + settings JSON. |
+| `learn.py`, `bulk.py`, `state.py` | Learn the app (wraps `tools.py`), bulk bills, SQLite (`backend/config/studio.db`) + settings JSON. |
 
 Tests: `backend/tests/unit/test_studio.py` (43, no browser), `backend/tests/browser/test_studio_play.py` (2, local fake page).
 
@@ -73,13 +73,13 @@ Tests: `backend/tests/unit/test_studio.py` (43, no browser), `backend/tests/brow
 | Run: module pills with counts, tests ticked, Select all, *Run N tests*, options, live steps, failure box | `executor.start_run`, `tests.load_cases`; `/api/run` |
 | Reports: KPIs, runs table, drawer (steps, screenshots, files) | `tests.list_runs`, `run_detail`; `/api/runs`, `/api/runs/detail`, `/api/runs/file` |
 | Downloads: video, `trace.zip`, Chrome Recorder JSON, spec, HTML report, bug pack | `/api/download?kind=…` (`server.download`, `tests.py`) |
-| Learn: Walk the app (6 steps), **Restore settings**, Read the source code, Remembered fields table | `learn.py` over `backend/ui/tools.py` (crawler `--enable`, `restore_settings`, `code_scanner`); `/api/learn/*`, `/api/code/read`, `/api/memory` |
-| Settings: URL, user, password, company, business type, **Test login**, bulk rules, codegen command, output folder, AI mode, token limit, fix attempts | `/api/settings`, `/api/settings/test-login`; env fields go to `backend/ui/envs.py`, the rest to `backend/config/studio_settings.json` |
+| Learn: Walk the app (6 steps), **Restore settings**, Read the source code, Remembered fields table | `learn.py` over `tools.py` (crawler `--enable`, `restore_settings`, `code_scanner`); `/api/learn/*`, `/api/code/read`, `/api/memory` |
+| Settings: URL, user, password, company, business type, **Test login**, bulk rules, codegen command, output folder, AI mode, token limit, fix attempts | `/api/settings`, `/api/settings/test-login`; env fields go to `backend/ui_studio/envs.py`, the rest to `backend/config/studio_settings.json` |
 
 ## Differences from the prompt and the mockup (the project's conventions win for code)
 
 - **Stack.** The prompt asked for a Node/TypeScript agent and React. This project is Python and its UI is a single
-  HTML file, so Studio is a stdlib Python server plus the mockup's single HTML file (no build step), like `ui/`.
+  HTML file, so Studio is a stdlib Python server plus the mockup's single HTML file (no build step).
 - **Two files per test (your choice "Both").** The runnable source is the YAML. Replay and Run convert the script to
   YAML and run it with the project's own `StepRunner` (safety guard, netguard, Control Room checks, healing), not
   `npx playwright test`. The `.spec.ts` is an export for developers; it imports `../helpers/mb`, a helper module
@@ -88,7 +88,7 @@ Tests: `backend/tests/unit/test_studio.py` (43, no browser), `backend/tests/brow
   `backend/config/environments.json` (plain text, git-ignored), exactly as the old UI stores it. It is never sent to the
   browser, logged, written into scripts, reports or bug packs; recorded passwords are replaced by `process.env.MB_PASS`.
 - **Token counts are estimates** (4 characters ≈ 1 token) because `backend/framework/ai.py` does not return the provider's count.
-- **Hinglish** lines are not in Studio's Write grammar (the old UI's `backend/ui/nl.py` has them).
+- **Hinglish** lines are not in Studio's Write grammar (`nl.py` has them).
 - **Business type override** is saved in Settings but the runner still auto-detects the trade.
 - Added to Settings: *This is a test company* (Learn app and bulk bills refuse without it) and *Allow tests that
   create or change data*.

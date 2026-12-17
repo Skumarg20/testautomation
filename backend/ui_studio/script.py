@@ -4,7 +4,7 @@ Scripts: written lines -> .spec.ts text, .spec.ts text -> YAML steps, Chrome Rec
 The script text is what the tester sees, verifies and edits. Replay runs the
 project's own YAML step runner, so the script is converted to steps first.
 Every line that generate() writes is understood again by to_steps(); lines from
-Playwright codegen go through ui/codegen_import.py. A line that neither can read is
+Playwright codegen go through codegen_import.py. A line that neither can read is
 returned in "unknown" and is never guessed.
 """
 from __future__ import annotations
@@ -318,7 +318,7 @@ def replace_login(code: str) -> str:
 
 def to_steps(code: str) -> dict:
     """Script text -> {"steps": [...], "unknown": [{"line","text","why"}]}."""
-    from ui import codegen_import
+    from ui_studio import codegen_import
     steps: list[dict] = []
     unknown: list[dict] = []
     note = ""

@@ -19,7 +19,7 @@ FAIL = {"step": "await page.getByRole('gridcell', { name: 'Online Store' }).clic
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
-    from ui import store
+    from ui_studio import store
     monkeypatch.setattr(state, "DB", tmp_path / "studio.db")
     monkeypatch.setattr(state, "SETTINGS", tmp_path / "studio_settings.json")
     monkeypatch.setattr(memory, "ALIASES_FILE", tmp_path / "aliases.json")

@@ -43,7 +43,7 @@ def test_save_asks_first_then_saves_a_variant_with_its_reason(store_tmp):  # noq
         server.save_test(_body(dup_ok=True, variant_of=a["id"]))           # a reason is needed
     r = server.save_test(_body(dup_ok=True, variant_of=a["id"], dup_reason="Chemist trade"))
     assert r["id"] != a["id"]
-    from ui import store
+    from ui_studio import store
     saved = store.get(studio_tests.yaml_id(r["id"]))
     assert f"variant-of:{a['id']}" in saved.tags
     assert "Chemist trade" in (studio_tests._meta(r["id"])["description"] or "")

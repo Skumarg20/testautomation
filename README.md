@@ -11,7 +11,6 @@ backend/            Python: everything that runs on the server or the QA's PC
   ui_studio/          Test Studio server (python -m ui_studio.server) - API, runs, recorder, AI fix, team view
   framework/          the browser engine: sign-in, menus, Control Room, YAML step runner, safety guards
   pages/              page objects of MargBooks screens (sale bill, item, party, grids)
-  ui/                 shared helpers of the Studio: test case store, environments, plain-language steps
   config/             settings.py (all paths and .env settings), layout.py, app maps; the Studio's database and
                       settings live here too (not in git)
   locators/           MargBooks selectors (margbooks.yaml, locators_registry.json)
