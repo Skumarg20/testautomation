@@ -11,7 +11,7 @@ import { clearReturn, leaveCases } from './common/returnTo'
 import { CaseBody, KnownTag, VerTag, type Actions, type CaseData } from './cases/CaseBody'
 import { PAGE_SIZES, Pager, pageOf, pageSize, setPageSize } from './cases/pager'
 import { runScript } from './cases/scriptJob'
-import { autoFindOn, caseBy, CATEGORIES, CS, isDraft, saveCS, type CsState, type Show } from './cases/util'
+import { autoFindOn, caseBy, CATEGORIES, CS, isDraft, reviewerOf, reviewers, saveCS, type CsState, type Show } from './cases/util'
 import { setWriteScriptHooks, useWriteScript, writeAsScript } from './cases/writeScript'
 
 const TRADES: [string, string][] = [
@@ -49,7 +49,7 @@ export default function Cases() {
   const setCs = useCallback((patch: Partial<CsState>, save = true) => {
     setCsState((c) => {
       const n = { ...c, ...patch }
-      if (['mod', 'show', 'trade', 'by', 'find', 'group', 'cat'].some((k) => k in patch && (patch as Record<string, unknown>)[k] !== (c as Record<string, unknown>)[k]) && !('page' in patch)) n.page = 1
+      if (['mod', 'show', 'trade', 'by', 'rev', 'find', 'group', 'cat'].some((k) => k in patch && (patch as Record<string, unknown>)[k] !== (c as Record<string, unknown>)[k]) && !('page' in patch)) n.page = 1
       Object.assign(CS, n)
       if (save) saveCS(n)
       return n
@@ -83,7 +83,7 @@ export default function Cases() {
       return
     }
     const t = tests.find((x) => x.id === id)
-    setCs({ show: 'all', trade: '', by: '', mod: (t && t.module) || '*', cat: '*', find: id, auto: id }, false)
+    setCs({ show: 'all', trade: '', by: '', rev: '', mod: (t && t.module) || '*', cat: '*', find: id, auto: id }, false)
     setFindText(id)
     setPending({ id, back: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,7 +97,9 @@ export default function Cases() {
   )
   const byNames = useMemo(() => [...new Set(tests.map(caseBy))].sort((a, b) => a.localeCompare(b)), [tests])
   const by = cs.by && byNames.includes(cs.by) ? cs.by : ''
-  const items = useMemo(() => tests.filter((t) => inTrade(t) && (!by || caseBy(t) === by)), [tests, inTrade, by])
+  const revList = useMemo(() => reviewers(tests), [tests])
+  const rev = cs.rev && revList.some(([k]) => k === cs.rev) ? cs.rev : ''
+  const items = useMemo(() => tests.filter((t) => inTrade(t) && (!by || caseBy(t) === by) && (!rev || reviewerOf(t) === rev)), [tests, inTrade, by, rev])
   const verLine = useMemo(() => `${tests.filter(inTrade).filter((t) => t.ver && t.ver.usable).length} ready to use (checked in the app and QA reviewed)`, [tests, inTrade])
   const mods = useMemo(() => [...new Set(items.map((t) => t.module || 'General'))].sort((a, b) => a.localeCompare(b)), [items])
   const mod = cs.mod !== '*' && !mods.includes(cs.mod) ? '*' : cs.mod
@@ -117,6 +119,8 @@ export default function Cases() {
       ),
     [inMod, cs.show, q],
   )
+  // the list's ready-to-use cases (reviewed and passed in the app): Run these ticks them on the Run screen
+  const runnable = useMemo(() => list.filter((t) => t.ver && t.ver.usable), [list])
   const size = pageSize('cases')
   let page = cs.page
   if (focus) {
@@ -310,6 +314,10 @@ export default function Cases() {
               <option value="">Added by anyone</option>
               {byNames.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
+            <select id="csRev" className="inp" style={{ width: 230 }} aria-label="Reviewed by" value={rev} onChange={(e) => setCs({ rev: e.target.value })}>
+              <option value="">Reviewed by anyone</option>
+              {revList.map(([k, l]) => <option key={k} value={k}>{`${l} (${tests.filter((t) => reviewerOf(t) === k).length})`}</option>)}
+            </select>
             <input id="csFind" className="inp" style={{ width: 260 }} placeholder="Search ID or title" aria-label="Search test cases" value={findText}
               onChange={(e) => {
                 const v = e.target.value
@@ -319,6 +327,12 @@ export default function Cases() {
                 findTimer.current = setTimeout(() => setCs({ find: v.trim(), auto: '' }), 200)
               }} />
             <span className="hint" id="csVerLine">{empty ? '' : verLine}</span>
+            {!empty && runnable.length ? (
+              <button className="btn g sm" id="csRunThese" title="Ticks these ready-to-use cases on the Run screen; press Run there"
+                onClick={() => go('run', { select: runnable.map((t) => t.id), only: true, rev })}>
+                {`▶ Run these ${runnable.length} ready`}
+              </button>
+            ) : null}
           </div>
           <p className="hint" id="csLine" style={{ margin: '0 0 8px' }}>
             {empty ? '' : `${nAuto} with Studio steps · ${nScr} with a Python script · ${nNone} not automated yet. Click a case to read it as normal text, then Write it as text or as a script.`}

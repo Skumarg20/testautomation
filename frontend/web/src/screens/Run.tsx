@@ -11,15 +11,19 @@ import { FailBox } from './run/FailBox'
 import { openRun } from './run/openRun'
 import { PAGE_SIZES, Pager, pageOf, pageSize, setPageSize } from './run/pager'
 import { KnownTag, loadKnown, SettingsBox } from './run/parts'
+import { reviewerOf, reviewers } from './cases/util'
 import { followScript, getRun, resumeRun, runTests, setRun, stopRunNow, useRunStore, type RunOpts } from './run/runStore'
 
-type RunPayload = { select?: string[]; run?: string[]; script?: { job: string; node: string } } | null
+// only: Run these from Test cases: exactly these ticked (earlier ticks cleared), all modules; rev: its Reviewed by filter
+type RunPayload = { select?: string[]; only?: boolean; rev?: string; run?: string[]; script?: { job: string; node: string } } | null
 let usedPayload: unknown = null
 
 const isDraft = (t: TestRow) => !!t.draft && !t.steps
 // ready to run here: it has steps the runner can play and no line that needs fixing
 // (not: written but not automated, a Python script (run from Test cases), or lines still to fix)
-const runReady = (t: TestRow) => !(t.bad || 0) && !isDraft(t)
+// ... or it is ready to use (reviewed, and its Playwright script passed in the app): the Studio runs that script,
+// also when the case has no Studio steps
+const runReady = (t: TestRow) => (!(t.bad || 0) && !isDraft(t)) || !!(t.ver && t.ver.usable)
 
 export default function Run() {
   const { tests, loadTests, refreshState, allModules, isAdmin, me, st, envText, go, payload } = useStudio()
@@ -33,7 +37,8 @@ export default function Run() {
     const p = payload as RunPayload
     if (p && p !== usedPayload) {
       usedPayload = p
-      if (p.select?.length) {
+      if (p.select?.length && p.only) setRun({ sel: new Set(p.select), mod: '*', filt: 'ready', rev: p.rev || '' })
+      else if (p.select?.length) {
         const sel = new Set(getRun().sel)
         p.select.forEach((id) => sel.add(id))
         setRun({ sel })
@@ -61,11 +66,14 @@ export default function Run() {
 
   /* ---------- the list ---------- */
   const { mod, filt, sel } = S
-  const base = useMemo(() => (mod ? tests.filter((t) => mod === '*' || t.module === mod) : []), [tests, mod])
+  const revList = useMemo(() => reviewers(tests), [tests])
+  const rev = S.rev && revList.some(([k]) => k === S.rev) ? S.rev : ''
+  const ofRev = useMemo(() => (rev ? tests.filter((t) => reviewerOf(t) === rev) : tests), [tests, rev])
+  const base = useMemo(() => (mod ? ofRev.filter((t) => mod === '*' || t.module === mod) : []), [ofRev, mod])
   const nReady = base.filter(runReady).length
   const list = filt === 'ready' ? base.filter(runReady) : filt === 'todo' ? base.filter((t) => !runReady(t)) : base
   const runView = base.filter(runReady).map((t) => t.id) // what Select all / Run use
-  const key = mod + '|' + filt
+  const key = mod + '|' + filt + '|' + rev
   const page = S.key !== key ? 1 : S.page // another module / filter: page 1
   useEffect(() => {
     if (S.key !== key) setRun({ key, page: 1 })
@@ -175,12 +183,21 @@ export default function Run() {
       </div>
       <div className="run-grid">
         <div className="card">
-          <h2>Which module do you want to run?</h2>
+          <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 6 }}>
+            <h2 className="grow" style={{ margin: 0 }}>Which module do you want to run?</h2>
+            <select id="runRev" className="inp" style={{ width: 240 }} aria-label="Reviewed by" value={rev}
+              onChange={(e) => setRun({ rev: e.target.value, mod: S.mod || '*' })}>
+              <option value="">Reviewed by anyone</option>
+              {revList.map(([k, l]) => <option key={k} value={k}>{`${l} (${tests.filter((t) => reviewerOf(t) === k).length})`}</option>)}
+            </select>
+          </div>
           <div className="mods" id="modPick" role="radiogroup" aria-label="Module">
             {loaded && (
               <>
-                {modBtn('*', 'All modules', cnt(tests))}
-                {allModules().map((m) => modBtn(m, m, cnt(tests.filter((t) => t.module === m))))}
+                {modBtn('*', 'All modules', cnt(ofRev))}
+                {allModules().map((m) => [m, cnt(ofRev.filter((t) => t.module === m))] as const)
+                  .filter(([, [n]]) => !rev || n)   // one reviewer's cases: only the modules they are in
+                  .map(([m, c]) => modBtn(m, m, c))}
               </>
             )}
           </div>

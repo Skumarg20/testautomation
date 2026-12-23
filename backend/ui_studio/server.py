@@ -871,7 +871,7 @@ GET = {
     "/api/team": _admin(lambda q: team.overview(_q(q, "days", "7"))),
     "/api/team/daily": _admin(lambda q: team.daily(_q(q, "from", ""), _q(q, "to", ""))),
 }
-PUBLIC = {"/", "/index.html", "/favicon.ico", "/healthz", "/api/auth/state", "/api/auth/login",
+PUBLIC = {"/", "/index.html", "/favicon.ico", "/favicon.svg", "/old", "/healthz", "/api/auth/state", "/api/auth/login",
           "/api/auth/invite", "/api/auth/setpw", "/api/auth/forgot"}            # the "set your password" link works before a login
 
 
@@ -1126,7 +1126,8 @@ class Handler(BaseHTTPRequestHandler):
         _req.user = accounts.session_user(tok, info)
         if _req.user and info.get("slid"):
             self._slide = tok
-        if _req.user or path in PUBLIC:
+        # the React Studio's built files (its login screen is part of them) load before a login
+        if _req.user or path in PUBLIC or path in ("/new", "/new/") or path.startswith(("/assets/", "/new/assets/")):
             return True
         self._json({"error": "Please log in.", "login": True}, 401)
         return False
@@ -1273,12 +1274,17 @@ class Handler(BaseHTTPRequestHandler):
                   ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".json": "application/json"}
 
     def _new_frontend(self, path: str):
-        """The React Studio: /new -> /new/, /new/ -> dist/index.html, /new/assets/<file> -> that built file.
-        Built files have a content hash in their name, so they may be cached; index.html never is."""
-        if path == "/new":
-            return self._send(301, b"", "text/plain", {"Location": "new/"})
+        """/new and /new/ (the React Studio's address before it became the default, 23-Dec-2026) go to the default
+        address; /new/assets/<file> is still served for a page that was open then."""
+        if path in ("/new", "/new/"):
+            return self._send(301, b"", "text/plain", {"Location": "./" if path == "/new" else "../"})
+        return self._react(path[len("/new/"):])
+
+    def _react(self, rel: str):
+        """The React Studio (frontend/web, built to dist/): '' or index.html -> dist/index.html, assets/<file> -> that
+        built file. Built files have a content hash in their name, so they may be cached; index.html never is."""
+        rel = rel or "index.html"
         dist = (ROOT / "frontend" / "web" / "dist").resolve()
-        rel = path[len("/new/"):] or "index.html"
         f = (dist / rel).resolve()
         if dist not in f.parents or not f.is_file():
             if not (dist / "index.html").is_file():
@@ -1297,9 +1303,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         if u.path == "/favicon.ico":
             return self._send(204, b"", "image/x-icon")
+        # the default address is the React Studio (23-Dec-2026); the old page stays at /old (no trailing slash: its
+        # calls are relative, api/..., so they must resolve beside it)
         if u.path in ("/", "/index.html"):
+            if (ROOT / "frontend" / "web" / "dist" / "index.html").is_file():
+                return self._react("index.html")
             return self._send(200, (ROOT / "frontend" / "app.html").read_bytes(), "text/html; charset=utf-8")
-        if u.path == "/new" or u.path.startswith("/new/"):   # the React Studio (frontend/web, built to dist/), side by side
+        if u.path.startswith("/assets/") or u.path == "/favicon.svg":
+            return self._react(u.path[1:])
+        if u.path == "/old":
+            return self._send(200, (ROOT / "frontend" / "app.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path == "/old/":
+            return self._send(301, b"", "text/plain", {"Location": "../old"})
+        if u.path == "/new" or u.path.startswith("/new/"):   # the React Studio's address before it became the default
             return self._new_frontend(u.path)
         if u.path == "/api/record/screen":               # the live recording screen (WebSocket <-> VNC)
             return self._screen_socket(_q(q, "session"))
