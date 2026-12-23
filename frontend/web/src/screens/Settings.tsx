@@ -7,6 +7,7 @@ import { useStudio } from '../lib/studio'
 import { toast } from '../lib/ui'
 import { openFeedback } from './feedback/openFeedback'
 import { clearCompanyCache } from './record/store'
+import { IssueList, readiness, readinessLine, type Readiness } from './readiness'
 
 type TradeOpt = string | { value: string; label: string }
 type SettingsData = {
@@ -51,6 +52,82 @@ function TestButton({ id, label, busyLabel, call }: { id: string; label: string;
   )
 }
 
+type Prepared = { have?: string[]; created?: string[]; failed?: Record<string, string>; blocked?: string; at?: number; ok?: boolean; error?: string; url?: string }
+type JobState = { state: string; log: string; error: string; result?: Prepared }
+
+/** "Prepare login" (23-Dec-2026): the QA companies of the scripts in this login + URL, created when missing. It starts
+ *  by itself when the login is saved (job), and again with "Prepare again". */
+function PrepareBox({ job: jobIn }: { job: string }) {
+  const [last, setLast] = useState<Prepared>({})
+  const [job, setJob] = useState('')
+  const [st, setSt] = useState<JobState | null>(null)
+  const [ready, setReady] = useState<Readiness | null>(null)
+  const load = useCallback(async () => {
+    void readiness().then(setReady)
+    try {
+      const r = await api<{ result: Prepared; job: string }>('api/me/margbooks/prepared')
+      setLast(r.result || {})
+      if (r.job) setJob(r.job)
+    } catch {
+      /* no MargBooks login saved yet */
+    }
+  }, [])
+  useEffect(() => { void load() }, [load])
+  useEffect(() => { if (jobIn) setJob(jobIn) }, [jobIn])
+  useEffect(() => {
+    if (!job) return
+    let live = true
+    const tick = async () => {
+      try {
+        const r = await api<JobState>(`api/record/companies/status?job=${encodeURIComponent(job)}`)
+        if (!live) return
+        setSt(r)
+        if (r.state === 'done' || r.state === 'failed') {
+          setJob('')
+          void load()
+          return
+        }
+      } catch {
+        setJob('')
+        return
+      }
+      setTimeout(() => { if (live) void tick() }, 4000)
+    }
+    void tick()
+    return () => { live = false }
+  }, [job, load])
+  const again = async () => {
+    try {
+      setJob((await api<{ job: string }>('api/me/margbooks/prepare', {})).job)
+    } catch (e) {
+      toast((e as Error).message)
+    }
+  }
+  const n = (a?: string[]) => (a || []).length
+  const failed = Object.entries(last.failed || {})
+  const line = last.at
+    ? `${n(last.have) + n(last.created)} QA companies ready in this login` + (n(last.created) ? ` (${n(last.created)} created by the Studio)` : '') +
+      ` · checked ${new Date(last.at * 1000).toLocaleString()}`
+    : 'Not prepared yet: the scripts create the QA companies they need on their first run, or press Prepare now.'
+  const lastLog = (st?.log || '').trim().split('\n').slice(-1)[0]
+  return (
+    <div id="myMbPrepare" style={{ marginTop: 10 }}>
+      <h3 style={{ margin: '6px 0' }}>QA companies in my login</h3>
+      <p className="hint" style={{ margin: 0 }}>The scripts open companies such as “QA GST Billing General”. Those this login does not have are created here like the main QA login’s (only names starting with “QA ”).</p>
+      <p className="hint" id="myMbPrepLine" style={{ margin: '4px 0' }}>{job ? `Preparing… ${lastLog || ''}` : line}</p>
+      {!job && ready && ready.state !== 'ready' && ready.state !== 'not_checked' ? (
+        <div id="myMbReady" data-state={ready.state}>
+          <p className="hint" style={{ margin: '4px 0 0' }}><b>{readinessLine(ready)}</b></p>
+          <IssueList issues={ready.issues} />
+        </div>
+      ) : null}
+      {!job && !ready && failed.length ? <p className="hint" style={{ color: 'var(--bad)', margin: '2px 0' }}>{failed.map(([k, v]) => `${k}: ${v}`).join(' · ')}</p> : null}
+      {!job && st?.state === 'failed' && st.error ? <p className="hint" style={{ color: 'var(--bad)', margin: '2px 0' }}>{st.error}</p> : null}
+      <button className="btn sm" id="btnMyMbPrepare" disabled={!!job} onClick={() => void again()}>{job ? 'Preparing…' : last.at ? 'Prepare again' : 'Prepare now'}</button>
+    </div>
+  )
+}
+
 function MyAccount() {
   const { auth, setAuth, st, refreshState } = useStudio()
   const u = auth.user
@@ -60,6 +137,7 @@ function MyAccount() {
   const [shown, setShown] = useState(false)
   const [revealed, setRevealed] = useState(false)
   const [eyeBusy, setEyeBusy] = useState(false)
+  const [prepJob, setPrepJob] = useState('')
   const [oldPw, setOldPw] = useState('')
   const [newPw, setNewPw] = useState('')
   useEffect(() => {
@@ -96,7 +174,8 @@ function MyAccount() {
   }
   const save = async () => {
     try {
-      const r = await api<{ user: typeof u }>('api/me/margbooks', { user: user.trim(), password: pass, url: url.trim() })
+      const r = await api<{ user: typeof u; prepare_job?: string }>('api/me/margbooks', { user: user.trim(), password: pass, url: url.trim() })
+      if (r.prepare_job) setPrepJob(r.prepare_job)
       setAuth({ ...auth, user: r.user })
       clearCompanyCache() // Record lists the companies of the new login (old saveMyMargbooks: MYCO = null)
       setPass('')
@@ -137,6 +216,7 @@ function MyAccount() {
         <TestButton id="btnMyMbTest" label="Test my login" busyLabel="Testing… (up to 2 min)" call="api/me/margbooks/test" />
         <button className="btn q" onClick={() => openFeedback({ place: 'login', kind: 'login' })}>Login not working? Tell the admin</button>
       </div>
+      {u?.mb_user ? <PrepareBox job={prepJob} /> : null}
       <h2 style={{ marginTop: 16 }}>My Studio password</h2>
       <label className="f" htmlFor="myOld">Current password</label>
       <input id="myOld" className="inp" type="password" autoComplete="current-password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} />

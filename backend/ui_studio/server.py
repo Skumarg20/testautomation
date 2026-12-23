@@ -523,7 +523,44 @@ def my_margbooks(b: dict) -> dict:
                                      b.get("url") if "url" in b else None)
     except accounts.AuthError as e:
         raise Bad(str(e))
-    return {"ok": True, "user": accounts.get_user(u["username"])}
+    # a new or changed login / URL is made ready for the scripts by itself (its missing QA companies are created)
+    job = ""
+    if mode.SERVER:
+        try:
+            job = companies.start("prepare", _owner())
+        except Bad:
+            job = ""                                    # no password saved yet: nothing to prepare with
+    return {"ok": True, "user": accounts.get_user(u["username"]), "prepare_job": job}
+
+
+def my_margbooks_prepare(b=None) -> dict:
+    """Settings > My MargBooks login > Prepare again: create the QA companies this login + URL does not have."""
+    return {"ok": True, "job": companies.start("prepare", _owner() if mode.SERVER else None)}
+
+
+def my_margbooks_prepared(q=None) -> dict:
+    """The last 'Prepare login' result of the QA's own login + URL, and a prepare job that is going ('' if none)."""
+    o = _owner() if mode.SERVER else None
+    who = str((o or {}).get("mb_user") or "local")
+    going = next((j["id"] for j in executor.JOBS.values() if j.get("kind") == "tool" and j.get("tool") == "prepare"
+                  and j.get("who") == who and j.get("state") in ("queued", "running")), "")
+    return {"result": companies.prepared(o), "job": going}
+
+
+def my_margbooks_readiness(q=None) -> dict:
+    """Before a run: what the Studio does first on the QA's own MargBooks login + URL and what would stop the tests
+    (no login, sign-in failed, plan / trial over, company limit). The Run screen shows it before the tests start."""
+    if not mode.SERVER:
+        return {"state": "ready", "issues": [], "job": ""}
+    try:
+        o = _owner()
+    except Bad:
+        return {**companies.readiness(None, has_login=False), "job": ""}
+    who = str(o.get("mb_user") or "")
+    going = next((j["id"] for j in executor.JOBS.values() if j.get("kind") == "tool" and j.get("tool") == "prepare"
+                  and j.get("who") == who and j.get("state") in ("queued", "running")), "")
+    res = companies.prepared(o)
+    return {**companies.readiness(res, preparing=bool(going)), "job": going, "at": res.get("at")}
 
 
 def my_margbooks_reveal(b=None) -> dict:
@@ -855,6 +892,8 @@ GET = {
     "/api/record/prepare/status": lambda q: record_prepare_status(_q(q, "job")),
     "/api/record/companies/status": lambda q: companies.status(_mine(_q(q, "job"))),
     "/api/record/companies/cached": lambda q: companies.cached(_owner() if mode.SERVER else None),
+    "/api/me/margbooks/prepared": my_margbooks_prepared,
+    "/api/me/margbooks/readiness": my_margbooks_readiness,
     "/api/run/mine": lambda q: {"runs": executor.live_runs(me() if mode.SERVER else None)},
     "/api/runs": lambda q: tests.list_runs(),
     "/api/runs/detail": lambda q: tests.run_detail(_q(q, "id")),
@@ -932,6 +971,7 @@ POST = {
     "/api/mail/test": _admin(mail_test),
     "/api/me/password": my_password,
     "/api/me/margbooks/test": test_my_login,
+    "/api/me/margbooks/prepare": my_margbooks_prepare,
     "/api/me/margbooks/reveal": my_margbooks_reveal,
     "/api/users": _admin(users_save),
     "/api/feedback": feedback_add,

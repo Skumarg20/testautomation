@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react'
 import { api, enc, poller, url } from '../../lib/api'
 import { modal, toast } from '../../lib/ui'
 import type { RunResult, SettingEvent, Explain } from './parts'
+import { IssueList, readiness, readinessLine } from '../readiness'
 
 export type RunStatus = {
   state?: string; title?: string; total?: number; done?: number; seconds?: number; waited?: number; waiting?: string
@@ -134,8 +135,47 @@ function renderRun(d: RunStatus, withVideo: boolean) {
   setRun({ view: { ...v, ...p } })
 }
 
-/** Starts a run of these tests (asks first for more than 10). */
-export async function runTests(ids: string[], who: string, sure = false): Promise<void> {
+// a readiness note with warnings only ('attention'), or 'not prepared yet', is shown once per check in a tab; 'blocked'
+// is shown before every run
+const seenReady = new Set<string>()
+
+/** Starts a run of these tests (asks first for more than 10). Before that: what the Studio does first on the QA's
+ *  MargBooks login and what would stop the tests (readiness.tsx); `ready`: that question was answered. */
+export async function runTests(ids: string[], who: string, sure = false, ready = false): Promise<void> {
+  if (!ready && ids.length && !S.running) {
+    const r = await readiness()
+    const key = `${r.state}|${r.at || ''}`
+    if (r.state !== 'ready' && !((r.state === 'attention' || r.state === 'not_checked') && seenReady.has(key))) {
+      seenReady.add(key)
+      const go = () => runTests(ids, who, sure, true)
+      const prepFirst = async () => {
+        try {
+          await api('api/me/margbooks/prepare', {})
+          toast('Preparing your MargBooks login first; the tests wait for it, then run.')
+        } catch (e) {
+          toast((e as Error).message)
+          return
+        }
+        void go()
+      }
+      const buttons: { label: string; cls?: string; fn?: () => void }[] = [{ label: 'Cancel' }]
+      if (r.state === 'not_checked') buttons.push({ label: 'Prepare first, then run', cls: 'g', fn: () => void prepFirst() }, { label: 'Run now', fn: () => void go() })
+      else if (r.state === 'blocked') buttons.push({ label: 'Run anyway', fn: () => void go() })
+      else buttons.push({ label: r.state === 'preparing' ? 'Run (waits for it)' : 'OK, run', cls: 'g', fn: () => void go() })
+      modal({
+        title: r.state === 'blocked' ? 'Fix your MargBooks login first' : 'Before your tests run',
+        body: (
+          <div id="readyBox" data-state={r.state}>
+            <p style={{ marginTop: 0 }}>{readinessLine(r)}</p>
+            <IssueList issues={r.issues} />
+            {r.state === 'blocked' ? <p className="hint">Runs started anyway stop at the first step that needs it (Blocked, not failed).</p> : null}
+          </div>
+        ),
+        buttons,
+      })
+      return
+    }
+  }
   if (ids.length > 10 && !sure) {
     const mins = Math.round(ids.length * 3)
     modal({
@@ -146,7 +186,7 @@ export async function runTests(ids: string[], who: string, sure = false): Promis
           <b>{mins >= 120 ? Math.round(mins / 60) + ' hours' : mins + ' minutes'}</b> (about 3 minutes a test), and other people's runs wait while the browsers are busy.
         </p>
       ),
-      buttons: [{ label: 'Cancel' }, { label: `Run ${ids.length} tests`, cls: 'g', fn: () => runTests(ids, who, true) }],
+      buttons: [{ label: 'Cancel' }, { label: `Run ${ids.length} tests`, cls: 'g', fn: () => runTests(ids, who, true, true) }],
     })
     return
   }
