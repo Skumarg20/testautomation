@@ -135,11 +135,11 @@ export async function newSaleBill(app: App): Promise<void> {
   if (!itemEnsured) {
     itemEnsured = true;
     const td = await import('./testData');
-    // live 23-Dec-2026 (books1, new QA GST Billing General): a new item takes the first Tax Category (GST Sale - 12%),
-    // and the bill came to 1,120 for 1,000; the 0% item is set to 'GST Sale-Exempt' when the script made it now
-    if (await td.ensureItem(app, ITEM, 'Others', { mrp: 60, rateA: RATE }) || process.env.QA_FIX_EXEMPT === '1') {
-      await td.ensureItemTax(app, ITEM, EXEMPT_TAX);
-    }
+    // the 0% item must be 'GST Sale-Exempt', once per run: live 23-Dec-2026 a new item took the first Tax Category
+    // (books1: GST Sale - 12%, the bill came to 1,120 for 1,000), and the main QA login's item had been changed to 5%
+    // (books6: 1,050) - the test data is set back, as any missing test data is made (only when it differs)
+    await td.ensureItem(app, ITEM, 'Others', { mrp: 60, rateA: RATE });
+    await td.ensureItemTax(app, ITEM, EXEMPT_TAX);
   }
   await home(app);
   await app.press('Alt+n', { note: 'New Sale Bill (Alt+N)' });
@@ -251,12 +251,19 @@ export async function fillNameBoxes(app: App): Promise<number> {
 /** F10 until the document is saved or asks something (at most 3 presses, never into an open window). */
 async function f10(app: App): Promise<void> {
   // live 23-Dec-2026 (books1, a new QA GST Billing General with no Mode Of Payment / print window): F10 saved at once and
-  // no window came, so a second F10 saved the bill again (two bills for one party) - the toast stops the F10 keys too
-  const savedNow = async () => /(Saved|Updated) Successfully/i.test((await app.page.locator('#toast-container, .toast-message, .swal2-popup').allInnerTexts().catch(() => [] as string[])).join(' '));
+  // no window came, so a second F10 saved the bill again (two bills for one party) - a NEW 'Saved / Updated
+  // Successfully' toast after an F10 stops the F10 keys too (toasts already on screen, like the party's 'Record Saved
+  // Successfully', do not count: the first F10 is always sent; login 1, FE_OS_001)
+  const savedToasts = () => app.page.locator('.notifier__notification:visible, #toast-container .toast:visible, .toast-message:visible')
+    .filter({ hasText: /(Bill|Return|Note|Order|Challan|Voucher|Receipt|Payment|Entry)\s+(Saved|Updated) Successfully/i })
+    .count().catch(() => 0);                               // a document's toast: not the ledger's 'Record Saved'
+  const before = await savedToasts();
+  const savedNow = async () => (await savedToasts()) > before;
   for (let i = 0; i < 3; i++) {
-    if ((await modalOpen(app)) || (await savedNow())) break;
+    if ((await modalOpen(app)) || (i > 0 && (await savedNow()))) break;
     await app.press('F10', { note: 'F10 Save' });
-    await until(app, async () => (await modalOpen(app)) || (await savedNow()), 3000);
+    // a save with no window takes 3-4 s before its toast (books1): 8 s before another F10 (a window ends it at once)
+    await until(app, async () => (await modalOpen(app)) || (await savedNow()), 8000);
   }
   // live 22-Dec-2026 (TC_GRBI_168 cash sale, FE_CR_019 chemist sale): the focus jumps to an empty 'Customer Name' /
   // 'Patient Name' box ('Press SpaceBar') and the bill does not save without one - Space opens its list, Enter takes the
