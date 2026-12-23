@@ -1,0 +1,1338 @@
+# MargBooks knowledge base - area: inventory (item master, inventory masters, opening stock,
+# stock transfer, physical stock / stock adjustment, price lists, stock reports, negative stock).
+# Built from the code-kb MCP (production code index + docs/Jira/careportal) and, as hints only,
+# the repo files listed under sources. Lines ending in "# unverified" were not confirmed by a
+# code-kb result. Messages are copied verbatim; where the code uses an AlertMsg constant whose
+# text is not in the KB, the constant name is given in rules, never a guessed text.
+area: inventory
+summary: |
+  Inventory = the item master and its satellite masters (Unit, HSN/SAC, Tax Category, Company/Agency,
+  Salt, Category, Rack, Store, Manufacturer, Multi Group/parameters) plus the stock movements that are
+  not sale/purchase bills: Opening Stock, Store (Stock) Transfer, Physical Stock (stock adjustment),
+  Conversion (One To Many / Many To One) and the stock reports.
+  Item create/edit lives at /item-master/item-create (CreateItemComponent); saving is several calls:
+  item/Save, then the price list (item/SavePriceList), then optional opening stock (stockopeningbalance/save).
+  Stock is held per item + batch + store (BatchMaster, BatchStoreItemWiseStockNew). Batch-wise trades
+  (Chemist, Pharma Distribution) pick rates per batch; Grocery picks "mrp wise"; others item-wise.
+  Multi unit: Unit 1st + Unit-2 + Conversion; Control Room decides rate unit, stock display unit and
+  whether multi-unit columns appear in sale/purchase. Parameter wise inventory (Garment, Mobile,
+  Automobile, Computer Hardware QA companies) tracks size/colour/IMEI via Multi Group.
+  Negative stock is governed per transaction type by "Stock Negative allowed" (1 Yes / 2 No / 3 Item wise;
+  Item wise uses the item's own Negative flag).
+  Physical Stock is a two-step flow: save the count, then select it in the list and Process Data to
+  adjust stock. Store Transfer moves stock between stores with an auto Challan No. and no accounting.
+
+screens:
+  # ------------------------------------------------------------------ ITEM LIST
+  - name: Item List
+    route: /item-master/list
+    menu: Master > Inventory Master > Item
+    purpose: Search, create, modify, delete items; view stock, ledger, old rates, salt, company; recalc balance.
+    fields:
+      - label: Search
+        id: searchItems
+        type: text
+        required: false
+        rules: ["Type to filter; Search By dropdown (mrgSearchBox) offers Description, Print Name, Any Where (from crawl)"]
+        settings: ["ddl1001 Item Default Search By? (Description / Any Where / Top Sale / Item Smart Search)"]
+      - label: Search By
+        id: mrgSearchBox
+        type: select
+        required: false
+        rules: ["Options include Search By, Description, Print Name (crawl)"]
+      - label: Store
+        id: fromStore
+        type: select
+        required: false
+        rules: ["Store filter for the stock shown in the list (crawl: Main Store)", "Grid/route /item-master/store-item-list shows store-wise list"]
+        settings: ["ddl6006 Multi Store"]
+    grid_columns:
+      - label: Total no of items
+        type: text
+        rules: ["Counter text 'Total no of items: N' above grid (crawl)"]
+      - label: Row Edit / Delete icons
+        id: Grideditbtn<linkid> / Griddeletetbtn<linkid>
+        type: button
+        rules: ["Row double click also opens the item (onRowDoubleClick)"]
+    buttons:
+      - "Create/F2"
+      - "Ledger (F4) #btnLedger"
+      - "Old Rates (F6) #btnOldRates"
+      - "Substitute (F7) #btnSubstitute"
+      - "Salt (F8) #btnSalt"
+      - "Company (F9) #btnAgency"
+      - "Category (Alt+F11) #btnCategory"
+      - "Available Stock #btnStock"
+      - "Shortage Qty (*) #btnShortQty"
+      - "Refresh / Recalculate balance (calls databaseupdation/singleitemdatacorrection)"
+      - "Settings icon: Packing Required?, Default search by in Item list, Is Print Name Required?, Is Agency Required?, Is Agency Column Visible?, Salt Required?, HSN Requried? (crawl labels)"
+    messages:
+      - text: "Item is being used, you can't delete!"
+        when: Server refuses delete of an item used in transactions (StringResource ErrAdditembeingused, en-US.xml)
+    flows:
+      - "Create: Create/F2 -> navigates to /item-master/item-create"
+      - "Modify: select row -> Edit icon / F3 / double click -> /item-master/item-create;id=<base64 linkid>"
+      - "Delete: Delete icon -> if the item has stock the client alerts AlertMsg.deleteProhibited and stops; else confirmation AlertMsg.deleteConfirmation -> item/save with ActionType D (soft delete)"
+      - "Refresh balance: select item -> Refresh icon -> stock/account balance of that item recalculated (careportal 307899)"
+    rules:
+      - "Delete is blocked client-side when the selected item has stock (selectedItemHasStock)"
+      - "Delete is a soft delete (isdelete); masters use ActionType A save, E update, D delete"
+      - "Permission check (checkPermission) runs before delete: user power can hide delete"
+
+  # ------------------------------------------------------------------ CREATE / MODIFY ITEM
+  - name: Create Item / Modify Item
+    route: /item-master/item-create
+    menu: Master > Inventory Master > Item > Create/F2
+    purpose: Create or edit an item with units, tax, rates, discounts, stock limits, barcode, groups and opening stock.
+    fields:
+      - label: Barcode
+        id: txtBarcode
+        type: text
+        required: conditional
+        rules:
+          - "Shown when Barcode required? is on; Item list/print label setting 'Barcode' (printLevel)"
+          - "With Barcode Numbering Style = Automatic the barcode is pre-filled (item/GetBarCode) and next item gets next number (existing test TC library)  # unverified"
+          - "Duplicate barcode is checked (billpurchase/barcodeduplicatecheck) unless Barcode Duplicate allowed? = Yes"
+        settings: ["ddl474 Barcode Required (Master wise / Batch wise / Multiple / Serial wise / No; crawl also shows Parameter wise)", "ddl4107 Barcode Numbering Style (Automatic/Manual)", "ddl1006 Barcode Duplicate allowed? (No/Yes)"]
+        trades: ["Chemist QA baseline: Batch wise", "Garment QA baseline: Parameter wise", "others: No"]
+      - label: Product
+        id: txtProduct (formControlName Product)
+        type: text
+        required: true
+        rules:
+          - "Empty Product -> control marked ng-invalid and item/Save is never called (e2e TC-0167)"
+          - "Duplicate check on focusout/Enter (item/CheckItem); with Packing on, duplicate = same Product + same Packing; with Packing off, product-only check"
+          - "Duplicates allowed only when Product Name Duplicate Allowed? = Yes AND Item Code Required? != No (checkDuplicate)"
+          - "Product dropdown beside it = Type of supply: Goods(1) / Service(2) / Combo(3) (#typeofSupply)"
+        settings: ["Item master settings icon: Product Name Duplicate Allowed? (itemDuplicateAllowed F/T)"]
+      - label: Type of supply (Goods / Service / Combo)
+        id: typeofSupply (supplytype)
+        type: select
+        required: true
+        rules: ["Values Goods=1, Service=2, Combo=3 (crawl)"]
+      - label: Print Name
+        id: txtPrintName
+        type: text
+        required: false
+        settings: ["Item settings: Print Name Required? (isPrintNameRequired)", "Profile id 20 Print Name show/hide/rename (default F = hidden)"]
+      - label: Packing
+        id: txtPacking
+        type: text
+        required: conditional
+        rules: ["Shown when Packing Required? = Yes; e.g. 1*10 for strip of 10", "Part of the duplicate key with Product"]
+        settings: ["ddl1008 Packing Required? (Yes in all 8 QA trades)"]
+      - label: Unit 1st
+        id: unit (autocompleteunit)
+        type: lookup
+        required: true
+        rules: ["Spacebar opens the unit list; 'Create New' in dropdown opens Unit master (careportal 296541)", "Excel import column 'Unit-1*' is mandatory"]
+      - label: Unit-2
+        id: secondUnitLinkId (formControlName in createForm; html element id not confirmed)
+        type: lookup
+        required: false
+        rules: ["Secondary unit used with Conversion (e.g. Strip/Box)", "Conversion button opens the multi unit window (openMultiUnitWindow)"]
+      - label: Item Code
+        id: itemcode (formControlName)
+        type: text
+        required: conditional
+        rules: ["Required (Validators.required + maxLength) when item setting Item Code Required? (isItemCodeRequired) != 'N'", "Duplicate check itemDuplicateCheck on focusout -> message 'Item code is Duplicate'"]
+        settings: ["Item master settings icon: Item Code Required? (isItemCodeRequired)"]
+      - label: Conversion
+        id: txtunitConversion (unitConversion)
+        type: number
+        required: conditional
+        rules:
+          - "Number of Unit 1st in one Unit-2 (e.g. 10 tablets in 1 strip)"
+          - "When Multi Unit is enabled and a conversion is added, Unit in Decimal is disabled for the item (Conversion_v1.0 doc)"
+          - "Multi Unit button opens ItemMultiUnitComponent for >2 units"
+        settings: ["ddl453 Multi Unit Required In Sale", "ddl4317 Multi Unit Required In Purchase", "ddl607 Enter conversion factor at billing", "ddl604 Set default purchase & sales unit?"]
+      - label: Unit in Decimal
+        id: deciaml (formControlName Decimal)
+        type: select
+        required: false
+        rules: ["No=0 / Yes=1; restricts decimal quantities during transactions"]
+      - label: HSN/SAC
+        id: hsn (autocompletehsn)
+        type: lookup
+        required: conditional
+        rules: ["Required when HSN/SAC Required? = Yes", "Create New in dropdown opens HSN/SAC master", "Excel import: 'HSN/SAC Code* column is minimum 4 and maximum 8 characters only.'"]
+        settings: ["ddl1026 HSN/SAC Required? (Yes in all 8 QA trades)"]
+      - label: Tax Category
+        id: taxxCategory (autocompletetaxxCategory)
+        type: lookup
+        required: true
+        rules: ["Decides the GST rate; tax history (item/IsTaxChangeHistoryExists) and date-wise change via Show Tax History button (GST_Update doc)"]
+      - label: Company (Agency)
+        id: txtcompName (modelAgency)
+        type: lookup
+        required: conditional
+        rules: ["Defaults to 'Others' (existing tests assert value Others); server creates ItemCompanyMaster 'Others' if none given (reviewer notes)", "Required when Agency Required? = Yes"]
+        settings: ["Item settings: Agency Required? (isAgencyRequired), Display Agency Column? (isAgencyVisibleInList)"]
+      - label: Salt
+        id: salt (modelSalt)
+        type: lookup
+        required: conditional
+        settings: ["ddl10005 Salt Master", "Item settings: Salt Required?"]
+        trades: ["Profile id 5 Salt default OFF for business types 8 Garment, 2 Automobile, 12 Mobile, 19 Computer Hardware", "QA baseline Salt Master = Yes only for Chemist"]
+      - label: Category
+        id: category (autocompletecategory)
+        type: lookup
+        required: conditional
+        settings: ["ddl1022 Category Master (Yes only in Grocery QA baseline)", "Item settings: Category Requried?"]
+      - label: Rack
+        id: rackAutoComplete
+        type: lookup
+        required: conditional
+        settings: ["Item settings: Rack Requried?", "Profile id 21 Rack default OFF (F) for Billing General(3) and Chemist(5), ON for others"]
+      - label: Country
+        id: countryname
+        type: lookup
+        required: conditional
+        settings: ["ddl4442 Required Country of origin in Item Master (No in all QA trades)"]
+      - label: Group (Multi Group / parameter group)
+        id: Groupname (autocompleteGroupname)
+        type: lookup
+        required: conditional
+        rules: ["Spacebar opens 'Groups' window to pick a parameter/serial group (careportal 307993)"]
+        settings: ["ddl6005 Parameters wise Inventory"]
+        trades: ["Parameter wise Inventory = Yes in Automobile, Computer Hardware, Garment, Mobile QA companies"]
+      - label: M.R.P
+        id: txtmrp (mrp)
+        type: number
+        required: false
+        settings: ["ddl802 Decimal for M.R.P.", "ddl4163 Billing rate greater then M.R.P on purchase"]
+      - label: Purchase Rate
+        id: txtprate (prate)
+        type: number
+        required: false
+        settings: ["ddl804 Decimal for Purchase Rate", "ddl803 Digits for Purchase Rate"]
+      - label: Cost
+        id: txtcost (cost)
+        type: number
+        required: false
+        settings: ["ddl806 Decimal for Cost"]
+      - label: Sale Rate
+        id: txtratea (ratea)
+        type: number
+        required: false
+        rules: ["Rate-A; Rate-B..Rate-H exist in DB/Excel (ratea..rateh); visible count via Rate Info configure  # unverified"]
+        settings: ["ddl808 Decimal for Sale Rate", "ddl4113 Default Billing Rate"]
+      - label: Item Disc 1 %
+        id: txtitemdiscount1 (ITEMDISC1)
+        type: number
+        settings: ["ddl1013 Item Discount Applicable? (Both/Purchase/Sale/No)"]
+      - label: Volume Disc. 1
+        id: txtvolumediscount (volumediscount)
+        type: number
+      - label: Max Disc%
+        id: txtMaximumDiscount (MaximumDiscount)
+        type: number
+      - label: Discount
+        id: ddldiscount (discount)
+        type: select
+        rules: ["Applicable=1 / No Discount=2"]
+      - label: Add. Charges
+        id: ddlAC (isAdditionalCharges)
+        type: select
+        rules: ["No/Yes; Yes enables Add. Charges % (txtACPer)"]
+      - label: Storage Type
+        id: ItemType
+        type: select
+        rules: ["Normal=1, Costly=2, 8° Storage=3, 24° Storage=4"]
+      - label: Color Type
+        id: txtcolortype (colortype)
+        type: select
+        rules: ["---Blank--- / Red / Blue / Green / Purple"]
+      - label: Multi Alias (Item Code)
+        id: txtItemCode (itemcode)
+        type: text
+        required: conditional
+        rules: ["Item Code Generation Auto fills code from item/GetItemCode; Self = typed", "Excel import API rejects a blank item code ('Item code can't be blank.') - import service sends '0'"]
+        settings: ["ddl1002 Item Code Required? (No / Only Transaction / Report & Transaction / Item code)", "ddl1003 Item Code Generation: (Auto/Self)"]
+      - label: Min. Quantity / Max. Quantity / Reorder Days / Reorder Qty
+        id: MinimumQuantity / MaximumQuantity / ReorderDays / ReorderQuantity
+        type: number
+        required: false
+        rules: ["Under Advance Info > Quantity (careportal 297130, 296541)", "Maximum level crossed indication in purchase/sale when stock goes above max (existing purchase test)"]
+      - label: Prohibited / Visibility / Minimum Margin
+        type: select
+        required: false
+        rules: ["Advance Info > Other Info; Prohibited bans the item user-wise; Visibility hides the item (careportal 296541)"]
+      - label: Negative (item-wise negative stock flag)
+        id: Negative (formControlName in createForm; html element id not confirmed)
+        type: select
+        required: false
+        rules: ["ItemMaster.Negative = 1 allows negative stock for that item when the transaction setting 'Stock Negative allowed' = Item wise (3)"]
+    buttons:
+      - "Save (F10) #btnSave (Update when editing)"
+      - "Clear (F9) #btnClear"
+      - "Close (Esc) #btnClose"
+      - "Switch Tab (F4) #btnswitchtab"
+      - "Back #btn-Back"
+      - "Multi Alias #btnMultiAlis"
+      - "Conversion / Multi Unit (opens ItemMultiUnitComponent)"
+      - "Configure: Storage Type #btnItemtype, Heading of GST #btnGStHeading, Additional field #additionalfield, Surcharge/Octroi/GST Cess #btnSurcharge1"
+      - "Show Tax History (GST_Update doc)"
+      - "Settings icon (item master Control Room popup; ESC saves)"
+    messages:
+      - text: "Duplicate Product Exist"
+        when: Same Product (packing off / product-only rule) already exists (e2e TC-0168 expects this or the next text)  # unverified
+      - text: "Packing is required for duplicate product names"
+        when: Same Product + Packing duplicate when packing is enabled (e2e TC-0168)  # unverified
+      - text: "Item already exists!"
+        when: Server duplicate item (StringResource ErrAdditemalreadyexits)
+      - text: "Barcode already exists!"
+        when: Server duplicate barcode / product+packing (StringResource ErrAdditembarcode)
+      - text: "Duplicate Barcode Found!"
+        when: New item with duplicate barcode while duplicates are not allowed (reviewer notes of ItemMasterDal)
+      - text: "Invalid Data."
+        when: Server invalid payload (ErrAddIteminvaliddata)
+      - text: "Item code is Duplicate"
+        when: Item Code entered already exists (itemDuplicateCheck on focusout / save, createitem.component.ts)
+      - text: "Duplicate <barcodeCaption> Found!"
+        when: Client barcode check on save; code builds "Duplicate " + barcodeCaption + " Found!" (caption comes from the barcode setting, normally 'Barcode')
+      - text: "AlertMsg.Transactionlock (text not found in KB)"
+        when: Save while data sync is enabled
+      - text: "Do you want to add item Opening"
+        when: After a successful save when Item Opening = Yes (partial text seen in existing tests)  # unverified
+    flows:
+      - "Create: Product -> Enter -> Packing -> Unit 1st (Space) -> [Unit-2 + Conversion] -> Unit in Decimal -> HSN/SAC -> Tax Category -> Company -> [Salt/Category/Rack] -> MRP / Purchase Rate / Cost / Sale Rate -> F10 Save"
+      - "Save sequence: itemDuplicateCheck -> checkDuplicate -> valiDateBarCodeForSave -> validateCustomRule -> item/Save -> item/SavePriceList -> insertItemOpening(itemlinkid) -> stockopeningbalance save"
+      - "After save with Item Opening = Yes: popup asks to add opening stock; Yes opens Opening window (Item Name, Store Name, Opening Qty.) or batch grid; No returns to list"
+      - "Modify: open from list, change, Update (F10); leaving with unsaved changes shows an Esc alert (formStatus -> showAlertOnEsc)"
+      - "Excel import of items: template columns Item Code, Barcode, Product*, Print Name, Packing, Unit-1*, Unit-2, Conversion, Unit In Decimal, HSN/SAC Code*, Tax Category*, Additional Cess %, Company*, SALT, Category, Rack, M.R.P., Purchase Rate, Cost, Rate-A..Rate-F ..."
+    rules:
+      - "Required (red asterisk) minimum: Product, Unit 1st, HSN/SAC (when required), Tax Category; Company falls back to Others"
+      - "Item master save writes ItemMaster, multi-unit, multi-code (alias), rack/branch mapping, HSN/category history; logs AuditTrail datatype 114"
+      - "Excel import length limits: Company* 300 chars, Category 40 chars, Rack 30 chars (itemmapping.ValidateExcel)"
+      - "Counter sale uses MRP as 'sale rate' (item-master-flow §20 salerate rule); with multi-unit on, exactly 2 units and rate-in-unit = 1, the stored rate is divided by the conversion"
+      - "Tax change effective from a date is kept in HSNCategoryChangeHistory; Ease Of GST / Revise MRP on tax change update many items"
+      - "Title literal: {{linkIdToBeEdited > 0 ? \"Modify Item\" : \"Create Item\"}} (createitem html)"
+      - "Sections: 'Basic Info' (item code, name, Multi Alias, Unit 1st / Unit-2 autocompletes, Conversion, HSN, sale type, View button) and an 'advanceinfo' checkbox (showAdvanceInfo) that shows Advance Info; Enter-navigation skips hidden Advance Info fields, with special handling for bustype 5"
+      - "Advance Info panels toggled from the item settings icon (itembatchsetting): isotherinfo, ispricedetails, ispurchasedetails, ispurchaseinfo, issaleinfo, issuppliesdetails, istaxinfo; registry 4526 Purchase Info, 4527 Tax info, 4528 Sale info, 4529 Other Info"
+      - "createForm controls confirmed: itemcode, secondUnitLinkId, packing, cessper, cessper2, itemmfrlinkid, narcotic, scheduleH, scheduleH1, scheduleDrugLinkid, PrescriptionRequired, unitalternatetext, alias, fullname, status (required), type (required), Barcode, RackNo, modelRack, racklinkid, Decimal, FastSearch, ItemType, saltlinkid, categorylinkid, AppRemark, ProductAlias, Negative, GroupMasters, SerialMaster, SerialType, startAutoNumbering (maxLength 5), structureName, SerialNumberStructureLinkid, DefaultSaleQuantity / DefaultPurchaseQuantity (number pattern), ITEMDISC1 / ITEMDISC2 / MaximumDiscount (maxValueAllowed 100), PurchaseDiscount"
+      - "Validators are mostly built at runtime from the Control Room item profile (32 setValidators / 12 clearValidators calls), so required flags differ per company/trade"
+      - "narcotic.valueChanges forces the value '1' (narcotic flag handling)"
+      - "Settings read on load: 4510 Additional field, 4107 BarCodeStyle"
+
+  # ------------------------------------------------------------------ MULTI UNIT
+  - name: Item Multi Unit window
+    route: (modal from Create Item)
+    menu: Create Item > Conversion / Multi Unit
+    purpose: Define more than two units with quantity and per-unit rates; default sale and purchase unit.
+    fields:
+      - label: Default Purchase Unit
+        id: DefaultPurchaseUnitLinkId
+        type: select
+      - label: Default Sale Unit
+        id: DefaultSaleUnitLinkid
+        type: select
+    grid_columns:
+      - label: Quantity
+        type: number
+        rules: ["Must be > 0 (AlertMsg.saleBillQty)", "Must be greater than the previous row's quantity (AlertMsg.convQty)"]
+      - label: Purchase Rate
+        type: number
+        rules: ["Purchase rate may not exceed sale rate when sale rate > 0 (AlertMsg.purchaseRat...)"]
+      - label: Sale Rate
+        type: number
+    rules:
+      - "Multi unit batch window in transactions also refuses Purchaserate > Salerate (Global.PRateValidation)"
+      - "Once a multi unit is used in transactions the window flags isMultiUnitItemUsed (edits limited)  # unverified"
+
+  # ------------------------------------------------------------------ OPENING STOCK
+  - name: Opening Stock (from Create Item)
+    route: (modal ItemOpeningCreateItem)
+    menu: Create Item > Save > Yes on opening prompt
+    purpose: Enter opening quantity for a new item.
+    fields:
+      - label: Item Name
+        type: text
+        required: true
+      - label: Store Name
+        type: select
+        required: true
+      - label: Opening Qty.
+        id: itemOpening
+        type: number
+        required: true
+    buttons: ["Save", "Close"]
+    rules:
+      - "Saves via stockopeningbalance/save (or batch grid for batch-wise trades)"
+      - "With Item Opening = No the prompt is not offered"
+    settings: ["ddl4334 Item Opening (Yes all trades)"]
+
+  - name: Opening Balance - Stock (store list -> item -> batch grid)
+    route: /mstr/opening-stock
+    menu: Master > Opening Balance > Stock
+    purpose: Enter or correct opening stock per store, item and batch.
+    grid_columns:
+      - label: Batch (or MRP for grocery)
+        type: text
+        rules: ["ItemBatchComponent grid: batch name (MRP for grocery), opening quantity (single or two-unit), MRP, purchase rate, cost, value, rates A-H, mfg/expiry date, barcode, optional parameter columns"]
+      - label: Opening Qty
+        type: number
+      - label: M.R.P / Purchase Rate / Cost / Value
+        type: number
+      - label: Mfg / Expiry date
+        type: date
+      - label: Barcode
+        type: text
+        rules: ["Duplicate batch barcode checked (billpurchase/barcodeduplicatecheck)"]
+    flows:
+      - "Store List (crawl shows Main Store, Scrap Store) -> pick store -> pick item (ItemWiseBatchComponent) -> batch grid -> Save (stockopeningbalance/savelist)"
+      - "Batch other options popup: Supplier name, Supplier Invoice, Invoice Date, Rate A-H"
+    rules:
+      - "Save writes batchmaster opening quantity and stock balance"
+      - "Opening stock entered here must equal the item list balance and the stock summary opening (see known issues MBC-5346)"
+      - "Without navigation data the screen redirects to /mstr/opening-stock"
+
+  # ------------------------------------------------------------------ SIMPLE MASTERS
+  - name: Unit
+    route: /mstr/unit
+    menu: Master > Inventory Master > Unit
+    purpose: Create/modify/delete units and link a UQC (GST unit code).
+    fields:
+      - label: Unit Name
+        id: txtUnitName (unitname)
+        type: text
+        required: true
+        rules: ["Required, min length check, max 10 characters"]
+      - label: UQC
+        id: addUnit (uqc)
+        type: lookup
+        required: false
+        rules: ["UQC list = Lookup type 1036 GetUQC (45 values); stored as UnitMaster.uqc; used by GSTR-1 HSN summary"]
+    grid_columns:
+      - label: Unit Name
+      - label: UQC
+      - label: Action
+    buttons: ["Create/F2", "Save (F10)", "Clear (F9)", "Close (Esc)"]
+    messages:
+      - text: "Data saved successfully !"
+        when: New unit saved (literal in add.unit.component.ts)
+      - text: "Data updated successfully !"
+        when: Unit modified
+    rules: ["Predefined units in a new company include BAG, BOTTLE, BOX, BUNDLE, CAN, CARTON, CM, DOZEN, GRAM, INJ, KG, KLR, KM, LITER, ML, MTR, NOS, PACK, PCS, QTL, SET, STRIP, TAB, TON, TUBE (crawl)", "Link Unit UQC screen /other/Linkuqc (Other Tools > Link Unit UQC) bulk-sets UQC"]
+
+  - name: HSN/SAC
+    route: /mstr/hsn
+    menu: Master > Inventory Master > HSN/SAC
+    purpose: Maintain HSN/SAC codes with GST rates and UQC.
+    fields:
+      - label: HSN/SAC (code)
+        id: inphsncode (hsn)
+        type: text
+        required: true
+      - label: HSN/SAC Name
+        id: inphsnname (hsnname)
+        type: text
+        required: true  # unverified
+      - label: SGST % / CGST % / IGST %
+        id: inpsgst / inpcgst / inpigst
+        type: number
+        rules: ["SGST blur recalculates (onSGSTChanged)  # unverified"]
+      - label: Type
+        id: itemtype
+        type: select
+      - label: UQC (Unit)
+        id: unittype
+        type: select
+      - label: CESS %
+        id: cess
+        type: number
+    grid_columns:
+      - label: Search By (Name / HSN Code)
+        type: select
+    buttons: ["Create/F2", "Save (F10)", "Clear (F9)", "Close (Esc)"]
+    messages:
+      - text: "HSN Code is required."
+        when: Open API (MargBooks.OpenAPIShared HSNService) save with blank code
+      - text: "HSN code [<code>] already exists."
+        when: Open API save with a duplicate code (case-insensitive)
+
+  - name: Category
+    route: /mstr/category
+    menu: Master > Inventory Master > Category
+    purpose: Item categories with default sale / purchase quantity.
+    fields:
+      - label: Category Name
+        id: txtCategoryName (name)
+        type: text
+        required: true
+      - label: Default Sale Qty.
+        id: txtDefaultSaleQuantity
+        type: number
+        rules: ["Default 0"]
+      - label: Default Purchase Qty.
+        id: txtDefaultPurchaseQuantity
+        type: number
+        rules: ["Default 0"]
+    buttons: ["Create/F2", "Save (F10)", "Clear (F9)", "Close (Esc)"]
+    flows: ["Delete: confirmation AlertMsg.deleteConfirmation (code comment: \"Are you sure you want to delete ?\") -> ActionType D -> AlertMsg.deleteRecord"]
+    settings: ["ddl1022 Category Master"]
+
+  - name: Salt
+    route: /mstr/salt
+    menu: Master > Inventory Master > Salt
+    purpose: Medicine salt/composition master (chemist/pharma).
+    fields:
+      - label: Salt Name
+        id: txtSaltName (name)
+        type: text
+        required: true
+      - label: More Info
+        id: purpose (moreoption)
+        type: checkbox
+    buttons: ["Create/F2", "Save (F10)", "Clear (F9)", "Close (Esc)"]
+
+  - name: Store
+    route: /mstr/store
+    menu: Master > Inventory Master > Store
+    purpose: Stores/godowns used by stock, transfer and physical stock.
+    fields:
+      - label: Store Name
+        id: txtStoreName (storename)
+        type: text
+        required: true
+        rules: ["Required, min length, max 45; live duplicate check while typing"]
+      - label: Store Code
+        id: txtStoreCode (storecode)
+        type: text
+        rules: ["max 20"]
+      - label: Address
+        id: txtaddress1..3
+        type: text
+        rules: ["max 45 each"]
+      - label: Maximum Store
+        id: txtstoreNo (storeNo)
+        type: number
+        rules: ["Control Room 57 Multi Store index 6: maximum number of stores (up to 999999); new store blocked in browser when count >= max"]
+      - label: "Rename :"
+        id: txtstoree (store)
+        type: text
+        rules: ["Renames the 'Store' caption everywhere (CR 57 index 3)"]
+    buttons: ["Create/F2", "Save (F10)", "Clear (F9)", "Close (Esc)"]
+    rules: ["Main Store and Scrap Store exist by default (crawl)", "Default Store setting ddl4099 = Main Store"]
+    settings: ["ddl6006 Multi Store", "ddl4099 Default Store"]
+
+  - name: Rack
+    route: /mstr/rack
+    menu: Master > Inventory Master > Rack
+    purpose: Racks per store; assigned in item master.
+    fields:
+      - label: Store Name
+        id: storeNameDrp (storelinkidObj)
+        type: lookup
+        required: true
+        rules: ["Defaults to the main store; 'create' entry opens Store"]
+      - label: Rack
+        id: name
+        type: text
+        required: true
+        rules: ["Required, min length, max 30; unique per store (server)"]
+    buttons: ["Create/F2", "+ Create Rack", "Save (F10)", "Clear (F9)", "Close (Esc)"]
+    rules: ["Rack caption renamable (CR 21 Rack Master index 3)"]
+
+  - name: Company (Agency)
+    route: /agency-master/action/create
+    menu: Master > Inventory Master > Agency
+    purpose: Item company/brand master (heading shows 'Create Company').
+    fields:
+      - label: Company name
+        id: txtCName (cname)
+        type: text
+        required: true
+      - label: Main Group
+        id: drpMainGroup
+        type: select
+        rules: ["Yes=1 / No=0"]
+      - label: Subgroup Required ?
+        id: subgroup (isSubGroup)
+        type: select
+      - label: More Option
+        id: drpMoreOption
+        type: checkbox
+    buttons: ["Save (F10)", "Clear (F9)", "Close (Esc)", "Back"]
+
+  - name: Manufacturer
+    route: /mstr/manufacturer
+    menu: Master > Inventory Master > Manufacturer
+    purpose: Manufacturer master.
+    fields:
+      - label: Name
+        id: txtName (name)
+        type: text
+        required: true
+    buttons: ["Create/F2", "+ Create Manufacturer", "Save (F10)", "Clear (F9)", "Close (Esc)"]
+
+  - name: Multi Group (parameter / serial wise group)
+    route: /item-master/parameterconfig
+    menu: Master > Inventory Master > Multi Group
+    purpose: Define parameter groups (size, colour...) or serial-number groups (IMEI) for parameter wise inventory.
+    fields:
+      - label: Group Name
+        id: txtGroupname
+        type: text
+        required: true
+      - label: Parameter Wise / Serial No. Wise
+        id: txtisParameter / txtserialwise (isserialwise)
+        type: checkbox
+      - label: Parameter Name
+        id: txtparamname
+        type: text
+      - label: Input Method
+        id: parammethod
+        type: select
+        rules: ["Manual=1 / Predefine=2 / Unique value=3"]
+      - label: Predefined Value
+        id: txtParamValue
+        type: text
+    buttons: ["Save Parameter", "Save (F10)", "Close (Esc)", "Back"]
+    rules:
+      - "Maximum 5 parameters per group ('You can use maximum 5 Parameter' note in docs)"
+      - "Serial no. wise group: manual or auto numbering; warranty months (MB_New_Dev_Parameter doc)"
+    settings: ["ddl6005 Parameters wise Inventory", "ddl4339 Discount parameter wise (Garment Yes)"]
+    trades: ["Garment: size/colour parameter group", "Mobile / Computer Hardware: serial/IMEI group"]
+
+  # ------------------------------------------------------------------ PRICE LIST
+  - name: Price List (Rate Master)
+    route: /item-master/price
+    menu: Master > Rate Master > Price List
+    purpose: View/update item rates in bulk; Export and Import of item price list Excel.
+    buttons: ["Create/F2", "Export", "Import", "Ledger (F4)", "Old Rates (F6)", "Substitute (F7)", "Salt (F8)", "Agency (F9)", "Category (Alt+F11)", "Available Stock", "Shortage Qty (*)"]
+    flows:
+      - "Export -> edit rates in Excel -> Import -> 'Import Bill' window -> Show Un-Match = All -> tick rates (or Select All) -> Save -> 'Item Mapping Bill No.' window -> Update (careportal 308184)"
+      - "Item price import screen /itempricelist-import has ticks for All, Cost, Mrp, PRate, RateA..RateH and ShowUnMatch"
+    rules: ["Update Changed Rate = Price List in a purchase sends the changed rate to the price list (existing purchase test; Jira MBC-17000 bug: it went to Sale Rate)"]
+    settings: ["ddl4142 Price List", "ddl3048/ddl3069 Update Changed Rate (No / Price List / Ask / Ask w/o Price List)"]
+
+  - name: Price List (Branch price master)
+    route: /companymaster/price
+    menu: Master > Branch Master > Price List
+    purpose: Named price lists (BranchPriceMaster / BranchPriceDetails) applied to branches.
+    fields:
+      - label: Price name
+        id: pricename
+        type: text
+        required: true  # unverified
+    flows: ["Create/F2 opens add popup -> grid of items with rates -> save (item/PriceListUpdate)", "Export (item/exportitemprice) / Import (item/importitemprice)"]
+
+  # ------------------------------------------------------------------ STOCK TRANSFER
+  - name: Store Transfer List
+    route: /transaction/stocktransferlist
+    menu: Stock Management > Stock Transfer
+    purpose: List store transfers by date with create/modify/delete.
+    fields:
+      - label: Search
+        id: searchItems
+        type: text
+    buttons: ["Create/F2", "Today / Custom date filter"]
+    settings: ["ddl4129 Stock Transfer (Control Room 'Store Transfer'; No in Billing General QA baseline, Yes elsewhere)"]
+
+  - name: Stock Transfer (create)
+    route: /transaction/stock
+    menu: Stock Management > Stock Transfer > Create/F2
+    purpose: Move stock between stores of the same company; no accounting entry.
+    fields:
+      - label: Date
+        id: txtbillDate17
+        type: date
+        required: true
+      - label: Challan No.
+        id: txtentryNo17 (entryNo)
+        type: text
+        required: true
+        rules: ["Auto generated, not editable; spec: 8 characters starting ST000001 and incremented (Store_Transfer_v1.0.0 spec; Jira shows 'ST000001')"]
+      - label: From Store
+        id: fromStore
+        type: select
+        required: true
+      - label: To Store
+        id: toStore
+        type: select
+        required: true
+        rules: ["Never lists the store chosen in From Store (crawl: From Main Store -> To offers only Scrap Store)"]
+      - label: Stock Type
+        id: stockType17
+        type: select
+        required: true
+        rules: ["Crawl options: Manual / All Stock", "Spec options: Only Expired, Near Expired, Exclude Expired, All Stock, Manual; expiry types appear only when expiry date is enabled (existing test)", "Spec: with BRK/EXP store as To Store 'Only Expired' is not offered  # unverified"]
+      - label: Bill Discount
+        id: txtbillDiscountPercentage17
+        type: number
+      - label: Bill Disc. Amt.
+        id: txtbillDiscountAmount17
+        type: number
+      - label: Bill Value
+        id: txtbillValue17
+        type: number
+      - label: "Configure: Stock Negative allowed"
+        id: negativeAllowed
+        type: select
+        rules: ["Yes=1 / No=2 / Item wise=3"]
+      - label: "Configure: Rates from master/batch"
+        id: rateFromMasterBatchDate
+        type: select
+        rules: ["Batchwise=0 / ItemWise=1 / No=2"]
+      - label: "Configure: Indicate if Billing Rate is Zero"
+        id: IndicateIfBillingRateIsZero
+        type: select
+    grid_columns:
+      - label: Item / Batch / Qty / Rate / Amount
+        type: grid
+        rules: ["Rate defaults from Default Billing Rate In Store Transfer (ddl4116, QA = Purchase Rate)", "Discount columns per ControlRoomStockTransferDiscount (StocktransferItemDiscount, StocktransferVolDisc)"]
+    buttons: ["Save (F10 / End) #btnSave17", "Save As Draft #btnDraft17", "Close (Esc) #btnEsc17", "Last Deal #lastDeal", "Back"]
+    flows:
+      - "Create: Date -> Challan No. auto -> From Store -> To Store -> Stock Type (Manual: pick items; All Stock: loads all stock) -> qty per line -> F10 Save"
+      - "Expired goods: transfer from Main Store to Scrap Store, then Brk/Exp Issue to supplier (careportal 301273)"
+      - "Modify: open from list, change, save - stock must move only once; Delete returns stock to From Store"
+    rules:
+      - "Stock leaves From Store and enters To Store per batch; StockTransfer row keeps FromStorelinkid, ToStorelinkid, Batchlinkid, Quantity, amount"
+      - "Item master rates are not changed by a transfer (existing test)"
+      - "Parameter details must travel with the stock in parameter-wise companies (MBC-18757)"
+      - "Multi-unit transfer in Unit 2 must value at Unit 2 rate (MBC-14611)"
+
+  # ------------------------------------------------------------------ PHYSICAL STOCK
+  - name: Physical Stock (list)
+    route: /transaction/physicalstocklist
+    menu: Stock Management > Physical Stock
+    purpose: List physical stock vouchers; Process Data applies the counted stock.
+    grid_columns:
+      - label: Voucher No
+      - label: Date
+      - label: Store Name
+      - label: User Id
+      - label: Status
+      - label: Action
+      - label: Download
+    buttons: ["Process Data (F10) #btn-Process Data", "Create/F2"]
+    flows:
+      - "Process: tick the voucher -> Process Data -> stock adjusted to the counted quantity (careportal 302895, 302941)"
+      - "Change a processed voucher: roll back (confirm Yes) -> Edit -> Update/F10 -> tick -> Process Data again"
+      - "Delete: select voucher -> delete (PhysicalStock/Delete)"
+    settings: ["ddl4130 Physical Stock (Yes in all QA trades)"]
+
+  - name: Create Physical Stock
+    route: /transaction/physicalstock
+    menu: Stock Management > Physical Stock > Create/F2
+    purpose: Record counted stock per store and item/batch.
+    fields:
+      - label: Voucher No.
+        id: txtVoucherNo (entryNo)
+        type: text
+        required: true
+      - label: Date
+        id: txtPhysDate
+        type: date
+        required: true
+      - label: Store
+        id: fromStore (tmp_StoreName)
+        type: select
+        required: true
+      - label: Type
+        id: Item (Type)
+        type: select
+        rules: ["Product=1 / Category=2 / Company=3 / Rack=4 / Manual / Barcode (crawl text 'Product Category Company Rack Manual Bar...')"]
+      - label: Remark
+        id: txtRemark (remark)
+        type: text
+      - label: Barcode (grid)
+        id: txt-Barcode-0
+        type: text
+    grid_columns:
+      - label: Quantity as per Book
+        type: number
+        rules: ["Read only: software stock"]
+      - label: Quantity as per Actual
+        type: number
+        rules: ["User enters the counted quantity"]
+      - label: Difference
+        type: number
+        rules: ["Actual minus Book"]
+    buttons: ["Save (F10) #btn-Save", "Close (Esc)", "Import (F11) #btn-Import", "Download Template", "BulK Upload", "Back"]
+    flows:
+      - "Date -> Store -> Type (Item/Company/Category/Rack) -> tick items -> enter actual qty -> Save -> list -> Process Data"
+      - "Excel: Download Template -> fill actual qty -> Import -> Save -> Process Data (careportal 302941)"
+      - "Bulk Upload runs in background and e-mails on completion (ExcelDataImport/ProcessBulkPhysicalStock)"
+    rules:
+      - "Save does not change stock; only Process Data does (PhysicalStock/Process -> Usp_ProcessPhysicalStock, stock correction)"
+      - "Save is blocked when data sync is enabled (AlertMsg.Transactionlock)"
+      - "Attachments allowed when attachment setting is on"
+
+  # ------------------------------------------------------------------ CONVERSION
+  - name: Conversion - One To Many / Many To One
+    route: /purchase/onetomany , /purchase/manytoone
+    menu: Stock Management > Conversion > One To Many / Many To One
+    purpose: Repack one item into several (e.g. 100 kg sugar into 1 kg / 5 kg packs) or combine.
+    buttons: ["Create/F2", "+ Create One To Many"]
+    rules:
+      - "Enable via Control Room 'One to Many & Many to One required?' then Configure > Conversion Entry (Don't Effect A/c ...) (Conversion_v1.0 doc)"
+      - "Sub-items carry Conversion (e.g. 1 and 5) relative to the main item's unit"
+      - "Sold variants reduce the total stock automatically"
+
+  # ------------------------------------------------------------------ REPORTS
+  - name: Stock Summary / Current Stock Status (stock reports)
+    route: /report/stocksummary/:type (also /stocksummary/:type)
+    menu: "Inventory Report > Stock Report > (Near Expired Stock, Minimum Stock, Maximum Stock, Batch-Wise Stock, Stock Summary Parameter wise ...)"
+    purpose: One engine for 20+ stock views; :type selects the report (sm-default = Stock Summary).
+    titles:
+      - "sm-default -> 'Stock Summary'"
+      - "'Stock Summary : Dump'"
+      - "'Stock Summary : Expired'"
+      - "'Stock Summary : Near Expiry ' (trailing space in code)"
+      - "'Stock Summary : Age Wise'"
+      - "'Stock Summary : Valuation'"
+      - "'Stock Summary : Batch Wise'"
+      - "'Stock Summary : Negative Stock'"
+    menu_rows:
+      - "Minimum Stock -> /report/stocksummary/sm-minimum (menu id 142659306)"
+      - "Maximum Stock -> /report/stocksummary/sm-maximum (142659307)"
+      - "Batch-Wise Stock -> /report/stocksummary/sm-batchwise (142659308)"
+      - "Stock Summary Parameter wise -> /report/stock-parameter (142659309)"
+      - "Shortage Report -> /report/shortagereports/st-default"
+    fields:
+      - label: Store
+        id: storeLinkId / storeLinkids
+        type: select
+    grid_columns:
+      - label: Opening / Inward / Outward / Closing (qty and value)
+        type: number
+        rules: ["Default report computes opening, inward, outward, closing and values; Unit 1/Unit 2 columns (Unit1Name, Unit1Qty, Unit2Name, Unit2Qty) when unit-wise", "Columns are sent by the server (ReportColumn), not hard-coded in Angular; server row fields include InwardQtyNum, OutwardQtyNum, opening and closing", "Unit2Qty caption: 'Unit 2 Closing Qty'"]
+    buttons: ["Excel", "PDF", "Print", "Back"]
+    rules:
+      - "Stock report unit setting ddl606 (Default / Multicolumn) and Stock show in Unit ddl610 (Unit 1 / Both; Chemist QA = Both)"
+      - "Batch-wise report uses closing qty with conversion; parameter-wise reads setting 4406"
+      - "Store transfer stock is included per store (StockSummaryStoreTransferItemWise)"
+    settings: ["ddl606 Stock report unit", "ddl610 Stock show in Unit"]
+
+  # ------------------------------------------------------------------ BARCODE
+  - name: Barcode Generation List
+    component: BarcodeGenerateListComponent
+    route: /barcodegeneratelist (other.masters.module)
+    purpose: List of barcode generation orders (order no + date); print them later through Print Barcode.
+    grid_columns:
+      - label: grid barCodeGenerateGrid (order rows)
+    buttons:
+      - "Create -> /barcodegenerate"
+      - "Export (MargExcelDataExport/ExportSalePurchase)"
+      - "Print -> /report/printbarcode/type"
+    settings: ["ddl4381 BarCode Generate"]
+  - name: Barcode Generation (create)
+    component: BarcodeGenerateComponent
+    route: /barcodegenerate
+    purpose: One generation order with items/batches and label quantities.
+    fields:
+      - label: Order Date
+        id: orderdate (formControlName)
+        type: date
+      - label: Order No
+        id: orderno (formControlName)
+        type: text
+    grid_columns:
+      - label: grid barcodegrid (items to generate)
+    rules:
+      - "Parameter-wise items open PurchaseParameterInvetoryComponents to choose parameters"
+      - "Save -> Item/InsertBarCodeGeneration writes Barcodegenerate, ItemParameterDataLink, ItemParameterLink"
+      - "Printed later through Print Barcode with the default label template (module doc)"
+  - name: Print Barcode
+    component: PrintBarcodeComponent
+    route: /printbarcode , /printbarcode/:type (also /report/printbarcode, /menu/printbarcode)
+    menu: "Accounts _Report > Misc. Report > Print Barcode"
+    purpose: Choose items/batches and print quantity, then print labels with a template.
+    heading: "Barcode Printing"
+    fields:
+      - label: Print Criteria
+        id: Type (formControlName)
+        type: select
+      - label: Search
+        id: searchItems
+        type: text
+      - label: Store
+        id: fromStore / Storelinkid
+        type: select
+    grid_columns:
+      - label: Product
+      - label: Packing
+      - label: Print Qty
+        type: number
+    buttons:
+      - "Print -> BarcodeFormat modal (title 'Print Barcode', control templateLinkId) -> PrintTemplate/PrintBarCodeTemplate"
+
+  # ------------------------------------------------------------------ RACK MANAGEMENT
+  - name: Rack Management
+    component: RackManagementComponent (selector rack-management)
+    route: /rack-management (other.masters.module)
+    purpose: Assign racks to items in bulk (branch wise), with Excel import/export.
+    buttons: ["Import (upload Excel)", "Export (MargExcelDataExport/BranchRackManagement)", "Save (Item/BranchRackManagementSave -> proc BranchItemwiseRackManagementUpdate)"]
+    rules:
+      - "Grid loads from Item/RackManagement (ItemMaster, RackMaster, RackManagement, BranchAgencyItem)"
+      - "Save updates ItemMaster, RackManagement, RackMaster and ItemCommanSearch"
+      - "Rack caption comes from Control Room rack setting rackNoText (ContRoomSettingRack); Rack field in item master shows when profile rackNo == 'T'"
+
+  # ------------------------------------------------------------------ BOM
+  - name: Bill of Material (BOM master)
+    component: BillofMaterialmasterComponent (src/app/Component/Transaction/InverntoryTransaction/billofmaterialmaster.ts)
+    purpose: Recipe of a finished item - raw materials consumed, by-products and additional cost.
+    fields:
+      - label: BOM Name
+        id: bomname (BomForm)
+        type: text
+        required: true
+        rules: ["max 50", "duplicate checked via BOMMaster/CheckDuplicateData"]
+      - label: Item Name
+        id: itemname
+        type: lookup
+        required: true
+        rules: ["BOMMaster/CheckDuplicateItem on item selection"]
+      - label: Qty
+        id: qty
+        type: number
+        required: true
+      - label: Direct Issue
+        id: directIssue
+        type: checkbox
+        rules: ["default false"]
+    grid_columns:
+      - label: "Raw Materials Comsumed (spelling as in html) - S.No (sno), Item Name (itemLinkID), Qty (quantity), Unit (unit), Rate (saleorpurchase), Action"
+      - label: "By-Product Generated - same columns"
+      - label: "Addition Cost - S.No, Ledger Name (ledgerLinkid), Est. Cost (salePurchaseRate), Action"
+    rules:
+      - "Save -> BOMMaster/Save writes BomMaster, BomItemDetail, BomLedgerDetail"
+      - "Parameter-wise items pick parameters via BillPurchase/ParameterConfigDetails"
+  # ------------------------------------------------------------------ ADDED 2026-12-03 (completeness pass, from code-kb; no UI check)
+  - name: Batch Master / Batch-wise Opening (Item Batch)
+    component: ItemBatchComponent (+ ItemWiseBatchComponent item picker)
+    route: /mstr/batch-item
+    menu: null  # unverified
+    purpose: >-
+      Create/modify batches and batch opening stock of an item (batch, expiry, MRP, rates, barcode, serial / parameter).
+      API StockOpeningBalance/List, /SaveList (save), /Save (delete/cancel); the item picker list uses proc dbo.usp_MultiunitBatch.
+    fields:
+      - {label: "Batch grid", id: "batchItemForm / grid", type: ag-grid, required: false, rules: "multi-unit columns when multiunit is on (Item/MultiUnitList); grocery mode (isGrocery) treats the batch as MRP", settings: [], trades: all}
+      - {label: "Supplier", id: supplier, type: autocomplete, required: false, rules: "Ledger/List"}  # unverified label/id
+      - {label: "Barcode", id: barcode, type: text, required: false, rules: "duplicate check GET BillPurchase/BarcodeDuplicateCheck (and BarcodeDuplicateCheckParameter)", settings: [], trades: all}
+      - {label: "Serial / parameter no.", id: serial, type: text, required: false, rules: "duplicate checks CheckDplicateParaSerialNumberItemwise / CheckDplicateParaMultiSerialNumberItemwise; series from Group/GetSerial", settings: [], trades: "parameter inventory (garment/mobile)"}
+    buttons:
+      - {label: Save, action: saveBatchData}
+      - {label: Delete, action: deleteOrCancelBill}
+    messages: []
+    flows:
+      - "Pick item -> add batch with expiry and MRP -> Save -> the batch appears in the sale batch popup."
+    rules:
+      - "Financial years are loaded (Company/GetFinancialYears); purpose assumed: opening belongs to the first year."  # unverified
+  - name: Tax Category Master
+    component: TaxCategoryComponent (+ AddTaxCategory modal)
+    route: /mstr/taxcategory
+    menu: null  # unverified
+    purpose: "Tax category list (TaxCategoryMaster). A tax category is linked to a sale type (taxcategorymaster.salePurTypeLinkID = saletypemaster.linkid); items link via taxcategorylinkid (Hsn.GetHsnWithGst)."
+    fields:
+      - {label: Search, id: searchItems, type: text, required: false, settings: [], trades: all}
+    buttons:
+      - {label: Create, action: openAddPopup}
+    messages: []
+    flows: []
+    rules:
+      - "Rate-wise GST configuration is a separate modal (GstWiseRateComponent: GstRateWise/GetRatewiseGstConfiguration, InsertGstRateWise, Reactivesetting)."
+  - name: Combo Pack
+    component: AddComboPack
+    route: /mstr/addcombopack
+    menu: null  # unverified
+    purpose: "Define a combo (several items sold as one). API ComboPack SaveUpdate -> tables ComboHeader, ComboItemDetails (+ ItemImage)."
+    fields:
+      - {label: "Combo name", id: comboName, type: text, required: true}  # unverified required
+      - {label: "Entry No", id: entryNo, type: text, required: false, rules: "maxLength 16", settings: [], trades: all}
+      - {label: "Barcode", id: barCode, type: text, required: false, rules: "maxLength 20", settings: [], trades: all}
+      - {label: "Item Code", id: itemCode, type: text, required: false, rules: "maxLength 10", settings: [], trades: all}
+      - {label: "Quantity (grid)", id: quantity, type: number, required: true, rules: "maxLength 8, 2 decimals"}  # unverified required
+      - {label: "Rate (grid)", id: rate, type: number, required: false, rules: "maxLength 10, 2 decimals", settings: [], trades: all}
+      - {label: "Image", id: uploadFile, type: file, required: false, rules: "default assets/images/combo.png", settings: [], trades: all}
+    buttons: []
+    messages: []
+    flows: []
+    rules:
+      - "Jira touching ComboPack save: MBC-14444."
+  - name: Reorder Report
+    component: ReorderItemComponent
+    route: /report/reorder
+    menu: "Inventory Report > Reorder"  # unverified
+    purpose: >-
+      Suggests order quantities and can create a Purchase Order (openPurchaseOrder). API POST Reorder/GetReport,
+      Reorder/GetSupplierAgency, Reorder/MonthWiseData, BillPurchase/LastPurchaseDetails; saves its own settings with Profiler/Save.
+    fields:
+      - {label: "Reorder formula / days", id: "ReorderFormulaMultiple, formula, days", type: text, required: false, rules: "focusout handlers onFocusOutFormula / onFocusOutDays", settings: [276, 277, 278, 279, 280], trades: all}
+      - {label: "Supplier / Agency / Category", id: "openLedger / openAgency / opencategory", type: multiselect, required: false, settings: [], trades: all}
+    buttons:
+      - {label: "Show (Enter)", action: getReorderData}
+      - {label: "Purchase Order", action: openPurchaseOrder}
+      - {label: "Branch consolidated Excel", action: BranchConsolidateDataExport}
+    messages: []
+    flows:
+      - "Run report -> adjust qty -> Purchase Order -> the PO opens prefilled."  # unverified
+    rules:
+      - "Control Room (ProfileString): 276 Less Purchase Order, 277 Less Sale Order, 278 Less Purchase Challan, 279 Less Sale Challan (default F each), 280 Reorder Based On (0 Sale Basis, 1 Minimum; default 0)."
+  - name: Narcotic / NDPS Report
+    component: NarcoticReportComponent
+    route: /report/narcotic/:type , /report/narcotic/:type/:urldata
+    menu: "Inventory Report > Narcotic"  # unverified
+    purpose: "Narcotic sale/purchase register with NDPS and TB sub-types. Sends CmpyBussinessType (the trade) to the API."
+    fields:
+      - {label: "Sale / Purchase", id: SaleorPurchaseNarcotics, type: radio, required: false, settings: [], trades: "chemist/pharma"}
+      - {label: "Store", id: storeLinkId, type: select, required: false, settings: [], trades: all}
+    buttons:
+      - {label: "Export PDF / Excel, Print, Email, WhatsApp", action: standard report toolbar}
+    messages: []
+    flows: []
+    rules:
+      - "ReportType.NarcoticNdps -> Global.apiReport.ndpsReport; NarcoticTB -> TB report; otherwise Global.apiReport.narcoticReport (narcotic.report.component.ts:160-237)."
+      - "Item master report routes /item-master/report/ndps and /item-master/report/tb also exist (ItemMasterComponent)."
+      - "Print/Export buttons follow the role right named 'Narcotic Report'."
+  - name: Patient / Doctor Report
+    component: PatientReportComponent , DoctorReportComponent
+    route: /report/patient/:type , /report/patient/:type/:urldata , /report/doctor/:type , /report/doctor/:type/:urldata
+    menu: "Inventory Report > Patient / Doctor"  # unverified
+    purpose: "Patient-wise and doctor-wise sale reports (chemist/pharma). Mobile API twin uses proc dbo.usp_mob_Patient_Doctor_report."
+    fields:
+      - {label: "Store", id: storeLinkId, type: select, required: false, settings: [], trades: "chemist/pharma"}
+      - {label: "Branch", id: branchChange, type: select, required: false, rules: "multi-branch dropdown", settings: [], trades: all}
+    buttons:
+      - {label: "Export PDF / Excel, Print, Email, WhatsApp", action: standard report toolbar}
+    messages: []
+    flows:
+      - "Sale bill with patient and doctor -> report shows the bill under that patient / doctor -> double-click drills to :urldata."  # unverified
+    rules:
+      - "Uses the Control Room decimal length (decimalLen) for amounts."
+  - name: Gross Profit / Loss Report
+    component: GrossProfitLossReportFilterComponent (filter) + GrossProfitLossReportComponent (result)
+    route: /report/grossProfitLoss , /report/grossreport/:type
+    menu: "Management Report > Gross Profit"  # unverified
+    purpose: "Profit per bill/item from sale value against cost."
+    fields:
+      - {label: "Calculation", id: calcType, type: select, required: true, rules: "1 Gross Profit, 2 Gross Loss, 3 All", settings: [], trades: all}
+      - {label: "Report type", id: reportType, type: select, required: true, rules: "1 Summary, 2 Detailed", settings: [], trades: all}
+      - {label: "Date", id: dateType, type: select, required: true, rules: "1 Today, 2 This Week, 3 This Month, 4 Previous Month, 5 This Year, 6 Custom", settings: [], trades: all}
+      - {label: "Operator / criteria selects", id: "operatorType, select3..select7, IsMore", type: select, required: false, settings: [], trades: all}
+    buttons:
+      - {label: OK, action: onClickOk}
+    messages: []
+    flows: []
+    rules: []
+  - name: Shortage Report
+    component: ShortageReportComponent
+    route: /report/shortagereports/:type
+    menu: "Inventory Report > Shortage"  # unverified
+    purpose: "Items marked short (ShortageStock); standard report toolbar."
+    fields:
+      - {label: "Store", id: storeLinkId, type: select, required: false, settings: [], trades: all}
+    buttons:
+      - {label: "Export PDF / Excel, Print, Email, WhatsApp", action: standard report toolbar}
+    messages: []
+    flows: []
+    rules: []
+  - name: Stock Dump / Parameter / Serial stock (filter screens)
+    component: PendingChallanReportComponent (filter) + StockSummaryParameter (result)
+    route: /report/stock-dump , /report/stock-parameter , /report/stock-serial (results /:type and /:type/:urldata)
+    menu: null  # unverified
+    purpose: "The pending-challan filter component is reused as the filter for these three stock reports; results open in StockSummaryParameter."
+    fields: []
+    buttons: []
+    messages: []
+    flows: []
+    rules: []
+
+settings:
+  - id: ddl4334
+    name: Item Opening
+    values: No / Yes
+    default: Yes (registry 4334 stored default T for every business type)
+    effect: Offers the opening stock prompt after saving a new item.
+  - id: ddl474
+    name: Barcode Required
+    values: Master wise / Batch wise / Multiple / Serial wise / No (item settings also Parameter wise)
+    default: No; Chemist QA = Batch wise; Garment QA = Parameter wise
+    effect: Where the barcode lives (item, batch, parameter, serial) and whether Barcode shows in Create Item.
+  - id: ddl4107
+    name: Barcode Numbering Style
+    values: Automatic / Manual
+    default: Automatic (all QA trades)
+    effect: Automatic pre-fills the next barcode in Create Item.
+  - id: ddl1006
+    name: Barcode Duplicate allowed?
+    values: No / Yes
+    default: No (all QA trades)
+    effect: No = duplicate barcode refused on item save.
+  - id: ddl4381
+    name: BarCode Generate
+    values: No / Yes
+    default: No
+    effect: Barcode Generation screen (route /barcodegeneratelist, BarcodeGenerateListComponent; menu path not confirmed).
+  - id: ddl6014
+    name: Barcode Management
+    values: No / Yes
+    default: No; Garment QA = Yes
+    effect: Barcode management features.  # unverified
+  - id: ddl1002
+    name: Item Code Required?
+    values: No / Only Transaction / Report & Transaction / Item code
+    default: No (all QA trades)
+    effect: Shows item code; with Product Name Duplicate Allowed = Yes duplicates need item code != No.
+  - id: ddl1003
+    name: "Item Code Generation:"
+    values: Auto / Self
+    default: Self
+    effect: Auto fills item code from item/GetItemCode.
+  - id: ddl1008
+    name: Packing Required?
+    values: No / Yes
+    default: Yes (all QA trades)
+    effect: Shows Packing; duplicate check uses Product + Packing.
+  - id: ddl1026
+    name: HSN/SAC Required?
+    values: No / Yes
+    default: Yes (all QA trades)
+    effect: HSN/SAC mandatory in Create Item.
+  - id: ddl1022
+    name: Category Master
+    values: No / Yes
+    default: No; Grocery QA = Yes
+    effect: Shows Category in item master.
+  - id: ddl10005
+    name: Salt Master
+    values: No / Yes
+    default: No; Chemist QA = Yes
+    effect: Shows Salt in item master.
+  - id: ddl4442
+    name: Required Country of origin in Item Master
+    values: No / Yes
+    default: No
+    effect: Country field required in Create Item.
+  - id: ddl4510
+    name: Item Master
+    values: No / Yes
+    default: No
+    effect: Optional (additional) fields in item master (Control Room 4510 = master optional fields, client only).
+  - id: ddl453
+    name: Multi Unit Required In Sale
+    values: No / Yes
+    default: No; Chemist and Grocery QA = Yes
+    effect: Multi-unit columns in sale.
+  - id: ddl4317
+    name: Multi Unit Required In Purchase
+    values: No / Yes
+    default: No
+    effect: Multi-unit columns in purchase.
+  - id: ddl607
+    name: Enter conversion factor at billing
+    values: No / Yes
+    default: Yes
+    effect: Conversion can be entered in the bill.
+  - id: ddl604
+    name: Set default purchase & sales unit?
+    values: No / Yes
+    default: Yes
+    effect: Default units in multi-unit window.
+  - id: ddl603
+    name: Set Unitwise Sales/Purchase rate?
+    values: No / Yes
+    default: No
+    effect: Rates per unit in multi-unit window.
+  - id: ddl608
+    name: Rate in Unit in Sale?
+    values: Unit1 / Unit2
+    default: Unit2
+    effect: Unit the sale rate refers to.
+  - id: ddl4319
+    name: Rate In Unit in Purchase?
+    values: Unit1 / Unit2 / Ask
+    default: Unit2
+    effect: Unit the purchase rate refers to; also used by stock reports.
+  - id: ddl609
+    name: First Wait in Unit
+    values: Unit 1 / Unit 2
+    default: Unit 1
+    effect: Cursor waits first on this unit's quantity.
+  - id: ddl610
+    name: Stock show in Unit
+    values: Unit 1 / Both
+    default: Unit 1; Chemist QA = Both
+    effect: Stock display in lists/reports.
+  - id: ddl606
+    name: Stock report unit
+    values: Default / Multicolumn
+    default: Default
+    effect: Unit columns in stock reports.
+  - id: ddl4198
+    name: Decimal for Quanity
+    values: 2 / 3
+    default: 2; Computer Hardware QA = 3
+    effect: Quantity decimals.
+  - id: ddl6005
+    name: Parameters wise Inventory
+    values: No / Yes
+    default: Yes in Automobile, Computer Hardware, Garment, Mobile QA; No in Billing General, Chemist, Grocery, Pharma Distribution
+    effect: Multi Group parameters/serials on items, purchase, sale, opening, transfer, physical stock.
+  - id: ddl6006
+    name: Multi Store
+    values: No / Yes
+    default: Yes
+    effect: Store master, store columns and Store Transfer.
+  - id: ddl4099
+    name: Default Store
+    values: Main Store / Scrap Store
+    default: Main Store
+    effect: Default store in transactions.
+  - id: ddl4129
+    name: Stock Transfer (design name "Store Transfer")
+    values: No / Yes
+    default: Yes; Billing General QA = No
+    effect: Shows Stock Management > Stock Transfer.
+  - id: ddl4130
+    name: Physical Stock
+    values: No / Yes
+    default: Yes
+    effect: Shows Stock Management > Physical Stock.
+  - id: ddl516
+    name: Stock Issue
+    values: No / Yes
+    default: Yes
+    effect: Shows Sale > Stock Issue.
+  - id: ddl515
+    name: Stock Recieve
+    values: No / Yes
+    default: Yes
+    effect: Shows Purchase > Stock Receive.
+  - id: ddl4308
+    name: Skip batch window (if batch < 2)
+    values: No / Yes
+    default: No
+    effect: With one batch the batch window is skipped.
+  - id: ddl4116
+    name: Default Billing Rate In Store Transfer
+    values: Cost / Extra+Cost / M.R.P. / Purchase Rate / A-Rate..H-Rate
+    default: Purchase Rate
+    effect: Rate filled in store transfer lines.
+  - id: ddl3045
+    name: Rates Pick from Item Master or Batch (sale)
+    values: Batchwise / ItemWise (QA also shows "mrp wise")
+    default: Chemist and Pharma Distribution = Batchwise; Grocery = mrp wise; others ItemWise
+    effect: Where billing rates come from.
+  - id: ddl3046
+    name: Batch Window Index on
+    values: Expiry / MFG Date / FIFO Date / Batch Name
+    default: FIFO Date
+    effect: Batch window sort order.
+  - id: ddl4327
+    name: Merge Batch Required?
+    values: No / Yes
+    default: No
+    effect: Merges batches.  # unverified
+  - id: ddl4142
+    name: Price List
+    values: No / Yes
+    default: Yes
+    effect: Price list feature.
+  - id: ddl1013
+    name: Item Discount Applicable?
+    values: Both / Purchase / Sale / No
+    default: Both
+    effect: Item discount fields in item master and bills.
+  - id: ddl802 / ddl804 / ddl806 / ddl808 / ddl809 / ddl4162
+    name: Decimal for M.R.P. / Purchase Rate / Cost / Sale Rate / Amount / Decimal All.
+    values: 0..8
+    default: 2
+    effect: Decimals shown/allowed for rates in item master and bills.
+  - id: negativeAllowed (Configure popup per transaction; profile field 151 for sale)
+    name: Stock Negative allowed
+    values: Yes (1) / No (2) / Item wise (3)
+    default: per transaction type; Purchase Return and Purchase Return Challan user power default 0  # unverified
+    effect: No refuses quantity above stock (not for Brk/Exp receive); Item wise uses ItemMaster.Negative = 1.
+  - id: CR 57
+    name: Multi Store (rename + maximum stores)
+    values: caption text; max store count up to 999999
+    default: "Store"
+    effect: Store caption and new-store limit.
+  - id: CR 21
+    name: Rack Master (rename)
+    values: caption text
+    default: "Rack"
+    effect: Rack caption in grids/forms.
+
+known_issues:
+  - "MBC-17469 (MB-038597): requirement to show the existing item name when a barcode/item code is duplicate, e.g. 'Barcode already exists for item: ABC Product Name.'"
+  - "MBC-13586 / MBC-12579 / MBC-16806: 'Duplicate barcode' error on item create although the barcode is not visible anywhere (deleted item kept the barcode)"
+  - "MBC-16257: sale says barcode not available while purchase says duplicate barcode"
+  - "MBC-14383: Unit 1 PCS / Unit 2 BOX, opening 10 showed 0.042 instead of 240 pcs and opening vanished"
+  - "MBC-16946 / MBC-16989 / MBC-16929: Chemist opening stock in pcs saved as decimal strips; supermarket multi-unit opening auto-fills unit 2"
+  - "MBC-3055: batch-wise opening for several batches - first batch shows last batch's qty"
+  - "MBC-12759: multi unit disabled but item list/opening import still applies conversion"
+  - "MBC-5346 / MBC-15581: item list balance differs from stock summary until refresh"
+  - "MBC-13576: Store transfer with Stock Type All gives a wrong bill value vs Manual"
+  - "MBC-18273: All Stock transfer loaded 210 of 316 items"
+  - "MBC-18757: Garment All Stock transfer did not carry parameter details"
+  - "MBC-14611: transfer in unit 2 valued at unit 1 amount"
+  - "MBC-12351: stock mismatch after store transfer then sale bill"
+  - "MBC-16790: amount changes on Enter in Main -> Scrap store transfer"
+  - "MB-36903 (support): transfer of expired qty to scrap store made stock negative"
+  - "MBC-3510 / MBC-3513: physical stock entry did not load all batches"
+  - "MBC-12846: physical stock shows batches missing from item master"
+  - "MBC-18841 (To Do): physical stock bulk process renames batch numbers to numbers"
+  - "MBC-3774 / MBC-13042: physical stock bulk upload e-mail says done but stock not updated"
+  - "MBC-17080: batch stock still shown after physical stock set it to 0"
+  - "MBC-17000: purchase rate updated via Price List went to Sale Rate instead of cost/purchase rate"
+  - "MBC-15768: sale rate not updated in item list from rate update"
+  - "MBC-7263 / MBC-3487: item delete says 'being used' while stock shows zero"
+  - "MBC-3711: after deleting an item line in bill modify, re-adding it says 'Stock not available'"
+  - "MBC-4575: item master conversion data update"
+
+test_ideas:
+  - "Create item with only mandatory fields per trade: Chemist needs Salt (Salt Master Yes), Grocery shows Category, parameter trades show Group; HSN/SAC required everywhere in QA"
+  - "Duplicate rules: same Product + same Packing refused; same Product + different Packing allowed; with Packing Required? = No the product name alone is the key"
+  - "Product Name Duplicate Allowed? = Yes only works when Item Code Required? is not No"
+  - "Barcode: Automatic style pre-fills and increments; Manual needs typing; Duplicate allowed No refuses a second item; deleting an item must free its barcode (known bug)"
+  - "Empty Product + F10 must not call item/Save and must mark Product invalid"
+  - "Conversion + Unit in Decimal: with Multi Unit on, adding conversion disables decimal"
+  - "Multi Unit window: quantity 0 refused; quantity not greater than previous row refused; purchase rate > sale rate refused"
+  - "Opening stock after create: Yes -> qty -> item list balance = qty in Unit 1 (check 10 boxes x 24 = 240 pcs, MBC-14383)"
+  - "Batch-wise opening with 2+ batches keeps each batch's own qty (MBC-3055)"
+  - "Item delete with stock is refused client-side; item used in a bill is refused by server with \"Item is being used, you can't delete!\""
+  - "Store transfer: To Store never lists From Store; Challan No auto and read-only; stock moves From -> To exactly once on save, edit and re-save; delete restores"
+  - "Store transfer Stock Type All vs Manual must give the same bill value for the same items (MBC-13576)"
+  - "Store transfer in Unit 2 values at Unit 2 rate (MBC-14611)"
+  - "Stock Negative allowed = No refuses transfer/issue qty above stock; Item wise follows the item's Negative flag"
+  - "Physical stock: Save alone does not change stock; Process Data does; Difference = Actual - Book; rollback then edit then process again"
+  - "Physical stock Excel template import and bulk upload update stock and keep batch names"
+  - "Unit master: name max 10 chars; success text 'Data saved successfully !' (space before !)"
+  - "Store: max store limit blocks new store; store name max 45; live duplicate check"
+  - "Rack: same rack name in same store refused; same name in another store allowed  # unverified"
+  - "Price list Export -> Import with selected rates updates only ticked rate columns"
+  - "Settings toggles must be restored after each test (QA baseline values listed under settings)"
+
+sources:
+  - "codekb:screen:newmarg-webangular20:CreateItemComponent (src/app/Component/Master/Item/createitem.component.ts)"
+  - "codekb:screen:newmarg-webangular20:ItemMasterComponent (itemmaster.component.ts deleteData, checkStockNegativeAllowed)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/item-master-flow.md (4c validation and save, 4d batch/multi-unit, salerate rule)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/master.md (Item, HSN, Rack, UQC sections)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/system-kb/modules/transaction.md (Physical Stock list)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/simple-masters-b.md (Unit 15.1, Store 13, Rack 7.1)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/master-module/opening-balance-and-ecommerce.md (2.4 ItemBatchComponent)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/reviewer-notes-item-master.md"
+  - "codekb:md:margbookscoreapi:.claude/docs/blast-radius/error-handling.md (StringResource message catalog)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/report-module/inventory-a-stock-reorder-barcode.md (4.1 Stock Summary)"
+  - "codekb:code:newmarg-webangular20:src/app/Services/Helper.services.ts#HelperService.checkStockNegativeAllowed"
+  - "codekb:code:newmarg-webangular20:src/app/Component/Master/Item/multiunit.component.ts#isEnteredRateQtyValid"
+  - "codekb:code:newmarg-webangular20:src/app/Component/Transaction/InverntoryTransaction/physicalstock.transaction.component.ts#onSave"
+  - "codekb:code:margbookscoreapi:margerpdal/ItemMasterDal.cs#validationmessageNew"
+  - "codekb:code:margbookscoreapi:MargBooks.OpenAPIShared/Services/HSNService.cs#HSNService.Save"
+  - "codekb:code:newmarg-webangular20:e2e/playwright/inventorymaster.spec.ts"
+  - "codekb:code:margbookscoreapi:margerpmodel/Other/ControlRoomDesignData.cs (4129 Store Transfer, 4130 Physical Stock)"
+  - "codekb:code:margbookscoreapi:MargApp.Shared/Models/Domain/ControlRoomAndUserPower.cs#ProfileString ctor (Salt/Rack defaults per business type)"
+  - "codekb:registry:setting:4334; codekb:registry:lookuptype:1036"
+  - "onedrive: STORE TRANSFER/Store_Transfer_v1.0.0.xls; STOCK ADJUSTMENT/Stock_Adjustment_v1.1.docx; CONVERSION/Conversion_v1.0; ITEM OPENING/Item_Opening_v1.0.docx; PARAMETER WISE INVENTORY/*; GST UPDATES/GST_Update_v1.0.docx"
+  - "careportal: 296541, 309556, 309503, 296614, 297130, 296757, 301273, 302895, 302941, 307899, 307448, 308184, 307766, 307993"
+  - "jira: MBC-17469, MBC-13586, MBC-14383, MBC-3055, MBC-13576, MBC-18757, MBC-14611, MBC-3510, MBC-18841, MBC-17000, MBC-7263"
+  - "codekb:screen:newmarg-webangular20:BarcodeGenerateListComponent, BarcodeGenerateComponent, PrintBarcodeComponent (api Item/InsertBarCodeGeneration, PrintTemplate/PrintBarCodeTemplate)"
+  - "codekb:screen:newmarg-webangular20:RackManagementComponent (src/app/Component/Master/rackmanagement.component.ts); ContRoomSettingRack; ControlRoomSettingMinorMaxIndication (indicateIfStockMinimumLevel)"
+  - "codekb:md:newmarg-webangular20:.claude/docs/inventory-transaction/bom-ai-and-misc.md (2.2 BillofMaterialmasterComponent); codekb:api BOMMaster/Save, BOMMaster/CheckDuplicateData"
+  - "codekb: InventoryReportFactory titles; menu rows 142659306-142659309 (Inventory Report > Stock Report)"
+  - "codekb:screen:newmarg-webangular20:itembatchsetting (item settings icon toggles); registry 4510, 4526-4529"
+  - "repo hints: artifacts/learning/ui/_earlier_20261203_175914/pages.json (menus, element ids), config/qa_baseline/qa_*.json, config/control_room.json, test-cases/library/inventory.yaml, test-cases/trades/common_purchase_stock.yaml"

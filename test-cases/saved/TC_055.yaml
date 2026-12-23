@@ -1,0 +1,350 @@
+- id: TC_055
+  module: sales
+  title: Modify Sale Bill By Changing Item By Batch → Open And Create Bill → Open
+    Saved Bill → Change Batch Of An Existing Item → Save
+  priority: p2
+  tags:
+  - studio
+  - anuj-raghav
+  - from:modification.spec.ts
+  - priority-medium
+  destructive: true
+  preconditions:
+  - Created by anuj.r@margbooks.net | 2026-12-07 15:37
+  - 'Source: ANUJ RAGHAV''s modification.spec.ts (Playwright), converted to Studio steps'
+  - 'Note: Company: QA Pharma Distribution (QA GST Chemist has no item with several
+    batches)'
+  - 'Note: Data: QA_BATCH_ITEM batches QA_B_OK (12-2028), QA_B_3M (02-2027), QA_B_3M
+    (02-2027, near expiry; QA_B_NE 12-2026 now counts as expired), QA_B_EXP (10-2026,
+    expired)'
+  expected:
+  - Saved bill now carries batch QA_B_3M
+  steps:
+  - action: use_company
+    value: QA Pharma Distribution
+    no_baseline: true
+    note: Open the QA test company QA Pharma Distribution
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+n
+    note: 'Alt+N: new Sale Bill'
+  - action: wait_text
+    value: Party Name
+  - action: sleep
+    value: 4
+  - action: press
+    value: Enter
+    note: Date -> party list
+  - action: sleep
+    value: 3
+  - action: dblclick
+    target: xpath=//ngb-modal-window//div[@role="row"][.//div[normalize-space()="Default"]]//div[@col-id][1]
+    inside_modal: true
+    optional: true
+    note: 'Select Series (if asked): Default'
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//input[@formcontrolname="ledgerName"][not(//ngb-modal-window)]
+    optional: true
+    note: Party Name (only when the party list did not open by itself)
+  - action: press
+    target: xpath=//input[@formcontrolname="ledgerName"][not(//ngb-modal-window)]
+    value: Enter
+    optional: true
+    note: Enter opens the party list
+  - action: wait_text
+    value: Select Party
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+    note: Pick QA_Party_Debtor
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: read_value
+    target: xpath=//input[contains(@formcontrolname,"ntryNo") or contains(@formcontrolname,"billNo")]
+    save_as: bno
+    note: Bill No.
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]
+    note: Product cell
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Open Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: input#searchItems
+    value: QA_BATCH_ITEM
+    inside_modal: true
+    note: Search QA_BATCH_ITEM
+  - action: sleep
+    value: 2
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Take QA_BATCH_ITEM (several batches)
+  - action: wait_text
+    value: Closing Qty.
+    note: Batch window opens
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Q
+    note: Type QA_B_OK in the batch window search
+  - action: press
+    value: A
+  - action: press
+    value: _
+  - action: press
+    value: B
+  - action: press
+    value: _
+  - action: press
+    value: O
+  - action: press
+    value: K
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][contains(@class,"ag-row-selected")][.//div[@col-id="batchName"
+      and normalize-space()="QA_B_OK"]]
+    note: QA_B_OK is the highlighted batch
+  - action: press
+    value: Enter
+    note: Select QA_B_OK
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=(//div[@row-index="0"]//div[@col-id="batchLinkID" and contains(.,"QA_B_OK")])[1]
+    note: QA_B_OK is on the line
+  - action: assert_visible
+    target: '#txt-quantity-0:focus'
+    note: Cursor on quantity
+  - action: press
+    value: Control+A
+  - action: press
+    value: '1'
+    note: Quantity 1
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: Enter
+    note: Keep the rate
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//button[starts-with(normalize-space(),"Don")]
+    inside_modal: true
+    optional: true
+    note: '''Update Change Rate'', if shown: Don''t Store'
+  - action: press
+    value: F10
+    note: F10 Save
+  - action: wait_text
+    value: Mode Of Payment
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="SAVE"]
+    inside_modal: true
+    note: 'Mode Of Payment: SAVE'
+  - action: wait_text
+    value: Format
+    note: 'Saved: print window'
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]
+    inside_modal: true
+    optional: true
+    note: Close the print window
+  - action: sleep
+    value: 4
+  - action: press
+    value: Escape
+    optional: true
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    note: Esc Close
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Close without saving? Yes
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+m
+    note: Invoice List
+  - action: wait_text
+    value: Invoice List
+  - action: sleep
+    value: 3
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id][normalize-space()="{ctx.bno}"]]//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    note: The saved bill's row
+  - action: click
+    target: xpath=//div[@role="row"][.//div[@col-id][normalize-space()="{ctx.bno}"]]//button[starts-with(@id,"Grideditbtn")]
+    note: Edit (pencil)
+  - action: sleep
+    value: 5
+  - action: click
+    target: xpath=//div[@row-index="0"]//div[@col-id="batchLinkID"]
+    note: Batch cell of row 1
+  - action: wait_text
+    value: Closing Qty.
+    note: The batch window opens
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="batchName"][normalize-space()="QA_B_3M"]
+    inside_modal: true
+    note: Click batch QA_B_3M
+  - action: sleep
+    value: 1
+  - action: press
+    value: Enter
+    note: Take QA_B_3M
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="Yes"]
+    inside_modal: true
+    optional: true
+  - action: assert_visible
+    target: xpath=(//div[@row-index="0"]//div[@col-id="batchLinkID" and contains(.,"QA_B_3M")])[1]
+    note: QA_B_3M is on the line
+  - action: press
+    value: Enter
+    note: 'Free 0: Enter'
+  - action: sleep
+    value: 1.5
+  - action: press
+    value: F10
+    note: F10 Save
+  - action: wait_text
+    value: Mode Of Payment
+  - action: click
+    target: xpath=//ngb-modal-window//button[normalize-space()="SAVE"]
+    inside_modal: true
+    note: 'Mode Of Payment: SAVE'
+  - action: wait_text
+    value: Format
+    note: 'Saved: print window'
+  - action: click
+    target: xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]
+    inside_modal: true
+    optional: true
+    note: Close the print window
+  - action: sleep
+    value: 4
+  - action: screenshot
+    value: BABU_MOD_5
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    note: Esc Close
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Close without saving? Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_055.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)

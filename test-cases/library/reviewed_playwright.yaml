@@ -1,0 +1,2548 @@
+# Reviewer-verified cases that exist only as a Playwright script (backend/tools/link_reviewers.py)
+- id: FE_ID_001
+  module: utilities
+  title: Invoice Design opens Manage Template only after the service-provider password; Cancel returns to the Dashboard
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_ID_001.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-11'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_ID_001.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (invoice_design_2_reviewed.xlsx) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_ID_012
+  module: utilities
+  title: Delete a design with confirmation; No keeps it, Yes removes it from the list
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_ID_012.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-11'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_ID_012.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (invoice_design_2_reviewed.xlsx) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_OS_001
+  module: accounting
+  title: Credit sale bill creates one outstanding row equal to the bill total
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_001.spec.ts (no Studio steps)
+  expected:
+  - 'One row for the bill: Bill Amount 1,000, Adjusted 0, Balance 1,000; Due Date = bill date + party Credit Days; party total 1,000 Dr'
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_001.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_002
+  module: accounting
+  title: Modifying a sale bill up or down rewrites its outstanding (1,000 -> 1,500 -> 1,000)
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_002.spec.ts (no Studio steps)
+  expected:
+  - 'After first modify: one row, Bill Amount 1,500, Balance 1,500 (no second row). After second modify: Bill Amount 1,000, Balance 1,000'
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_002.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_004
+  module: accounting
+  title: Deleting an unadjusted sale bill removes its outstanding row
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_004.spec.ts (no Studio steps)
+  expected:
+  - Delete succeeds; the bill row is gone and the party shows no outstanding (party not listed / total 0); party ledger no longer has the bill
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_004.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_005
+  module: accounting
+  title: Partial receipt adjusted to a bill leaves the remainder on the same bill
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_005.spec.ts (no Studio steps)
+  expected:
+  - 'Report: Bill Amount 1,000, Adjusted 400, Balance 600. Second receipt''s Bill Adjustment window shows Invoice Amt. 1,000 and Balance Amt. 600 (not 1,000)'
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_005.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_006
+  module: accounting
+  title: 'Receipt larger than the bill: bill closes and the excess becomes an advance after confirmation'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_006.spec.ts (no Studio steps)
+  expected:
+  - 'Prompt ''300 Amount will be transfered into Advance. Want to proceed ?'' appears (No cancels the allocation). After save: bill balance 0 (row gone); an advance of 300 (Cr) exists for the party and
+    is offered in the next adjustment window'
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_006.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_007
+  module: accounting
+  title: Modifying an adjusted receipt re-computes the bill balance (400 -> 700, then 700 -> 1,200 with excess to advance)
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_007.spec.ts (no Studio steps)
+  expected:
+  - 'After 700: balance 300 (receive = 400 - 400 + 700). After 1,200: bill balance 0, advance 200 for the party; party ledger 200 Cr'
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_007.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_008
+  module: accounting
+  title: Deleting a partly adjusted receipt restores the bill balance
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_008.spec.ts (no Studio steps)
+  expected:
+  - Bill balance back to 1,000, Adjusted 0; no advance row
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_008.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_010
+  module: accounting
+  title: Receipt with no bill selected is saved as an advance
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_010.spec.ts (no Studio steps)
+  expected:
+  - No bill rows; one advance row 600 Cr for the party; the advance is offered under Agst Ref in later adjustments
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_010.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_011
+  module: accounting
+  title: One receipt split across two bills closes both
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_011.spec.ts (no Studio steps)
+  expected:
+  - Both bills balance 0 (party not listed); no advance
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_011.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_012
+  module: accounting
+  title: Sale return adjusted against the bill reduces it (partial 300; full 1,000 closes it)
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_012.spec.ts (no Studio steps)
+  expected:
+  - 'Party 1: bill balance 700 (Adjusted 300). Party 2: bill balance 0, party not listed; no advance in either'
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_012.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_013
+  module: accounting
+  title: 'Sale return larger than the bill: bill closes, return keeps the excess as credit'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_013.spec.ts (no Studio steps)
+  expected:
+  - 'Typing 1,300 shows ''The entered amount cannot exceed the bill value 1000''. After save: bill balance 0; return''s open 300 Cr remains for the party'
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_013.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_014
+  module: accounting
+  title: Return on a fully received bill stays as party credit
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_014.spec.ts (no Studio steps)
+  expected:
+  - Bill not listed (balance 0); a 400 Cr credit for the party; ledger 400 Cr
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_014.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_015
+  module: accounting
+  title: Receipt and sale return both adjusted on one bill
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_015.spec.ts (no Studio steps)
+  expected:
+  - Bill Adjusted 700, Balance 300; no advance
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_015.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_018
+  module: accounting
+  title: Open sale return adjusted inside the next sale bill
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_018.spec.ts (no Studio steps)
+  expected:
+  - Bill-2 Adjusted 300, Balance 500; return no longer open; party total 500
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_018.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_020
+  module: accounting
+  title: Credit bill fully paid in Mode of Payment leaves no outstanding
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_020.spec.ts (no Studio steps)
+  expected:
+  - Outstanding row written with receive 1,000, balance 0, so the bill is not listed (zero-balance rows dropped); list status Paid
+  steps: []
+  verification:
+    status: verified
+    company: QA Chemist
+    date: '2026-12-11'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_020.spec.ts
+      result: passed
+      date: '2026-12-11'
+    source: QA reviewer (Outstanding FE_OS_001-020 sheet) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_CR_001
+  module: utilities
+  title: 'Change one dropdown, Esc > Save > refresh OK: the new value is saved and read back after reload'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_001.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA Computer Hardware
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_001.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_002
+  module: utilities
+  title: 'Find a setting with the search box, change it, Esc and Save: only that setting changes'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_002.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_002.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_003
+  module: utilities
+  title: 'Change a setting, Esc and choose not to save: nothing is sent and the old value stays'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_003.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_003.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_005
+  module: utilities
+  title: A setting changed in the Control Room shows in the Create Item settings popup, and a change in the popup shows in the Control Room
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_005.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_005.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_007
+  module: utilities
+  title: Dashboard Settings lists Control Room and User Access & Privileges with Configure
+  priority: p3
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_007.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_007.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_009
+  module: utilities
+  title: Show Internet Speed = No removes the header speed widget after the save; Yes brings it back
+  priority: p3
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_009.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_009.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_010
+  module: utilities
+  title: Open Control Room > Email Settings
+  priority: p3
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_010.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_010.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_011
+  module: utilities
+  title: Open Control Room > SMS settings
+  priority: p3
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_011.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_011.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_012
+  module: utilities
+  title: Open Control Room > Transaction SMS
+  priority: p3
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_012.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_012.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_013
+  module: utilities
+  title: Super admin opens the Control Room by direct URL and the rows load
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_013.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_013.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_014
+  module: utilities
+  title: A setting saved in one company does not change the same setting in another company
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_CR_014.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Chemist
+    date: '2026-12-14'
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_CR_014.spec.ts
+      result: passed
+      date: '2026-12-14'
+    source: Preeti (control room.xlsx, Control Room review) (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_OS_021
+  module: accounting
+  title: Mode of Payment above the bill total does not create an advance
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_021.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_021.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_022
+  module: accounting
+  title: Changing or removing the Mode of Payment amount on bill edit updates the balance
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_022.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_022.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_023
+  module: accounting
+  title: Deleting a bill with a Mode of Payment part-payment removes both the bill and its payment
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_023.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_023.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_025
+  module: accounting
+  title: Receipt after a bill-time part-payment sees only the remaining balance (incl. excess -> advance)
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_025.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_025.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_026
+  module: accounting
+  title: Bill-time payment, sale return and receipt together
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_026.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_026.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_027
+  module: accounting
+  title: Advance receipt adjusted against a smaller bill leaves the rest as advance
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_027.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_027.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_030
+  module: accounting
+  title: Deleting a sale bill that has a receipt adjusted against it is refused
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_030.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_030.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_031
+  module: accounting
+  title: After un-adjusting the receipt the bill can be deleted and the receipt stays as advance
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_031.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_031.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_032
+  module: accounting
+  title: Receipt and return both adjusted; deleting the receipt keeps the return adjustment
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_032.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_032.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_035
+  module: accounting
+  title: 'Credit bill with part payment: balance = total - received, due date = bill date + credit days'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_035.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA Automobile
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_035.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_039
+  module: accounting
+  title: Outstanding of a credit bill includes the round-off amount
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_039.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_039.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_040
+  module: accounting
+  title: F8 on a party in the Select Party window shows that party's outstanding
+  priority: p3
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_040.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_040.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_041
+  module: accounting
+  title: Supplier outstanding of a part-paid purchase bill = bill - paid
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_041.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_041.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_044
+  module: accounting
+  title: 'Ageing Analysis (F4): default slabs and bucket placement by bill date'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_044.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_044.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_045
+  module: accounting
+  title: Ageing slab To Day not greater than From Day is refused
+  priority: p3
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_045.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_045.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_042
+  module: accounting
+  title: Supplier outstanding after bill 5,000, returns 1,000 + 1,500 and payment 1,000
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script pw/tests/accounting/FE_OS_042.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    company: QA GST Billing General
+    date: '2026-12-15'
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_042.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: QA reviewer (TestCases (3).xlsx, Outstanding FE_OS_020-045) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_CR_018
+  module: controlroom
+  title: 'Sale Future Date Billing = No: a sale bill refuses tomorrow''s date'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_018.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_018.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_019
+  module: controlroom
+  title: 'Sale Future Date Billing saved as Yes: a sale bill with tomorrow''s date saves; restore No'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_019.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_019.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_020
+  module: controlroom
+  title: 'Sale BackDate Billing = No: a sale bill refuses yesterday''s date'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_020.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_020.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_021
+  module: controlroom
+  title: 'Sale BackDate Billing saved as Yes: a back-dated sale bill saves; restore No'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_021.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_021.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_022
+  module: controlroom
+  title: 'Change only one setting: the request carries only that field and every other setting keeps its value after reload'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_022.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_022.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_023
+  module: controlroom
+  title: 'Partial save survives log-out and log-in: changed value kept, unchanged values kept'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_023.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_023.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_026
+  module: controlroom
+  title: Saving an unrelated setting does not reset a saved value that differs from the trade default
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_026.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_026.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_027
+  module: controlroom
+  title: 'Several controls in one save: two dropdowns set to their ''off'' options are both kept'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_027.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_027.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_028
+  module: controlroom
+  title: 'Digits for M.R.P. (slot 4 field) saved: value kept, the sibling digit settings unchanged, and the M.R.P. box follows it'
+  priority: p1
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_028.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_028.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_029
+  module: controlroom
+  title: A blank (never set) setting stays blank after an unrelated save and is not filled with a default
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_029.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_029.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_030
+  module: controlroom
+  title: 'Change a setting and change it back before Esc: no value changes and no other setting is touched'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_030.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_030.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_031
+  module: controlroom
+  title: 'One setting shown under several documents: changing it under Sale Order changes Sale Challan and Sale Bill rows too, nothing else'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_031.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_031.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_034
+  module: controlroom
+  title: 'Caption/text setting changed alone: it is saved and no other setting is reset'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_034.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_034.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_035
+  module: controlroom
+  title: Child rows keep their values when their parent document is switched off and on
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_035.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_035.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_036
+  module: controlroom
+  title: Esc with no change closes the Control Room without the Save Changes alert and without a save
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_036.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_036.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_037
+  module: controlroom
+  title: Leaving the Control Room by the menu, the browser Back button or the header without Esc does not save
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_037.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_037.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_038
+  module: controlroom
+  title: 'Reload (F5), close the tab or log out with an unsaved change: old value kept'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_038.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_038.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_039
+  module: controlroom
+  title: Switching company with an unsaved change does not write it to either company
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_039.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_039.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_045
+  module: controlroom
+  title: Purchase Future Date Billing saved as Yes lets a purchase bill take tomorrow's date; restore No
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_045.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_045.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_052
+  module: controlroom
+  title: Enabling a setting that used to give an 'undefined' error saves cleanly (regression)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_052.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_052.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_CR_053
+  module: controlroom
+  title: A change inside a row's Configure sub-window is saved by Esc > Save and nothing else changes
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/controlroom/FE_CR_053.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/controlroom/FE_CR_053.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: control room 2.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_001
+  module: utilities
+  title: Template Customize narrows the predefined Sale Bill templates to the company's trade; Show More reveals the rest   (P2, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_001.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_001.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_003
+  module: utilities
+  title: Set as Default on a predefined Sale Bill template makes it the preselected format in the Print window after saving a bill; original default restored   (P1, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_003.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_003.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_004
+  module: utilities
+  title: Bill printed from the Sale Bill list uses the same default template as the Print window after save   (P1, Integration)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_004.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_004.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_005
+  module: utilities
+  title: 'Default template is per document type: setting a Sale Challan default does not change the Sale Bill default   (P2, Functional)'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_005.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_005.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_008
+  module: utilities
+  title: Party-wise Invoice Format on the ledger overrides the company default in the Print window   (P1, Integration)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_008.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_008.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_009
+  module: utilities
+  title: Set as Default of a new template keeps the Invoice Format of a party that has its own format   (P1, Edge)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_009.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_009.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_011
+  module: utilities
+  title: Manage Invoice Layout refuses Save when a row has no Template/Designer choice or no Format Name   (P2, Negative)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_011.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_011.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_012
+  module: utilities
+  title: Invoice Format (CR 4102) defaults to Invoice Template in Grocery and Billing companies   (P3, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_012.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_012.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_014
+  module: utilities
+  title: Customise a predefined template, save under a QA_ name; it appears under Custom Template and in the Print window   (P1, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_014.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_014.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_015
+  module: utilities
+  title: Edit a custom template's field and rename it; the list and the Print window show the new name   (P2, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_015.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_015.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_016
+  module: utilities
+  title: Print preview of a saved sale bill with the custom template shows the edited field and the bill's values   (P1, Integration)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_016.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_016.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_017
+  module: utilities
+  title: Saving a template with an empty name is refused   (P2, Negative)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_017.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_017.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_018
+  module: utilities
+  title: Saving a template under a name that already exists for Sale Bill   (P2, Negative)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_018.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_018.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_020
+  module: utilities
+  title: Save with no change warns 'No changes to save'   (P3, Negative)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_020.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_020.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_021
+  module: utilities
+  title: Margin change on the Thermal 3-Inch template is saved and used in print   (P2, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_021.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_021.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_023
+  module: utilities
+  title: Terms & Conditions edited in Print Setting print on the bill   (P2, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_023.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_023.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_024
+  module: utilities
+  title: Hiding a column (e.g. HSN) in Print Setting removes it from print but not from the totals   (P2, Functional)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_024.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_024.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_IT_026
+  module: utilities
+  title: '''Default'' tick inside Print Setting when saving a customised template   (P2, Edge)'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/utilities/FE_IT_026.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: preeti.a@margerp.biz
+    playwright:
+      spec: test-scripts/tests/utilities/FE_IT_026.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Template 2.xlsx / templates cases.xlsx (reviewed by preeti.a@margerp.biz; the Playwright script passed in the live app)
+- id: FE_OS_024
+  module: accounting
+  title: Full sale return on a part-paid bill leaves the paid amount as party credit   (P1, Edge; was TC_ACC_114)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_024.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_024.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_033
+  module: accounting
+  title: Adjust, un-adjust and re-adjust from the bill does not double the adjustment   (P1, Edge; was TC_ACC_106)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_033.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_033.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_034
+  module: accounting
+  title: 'Master end-to-end: MOP + receipt + return exceeding the remainder   (P1, Integration; was TC_ACC_166)'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_034.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_034.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_036
+  module: accounting
+  title: Full receipt against the bill clears the outstanding and raises cash   (P1, Integration; was TC_COTH_176, absorbs TC_ACC_074)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_036.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_036.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_037
+  module: accounting
+  title: Payment to supplier against the purchase clears payable and lowers cash   (P1, Integration; was TC_COTH_178, absorbs TC_CACC_056, TC_COTH_173)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_037.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_037.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_038
+  module: accounting
+  title: Cash sale goes to cash book, not to receivable outstanding   (P2, Functional; was TC_COTH_189)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_038.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_038.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_043
+  module: accounting
+  title: Purchase bill adjusted against a payment cannot be deleted   (P1, Negative; was TC_CPUR_076)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_043.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_043.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_047
+  module: accounting
+  title: Custom ageing slabs regroup the report; boundaries inclusive   (P3, Edge; was TC_CACC_237)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_047.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_047.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_049
+  module: accounting
+  title: Party total in Outstanding Receivable equals the party ledger closing balance   (P1, Integration; was TC_CACC_050)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_049.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_049.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_051
+  module: accounting
+  title: 'On Account party: no Bill Adjustment window, and drilling from the all-party list warns   (P2, Edge; was TC_CACC_051)'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_051.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_051.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_052
+  module: accounting
+  title: Balance in the Bill Adjustment window equals the party outstanding   (P1, Integration; was TC_CACC_108)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_052.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_052.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_053
+  module: accounting
+  title: Journal crediting a Bill-by-Bill party lists only that party's bills   (P2, Integration; was TC_CACC_147)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_053.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_053.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_054
+  module: accounting
+  title: Accounting credit note Agst a sale bill reduces that bill   (P2, Integration; was TC_CACC_150)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_054.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_054.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_055
+  module: accounting
+  title: 'Edit Outstanding = Yes: change one bill''s balance; the difference is recorded as an adjustment   (P2, Functional; was TC_CACC_054)'
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_055.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_055.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_056
+  module: accounting
+  title: Edit Outstanding is not offered when the setting is No   (P3, Permission; was TC_CACC_055)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_056.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_056.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_060
+  module: accounting
+  title: Excel / PDF export of the outstanding report matches the screen (rows, totals, Dr/Cr side)   (P2, Functional; was TC_UTIL_085, absorbs TC_CACC_052/053, TC_UTIL_086)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_060.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_060.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_065
+  module: accounting
+  title: Patient balance shown on the next bill   (P3, Functional; was TC_CHEM_071, absorbs TC_CACC_059)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_065.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_065.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_068
+  module: accounting
+  title: Date range From/To includes a bill dated exactly on the To date and excludes the next day   (P3, Edge)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_068.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_068.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_073
+  module: accounting
+  title: Deleting an advance receipt that is already adjusted against a bill   (P1, Negative)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_073.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_073.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_074
+  module: accounting
+  title: Changing the party of a saved bill moves its outstanding to the new party   (P1, Integration)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_074.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_074.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: FE_OS_081
+  module: accounting
+  title: A pending sale challan (not billed) is not in the receivable outstanding   (P3, Edge)
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/FE_OS_081.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: sanyog.k@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/FE_OS_081.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: TestCases.xlsx (Outstanding) (reviewed by sanyog.k@margerp.net; the Playwright script passed in the live app)
+- id: TC_059
+  module: sales
+  title: Ledger Master D1 Validation → Open Ledger Master → Change Discount 1 → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Discount 1
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/sales/TC_059.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_059.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)
+- id: TC_061
+  module: sales
+  title: Party Special Discount 1 Validation → Open Ledger Master → Change Special Discount 1 → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Discount 1
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/sales/TC_061.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_061.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)
+- id: TC_062
+  module: sales
+  title: Party Special Discount 2 Validation → Open Ledger Master → Change Special Discount 2 → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Discount 2
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/sales/TC_062.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_062.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)
+- id: TC_063
+  module: sales
+  title: Party Special Discount 1 & Discount 2 Validation → Open Ledger Master → Change Special Discount 1 & Discount 2 → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Discount
+    1 & Discount 2
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/sales/TC_063.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_063.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)
+- id: TC_064
+  module: sales
+  title: Party Special Volume Discount Validation → Open Ledger Master → Change Special Volume Discount → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Volume Discount
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/sales/TC_064.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_064.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)
+- id: TC_065
+  module: sales
+  title: Ledger Master D2 Validation → Open Ledger Master → Change Discount 2 → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Discount 2
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/sales/TC_065.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_065.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)
+- id: TC_075
+  module: sales
+  title: Create Sale Bill by Barcode → Open Sale Bill → Fill Header → Add Items by Barcode → Save Bill
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/sales/TC_075.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_075.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)
+- id: TC_CACC_145
+  module: accounting
+  title: Create a Journal Voucher with GST RCM
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/TC_CACC_145.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: teena.s@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/TC_CACC_145.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Accounting 18_12.xlsx (reviewed by teena.s@margerp.net; the Playwright script passed in the live app)
+- id: TC_CACC_155
+  module: accounting
+  title: Create a Credit Note Voucher (sales return) with bill adjustment
+  priority: p2
+  tags:
+  - reviewed
+  - playwright
+  destructive: true
+  draft: false
+  preconditions:
+  - Runs its Playwright script test-scripts/tests/accounting/TC_CACC_155.spec.ts (no Studio steps)
+  expected: []
+  steps: []
+  verification:
+    status: verified
+    reviewed_by: teena.s@margerp.net
+    playwright:
+      spec: test-scripts/tests/accounting/TC_CACC_155.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Accounting 18_12.xlsx (reviewed by teena.s@margerp.net; the Playwright script passed in the live app)

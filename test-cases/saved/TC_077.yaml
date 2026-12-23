@@ -1,0 +1,480 @@
+- id: TC_077
+  module: sales
+  title: Add Items by Batch Barcode → Open Control Room → Set Barcode to Master Wise
+    → Open Sale Bill → Fill Header → Add Batch Item
+  priority: p2
+  tags:
+  - studio
+  - anuj-raghav
+  - from:creation.spec.ts
+  - priority-medium
+  destructive: true
+  preconditions:
+  - Created by anuj.r@margbooks.net | 2026-12-09 11:48
+  - 'Source: ANUJ RAGHAV''s creation.spec.ts (Playwright), converted to Studio steps'
+  - 'Note: batch QAB1 of QA_Item_GST12 gets barcode 9912000013 for the test; it is
+    removed at the end'
+  expected:
+  - 'Batch barcode 9912000013 with Master wise: alert ''Barcode Not Available'', no
+    item added'
+  steps:
+  - action: use_company
+    value: QA GST Chemist
+    no_baseline: true
+    note: Open the QA test company QA GST Chemist
+  - action: press
+    value: Alt+h
+  - action: click
+    target: xpath=//ngb-modal-window[not(contains(translate(.,"DELET","delet"),"delete"))]//button[@id="btnYes"]
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: ensure_setting
+    value: Barcode Management = Yes
+    note: 'Control Room: Barcode Management = Yes for this test (put back after it);
+      shows Barcode Required and the bill''s Barcode column'
+  - action: ensure_setting
+    value: Barcode Required = Batch wise
+    note: 'Control Room: Barcode Required = Batch wise for this test (put back after
+      it); the batch form shows BarCode'
+  - action: press
+    value: Alt+n
+    note: 'Alt+N: new Sale Bill'
+  - action: wait_text
+    value: Select Party
+    note: The party list opens (Ask Party in Retail Billing = Ask)
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+    note: Pick QA_Party_Debtor
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+    note: 'Header: party filled'
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Select Item"]]//*[normalize-space()="×"]
+    inside_modal: true
+    optional: true
+    note: Close the item list if it opened by itself
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell, row 1
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Open Select Item
+  - action: wait_text
+    value: Total no of items
+  - action: sleep
+    value: 1.5
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+    note: Search QA_Item_GST12
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][@row-index="0"][contains(.,"QA_Item_GST12")]
+    note: 'Item found: QA_Item_GST12 is the first row (the search has filtered)'
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Take QA_Item_GST12
+  - action: wait_text
+    value: Closing Qty.
+    note: Batch window
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][@row-index=//ngb-modal-window//div[@role="row"][.//div[@col-id="batchName"
+      and normalize-space()="QAB1"]]/@row-index]//button[starts-with(@id,"Grideditbtn")]
+    inside_modal: true
+    note: Edit (pencil) on batch QAB1
+  - action: wait_text
+    value: Batch Details
+  - action: sleep
+    value: 2
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Batch Details")][contains(.,"QA_Item_GST12")][contains(.,"QAB1")]
+    note: Batch Details of QA_Item_GST12 / QAB1
+  - action: fill
+    target: '#txtBarCode'
+    value: '9912000013'
+    inside_modal: true
+    note: BarCode = 9912000013
+  - action: press
+    target: '#txtBarCode'
+    value: Tab
+  - action: sleep
+    value: 0.8
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Batch Details")]//button[contains(normalize-space(),"Update")]
+    inside_modal: true
+    note: F10 Update
+  - action: sleep
+    value: 3
+  - action: wait_text
+    value: Closing Qty.
+    note: Back on the batch window (saved)
+  - action: press
+    value: Escape
+    optional: true
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    note: Esc Close
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Close without saving? Yes
+  - action: sleep
+    value: 2
+  - action: press
+    value: Escape
+    optional: true
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: press
+    value: Alt+h
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+  - action: sleep
+    value: 2
+  - action: ensure_setting
+    value: Barcode Required = Master wise
+    note: 'Control Room: Barcode Required = Master wise for this test (put back after
+      it); ANUJ RAGHAV: Set Barcode to Master Wise'
+  - action: press
+    value: Alt+n
+    note: 'Alt+N: new Sale Bill'
+  - action: wait_text
+    value: Select Party
+    note: The party list opens (Ask Party in Retail Billing = Ask)
+  - action: sleep
+    value: 2
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+    note: Pick QA_Party_Debtor
+  - action: press
+    value: Enter
+  - action: sleep
+    value: 3
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+    note: 'Header: party filled'
+  - action: sleep
+    value: 1.5
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Select Item"]]//*[normalize-space()="×"]
+    inside_modal: true
+    optional: true
+    note: Close the item list if it opened by itself
+  - action: sleep
+    value: 1
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="tmp_barcode"])[1]
+    note: Barcode cell, row 1
+  - action: sleep
+    value: 1
+  - action: fill
+    target: '#txt-tmp_barcode-0'
+    value: '9912000013'
+    note: Scan 9912000013
+  - action: press
+    target: '#txt-tmp_barcode-0'
+    value: Enter
+  - action: wait_text
+    value: Barcode Not Available
+    note: 'Master wise: the batch barcode is not found (ANUJ RAGHAV: ''Batch barcode not
+      working'')'
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Barcode Not Available")]//button[normalize-space()="OK"]
+    inside_modal: true
+    note: OK
+  - action: sleep
+    value: 1
+  - action: assert_visible
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1][normalize-space(.)=""]
+    note: No item was added (Product empty)
+  - action: screenshot
+    value: BABU_BC_BATCH_MASTERWISE
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    note: Esc Close
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Close without saving? Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: ensure_setting
+    value: Barcode Required = Batch wise
+    note: 'Control Room: Barcode Required = Batch wise for this test (put back after
+      it); to remove the batch barcode'
+    always: true
+  - action: press
+    value: Alt+n
+    note: 'Alt+N: new Sale Bill'
+    always: true
+  - action: wait_text
+    value: Select Party
+    note: The party list opens (Ask Party in Retail Billing = Ask)
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: click
+    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]
+    inside_modal: true
+    note: Pick QA_Party_Debtor
+    always: true
+  - action: press
+    value: Enter
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: assert_value
+    target: '[formcontrolname="ledgerName"]'
+    value: QA_Party_Debtor
+    note: 'Header: party filled'
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//ngb-modal-window[.//*[normalize-space()="Select Item"]]//*[normalize-space()="×"]
+    inside_modal: true
+    optional: true
+    note: Close the item list if it opened by itself
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]
+    note: Product cell, row 1
+    always: true
+  - action: press
+    target: '#txt-itemLinkID-0'
+    value: Space
+    note: Open Select Item
+    always: true
+  - action: wait_text
+    value: Total no of items
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: fill
+    target: input#searchItems
+    value: QA_Item_GST12
+    inside_modal: true
+    note: Search QA_Item_GST12
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: assert_visible
+    target: xpath=//ngb-modal-window//div[@role="row"][@row-index="0"][contains(.,"QA_Item_GST12")]
+    note: 'Item found: QA_Item_GST12 is the first row (the search has filtered)'
+    always: true
+  - action: press
+    target: input#searchItems
+    value: Enter
+    note: Take QA_Item_GST12
+    always: true
+  - action: wait_text
+    value: Closing Qty.
+    note: Batch window
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: xpath=//ngb-modal-window//div[@role="row"][@row-index=//ngb-modal-window//div[@role="row"][.//div[@col-id="batchName"
+      and normalize-space()="QAB1"]]/@row-index]//button[starts-with(@id,"Grideditbtn")]
+    inside_modal: true
+    note: Edit (pencil) on batch QAB1
+    always: true
+  - action: wait_text
+    value: Batch Details
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: assert_visible
+    target: xpath=//ngb-modal-window[contains(.,"Batch Details")][contains(.,"QA_Item_GST12")][contains(.,"QAB1")]
+    note: Batch Details of QA_Item_GST12 / QAB1
+    always: true
+  - action: fill
+    target: '#txtBarCode'
+    value: ''
+    inside_modal: true
+    note: Remove the batch barcode
+    always: true
+  - action: press
+    target: '#txtBarCode'
+    value: Tab
+    always: true
+  - action: sleep
+    value: 0.8
+    always: true
+  - action: click
+    target: xpath=//ngb-modal-window[contains(.,"Batch Details")]//button[contains(normalize-space(),"Update")]
+    inside_modal: true
+    note: F10 Update
+    always: true
+  - action: sleep
+    value: 3
+    always: true
+  - action: wait_text
+    value: Closing Qty.
+    note: Back on the batch window (saved)
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    note: Esc Close
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    note: Close without saving? Yes
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Escape
+    optional: true
+    always: true
+  - action: sleep
+    value: 1
+    always: true
+  - action: click
+    target: xpath=//button[starts-with(@id,"btnEsc")]
+    optional: true
+    always: true
+  - action: sleep
+    value: 1.5
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  - action: press
+    value: Alt+h
+    always: true
+  - action: click
+    target: '#btnYes'
+    inside_modal: true
+    optional: true
+    always: true
+  - action: sleep
+    value: 2
+    always: true
+  verification:
+    status: verified
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_077.spec.ts
+      result: passed
+      date: '2026-12-23'
+    date: '2026-12-23'
+    source: Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx (reviewed by anuj.r@margbooks.net; the Playwright script passed in the live app)

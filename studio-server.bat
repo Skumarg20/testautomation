@@ -1,6 +1,6 @@
 @echo off
 REM  Test Studio for the whole QA team (server mode): everybody opens it in the browser and logs in.
-REM  Read ui_studio\DEPLOY.md first. The first admin is made once with:
+REM  Read backend\ui_studio\DEPLOY.md first. The first admin is made once with:
 REM      .venv\Scripts\python -m ui_studio.accounts add <username> --admin
 cd /d "%~dp0"
 call "%~dp0_start.bat"
