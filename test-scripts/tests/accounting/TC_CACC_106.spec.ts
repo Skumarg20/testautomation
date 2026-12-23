@@ -1,154 +1,52 @@
-// TC_CACC_106: Bill Adjustment search box filters bills by bill number
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p3
-// Tags: trade:all, accounting, search, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Data: party with five pending bills
-//   - KB: e2e_scripts outstanding-advance.md (#SearchBox in Bill Adjustment)
-// Expected:
-//   - Typing a bill number shows only that bill; clearing shows all
-// Destructive: yes
-// spec-hash: c5184a3bcaf54260
+// TC_CACC_106: Bill Adjustment search box filters bills by bill number   (P3)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Spec rewritten over the old AI script (never run).
+// Company: QA GST Billing General (os.COMPANY; the case is trade:all, the sheet names QA Billing General). The sheet's
+// shared data (QA_Party_Debtor ...) is replaced by data the script makes itself each run, with fresh names, so other
+// tests' bills cannot change the numbers. Bills are QA_Item_Exempt (0% GST) at rate 50, value by quantity (FE_OS_004 live).
+// Not destructive in its checked steps (Esc without saving), but it creates its own party and bills.
+// QUESTION: the Bill Adjustment window's search box has no id known from a live run: the visible input whose placeholder
+// says 'search' in the window is used.
 import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
 
-test('Bill Adjustment search box filters bills by bill number → in QA GST Billing General → set Mode of Payment required in Sale = Yes → save → Typing a bill number shows only that bill; clearing shows all', { tag: ['@TC_CACC_106', '@p3', '@accounting'] }, async ({ app }) => {
+test("Bill Adjustment search box filters bills by bill number → new debtor with five pending bills → Receipt 100 → type one bill number in the search: only that bill → clear: all five again → Esc",
+  { tag: ['@TC_CACC_106', '@p3', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'TC_CACC_106', createsData: true });
-  await app.useCompany('QA GST Billing General');
-  // Saving a bill opens Mode Of Payment (runner restores)
-  await app.setSetting('Mode of Payment required in Sale = Yes');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Sale Bill
-  await app.press('Alt+n');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Party_Debtor', { insideModal: true });
-  await app.sleep(2.5);
-  // QA_Party_Debtor
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Party_Debtor');
-  // Bill number
-  await app.readValue('[formcontrolname="entryNo"]', 'b');
-  // Product cell
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]');
-  // Open Select Item (may already be open)
-  await app.press('Space', { target: '#txt-itemLinkID-0', optional: true, note: 'Open Select Item (may already be open)' });
-  await app.waitText('Select Item');
-  await app.fill('input#searchItems', 'QA_Item_Exempt', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_Exempt")]');
-  await app.press('Control+A', { target: '#txt-quantity-0' });
-  await app.press('2', { target: '#txt-quantity-0' });
-  await app.sleep(0.3);
-  await app.assertValue('#txt-quantity-0', '2');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1);
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1);
-  await app.press('Enter', { target: '#txt-discount1-0' });
-  await app.sleep(1.5);
-  // Bill value 100
-  await app.assertVisible('xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"100.00")]');
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10', { optional: true });
-  // Mode Of Payment opens
-  await app.assertVisible('#BalanceAdjusted');
-  await app.sleep(1);
-  // SAVE in Mode Of Payment
-  await app.click('role=button:SAVE', { insideModal: true });
-  await app.sleep(3);
-  // Bill Adjustment (if it opens): Save as proposed
-  await app.click('xpath=//ngb-modal-window[.//*[contains(normalize-space(text()),"Bill Adjustment")]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  // Saved; Print popup
-  await app.waitText('Select Format');
-  await app.click('role=button:Close', { insideModal: true });
-  await app.sleep(2.5);
-  // Close the party list of the next bill
-  await app.press('Escape', { optional: true });
-  await app.sleep(1.5);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New receipt
-  await app.press('Alt+r');
-  await app.waitText('Receipt Voucher');
-  await app.sleep(4);
-  // Receipt Mode Cash Account
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Open the ledger list
-  await app.press('Space', { target: '#txt-ledgerLinkID-0', note: 'Open the ledger list' });
-  await app.waitText('Ledger Master');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Party_Debtor', { insideModal: true });
-  await app.sleep(2.5);
-  // QA_Party_Debtor
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.press('Control+A', { target: '#txt-drAmount-0' });
-  await app.press('1', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  // Amount 100
-  await app.press('Enter', { target: '#txt-drAmount-0' });
-  await app.sleep(2);
-  // Short amount 0
-  await app.press('Enter', { target: '#txt-crAmount-0' });
-  await app.waitText('Bill Adjustment');
-  await app.sleep(1.5);
-  // Search the bill number
-  await app.fill('#SearchBox1', '{ctx.b}', { insideModal: true });
-  await app.sleep(2);
-  // The bill is shown
-  await app.assertVisible('xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="cus_invoiceNo" and normalize-space()="{ctx.b}"]');
-  // Other bills hidden
-  await app.assertNotVisible('xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="cus_invoiceNo" and normalize-space()!="{ctx.b}" and normalize-space()!=""]');
-  // Clear the search
-  await app.fill('#SearchBox1', '', { insideModal: true });
-  await app.sleep(2);
-  // All bills shown again
-  await app.assertVisible('xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="cus_invoiceNo" and normalize-space()!="{ctx.b}" and normalize-space()!=""]');
-  await app.screenshot('TC_CACC_106');
-  await app.cleanup(async () => {
-    await app.press('Escape');
-    await app.sleep(2);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(3);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.press('Alt+H', { optional: true });
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
+  const party = os.freshName('QA_Party_CACC_106');
+  const bills: string[] = [];
+  const SEARCH = 'xpath=(//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]])[last()]//input[contains(translate(@placeholder,"SEARCH","search"),"search")]';
+
+  await test.step("Precondition (sheet): Company: QA Billing General (the case is trade:all; any QA trade company can be used). Data: QA_Party_Debtor with five pending bills.", async () => {
+    await app.useCompany(os.COMPANY);
+    for (const [i, amount] of [100, 200, 300, 400, 500].entries()) bills.push(await os.saleBill(app, party, amount, { create: i === 0 }));
+    expect(new Set(bills).size, 'five different bills').toBe(5);
   });
+
+  await test.step("1-4. Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens; Click Create (or press F2) to open a new receipt; In Receipt Mode press Space, pick 'Cash Account' and press Enter; Account = QA_Party_Debtor, Enter; Date, Enter; Amount 100, Enter", async () => {
+    await os.receiptTo(app, party, 100);   // Alt+R, Cash Account, the party, 100, Enter: Bill Adjustment
+    expect((await os.adjRows(app)).map((r) => r.ref), 'all five bills before the search').toEqual(expect.arrayContaining(bills));
+  });
+
+  await test.step("5. In Bill Adjustment type one bill number in the search box", async () => {
+    await app.fill(SEARCH, bills[2], { insideModal: true, note: `Search ${bills[2]}` });
+    await app.sleep(2);
+    const rows = await os.adjRows(app);
+    await app.screenshot('TC_CACC_106_search');
+    expect(rows.map((r) => r.ref), 'only the bill with that number is shown').toEqual([bills[2]]);
+  });
+
+  await test.step("6. Clear the search box", async () => {
+    await app.fill(SEARCH, '', { insideModal: true, note: 'Clear the search' });
+    await app.sleep(2);
+    const rows = await os.adjRows(app);
+    expect(rows.map((r) => r.ref), 'all five bills are shown again').toEqual(expect.arrayContaining(bills));
+    expect(rows.length, 'five rows').toBe(5);
+  });
+
+  await test.step("7. Press Esc to close", async () => {
+    await os.leave(app);   // Esc without saving
+  });
+
+
 });

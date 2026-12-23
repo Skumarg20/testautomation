@@ -32,6 +32,8 @@ test('Default template per document type → Invoice Template → Sale Challan �
     expect(bill, 'Sale Bill still preselects its own default').toBe(billWas!.name);
     await tpl.leavePrint(app);
     // 4. Sale challan (Alt+C): Select Format
+    // live 17-Dec-2026: Alt+C does nothing while Control Room 'Sale Challan' is off (as FE_OS_081); put back by the fixture
+    await app.ensureSetting('Sale Challan = Yes');
     await tpl.chemistDoc(app, { key: 'Alt+c' });
     const challan = await tpl.selectedFormat(page);
     await app.note(`Sale challan print: ${challan}`);
@@ -40,6 +42,9 @@ test('Default template per document type → Invoice Template → Sale Challan �
     await tpl.leavePrint(app);
   } finally {
     // 5. Restore the Sale Challan default
-    await tpl.putBackDefault(page, 'Sale Challan', challanWas, challanWas?.name === 'Full-Page' ? [] : ['Full-Page']);
+    // live 17-Dec-2026: Sale Challan had no card marked default before the test; then the company copy 'Full-Page' made by
+    // Set as Default is deleted, which leaves Sale Challan with no default again
+    if (challanWas) await tpl.putBackDefault(page, 'Sale Challan', challanWas, challanWas.name === 'Full-Page' ? [] : ['Full-Page']);
+    else await tpl.dropCustom(page, 'Sale Challan', 'Full-Page');
   }
 });

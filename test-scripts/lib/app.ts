@@ -30,6 +30,7 @@ import { INPUT_ACTIONS, REPORT_DATE, rebaseDates, render, today, dmy } from './r
 import { appMessages, assertSafe, dismissModal, forceCloseModal, guardedClick, readModal, safeClear } from './safety';
 import * as screens from './screens';
 import { safeWait, settle, sleepMs, spinnerVisible, waitIdle } from './settle';
+import { FAST } from './fast';
 import * as testEnv from './testEnv';
 import * as journal from './undoJournal';
 import { TransactionForm, pyFloat } from './transactionForm';
@@ -186,10 +187,18 @@ export class App {
         return undefined;
       }
     }
+    const action0 = st.action;
     try {
       return await this.runOne(st);
     } catch (e) {
       this.failure = e;
+      // $COMPANY_MAP runs (21-Dec-2026, TC_MCAU_055 run 1): the company never opened, so nothing was made or changed:
+      // end the test at once (no clean-up steps on a screen they were not written for) instead of waiting for the limit
+      if (action0 === 'use_company' && !this.vars._company && qa.companyMap().size) {
+        this.cleanupStopped = true;
+        this.raised = true;
+        throw e;
+      }
       if (!this.hasCleanup) {
         // nothing can run after it: raise at the step (a skip-type error skips the test, as pytest.skip did)
         this.raised = true;
@@ -229,11 +238,12 @@ export class App {
       if (settings.ALLOW_DESTRUCTIVE && WRITE_ACTIONS.has(action) && !(await this.beforeCompany(action))) {
         await qa.requireTestCompany(page, `run '${action}'`);
       }
+      if (action === 'click' || action === 'dblclick' || action === 'hover') await this.closeAppPromo();
       let out: unknown;
       if (st.optional) {
         // 1.5 s (Python: 2.5 s): a window an optional click answers is there right after the step before it; each
         // absent one cost 2.6 s, ~30 s a test (11-Dec-2026, TC_038)
-        if ((action === 'click' || action === 'dblclick') && target && (await this.notOnScreen(String(target), 1500))) {
+        if ((action === 'click' || action === 'dblclick') && target && (await this.notOnScreen(String(target), await this.optionalWaitMs(String(target), st)))) {
           throw new StepFailed('not on the screen');
         }
         page.setDefaultTimeout(8000); // an optional step must not wait long
@@ -310,6 +320,24 @@ export class App {
   }
 
   /** step_runner._not_on_screen: an optional click's element is not visible within ms. */
+  /**
+   * How long an optional click waits for its element (21-Dec-2026, speed): the fixed 1.5 s cost 2-4 min a test (50-120
+   * absent pop-ups each). A pop-up button (#btnYes, a modal-scoped target) with NO window open and NO spinner is checked
+   * for 0.5 s only; while the app is busy (spinner) up to 3 s; everything else keeps 1.5 s. Opt-in with $FAST_OPTIONAL=1; $OPTIONAL_WAIT_MS overrides.
+   */
+  private async optionalWaitMs(target: string, st: Step): Promise<number> {
+    const fixed = Number(process.env.OPTIONAL_WAIT_MS ?? '');
+    if (Number.isFinite(fixed) && fixed > 0) return fixed;
+    if (process.env.FAST_OPTIONAL !== '1' && !FAST) return 1500;   // opt-in until tried on more cases (pop-ups that come late)
+    if (await spinnerVisible(this.page)) return 3000;
+    const modalTarget = Boolean(st.insideModal) || /ngb-modal-window|\bmodal\b|#btnYes|#btnNo|#btnOk/i.test(target);
+    if (modalTarget) {
+      const open = await this.page.locator('ngb-modal-window:visible, .modal.show:visible').count().catch(() => 1);
+      if (!open) return 500;
+    }
+    return 1500;
+  }
+
   private async notOnScreen(target: string, ms: number): Promise<boolean> {
     if (!SELECTOR.test(target)) {
       const tag = target.toLowerCase().split(/[.#[:\s>]/, 1)[0];
@@ -651,7 +679,16 @@ export class App {
           // the list kept an older result ("DOLO TEST 0912" for QA_Item_GST12, 10-Dec-2026, TC_041). Type it as the
           // Studio's addItem does (50 ms a key) and let the list settle.
           const search = /search/i.test(t) || /^search/i.test(String(await el.getAttribute('placeholder').catch(() => '') ?? ''));
-          if (v) await el.pressSequentially(v, { delay: search ? 50 : 15 });
+          // fast mode: a plain form field (not a search box) gets the whole value in one input event and is read back;
+          // typing key by key cost ~1.5 s a key on a login with a big saved session (login 2, 21-Dec-2026). A field
+          // that does not take it (masked / key-driven) is cleared and typed as before.
+          let done = false;
+          if (v && FAST && !search && v.length > 2) {
+            await el.fill(v).catch(() => undefined);
+            done = (await el.inputValue().catch(() => '')) === v;
+            if (!done) await safeClear(el, page);
+          }
+          if (v && !done) await el.pressSequentially(v, { delay: search ? 50 : 15 });
           await settle(page);
           if (search) await safeWait(page, 800);
         } else {
@@ -807,6 +844,7 @@ export class App {
     // sign-in (test-scripts/.auth) also brings back the app's cached company settings (localStorage controlRoomData) from the
     // day it was saved, and until the company is loaded again the app and the settings check see THOSE values
     // (10-Dec-2026: every new run "found" 193 settings changed and spent ~8 min putting them back).
+    name = qa.mapCompany(String(name)); // $COMPANY_MAP (unset: the same name); the baseline below is the OPENED company's
     const key = String(name).trim().toLowerCase();
     await qa.switchCompany(this.page, String(name), !FRESH_COMPANIES.has(key));
     FRESH_COMPANIES.add(key);
@@ -1089,6 +1127,33 @@ export class App {
   }
 
   /**
+   * The 'MargBooks App' promo card (QR code, 'Scan & Install the App Instantly', Google Play / App Store) that a new
+   * company shows on the dashboard (21-Dec-2026, login 2, new QA GST Billing General: a side-menu click timed out with
+   * it open). Closed with its own X before a click; nothing when it is not shown (one quick visibility check).
+   */
+  private async closeAppPromo(): Promise<void> {
+    const page = this.page;
+    try {
+      const t = page.getByText('Scan & Install the App Instantly', { exact: false }).first();
+      if (!(await t.isVisible().catch(() => false))) return;
+      const done = await page.evaluate(() => {
+        const txt = [...document.querySelectorAll('body *')].find((e) => e.children.length === 0 && /Scan & Install the App Instantly/.test(e.textContent || ''));
+        let box: Element | null = txt || null;
+        for (let k = 0; box && k < 8; k++, box = box.parentElement) {
+          const x = [...box.querySelectorAll('button, [class*="close"], [aria-label*="lose"], svg, i, span')]
+            .find((e) => (e as HTMLElement).getClientRects().length && (/close|cross/i.test(`${(e as HTMLElement).className?.toString?.() || ''} ${e.getAttribute('aria-label') || ''}`) || /^[×✕xX]$/.test((e.textContent || '').trim())));
+          if (x) { (x as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; }
+        }
+        return false;
+      });
+      await safeWait(page, 800);
+      this.say(`      NOTE: 'MargBooks App' promo card ${done ? 'closed with its X' : 'shown, no close button found'}`);
+    } catch {
+      /* a click that follows reports any real problem */
+    }
+  }
+
+  /**
    * Waiting for "Select Party" after a new bill (Alt+N): with "Ask Party in Retail Billing = Ask" MargBooks opens the
    * party list by itself. App 4.3.617.b (10-Dec-2026) left it closed in QA GST Chemist although the setting read Ask:
    * 689 tests wait for it. Give the app 5 s; then open it from the empty Party box (Space) as a user does, and say so
@@ -1102,7 +1167,17 @@ export class App {
       for (let i = 0; i < n; i++) if (await t.nth(i).isVisible().catch(() => false)) return true;
       return false;
     };
+    // 21-Dec-2026 (login 2, new QA GST Billing General): the first new bill of a new company opens 'Set Transaction
+    // Preferences' (a first-run window) over the bill; its Close keeps every preference as it is
+    const prefs = async () => {
+      const w = page.locator('ngb-modal-window:visible').filter({ hasText: 'Set Transaction Preferences' });
+      if (!(await w.count().catch(() => 0))) return;
+      await guardedClick(w.last().getByRole('button', { name: 'Close', exact: true }), 'Close (Set Transaction Preferences)');
+      await safeWait(page, 1200);
+      this.say('      NOTE: first-run window "Set Transaction Preferences" closed with Close (no preference changed)');
+    };
     for (let waited = 0; waited < 5000; waited += 250) {
+      await prefs().catch(() => undefined);
       if (await listShown()) return;
       await safeWait(page, 250);
     }
@@ -1384,6 +1459,8 @@ export class App {
     const page = this.page;
     if (switches.exactSleep) return sleepMs(secs * 1000);
     if (switches.sleepMode !== 'half') {
+      // (fast mode does NOT shorten sleeps: a 'gone from the list' check right after a sleep must see the loaded list -
+      //  21-Dec-2026 TC_PUR_049 checked the Debit Note Book 0.4 s after opening it)
       await waitIdle(page, Math.trunc(secs * 1000), Math.trunc(Math.max(400, secs * 250)));
       return;
     }
@@ -1500,7 +1577,13 @@ export class App {
   async assertNoText(text: string, opts: StepOpts = {}): Promise<void> { await this.s('assert_no_text', undefined, text, opts); }
   async assertVisible(sel: string, opts: StepOpts = {}): Promise<void> { await this.s('assert_visible', sel, undefined, opts); }
   async assertNotVisible(sel: string, opts: StepOpts = {}): Promise<void> { await this.s('assert_not_visible', sel, undefined, opts); }
-  async assertValue(sel: string, value: string | number, opts: StepOpts = {}): Promise<void> { await this.s('assert_value', sel, String(value ?? ''), opts); }
+  async assertValue(sel: string, value: string | number, opts: StepOpts = {}): Promise<void> {
+    let v = String(value ?? '');
+    // rerun 15-Dec-2026: the purchase Invoice No. box (txtentryNo) keeps only 16 characters
+    // ('QA-CPUR-048-15182923' stays as 'QA-CPUR-048-1518'), so the expected value is cut the same way.
+    if (/txtentryNo/i.test(sel)) v = String(render(v, this.vars)).slice(0, 16);
+    await this.s('assert_value', sel, v, opts);
+  }
   async assertOptions(sel: string, csv: string, opts: StepOpts = {}): Promise<void> { await this.s('assert_options', sel, csv, opts); }
   async assertEnabled(sel: string, opts: StepOpts = {}): Promise<void> { await this.s('assert_enabled', sel, undefined, opts); }
   async assertDisabled(sel: string, opts: StepOpts = {}): Promise<void> { await this.s('assert_disabled', sel, undefined, opts); }

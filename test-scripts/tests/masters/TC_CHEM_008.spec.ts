@@ -1,74 +1,90 @@
-// TC_CHEM_008: D.L. No. Required? = Yes shows the Licence Info tab with DL No. on Create Ledger
-// Source YAML: test-cases/trades/trade_chemist_pharma.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: masters   Priority: p2
-// Tags: trade:chemist, trade:pharma, settings, ledger, drug-licence, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Settings: Control Room > Ledger > D.L. No. Required? (CR 91, key isDrug) = Yes
-//   - Manual steps: Master > Accounts Master > Ledger > Create, group Sundry Debtors
-//   - KB: registry:setting:91; ContRoomSettingLedger form field isDrug; registry:setting:85 (DL Heading 'DL. No.')
-//   - Crawl: Ledger/CREATE tabs ['Licence Info', 'Contact Info', 'Bank Details', 'Loyalty Details', 'Others']
-//   - KB: careportal:296626 (Create Ledger > Settings icon > 'D.L. No. Required ?'); careportal:307923 (Ledger F3 > Licence Info > 'Drug Lic. No.', 'Exp. Date' > Update)
-// Expected:
-//   - Licence Info tab is shown with a field headed 'DL. No.' and a DL expiry date
-// Destructive: yes
-// spec-hash: edcbc3c211ec66d9
+// TC_CHEM_008: D.L. No. Required? = Yes shows the Licence Info tab with DL No. on Create Ledger   (P2; QA Pharma Distribution)
+// Source: test-cases/trades/trade_chemist_pharma.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 over the old AI script (never run); its selectors are kept: Alt+L 'Ledger Master', F2 'Create Party',
+// tab links //a[text], #drpAccountGroup. The DL expiry box id #txtDLExpiryDate comes from the sheet ref (newmarg e2e
+// accountsmaster.spec.ts TC-0426); the field headings 'DL. No.' / 'Exp. Date' are the sheet's words.
+// Test data: none (the form is left without saving).
+// Setting: 'D.L. No. Required?' = Yes is the precondition: made sure with ensureSetting (journaled, put back by the fixture).
+// Destructive: no data saved.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import { getToasts } from '../../lib/safety';
 
-test('D.L. No. Required? = Yes shows the Licence Info tab with DL No. on Create Ledger → in QA Pharma Distribution → Licence Info tab is shown with a field headed \'DL. No.\' and a DL expi…', { tag: ['@TC_CHEM_008', '@p2', '@masters'] }, async ({ app }) => {
+const TABS = ['Licence Info', 'Contact Info', 'Bank Details', 'Loyalty Details', 'Others'];
+const GROUP = '#drpAccountGroup';
+
+/** Group box = `group` (a select or a lookup box). */
+async function setGroup(app: App, group: string): Promise<void> {
+  const box = app.page.locator(GROUP).first();
+  const now = app.failed ? '' : await box.evaluate((e) => (e.tagName === 'SELECT'
+    ? ((e as HTMLSelectElement).options[(e as HTMLSelectElement).selectedIndex]?.text || '') : (e as HTMLInputElement).value)).catch(() => '');
+  if (now.trim() !== group) {
+    if (await box.evaluate((e) => e.tagName === 'SELECT').catch(() => false)) await app.select(GROUP, group, { note: `Group ${group}` });
+    else {
+      await app.fill(GROUP, group, { note: `Group ${group}` });
+      await app.sleep(2);
+      await app.click(`xpath=//*[self::li or self::button or self::a or self::div][normalize-space()="${group}"]`, { note: group });
+    }
+  }
+  await app.assertValue(GROUP, group, { note: `Group is ${group}` });
+}
+
+test('D.L. No. Required? = Yes shows the Licence Info tab with DL No. on Create Ledger',
+  { tag: ['@TC_CHEM_008', '@p2', '@masters', '@drug-licence'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_008', createsData: false });
-  await app.useCompany('QA Pharma Distribution', { preconds: ['key isDrug) = Yes'] });
-  // Precondition: key isDrug) = Yes
-  await app.ensureSetting('key isDrug) = Yes', { optionalEnv: true });
-  await app.press('Alt+h');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1);
-  await app.assertSetting('D.L. No. Required? = Yes');
-  await app.press('Alt+h');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // Ledger list (Alt+L)
-  await app.press('Alt+l');
-  await app.waitText('Ledger Master');
-  await app.sleep(3);
-  // Create Party
-  await app.press('F2');
-  await app.waitText('Create Party');
-  await app.sleep(2);
-  // Licence Info
-  await app.assertVisible('xpath=//a[normalize-space()="Licence Info"]');
-  // Contact Info
-  await app.assertVisible('xpath=//a[normalize-space()="Contact Info"]');
-  // Bank Details
-  await app.assertVisible('xpath=//a[normalize-space()="Bank Details"]');
-  // Loyalty Details
-  await app.assertVisible('xpath=//a[normalize-space()="Loyalty Details"]');
-  // Others
-  await app.assertVisible('xpath=//a[normalize-space()="Others"]');
-  await app.click('xpath=//a[normalize-space()="Licence Info"]');
-  await app.sleep(1.5);
-  // DL. No.
-  await app.assertVisible('#txtDLNo');
-  // Exp. Date
-  await app.assertVisible('xpath=//label[contains(normalize-space(),"Exp")]');
-  await app.screenshot('TC_CHEM_008');
-  await app.press('Escape');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // nothing saved, back on the list
-  await app.assertVisible('input[placeholder="Search here.."]');
-  await app.cleanup(async () => {
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.press('Alt+h');
+  let mark = 0;
+
+  await test.step("1. Open the company; check Control Room 'D.L. No. Required?' = Yes (search 'D.L.')", async () => {
+    await app.useCompany('QA Pharma Distribution');
+    await app.ensureSetting('D.L. No. Required? = Yes');
+    await app.assertSetting('D.L. No. Required? = Yes');
+  });
+
+  await test.step('2. Press Alt+L (Ledger list) or go to Master > Accounts Master > Ledger', async () => {
+    await os.home(app);
+    await app.press('Alt+l', { note: 'Ledger list (Alt+L)' });
+    await app.waitText('Ledger Master');
+    await app.sleep(3);
+  });
+
+  await test.step('3. Press F2 (Create Party)', async () => {
+    mark = (await getToasts(app.page)).length;
+    await app.press('F2', { note: 'Create Party' });
+    await app.waitText('Create Party');
     await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
+  });
+
+  await test.step('4. Set Group to Sundry Debtors', async () => {
+    await setGroup(app, 'Sundry Debtors');
+  });
+
+  await test.step('5. Look at the tabs below the main fields', async () => {
+    for (const t of TABS) await app.assertVisible(`xpath=//a[normalize-space()="${t}"]`, { note: `tab ${t}` });
+  });
+
+  await test.step("6. Click the 'Licence Info' tab", async () => {
+    await app.click('xpath=//a[normalize-space()="Licence Info"]', { note: 'Licence Info' });
+    await app.sleep(1.5);
+  });
+
+  await test.step('7. Read the labels of the fields in it', async () => {
+    await app.assertVisible('xpath=//label[contains(normalize-space(),"DL. No.")]', { note: "a field headed 'DL. No.'" });
+    await app.assertVisible('xpath=//label[contains(normalize-space(),"DL. No.")]/following::input[1]', { note: 'its DL number box' });
+    await app.assertVisible('xpath=//label[contains(normalize-space(),"Exp. Date")]', { note: "an expiry date field 'Exp. Date'" });
+    await app.assertVisible('#txtDLExpiryDate', { note: 'the DL expiry date box' });
+    await app.screenshot('TC_CHEM_008');
+  });
+
+  await test.step('8. Press Esc and leave without saving', async () => {
+    await app.press('Escape');
+    await app.sleep(2);
+    await app.click('#btnYes', { optional: true, insideModal: true, note: 'Leave without saving: Yes' });
+    await app.sleep(2);
+    await app.assertVisible('input[placeholder="Search here.."]', { note: 'back on the Ledger list' });
+    const said = (await getToasts(app.page)).slice(mark).map((t) => String(t.t ?? '')).join(' | ');
+    expect(said, 'nothing is saved').not.toMatch(/saved successfully/i);
+    await os.home(app);
   });
 });

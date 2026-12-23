@@ -11,6 +11,8 @@
 // Destructive: yes
 // spec-hash: 8daa6e1b5c72d361
 import { test, expect } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
+import * as os from '../../lib/outstandingSteps';
 
 test('Return with a challan: Party selected, "Pending Challans" opens, pick a challan… → in QA Computer Hardware → set Purchase Return Challan = Yes → save → Challan items load into the return', { tag: ['@TC_PUR_027', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_PUR_027', verifiedOn: '2026-11-20', createsData: true });
@@ -174,19 +176,21 @@ test('Return with a challan: Party selected, "Pending Challans" opens, pick a ch
   await app.assertVisible('xpath=(//div[@row-index="0"]//div[@col-id="quantity"])[1][contains(.,"1.000")]');
   await app.screenshot('TC_PUR_027');
   // Save the return (closes the challan)
-  await app.press('F10');
-  await app.sleep(3);
-  // Confirm Bill Value
-  await app.press('Enter');
-  await app.waitText('Bill Adjustment');
+  // live 19-Dec-2026 (run 1, fail_step_117): F10 + Enter never reached Bill Adjustment (focus stops at Bill Discount /
+  // Bill Value). The shared pur.savePurchaseBill (live-proven in TC_CPUR_041/075/076/078) walks the save to Select Party.
+  // run 2 (19-Dec-2026): still no save and no window. TC_PUR_020 found the cause: the return form offers a Dr. Note No.
+  // that already exists and refuses the save with a short toast. Give this return its own number and log the messages.
+  await app.fill('[formcontrolname="entryNo"]', `DN${Date.now().toString().slice(-7)}`, { note: 'Dr. Note No.: a new number for this run' });
+  // live 19-Dec-2026 (TC_PUR_028 run 1, fail_step_176): with the bill's items loaded, leaving a changed Dr. Note No. asks
+  // 'Change Dr. Note? Are you sure want to change Dr. Note.' (Yes / No): confirm Yes so the new number is kept.
+  await app.press('Enter', { target: '[formcontrolname="entryNo"]', note: 'Leave the Dr. Note No.' });
+  await app.sleep(1.5);
+  await app.click('#btnYes', { optional: true, insideModal: true, ifText: 'Change Dr. Note', note: "Change Dr. Note? -> Yes" });
   await app.sleep(1);
-  // Bill Adjustment: Save
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { insideModal: true });
-  await app.sleep(3);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(4);
+  await app.sleep(0.5);
+  const toasts = os.watchToasts(app);
+  await pur.savePurchaseBill(app);
+  await app.note(`Return save messages: ${(await toasts()) || '(no toast)'}`);
   // Return saved
   await app.waitText('Select Party');
   await app.cleanup(async () => {

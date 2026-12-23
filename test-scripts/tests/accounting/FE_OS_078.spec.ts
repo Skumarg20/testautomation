@@ -21,6 +21,14 @@ test('Share options open without error → new debtor, bill 1,000 → Outstandin
   const toasts = os.watchToasts(app);
   for (const opt of ['WhatsApp', 'Email', 'Google Drive']) {
     const sel = `xpath=(//*[(contains(@title,"${opt}") or contains(@ngbtooltip,"${opt}") or contains(normalize-space(.),"${opt}")) and not(ancestor::ngb-modal-window)][not(*[contains(normalize-space(.),"${opt}")])])[1]`;
+    // live 22-Dec-2026 (FE_OS_078-2): the options are behind the share icon of the report's toolbar (fail_step_80:
+    // Excel, PDF, Print, share, menu) - open it first when the option is not on screen
+    if (!(await app.page.locator(sel).first().isVisible().catch(() => false))) {
+      const share = '[title*="Share" i], [ngbtooltip*="Share" i], [mattooltip*="Share" i], .fa-share-alt, .fa-share-nodes, img[src*="share" i], [class*="share" i]:not(body)';
+      await app.click(`${share} >> visible=true >> nth=0`, { note: 'Share icon' });
+      await app.sleep(2);
+      await app.screenshot(`FE_OS_078_share_menu_${opt.replace(/\s+/g, '_')}`);
+    }
     await app.click(sel, { note: `Share: ${opt}` });
     await app.sleep(3);
     const shown = await rs.modalText(app);

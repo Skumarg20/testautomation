@@ -22,7 +22,12 @@ test('Date range To is inclusive → new debtor → bills dated D (today-3) and 
 
   // 2. Bill-wise view, Alt+D From FY start To D
   await rs.billWise(app, party);
-  await rs.reportDates(app, rs.fyStart(), rs.daysAgo(3));
+  // Live 22-Dec-2026 (login 2, run 1): typing the From date 01-04-2026 turned it into 04-01-2026 and the Date Filter
+  // stayed open (OK not taken), so the rows read were unfiltered. The report already starts at the FY start
+  // (header '01-04-2026 -To- 31-03-2027'), so only To is typed (as FE_OS_067, whose To filter was applied live).
+  await rs.reportDates(app, null, rs.daysAgo(3));
+  await app.screenshot('FE_OS_068_filtered');
+  expect(await app.page.locator('ngb-modal-window:visible').count(), 'the Date Filter closed (range applied)').toBe(0);
   const rows = rs.billRows(await rs.readGrid(app));
   await app.screenshot('FE_OS_068');
   expect(rows.some((r) => r.BillNo === bD), 'bill dated D listed').toBe(true);

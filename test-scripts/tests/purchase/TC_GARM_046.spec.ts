@@ -12,12 +12,15 @@
 // Destructive: yes
 // spec-hash: 9c1a38d073b8ae99
 import { test, expect } from '../../lib/fixtures';
+import * as vs from '../../lib/variantSteps';
+
+// 18-Dec-2026: the 16-Dec conversion switched this off as 'one-way'; it is not (lib/controlRoom ONE_WAY lists only POS and
+// Multi Unit; the reviewer's step 12 puts it back), so it runs; ensureSetting changes it and the fixture puts it back.
+// The variant window part is rewritten from the live window (lib/variantSteps).
 
 test('Require Barcode Print in Purchase? = Yes offers barcode printing after saving a… → in QA Garment → With Yes, the saved purchase bill offers \'Barcode\' in the drop-down n…', { tag: ['@TC_GARM_046', '@p3', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_GARM_046', createsData: true });
-  await app.useCompany('QA Garment', { preconds: ['Require Barcode Print in Purchase? = Yes'] });
-  // Precondition: Require Barcode Print in Purchase? = Yes
-  await app.ensureSetting('Require Barcode Print in Purchase? = Yes', { optionalEnv: true });
+  await app.useCompany('QA Garment');
   // Dashboard
   await app.press('Alt+H');
   await app.sleep(2);
@@ -28,8 +31,10 @@ test('Require Barcode Print in Purchase? = Yes offers barcode printing after sav
   await app.click('#btnYes', { optional: true, insideModal: true });
   await app.waitText('Net Sale');
   await app.sleep(2);
-  // CR 4159 (runner restores)
-  await app.setSetting('Require Barcode Print in Purchase? = Yes');
+  // Precondition 6: CR 4159 'Require Barcode Print in Purchase?' = Yes. Live 18-Dec-2026 (run 1): no Control Room row
+  // carries that label; the control is select#ddl4159 on row '145' (backend/config/cr_api_map.json, parent 506 like
+  // CR 4174 = row '146' in TC_CPUR_128). ensureSetting changes it and the fixture puts the old value back (step 12).
+  await app.ensureSetting('145 = Yes', { note: "Require Barcode Print in Purchase? (CR 4159, select#ddl4159) = Yes" });
   await app.openScreen('dashboard');
   await app.waitText('Net Sale');
   // New Purchase Bill (Alt+P)
@@ -66,20 +71,11 @@ test('Require Barcode Print in Purchase? = Yes offers barcode printing after sav
   await app.sleep(3);
   await app.press('Enter', { target: 'input#searchItems' });
   await app.sleep(3);
-  // Variant window
-  await app.waitText('Selected Product', { note: 'Variant window' });
-  // Size S
-  await app.select('xpath=(//ngb-modal-window//div[@row-index="0"]//select)[1]', 'S');
-  // Color Black
-  await app.select('xpath=(//ngb-modal-window//div[@row-index="0"]//select)[2]', 'Black');
-  // Qty 2
-  await app.fill('xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"qty") or contains(@id,"quantity")]', '2', { insideModal: true });
-  // P.Rate 200
-  await app.fill('xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"urchase") or contains(@id,"pRate")]', '200', { optional: true, insideModal: true });
-  // MRP 350
-  await app.fill('xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(translate(@id,"MRP","mrp"),"mrp")]', '350', { optional: true, insideModal: true });
-  await app.click('xpath=(//ngb-modal-window//button[normalize-space()="OK" or normalize-space()="Ok" or contains(normalize-space(),"Save")])[last()]', { insideModal: true });
-  await app.sleep(2);
+  // Variant window (live 18-Dec-2026: titled QA_Shirt, a grid - lib/variantSteps)
+  await vs.waitVariantWindow(app, 'QA_Shirt');
+  // Size S, Color Black, Qty 2, P.Rate 200, MRP 350; OK
+  await vs.variantRows(app, [{ color: 'Black', size: 'S', qty: 2, rate: 200, mrp: 350 }]);
+  await vs.variantOk(app);
   // Save
   await app.press('F10');
   await app.sleep(1.5);
@@ -99,9 +95,29 @@ test('Require Barcode Print in Purchase? = Yes offers barcode printing after sav
   // Bill Details window (when shown): Save
   await app.click('xpath=//ngb-modal-window[contains(.,"Transport Detail")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
   // Save again (not needed once a new bill opened)
-  await app.press('F10', { unlessText: 'Select Party' });
-  // Saved: a new purchase bill opens
-  await app.waitText('Select Party');
+  // (no 3rd F10 when the bill is already saved: neither a new bill nor the Barcode Printing window may get it)
+  if (!(await app.page.getByText(/Barcode Printing/).first().isVisible().catch(() => false))) {
+    await app.press('F10', { unlessText: 'Select Party' });
+  }
+  // Saved. live 18-Dec-2026 (r2 screenshot fail_step_93): with Require Barcode Print in Purchase? = Yes the app opens
+  // 'Barcode Printing' (QA_Shirt, the new barcode, Black / S) straight after the save, before the next new bill. Note it,
+  // close it without printing, then go on with the reviewer's route (bill list -> Selected Purchase Bill -> Barcode).
+  for (let i = 0; i < 60; i++) {
+    const txt = await app.page.locator('body').innerText().catch(() => '');
+    if (/Barcode Printing|Select Party/.test(txt)) break;
+    await app.sleep(1);
+  }
+  if (await app.page.getByText('Barcode Printing').first().isVisible().catch(() => false)) {
+    const rows = (await app.page.locator('ngb-modal-window').last().innerText().catch(() => '')).replace(/\s+/g, ' ');
+    await app.note(`After save the app offered 'Barcode Printing' at once: ${rows.slice(0, 300)}`);
+    await app.screenshot('TC_GARM_046_after_save');
+    await app.press('Escape');
+    await app.sleep(1.5);
+    await app.click('#btnYes', { optional: true, insideModal: true });
+    await app.sleep(1.5);
+  } else {
+    await app.waitText('Select Party');
+  }
   // Close the party list of the new bill
   await app.press('Escape');
   await app.sleep(1.5);

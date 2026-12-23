@@ -1,215 +1,165 @@
-// TC_CPUR_038: Setting bill discount % back to 0 while modifying a purchase bill clears the discount amount
-// Source YAML: test-cases/trades/common_purchase_stock.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: trade:all, discount, edit, regression, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Data: purchase bill saved with bill discount 5%
-//   - Manual steps: open for modify -> Bill Discount % = 0 -> Save
-//   - KB: support:MB-36489, jira:MBC-16037
-// Expected:
-//   - Bill discount amount becomes 0.00 and totals are recalculated
-// Destructive: yes
-// spec-hash: d3bd04deafe22321
+// TC_CPUR_038: Setting bill discount % back to 0 while modifying a purchase bill clears the discount amount   (P2)
+// Source: test-cases/trades/common_purchase_stock.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Replaces the old AI script (never run; it used a fixed
+// invoice QA-CP038 that an earlier run may have left).
+// Company: the sheet names QA Billing General ("any QA trade company works the same way"); that company carries no GST
+// (TC_CPUR_048 live note) and the sheet expects GST 120.00, so the company is QA GST Billing General (os.COMPANY).
+// Test data the script makes itself: the precondition bill (QA_Item_GST12 Qty 10 Rate 100, Bill Discount 5%) with a fresh
+// Invoice No. per run (P038-<time>); supplier QA_Supplier_Reg / item QA_Item_GST12 created when missing and the supplier
+// made a registered dealer (testData). 'Bill Discount' is ticked in the bill's settings (TC_CPUR_036) when it is not,
+// on a throwaway bill, and put back in the finally block; the precondition bill is then opened fresh (19-Dec-2026 fix).
+// Selectors: footer #txtbillDiscountPercentage<n> / #txtbillDiscountAmount<n>, CGST / SGST rows, Invoice Value (TC_CPUR_037,
+// passed); list row pencil (purchaseSteps.openBill).
+// Destructive: saves, modifies and finally deletes its own bill (QA company only).
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
-test('Setting bill discount % back to 0 while modifying a purchase bill clears the di… → in QA GST Billing General → pick QA_Supplier → save → Bill discount amount becomes 0.00 and totals are recalculated', { tag: ['@TC_CPUR_038', '@p2', '@purchase'] }, async ({ app }) => {
+const SUPPLIER = 'QA_Supplier_Reg';
+const ITEM = 'QA_Item_GST12';
+const ROW = 'Ask Bill Discount & Item Discount on Billing';
+const DISC_PCT = 'input[id^="txtbillDiscountPercentage"]';
+const DISC_AMT = 'input[id^="txtbillDiscountAmount"]';
+const CFG = '(//ngb-modal-window)[last()]';
+const TICK = `${CFG}//*[normalize-space(text())="Bill Discount"]/ancestor::*[.//input[@type="checkbox"]][1]//input[@type="checkbox"]`;
+
+async function registeredSupplier(app: App): Promise<void> {
+  await td.ensureItem(app, ITEM);
+  await pur.openLedgerList(app, SUPPLIER);
+  const there = await app.page.locator(`xpath=//div[@role="row"][.//div[@col-id="LedgerName"][normalize-space()="${SUPPLIER}"]]`).count();
+  if (!there) {
+    await pur.newPurchaseBill(app);
+    await td.pickOrCreateSupplier(app, SUPPLIER);
+    await pur.leaveBill(app);
+  }
+  await td.ensureSupplierGstin(app, SUPPLIER);
+}
+
+/** Settings cog -> Configure on ROW -> 'Bill Discount' ticked (`on`) or not -> Save -> Esc. Returns the tick it had before. */
+async function setBillDiscountTick(app: App, on: boolean): Promise<boolean> {
+  await app.click('#aControlRoomSetting', { note: 'Settings (cog) icon' });
+  await app.waitText('Purchase Bill Setting');
+  await app.sleep(1.5);
+  await app.click(`xpath=//*[normalize-space(text())="${ROW}"]/following::button[normalize-space()="Configure"][1]`, { note: `${ROW}: Configure` });
+  await app.sleep(1.5);
+  const box = app.page.locator(`xpath=${TICK}`).first();
+  await box.waitFor({ state: 'attached', timeout: 8000 });
+  const was = await box.isChecked();
+  if (was !== on) await app.click(`xpath=(${TICK}/ancestor::label[1] | ${TICK})[1]`, { insideModal: true, note: `${on ? 'Tick' : 'Untick'} Bill Discount` });
+  expect(await box.isChecked(), `Bill Discount is ${on ? 'ticked' : 'unticked'}`).toBe(on);
+  await app.click(`xpath=${CFG}//button[contains(normalize-space(),"Save")]`, { insideModal: true, note: 'Save' });
+  await app.sleep(3);
+  await app.press('Escape', { optional: true, ifText: 'Purchase Bill Setting', note: 'Esc' });
+  await app.sleep(3);
+  return was;
+}
+
+test('Setting bill discount % back to 0 while modifying a purchase bill clears the discount amount',
+  { tag: ['@TC_CPUR_038', '@p2', '@purchase', '@discount'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_038', createsData: true });
-  await app.useCompany('QA GST Billing General');
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+p');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier');
-  // Invoice No. QA-CP038
-  await app.fill('input[id^="txtentryNo"]', 'QA-CP038');
-  await app.press('Enter');
-  await app.sleep(1);
-  // Invoice date: today
-  await app.press('Enter');
-  await app.sleep(2);
-  // Store: Main Store
-  await app.press('Enter', { target: 'input[id^="txtStore"]', optional: true });
-  await app.sleep(1.5);
-  // Item list
-  await app.press('Space', { target: '#txt-itemLinkID-0' });
-  await app.waitText('Select Item');
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]');
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  await app.fill('#txt-quantity-0', '10', { insideModal: true });
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1.5);
-  await app.press('Enter', { target: '#txt-free-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  await app.fill('#txt-salePurchaseRate-0', '100', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(2);
-  // Bill Discount % (guessed id)
-  await app.click('xpath=//input[contains(@id,"BillDiscount") or contains(@formcontrolname,"BillDisc") or contains(@formcontrolname,"billDisc")][1]');
-  await app.press('Control+a');
-  await app.press('5');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // With 5% bill discount: 950 + 12% = 1,064.00
-  await app.assertVisible('xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"1,064.00")]');
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  // Second F10 (first stops on Bill Value)
-  await app.press('F10');
-  await app.sleep(3);
-  // Bill Adjustment: Save (when shown)
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  // Saved; a new purchase bill opens
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Close the supplier list of the new bill
-  await app.press('Escape');
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Sale (folds Purchase)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-0-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // Bill listed
-  await app.waitText('QA-CP038');
-  // Modify (pencil)
-  await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP038"]])[1]//button[contains(@class,"edit")]');
-  await app.sleep(5);
-  // The bill is open for modify
-  await app.assertValue('input[id^="txtentryNo"]', 'QA-CP038');
-  await app.click('xpath=//input[contains(@id,"BillDiscount") or contains(@formcontrolname,"BillDisc") or contains(@formcontrolname,"billDisc")][1]');
-  await app.press('Control+a');
-  await app.press('0');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Discount cleared: Invoice Value 1,120.00
-  await app.assertVisible('xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"1,120.00")]');
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  // Second F10 (first stops on Bill Value)
-  await app.press('F10');
-  await app.sleep(3);
-  // Bill Adjustment: Save (when shown)
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  // Leave the bill
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.click('role=button:Close', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Sale (folds Purchase)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-0-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // List amount 1,120.00
-  await app.assertVisible('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP038"]])[1][contains(.,"1,120.00")]');
-  // Bill listed
-  await app.waitText('QA-CP038');
-  // Modify (pencil)
-  await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP038"]])[1]//button[contains(@class,"edit")]');
-  await app.sleep(5);
-  // The bill is open for modify
-  await app.assertValue('input[id^="txtentryNo"]', 'QA-CP038');
-  // Re-opened: 1,120.00, discount 0
-  await app.assertVisible('xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"1,120.00")]');
-  await app.screenshot('TC_CPUR_038');
-  await app.cleanup(async () => {
-    // Leave the bill
-    await app.press('Escape');
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.click('role=button:Close', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Escape');
-    await app.sleep(1.5);
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
-    // Side menu: Sale (folds Purchase)
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-    await app.sleep(2);
-    // Side menu: Purchase
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-    await app.sleep(2);
-    // Purchase > Bill list
-    await app.click('xpath=//a[starts-with(@id,"menu-3-0-") and @title="Bill"]');
-    await app.waitText('Purchase Bill List');
-    await app.sleep(3);
-    // Focus the test row
-    await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP038"]])[1]//div[@col-id="tmp_LedgerName"]');
-    await app.sleep(1);
-    // Focused row is the test bill
-    await app.assertVisible('xpath=//div[@role="row" and contains(@class,"ag-row-focus")]//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP038"]');
-    // Row menu
-    await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP038"]])[1]//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]');
-    await app.sleep(2);
-    // Delete the test bill
-    await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { insideModal: true });
-    await app.sleep(2);
-    await app.waitText('Do you want to delete this Bill No.- QA-CP038');
-    await app.clickText('Yes', { insideModal: true });
-    await app.sleep(4);
-    // Test bill gone
-    await app.assertNotVisible('xpath=//div[@role="row"]//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP038"]');
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
-  });
+  const inv = os.freshName('P038').replace('_', '-');
+  let original: boolean | null = null;
+  let saved = false;
+
+  try {
+    await test.step('1. Log in and open company QA Billing General', async () => {
+      await app.useCompany(os.COMPANY);   // QA GST Billing General: see the company note at the top
+      await registeredSupplier(app);
+      // Precondition: a saved purchase bill QA_Item_GST12, Qty 10, Rate 100, Bill Discount 5% (made here, fresh number)
+      // 'Bill Discount' tick first, on a throwaway bill that is left unsaved. Then a FRESH bill is opened: the purchase
+      // form enables #txtbillDiscountPercentage only when profilerItemModel.purchaseBillDiscount (CR 4030 'Ask Bill
+      // Discount on Billing -Purchase', the Configure card's 'Bill Discount' tick) is on
+      // (code-kb: transactionin.component.ts enableDisableAmountPercentageField:2268). Run 1 (19-Dec-2026) ticked it
+      // in the middle of the bill and the box stayed disabled, so 5% was never typed.
+      await pur.newPurchaseBill(app);
+      await app.press('Escape', { optional: true, ifText: 'Select Party', note: 'Close the supplier list' });
+      await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
+      original = await setBillDiscountTick(app, true);
+      await pur.leaveBill(app);
+      await pur.newPurchaseBill(app);
+      await td.pickOrCreateSupplier(app, SUPPLIER);
+      await pur.billHeader(app, inv);
+      await pur.itemLine(app, 0, ITEM, 10, 0, 100);
+      // The box must be open for typing: otherwise the app library leaves a locked box as it is and 5% is not typed
+      const isOpen = () => app.page.locator(DISC_PCT).first().evaluate((e) => !(e as HTMLInputElement).disabled && !(e as HTMLInputElement).readOnly).catch(() => false);
+      let open = await isOpen();
+      if (!open) {
+        // the footer box opens when the bill's first F10 / End moves the focus to Bill Discount (as TC_ACC_062)
+        await app.press('F10', { note: 'F10 / End: the focus goes to the footer Bill Discount' });
+        await app.sleep(2);
+        open = await isOpen();
+      }
+      expect(open, 'Bill Discount % box is enabled (Bill Discount ticked in Ask Bill Discount & Item Discount on Billing)').toBe(true);
+      await app.click(DISC_PCT, { note: 'Bill Discount %' });
+      await app.press('Control+a', { target: DISC_PCT });
+      await app.fill(DISC_PCT, 5, { note: 'Bill Discount 5%' });
+      await app.press('Tab', { target: DISC_PCT });
+      await app.sleep(2);
+      await app.assertVisible(pur.invoiceValue('1,064.00'), { note: 'Precondition bill: 950.00 + GST 12% 114.00 = 1,064.00' });
+      await pur.savePurchaseBill(app);
+      await app.assertText('Purchase Bill saved successfully');
+      saved = true;
+      await pur.leaveBill(app);
+    });
+
+    await test.step('2. Open Purchase > Bill, search QA-CPUR-038 and click the Edit icon', async () => {
+      await pur.findBill(app, inv);
+      await app.click(`${pur.billRow(inv)}//div[@col-id="tmp_LedgerName"]`, { note: `Focus row ${inv}` });
+      await app.click(`${pur.billRow(inv)}//button[contains(@class,"edit")]`, { note: 'Edit icon' });
+      await app.sleep(5);
+      await app.assertValue('input[id^="txtentryNo"]', inv, { note: `Bill ${inv} is open` });
+    });
+
+    await test.step('3. Read Bill Discount % (5) and amount (50.00)', async () => {
+      await app.assertValue(DISC_PCT, '5', { note: 'Bill Discount % = 5' });
+      await app.assertValue(DISC_AMT, '50', { note: 'Bill Discount amount = 50.00 (5% of 1,000.00)' });
+    });
+
+    await test.step('4. Set Bill Discount % = 0 and press Enter', async () => {
+      await app.click(DISC_PCT, { note: 'Bill Discount %' });
+      await app.press('Control+a', { target: DISC_PCT });
+      await app.fill(DISC_PCT, 0, { note: 'Bill Discount % = 0' });
+      await app.press('Enter', { target: DISC_PCT });
+      await app.sleep(2);
+    });
+
+    await test.step('5. Read the Bill Discount amount and Invoice Value', async () => {
+      await app.screenshot('TC_CPUR_038_zero');
+      await app.assertValue(DISC_AMT, '0', { note: 'Bill discount amount becomes 0.00 (the old 50.00 does not stay)' });
+      // Goods Value 1,000.00 (no discount any more): 12% of it is CGST 60.00 + SGST 60.00 = GST 120.00
+      await app.assertVisible(pur.taxValue('CGST', '60.00'), { note: 'CGST 6% of 1,000.00' });
+      await app.assertVisible(pur.taxValue('SGST', '60.00'), { note: 'SGST 6% of 1,000.00' });
+      await app.assertVisible(pur.invoiceValue('1,120.00'), { note: 'Invoice Value 1,120.00' });
+    });
+
+    await test.step('6. Press F10 / End to save', async () => {
+      await pur.savePurchaseBill(app);
+      await app.assertText('Updated Successfully');
+      await pur.leaveBill(app);
+    });
+
+    await test.step('7. Re-open the bill and read the same fields', async () => {
+      await pur.findBill(app, inv);
+      await pur.openBill(app, inv);
+      await app.screenshot('TC_CPUR_038_reopened');
+      await app.assertValue(DISC_PCT, '0', { note: 'The re-opened bill shows 0 %' });
+      await app.assertValue(DISC_AMT, '0', { note: 'The re-opened bill shows 0.00' });
+      await app.assertVisible(pur.invoiceValue('1,120.00'), { note: 'Invoice Value stays 1,120.00' });
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await pur.leaveBill(app);
+      if (saved) await pur.deleteBill(app, inv);
+      if (original === false) {
+        // Bill Discount was unticked before the test: put it back on a fresh, unsaved bill
+        await pur.newPurchaseBill(app);
+        await app.press('Escape', { optional: true, ifText: 'Select Party', note: 'Close the supplier list' });
+        await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
+        await setBillDiscountTick(app, false);
+        await pur.leaveBill(app);
+      }
+    });
+  }
 });

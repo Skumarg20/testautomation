@@ -144,6 +144,8 @@ function load(): Settings {
       if (e.user && !own) s.USER = String(e.user);
       if (e.password && !own) s.PASSWORD = String(e.password);
       if (e.company) s.COMPANY = String(e.company);
+      // a second login that does not have the environment's company picks this one at sign-in (21-Dec-2026)
+      if (own && String(process.env.STUDIO_RUN_COMPANY ?? '').trim()) s.COMPANY = String(process.env.STUDIO_RUN_COMPANY).trim();
       s.ALLOW_DESTRUCTIVE = Boolean(e.allow_writes);
       s.ACTIVE_ENV = d.active ?? null;
     }
@@ -172,4 +174,5 @@ export function safeUrl(url: string): string {
 }
 
 /** Where run output goes (screenshots, downloads): test-scripts/test-results/mb/ (git-ignored with test-results). */
-export const ARTIFACTS = path.join(PW_DIR, 'test-results', 'mb');
+// $MB_ARTIFACTS: a second run queue keeps them outside test-results/, which the other queue's Playwright clears at each start
+export const ARTIFACTS = String(process.env.MB_ARTIFACTS ?? '').trim() || path.join(PW_DIR, 'test-results', 'mb');

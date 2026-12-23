@@ -1,50 +1,62 @@
-// TC_COTH_156: Pur. Import header icon opens Upload Purchase Bills with Enter Data Manually and Excel File options
-// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "11-12-2026" (same rows as "Ten Points Test Cases.xlsx" of 11-Dec-2026, re-checked 14-Dec), reviewer columns: Review verdict "Review – usable";
-//   the steps below are the reviewer's "Validated Manual Test Steps", one block per step. This spec is the source.
-// Module: purchase   Priority: p2   Trade: all
-// Preconditions (sheet): company QA Billing General; user with Purchase Bill create right
-// Expected (sheet):
-//   1. Modal 'Upload Purchase Bills' opens over a Purchase Bill
-//   2. Options include 'Excel or CSV file', 'PDF file', 'Upload Image', 'Show More', and after the OR divider an option to enter data manually
-//   3. Closing it leaves an empty Purchase Bill; nothing saved
-// Destructive: no
-// Sources: test-scripts/lib/purchaseSteps.ts; Purchase_Import_v1.0.docx section 1 (screen behind the popup); backend/knowledge/purchase.yaml
-import { test } from '../../lib/fixtures';
+// TC_COTH_156: Pur. Import header icon opens Upload Purchase Bills with Enter Data Manually and Excel File options   (P2)
+// Source: test-cases/trades/common_other_e2e.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Replaces the earlier script (from the 'Ten Points' sheet).
+// Selectors: header icon by its title 'Pur. Import'; Invoice No. placeholder 'F11 - Import' (backend/knowledge/
+// purchase.yaml); Party Name [formcontrolname="ledgerName"], Invoice No. input[id^="txtentryNo"] (lib/purchaseSteps.ts).
+// QUESTION: live 11-Dec-2026 (memory 'purchase live-run facts') the 'Pur. Import' icon opened an 'Email List' page, not
+// the 'Upload Purchase Bills' popup. The spec asserts the sheet (popup over a Purchase Bill) and will fail until the
+// sheet or the app is settled.
+// Company: QA Billing General (the sheet's company). Test data: none.
+// Not destructive: the popup and the empty bill are closed; nothing is saved.
+import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
 import * as pur from '../../lib/purchaseSteps';
 
-test('Pur. Import header icon → QA Billing General → dashboard → click Pur. Import → "Upload Purchase Bills" over a Purchase Bill (Party Name, Invoice No. "F11 - Import", Invoice Date, Entry Date) → options Excel or CSV file, PDF file, Upload Image, Show More, enter manually → Esc → empty Purchase Bill, nothing saved', { tag: ['@TC_COTH_156', '@p2', '@purchase'] }, async ({ app }) => {
+const POPUP = 'xpath=//ngb-modal-window[contains(.,"Upload Purchase Bills")]';
+
+test('Pur. Import header icon opens Upload Purchase Bills with Enter Data Manually and Excel File options → click Pur. Import → "Upload Purchase Bills" over a Purchase Bill (Party Name, Invoice No. "F11 - Import", Invoice Date, Entry Date) → Excel or CSV file, PDF file, Upload Image, Show More, OR, enter manually → Esc → empty Purchase Bill, nothing saved',
+  { tag: ['@TC_COTH_156', '@p2', '@purchase', '@purchase-import'] }, async ({ app }) => {
   app.meta({ id: 'TC_COTH_156', createsData: false });
   await app.useCompany('QA Billing General');
   await pur.home(app);
-  // Step 1: click the 'Pur. Import' icon in the header
-  await app.click('xpath=(//*[@title="Pur. Import" or normalize-space()="Pur. Import"])[1]', { note: "Header icon 'Pur. Import'" });
-  await app.sleep(3);
-  // Step 3 / Expected 1: popup title
-  await app.waitText('Upload Purchase Bills');
-  // Step 2: the screen behind the popup is a Purchase Bill
-  await app.assertText('Party Name');
-  await app.assertText('Invoice No.');
-  await app.assertVisible('input[placeholder="F11 - Import"]', { note: "Invoice No. shows 'F11 - Import'" });
-  await app.assertText('Invoice Date');
-  await app.assertText('Entry Date');
-  // Step 3 / Expected 2: the import options
-  await app.assertText('Excel or CSV file');
-  await app.assertText('PDF file');
-  await app.assertText('Upload Image');
-  await app.assertText('Show More');
-  await app.assertVisible('xpath=//ngb-modal-window//*[normalize-space(text())="OR" or normalize-space(text())="Or"]', { note: 'OR divider' });
-  await app.assertVisible('xpath=//ngb-modal-window//*[contains(normalize-space(text()),"Manual")]', { note: 'Option to enter data manually' });
-  await app.screenshot('TC_COTH_156_modal');
-  // Step 4: close the popup with Esc
-  await app.press('Escape');
-  await app.sleep(2);
-  // Expected 3: popup closed, empty Purchase Bill, nothing saved
-  await app.assertNotVisible('xpath=//ngb-modal-window[contains(.,"Upload Purchase Bills")]', { note: 'Popup closed' });
-  await app.assertValue('[formcontrolname="ledgerName"]', '', { note: 'Party Name is empty' });
-  await app.assertValue('input[id^="txtentryNo"]', '', { note: 'Invoice No. is empty' });
-  await app.assertNoText('Purchase Bill saved successfully');
-  await app.screenshot('TC_COTH_156');
-  await app.cleanup(async () => {
-    await pur.leaveBill(app);
-  });
+  const toasts = os.watchToasts(app);
+
+  try {
+    await test.step("1. Click the 'Pur. Import' icon in the header", async () => {
+      await app.click('xpath=(//*[@title="Pur. Import" or normalize-space()="Pur. Import"])[1]', { note: "Header icon 'Pur. Import'" });
+      await app.sleep(3);
+      await app.screenshot('TC_COTH_156_after_click');
+    });
+
+    await test.step("2. Look at the screen behind the popup (Purchase Bill: Party Name, Invoice No. 'F11 - Import', Invoice Date, Entry Date)", async () => {
+      await app.assertVisible('[formcontrolname="ledgerName"]', { note: 'Party Name of a Purchase Bill' });
+      await app.assertVisible('input[placeholder="F11 - Import"]', { note: "Invoice No. shows 'F11 - Import'" });
+      await app.assertText('Invoice Date');
+      await app.assertText('Entry Date');
+    });
+
+    await test.step('3. Read the popup title and the import options', async () => {
+      await app.assertVisible(POPUP, { note: "Modal 'Upload Purchase Bills'" });
+      for (const opt of ['Excel or CSV file', 'PDF file', 'Upload Image', 'Show More']) {
+        await app.assertVisible(`${POPUP}//*[contains(normalize-space(.),"${opt}")]`, { note: `Option '${opt}'` });
+      }
+      await app.assertVisible(`${POPUP}//*[normalize-space(text())="OR" or normalize-space(text())="Or"]`, { note: 'OR divider' });
+      await app.assertVisible(`${POPUP}//*[contains(translate(normalize-space(.),"MANUL","manul"),"manual")]`, { note: 'After the OR divider: an option to enter data manually' });
+      await app.screenshot('TC_COTH_156_popup');
+    });
+
+    await test.step('4. Close the popup with Esc / x', async () => {
+      await app.press('Escape', { note: 'Esc' });
+      await app.sleep(2);
+      await app.assertNotVisible(POPUP, { note: 'The popup is closed' });
+      // expected 3: an empty Purchase Bill stays; nothing saved
+      await app.assertValue('[formcontrolname="ledgerName"]', '', { note: 'Party Name is empty' });
+      await app.assertValue('input[id^="txtentryNo"]', '', { note: 'Invoice No. is empty' });
+      expect(await toasts(), 'nothing saved').not.toMatch(/saved successfully/i);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await pur.leaveBill(app);
+    });
+  }
 });

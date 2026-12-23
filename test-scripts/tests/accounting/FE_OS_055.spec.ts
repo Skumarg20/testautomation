@@ -17,7 +17,8 @@ test('Edit Outstanding changes one bill only → Edit Outstanding = Yes → new 
   { tag: ['@FE_OS_055', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'FE_OS_055', createsData: true });
   await app.useCompany(os.COMPANY);
-  await app.ensureSetting('Edit Outstanding = Yes');
+  // live 18-Dec-2026: the Control Room shows this row with no readable label (a number), so it is named by its control id
+  await app.ensureSetting('ddl4448 = Yes');   // 'Edit Outstanding' (4448)
   const party = os.freshName('QA_Party_OS_055');
   const b1 = await os.saleBill(app, party, 1000, { create: true });
   const b2 = await os.saleBill(app, party, 1000);
@@ -37,6 +38,10 @@ test('Edit Outstanding changes one bill only → Edit Outstanding = Yes → new 
   // 4. Ledger
   const led = await rs.ledgerBalance(app, party);
   expect(os.num(led), 'ledger balance does not change').toBe(2000);
-  expect(os.num(r.balance), 'report total no longer equals the ledger').not.toBe(os.num(led));
+  // Live 18-Dec-2026: the report total is the Grand Total of the party's bill-wise view (1,800 = 800 + 1,000); the
+  // '₹ Balance' column of the party list shows the ledger balance (2,000.00 Dr) and is only logged.
+  await app.note(`Party list balance ${r.balance}; bill-wise Grand Total ${r.total?.Outstanding}; ledger ${led}`);
+  expect(r.total?.Outstanding, 'report (bill-wise) total = 800 + 1,000').toBe(1800);
+  expect(r.total?.Outstanding, 'report total no longer equals the ledger').not.toBe(os.num(led));
   await rs.home(app);
 });

@@ -12,12 +12,15 @@
 // Notes: 1,120.00 needs GST -> QA GST Billing General. Bill Value field: sheet #txtbillValue80 (id ends in a number
 //   that may change), so input[id^="txtbillValue"]. Invoice No. QA-CPUR-061-<run>; deleted in clean-up.
 import { test } from '../../lib/fixtures';
+import * as td from '../../lib/testData';
 import * as pur from '../../lib/purchaseSteps';
 
 test('Bill Value equal to the total saves without a mismatch → QA GST Billing General → Alt+P → QA_Supplier → Start Manual Entry → Invoice No. QA-CPUR-061 → QA_Item_GST12 Qty 10, Rate 100 → Invoice Value 1,120.00 (CGST 60 + SGST 60) → Bill Value 1120 → F10, Bill Value, Bill Adjustment Save → no mismatch warning, new blank bill → list Amount 1,120.00 → reopened bill Invoice Value 1,120.00', { tag: ['@TC_CPUR_061', '@p1', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_061', createsData: true });
   // Step 1: open the QA company (GST twin of QA Billing General)
   await app.useCompany('QA GST Billing General');
+  // Test data: QA_Supplier_Reg must be a registered dealer (GSTIN) for the 12% GST of the case (15-Dec-2026)
+  await td.ensureSupplierGstin(app);
   // Step 2: Alt+P -> new Purchase Bill
   await pur.home(app);
   await app.press('Alt+p', { note: 'Alt+P: new Purchase Bill' });

@@ -93,17 +93,24 @@ for (const company of ['QA Chemist', 'QA Pharma Distribution']) test(`Purchase o
   await app.sleep(3);
   await app.dblclick('xpath=//ngb-modal-window//div[@role="row"][.//div[normalize-space()="Default"]]//div[@col-id][1]', { optional: true, insideModal: true, note: 'Select Series (if asked): Default' });
   await app.sleep(2);
-  await app.click('xpath=//input[@formcontrolname="ledgerName"][not(//ngb-modal-window)]', { optional: true });
-  await app.press('Enter', { target: 'xpath=//input[@formcontrolname="ledgerName"][not(//ngb-modal-window)]', optional: true, note: 'Enter opens the party list' });
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  await app.press('Space', { target: '#txt-itemLinkID-0', note: 'Open Select Item' });
-  await app.waitText('Total no of items');
-  await app.sleep(1.5);
+  // rerun 4, 15-Dec (QA Chemist): the sale bill went straight to 'Select Item' (no party asked; screenshot of the
+  // failed run). Then the party steps are skipped.
+  const itemOpen = await app.page.locator('ngb-modal-window:has-text("Select Item")').count() > 0;
+  if (itemOpen) {
+    await app.note('Sale bill: Select Item is already open (no party asked in this company)');
+  } else {
+    await app.click('xpath=//input[@formcontrolname="ledgerName"][not(//ngb-modal-window)]', { optional: true });
+    await app.press('Enter', { target: 'xpath=//input[@formcontrolname="ledgerName"][not(//ngb-modal-window)]', optional: true, note: 'Enter opens the party list' });
+    await app.waitText('Select Party');
+    await app.sleep(1);
+    await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
+    await app.press('Enter');
+    await app.sleep(3);
+    await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
+    await app.press('Space', { target: '#txt-itemLinkID-0', note: 'Open Select Item' });
+    await app.waitText('Total no of items');
+    await app.sleep(1.5);
+  }
   await app.fill('input#searchItems', 'QA_BATCH_ITEM', { insideModal: true });
   await app.sleep(2);
   await app.press('Enter', { target: 'input#searchItems' });

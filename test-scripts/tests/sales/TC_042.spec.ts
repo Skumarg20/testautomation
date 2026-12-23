@@ -1,4 +1,4 @@
-// TC_042: Create Sale Bill with Multiple Items by Barcode, Item Code & Description → Open Sale Bill → Fill Header → Add Multiple Items → Save Bill
+// TC_042: Create Sale Bill with Multiple Items by Description → Open Sale Bill → Fill Header → Add Multiple Items → Save Bill
 // Source YAML: test-cases/saved/TC_042.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:creation.spec.ts, priority-medium
@@ -13,7 +13,7 @@
 // spec-hash: b623e5073de568c0
 import { test, expect } from '../../lib/fixtures';
 
-test('Create Sale Bill with Multiple Items by Barcode, Item Code & Description → Open Sale Bill → Fill Header → Add Multiple Items → Save Bill', { tag: ['@TC_042', '@p2', '@sales'] }, async ({ app }) => {
+test('Create Sale Bill with Multiple Items by Description → Open Sale Bill → Fill Header → Add Multiple Items → Save Bill', { tag: ['@TC_042', '@p2', '@sales'] }, async ({ app }) => {
   app.meta({ id: 'TC_042', createsData: true });
   // Open the QA test company QA GST Chemist
   await app.useCompany('QA GST Chemist', { preconds: ['Ask Party in Retail Billing #1 = Ask'] });

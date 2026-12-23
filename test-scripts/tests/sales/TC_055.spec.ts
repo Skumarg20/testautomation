@@ -1,4 +1,5 @@
 // TC_055: Modify Sale Bill By Changing Item By Batch → Open And Create Bill → Open Saved Bill → Change Batch Of An Existing Item → Save
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Modified bill saved successfully with batch QA_B_3M.
 // Source YAML: test-cases/saved/TC_055.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:modification.spec.ts, priority-medium

@@ -1,84 +1,128 @@
-// TC_CPUR_057: The same additional ledger twice in one purchase bill stops the save
-// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
-// Old source YAML: test-cases/trades/common_purchase_stock.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2   Trade: all
-// Preconditions (sheet):
-//   1. Any QA test company, e.g. QA Billing General
-//   2. Supplier QA_Supplier (or QA_Supplier_Reg) and item QA_Item_GST12 (GST 12%)
-//   3. An additional (expense) ledger such as 'Freight - Inward' offered in Additional Details
-//   4. Add / Modify rights on Purchase > Bill
-// Expected (sheet):
-//   1. On the first save an alert for the duplicate additional ledger (AlertMsg.DublicateAddLedger) appears and the bill
-//      is NOT saved; the bill stays open
-//   2. No new bill with this Invoice No. appears in Purchase > Bill list at that point
-//   3. After removing the duplicate row the bill saves with one Freight row of 100 (Invoice Value = 1,220.00 if freight is not taxed)
-// Notes:
-//   - 1,220.00 needs GST -> QA GST Billing General. Invoice No. QA-CPUR-057-<run> (sheet example QA-2411-01).
-//   - Expected 2 "at that point": leaving the bill to look at the list would lose it (one tab only), so it is checked
-//     on the open bill: after the alert the same bill is still open with its Invoice No. and no saved toast came (a
-//     save always opens a new bill). After the final save the list holds exactly one row of this Invoice No.
-//   - The bill of this run is deleted in clean-up.
-import { test } from '../../lib/fixtures';
+// TC_CPUR_057: The same additional ledger twice in one purchase bill stops the save   (P2)
+// Source: test-cases/trades/common_purchase_stock.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Overwrites the earlier script of this case (its live notes of
+// 15-Dec-2026 are kept below as data notes).
+// Company: QA GST Billing General (os.COMPANY): the 1,220.00 of the sheet needs GST (QA Billing General carries none).
+// Test data the script makes itself: a fresh Invoice No. per run (P057-<time>; the sheet's example is QA-2411-01);
+// supplier QA_Supplier_Reg (sheet: "QA_Supplier (or QA_Supplier_Reg)") / item QA_Item_GST12 created when missing and
+// the supplier made a registered dealer (testData). 'Freight - Inward' is a default expense ledger of the QA companies
+// (seen in TC_CPUR_054, TC_CACC_147, FE_OS_054).
+// Data notes (live 15-Dec-2026, earlier script of this case): after the second Freight row MargBooks had already EMPTIED
+// that row's ledger and kept its 50, and the save said 'Please Select A Ledger For The Additional Field Amount Entered';
+// the Delete key did not remove the row. Three F10 presses reach the save (Bill Discount -> Bill Value -> save).
+// QUESTION: live (15-Dec) the duplicate ledger was cleared on entry and the save message was 'Please Select A Ledger For
+// The Additional Field Amount Entered', not a duplicate-ledger alert; the sheet's alert (AlertMsg.DublicateAddLedger) is
+// asserted.
+// Expected 2 ("no new bill in the list at that point"): one MargBooks tab only, so leaving the bill to look at the list
+// would lose it; it is checked on the open bill (a save always opens a new bill): the same Invoice No. is still open
+// and no saved message came. After the final save the list holds exactly one row of this Invoice No.
+// Destructive: saves one purchase bill and deletes it in clean-up.
+import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
-test('Same additional ledger twice stops the save → QA GST Billing General → Alt+P → QA_Supplier → Start Manual Entry → Invoice No. QA-CPUR-057 → QA_Item_GST12 Qty 10, Rate 100 → Additional Details: Freight - Inward 100 → Freight - Inward again 50 → F10 → duplicate additional ledger alert, bill not saved and still open → delete the second Freight row → F10 → saved with one Freight row 100, Invoice Value 1,220.00', { tag: ['@TC_CPUR_057', '@p2', '@purchase'] }, async ({ app }) => {
+const SUPPLIER = 'QA_Supplier_Reg';
+const ITEM = 'QA_Item_GST12';
+const FREIGHT = 'Freight - Inward';
+const DUPLICATE = /duplicate|dublicate|already|same ledger|more than once|twice/i;
+
+async function registeredSupplier(app: App): Promise<void> {
+  await td.ensureItem(app, ITEM);
+  await pur.openLedgerList(app, SUPPLIER);
+  const there = await app.page.locator(`xpath=//div[@role="row"][.//div[@col-id="LedgerName"][normalize-space()="${SUPPLIER}"]]`).count();
+  if (!there) {
+    await pur.newPurchaseBill(app);
+    await td.pickOrCreateSupplier(app, SUPPLIER);
+    await pur.leaveBill(app);
+  }
+  await td.ensureSupplierGstin(app, SUPPLIER);
+}
+
+test('The same additional ledger twice in one purchase bill stops the save',
+  { tag: ['@TC_CPUR_057', '@p2', '@purchase', '@charges'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_057', createsData: true });
-  // Step 1: open the QA company (GST twin of QA Billing General)
-  await app.useCompany('QA GST Billing General');
-  // Step 2: Alt+P -> new Purchase Bill
-  await pur.home(app);
-  await app.press('Alt+p', { note: 'Alt+P: new Purchase Bill' });
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Steps 3-4: QA_Supplier, Enter; 'Start Manual Entry'
-  await pur.pickPartyOr(app, 'QA_Supplier', 'QA_Supplier_Reg');
-  // Step 5: Invoice No. new, Enter; Enter keeps Invoice Date = today
-  await pur.billHeader(app, 'QA-CPUR-057-{now}');
-  // Steps 6-7: QA_Item_GST12, Qty 10, Free Enter, Rate 100, Disc Enter
-  await pur.itemLine(app, 0, 'QA_Item_GST12', 10, 0, 100);
-  // Step 8: Tab until 'Additional Details'
-  await app.press('Tab', { note: 'Tab: Additional Details' });
-  await app.sleep(1.5);
-  // Step 9: Spacebar -> Freight - Inward -> Enter -> Amount 100 -> Enter
-  await pur.additionalLedger(app, 2, 'Freight - Inward', { amount: 100 });
-  // Step 10: next blank row: the SAME Freight ledger -> Amount 50
-  await pur.additionalLedger(app, 3, 'Freight - Inward', { amount: 50 });
-  await app.screenshot('TC_CPUR_057_second_row');
-  // Step 11: F10 (or End)
-  await app.press('F10', { note: 'F10: save' });
-  await app.sleep(2.5);
-  await app.press('F10', { optional: true, unlessText: 'Ledger', note: 'F10 again (Bill Discount -> Bill Value)' });
-  await app.sleep(2.5);
-  // Expected 1: alert for the duplicate additional ledger
-  // TODO live: exact text of AlertMsg.DublicateAddLedger (KB: transactionin.component.ts:10442-10457; text not in the KB)
-  await app.assertVisible('xpath=//ngb-modal-window[contains(translate(.,"LEDGR","ledgr"),"ledger")][not(contains(.,"Select Expense"))]', { note: 'Duplicate additional ledger alert' });
-  await app.screenshot('TC_CPUR_057_alert');
-  // Step 12: read the alert, close it
-  await app.click('#btnOk', { optional: true, insideModal: true, note: 'Alert: OK' });
-  await app.press('Escape', { optional: true, ifText: 'ledger', note: 'Close the alert' });
-  await app.sleep(1.5);
-  // Expected 1-2: not saved, the bill stays open with its Invoice No.
-  await app.assertNoText('Purchase Bill saved successfully!', { note: 'Not saved' });
-  await app.assertValue('input[id^="txtentryNo"]', 'QA-CPUR-057-{now}', { note: 'The same bill is still open' });
-  // Step 12: delete the second Freight row (Delete key on the row) and F10 again
-  // TODO live: which key removes an Additional Details row (sheet: Delete) and whether a confirm follows
-  await app.click('xpath=(//div[@row-index="3"]//div[@col-id="ledgerLinkID"])[1]', { note: 'Second Freight row' });
-  await app.press('Delete', { note: 'Delete the duplicate row' });
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true, note: 'Confirm row delete (when asked)' });
-  await app.sleep(1.5);
-  // Expected 3: one Freight row of 100, Invoice Value 1,220.00
-  await app.assertNotVisible('xpath=//div[@row-index="3"]//div[@col-id="ledgerLinkID"][contains(.,"Freight")]', { note: 'Only one Freight row left' });
-  await app.assertVisible(pur.invoiceValue('1,220.00'), { note: 'Invoice Value 1,220.00 (1,120.00 + 100)' });
-  await pur.savePurchaseBill(app);
-  await app.assertText('Purchase Bill saved successfully!');
-  await pur.leaveBill(app);
-  await pur.findBill(app, 'QA-CPUR-057-{now}');
-  await app.assertNotVisible(`xpath=(//div[@role="row"][.//div[@col-id="partyBillNo"][normalize-space(.)="QA-CPUR-057-{now}"]])[2]`, { note: 'Exactly one bill with this Invoice No.' });
-  await app.assertVisible(`${pur.billRow('QA-CPUR-057-{now}')}[contains(.,"1,220.00")]`, { note: 'Bill listed with 1,220.00' });
-  await app.screenshot('TC_CPUR_057');
+  const inv = os.freshName('P057').replace('_', '-');
+  let toasts: () => Promise<string> = async () => '';
+  let said = '';
 
-  await app.cleanup(async () => {
-    await pur.deleteBill(app, 'QA-CPUR-057-{now}');
-  });
+  try {
+    await test.step('1. Log in and open the QA company', async () => {
+      await app.useCompany(os.COMPANY);
+      await registeredSupplier(app);
+    });
+
+    await test.step('2. Press Alt+P (or Purchase > Bill, then Create / F2) to open a new Purchase Bill', async () => {
+      await pur.newPurchaseBill(app);
+    });
+
+    await test.step('3-4. In the Select Party list type QA_Supplier in the search box and press Enter; in \'How would you like to create your purchase bill?\' click \'Start Manual Entry\'', async () => {
+      await td.pickOrCreateSupplier(app, SUPPLIER);
+    });
+
+    await test.step('5. In Invoice No. type a new supplier invoice no. (e.g. QA-2411-01) and press Enter; press Enter again to keep Invoice Date = today', async () => {
+      await pur.billHeader(app, inv);
+    });
+
+    await test.step('6-7. On line 1 in Item type QA_Item_GST12 and press Enter to pick it from the Select Item list; in Qty type 10 and press Enter; in Free press Enter; in Rate type 100 and press Enter; in Disc press Enter', async () => {
+      await pur.itemLine(app, 0, ITEM, 10, 0, 100);
+      await app.assertVisible(pur.invoiceValue('1,120.00'), { note: 'Goods 1,000.00 + GST 12% 120.00 = 1,120.00' });
+    });
+
+    await test.step("8. Press Tab until the cursor reaches the footer grid 'Additional Details'", async () => {
+      await app.press('Tab', { note: 'Tab: Additional Details' });
+      await app.sleep(1.5);
+    });
+
+    await test.step('9. On the blank row press Spacebar, pick the Freight ledger, press Enter, type 100 in Amount and press Enter', async () => {
+      await pur.additionalLedger(app, 2, FREIGHT, { amount: 100 });
+    });
+
+    await test.step('10. On the next blank row press Spacebar, pick the SAME Freight ledger again, press Enter, type 50 in Amount and press Enter', async () => {
+      toasts = os.watchToasts(app);
+      await pur.additionalLedger(app, 3, FREIGHT, { amount: 50 });
+      await app.screenshot('TC_CPUR_057_second_row');
+    });
+
+    await test.step('11. Press F10 (or End) to save', async () => {
+      for (let i = 0; i < 3; i++) {
+        if (await app.page.locator('ngb-modal-window').count()) break;
+        await app.click('button[id^="btnSave"] >> visible=true', { note: i ? 'F10 / End Save again (Bill Discount -> Bill Value -> save)' : 'F10 / End Save' });
+        await app.sleep(2.5);
+      }
+      said = `${await om.windowsText(app)} ${await toasts()}`;
+      await app.note(`After the save: ${said.replace(/\s+/g, ' ').slice(0, 200)}`);
+      await app.screenshot('TC_CPUR_057_alert');
+    });
+
+    await test.step('12. Read the alert, close it, delete the second Freight row (Delete key on the row) and press F10 again', async () => {
+      expect(said, 'On the first save an alert for the duplicate additional ledger (AlertMsg.DublicateAddLedger) appears').toMatch(DUPLICATE);
+      expect(said, 'the bill is NOT saved').not.toMatch(/saved successfully/i);
+      const invNow = await app.page.locator('input[id^="txtentryNo"]').first().inputValue().catch(() => '');
+      expect(invNow, 'the bill stays open (no new bill with this Invoice No. was saved at that point)').toBe(inv.slice(0, 16));
+      await app.click('xpath=(//ngb-modal-window)[last()]//button[@id="btnOk" or normalize-space()="OK" or normalize-space()="Ok"]', { optional: true, insideModal: true, note: 'Close the alert' });
+      await app.press('Escape', { optional: true, ifText: 'edger', note: 'Close the alert' });
+      await app.sleep(1.5);
+      await app.click('xpath=(//div[@row-index="3"]//div[@col-id="ledgerLinkID"])[1]', { note: 'Second Freight row' });
+      await app.press('Delete', { note: 'Delete key on the row' });
+      await app.sleep(1.5);
+      await app.click('#btnYes', { optional: true, insideModal: true, note: 'Confirm the row delete (when asked)' });
+      await app.sleep(1.5);
+      await app.screenshot('TC_CPUR_057_one_row');
+      await app.assertNotVisible('xpath=//div[@row-index="3"]//div[@col-id="ledgerLinkID"][contains(.,"Freight")]', { note: 'Only one Freight row left' });
+      await app.assertVisible(pur.invoiceValue('1,220.00'), { note: 'Invoice Value = 1,120.00 + 100 = 1,220.00 (freight not taxed)' });
+      await pur.savePurchaseBill(app);
+      await app.assertText('Purchase Bill saved successfully');
+      await pur.leaveBill(app);
+      await pur.findBill(app, inv);
+      await app.assertNotVisible(`xpath=(//div[@role="row"][.//div[@col-id="partyBillNo"][normalize-space(.)="${inv}"]])[2]`, { note: 'Exactly one bill with this Invoice No.' });
+      await app.assertVisible(`${pur.billRow(inv)}[contains(.,"1,220.00")]`, { note: 'The bill saved with one Freight row of 100: 1,220.00' });
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await pur.deleteBill(app, inv);   // every delete step is optional: nothing happens when the bill was never saved
+    });
+  }
 });

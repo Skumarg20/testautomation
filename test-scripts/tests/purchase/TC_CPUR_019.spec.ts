@@ -19,6 +19,7 @@
 //     in the bill's Settings (cog) window as the validated steps 5-6 say (no change there, the value is already the same).
 //   - Invoice Nos. are QA-CPUR-019-<run> and QA-CPUR-019B-<run> (unique per run); both bills are deleted in clean-up.
 import { test, expect } from '../../lib/fixtures';
+import * as td from '../../lib/testData';
 import * as pur from '../../lib/purchaseSteps';
 
 const MOP = 'xpath=//ngb-modal-window[contains(.,"Mode Of Payment") or contains(.,"Mode of Payment")]';
@@ -27,6 +28,8 @@ test('Mode of Payment = Yes opens the payment window at save → QA GST Billing 
   app.meta({ id: 'TC_CPUR_019', createsData: true });
   // Step 1: open company QA Billing General (GST twin, see header)
   await app.useCompany('QA GST Billing General');
+  // Test data: QA_Supplier_Reg must be a registered dealer (GSTIN) for the 12% GST of the case (15-Dec-2026)
+  await td.ensureSupplierGstin(app);
   // Precondition 4: Mode of Payment = Yes (Control Room; put back after the test)
   await app.setSetting('Mode of Payment required in Purchase = Yes');
 
@@ -44,7 +47,12 @@ test('Mode of Payment = Yes opens the payment window at save → QA GST Billing 
   // Step 8: F10 / End (the button walks Bill Discount -> Bill Value -> save)
   await app.click('button[id^="btnSave"] >> visible=true', { note: 'F10 / End Save' });
   await app.sleep(2.5);
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
+    // live 15-Dec-2026: with a registered supplier a 'GST Summary' window comes first; its Save goes on
+    await pur.gstSummarySave(app);
+    await app.sleep(1);
+    await pur.enterOnBillValue(app);
+    await app.sleep(1.5);
     await app.click('button[id^="btnSave"] >> visible=true', { optional: true, unlessText: 'Mode Of Payment', note: 'F10 / End Save again (until the Mode of Payment window opens)' });
     await app.sleep(2.5);
   }
@@ -56,11 +64,24 @@ test('Mode of Payment = Yes opens the payment window at save → QA GST Billing 
   await app.screenshot('TC_CPUR_019_mop');
   // Step 10: Cash row amount 1120 -> Save
   // TODO live: amount cell of the Cash row (col-id guessed 'amount'; the old script only knew #BalanceAdjusted)
-  await app.click(`${MOP}//div[@role="row"][.//*[contains(normalize-space(.),"Cash")]]//div[@col-id="amount" or @col-id="Amount"]`, { note: 'Cash row: amount cell' });
-  for (const k of '1120') await app.press(k, { note: 'Cash 1120' });
+  // rerun 6, 15-Dec: MargBooks fills the Cash Account row with the bill amount 1,120.00 itself; typing into it gave
+  // 11200 ('Please Enter Less Then Bill Amount'). The sheet's 'Cash 1120' is checked instead of typed.
+  const cashCell = `${MOP}//div[@role="row"][.//*[contains(normalize-space(.),"Cash")]]//div[@col-id="amount" or @col-id="Amount"]`;
+  // rerun 7: the cell text did not read 1,120.00 before it is opened. Open it, then FILL the input that has the
+  // focus (fill replaces the whole value, so no 11200).
+  await app.click(cashCell, { note: 'Cash row: amount cell' });
+  await app.sleep(1);
+  const cashInfo = await app.page.evaluate(() => { const e = document.activeElement as HTMLInputElement | null; return { id: e?.id || '', tag: e?.tagName || '', value: e?.value ?? '' }; });
+  await app.note(`Cash amount cell: <${cashInfo.tag}> id="${cashInfo.id}" value="${cashInfo.value}"`);
+  if (cashInfo.tag === 'INPUT') {
+    const inp = cashInfo.id ? `#${cashInfo.id}` : `${MOP}//input[ancestor::div[@col-id="amount" or @col-id="Amount"]]`;
+    await app.fill(inp, '1120', { note: 'Cash 1120' });
+  } else {
+    for (const k of '1120') await app.press(k, { note: 'Cash 1120' });
+  }
   await app.press('Enter');
   await app.sleep(1.5);
-  await app.click(`${MOP}//button[contains(normalize-space(),"Save")]`, { insideModal: true, note: 'Mode of Payment: Save' });
+  await app.click(`${MOP}//button[contains(translate(normalize-space(),"save","SAVE"),"SAVE")]`, { insideModal: true, note: 'Mode of Payment: Save (button reads SAVE)' });
   await app.sleep(2.5);
   await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true, unlessText: 'Select Party', note: 'Proceed (when asked)' });
   await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true, unlessText: 'Select Party', note: 'Bill Adjustment: Save (when shown)' });

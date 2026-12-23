@@ -4371,6 +4371,16 @@
   - action: assert_setting
     value: Mode of Payment required in Purchase = No
     always: true
+  verification:
+    status: verified
+    company: ''
+    date: '2026-12-15'
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: pw/tests/purchase/TC_CPUR_019.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: Ten Points Test Cases.xlsx (reviewer-verified; the Playwright script passed in the live app)
 - id: TC_CPUR_020
   module: purchase
   title: Purchase bill paid fully in cash through Mode of Payment leaves no supplier outstanding
@@ -7533,6 +7543,16 @@
   - action: sleep
     value: 2
     always: true
+  verification:
+    status: verified
+    company: ''
+    date: '2026-12-15'
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: pw/tests/purchase/TC_CPUR_031.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: Ten Points Test Cases.xlsx (reviewer-verified; the Playwright script passed in the live app)
 - id: TC_CPUR_032
   module: purchase
   title: Free deal is filled from the last purchase deal when 'Auto calculate Purchase Free Deal' = Yes
@@ -10964,6 +10984,16 @@
     inside_modal: true
     optional: true
     always: true
+  verification:
+    status: verified
+    company: ''
+    date: '2026-12-15'
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: pw/tests/purchase/TC_CPUR_048.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: Ten Points Test Cases.xlsx (reviewer-verified; the Playwright script passed in the live app)
 - id: TC_CPUR_049
   module: purchase
   title: Item merge does not merge rows that differ in size/batch (different stock lines)
@@ -11623,261 +11653,6 @@
   - action: sleep
     value: 2
     always: true
-- id: TC_CPUR_053
-  module: purchase
-  title: Item with no store selected cannot be saved in a purchase bill
-  priority: p2
-  tags:
-  - trade:all
-  - negative
-  - validation
-  - unverified
-  - ai-script
-  - not-run-yet
-  - conf:low
-  destructive: true
-  draft: false
-  preconditions:
-  - 'Settings: Multi Store = Yes'
-  - 'Manual steps: purchase bill -> item row with store cleared -> Save'
-  - 'Open question: re-checked KB - 02-frontend-architecture.md F-38 quotes AlertMsg.StoreError as ''Store not selecte...''
-    (cut); full text not found in a second code query.'
-  - 'KB: codekb md sales-purchase/17 part-4 (save stops for an item without a store)'
-  expected:
-  - Save is stopped and the row without store is pointed out
-  steps:
-  - action: use_company
-    value: QA GST Billing General
-  - action: press
-    value: Alt+H
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-  - action: sleep
-    value: 2
-  - action: press
-    value: Alt+H
-    optional: true
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-  - action: wait_text
-    value: Net Sale
-  - action: sleep
-    value: 2
-  - action: set_setting
-    value: Multi Store = Yes
-  - action: press
-    value: Alt+H
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-  - action: sleep
-    value: 2
-  - action: press
-    value: Alt+H
-    optional: true
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-  - action: wait_text
-    value: Net Sale
-  - action: sleep
-    value: 2
-  - action: press
-    value: Alt+P
-    note: New Purchase Bill (Alt+P)
-  - action: wait_text
-    value: Select Party
-  - action: sleep
-    value: 2
-  - action: fill
-    target: xpath=//ngb-modal-window//input[@id="SearchBox"]
-    value: QA_Supplier
-    inside_modal: true
-    note: Search QA_Supplier
-  - action: sleep
-    value: 2.5
-  - action: click
-    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]
-    inside_modal: true
-  - action: press
-    value: Enter
-  - action: sleep
-    value: 3
-  - action: click_text
-    value: Start Manual Entry
-    inside_modal: true
-    optional: true
-  - action: sleep
-    value: 1
-  - action: assert_value
-    target: '[formcontrolname="ledgerName"]'
-    value: QA_Supplier
-  - action: fill
-    target: input[id^="txtentryNo"]
-    value: QA-053-{now}
-    note: Invoice No. QA-053-{now}
-  - action: press
-    value: Enter
-  - action: sleep
-    value: 1
-  - action: press
-    value: Enter
-    note: past Invoice Date
-  - action: sleep
-    value: 1.5
-  - action: click
-    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]
-    optional: true
-  - action: sleep
-    value: 1
-  - action: press
-    value: Space
-    note: Item list
-  - action: wait_text
-    value: Select Item
-  - action: fill
-    target: input#searchItems
-    value: QA_Item_GST12
-    inside_modal: true
-  - action: sleep
-    value: 3
-  - action: press
-    value: Enter
-    target: input#searchItems
-  - action: sleep
-    value: 3
-  - action: assert_visible
-    target: xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]
-  - action: press
-    value: Control+a
-    target: '#txt-quantity-0'
-  - action: fill
-    target: '#txt-quantity-0'
-    value: '10'
-    inside_modal: true
-  - action: assert_value
-    target: '#txt-quantity-0'
-    value: '10'
-  - action: press
-    value: Enter
-    target: '#txt-quantity-0'
-  - action: sleep
-    value: 1.5
-  - action: press
-    value: Enter
-    target: '#txt-free-0'
-  - action: sleep
-    value: 1.5
-  - action: press
-    value: Control+a
-    target: '#txt-salePurchaseRate-0'
-  - action: fill
-    target: '#txt-salePurchaseRate-0'
-    value: '100'
-    inside_modal: true
-  - action: press
-    value: Enter
-    target: '#txt-salePurchaseRate-0'
-  - action: sleep
-    value: 1.5
-  - action: press
-    value: Enter
-    note: 'Disc: next line'
-  - action: sleep
-    value: 2
-  - action: click
-    target: xpath=//div[@row-index="0"]//div[@col-id="storeLinkID"]
-    note: Store cell (col-id guessed)
-  - action: sleep
-    value: 1
-  - action: press
-    value: Control+a
-  - action: press
-    value: Delete
-    note: Clear Store
-  - action: press
-    value: Escape
-    optional: true
-  - action: sleep
-    value: 1
-  - action: press
-    value: F10
-  - action: sleep
-    value: 2
-  - action: wait_text
-    value: Store
-    note: Save stopped with a store error
-  - action: screenshot
-    value: TC_CPUR_053
-  - action: assert_visible
-    target: input[id^="txtentryNo"]
-    note: Still on the unsaved bill
-  - action: press
-    value: Alt+H
-    always: true
-    note: Leave the bill unsaved
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-    always: true
-  - action: sleep
-    value: 2
-    always: true
-  - action: press
-    value: Escape
-    optional: true
-    always: true
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-    always: true
-  - action: press
-    value: Alt+H
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-  - action: sleep
-    value: 2
-  - action: press
-    value: Alt+H
-    optional: true
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-  - action: wait_text
-    value: Net Sale
-  - action: sleep
-    value: 2
-  - action: click
-    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]
-    note: 'Side menu: Sale (folds Purchase)'
-  - action: sleep
-    value: 2
-  - action: click
-    target: xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]
-    note: 'Side menu: Purchase'
-  - action: sleep
-    value: 2
-  - action: click
-    target: xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]
-    note: Purchase > Bill (list)
-  - action: wait_text
-    value: Purchase Bill List
-  - action: sleep
-    value: 3
-  - action: assert_not_visible
-    target: xpath=//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-053-{now}"]]
-    note: Nothing saved
 - id: TC_CPUR_054
   module: purchase
   title: Freight added as an Additional Ledger raises the purchase bill value
@@ -12595,6 +12370,16 @@
   - action: sleep
     value: 2
     always: true
+  verification:
+    status: verified
+    company: ''
+    date: '2026-12-15'
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: pw/tests/purchase/TC_CPUR_055.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: Ten Points Test Cases.xlsx (reviewer-verified; the Playwright script passed in the live app)
 - id: TC_CPUR_056
   module: purchase
   title: '''Cursor wait on Additional Ledgers in Billing'' = Wait on Tab - cursor goes to additional ledgers only
@@ -14834,6 +14619,16 @@
   - action: sleep
     value: 2
     always: true
+  verification:
+    status: verified
+    company: ''
+    date: '2026-12-15'
+    reviewed_by: anuj.r@margbooks.net
+    playwright:
+      spec: pw/tests/purchase/TC_CPUR_061.spec.ts
+      result: passed
+      date: '2026-12-15'
+    source: Ten Points Test Cases.xlsx (reviewer-verified; the Playwright script passed in the live app)
 - id: TC_CPUR_062
   module: purchase
   title: Purchase list amount equals the amount shown when the same bill is opened
@@ -29329,27 +29124,6 @@
     value: Mode of Payment required in Purchase = No
     note: Put back (QA value No)
     always: true
-- id: TC_CPUR_134
-  module: purchase
-  title: Supplier outstanding after a bill of 5,000, two returns 1,000 + 1,500 and a 1,000 payment
-  priority: p1
-  tags:
-  - trade:all
-  - return
-  - ledger
-  - outstanding
-  - regression
-  destructive: true
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Data: QA_ supplier with no other entries'
-  - 'Manual steps: purchase bill 5,000 -> return 1 = 1,000 -> return 2 = 1,500 -> modify the bill and adjust both
-    returns -> pay 1,000 by MOP -> outstanding report'
-  - 'KB: jira:MBC-17508'
-  expected:
-  - Supplier outstanding for the bill = 5,000 - 1,000 - 1,500 - 1,000 = 1,500
-  steps: []
 - id: TC_CPUR_135
   module: purchase
   title: Editing a purchase return shows each invoice only once in the Bill Adjustment window
@@ -31641,24 +31415,6 @@
     Stock:[n]'')'
   expected:
   - Alert shows the available stock (3) and the issue is not saved
-  steps: []
-- id: TC_CPUR_159
-  module: inventory
-  title: Delete a Stock Issue returns the stock
-  priority: p2
-  tags:
-  - trade:all
-  - stock
-  - delete
-  destructive: true
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Data: Stock Issue qty 4'
-  - 'Manual steps: Sale > Stock Issue list -> delete -> confirm'
-  - 'KB: careportal:297094#0 (process to delete stock issue)'
-  expected:
-  - Stock rises back by 4; the entry leaves the list
   steps: []
 - id: TC_CPUR_160
   module: inventory

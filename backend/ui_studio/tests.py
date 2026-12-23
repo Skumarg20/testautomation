@@ -152,6 +152,28 @@ def passed_spec(c) -> str:
     return spec
 
 
+# A/B/C/D category of each test case (test-cases/categories.json, from the test value audit of 2026-12-16):
+# A = core money/stock/tax regression, B = validation rules, C = other features, D = screen/presence smoke checks.
+CATEGORY_FILE = Path(state.ROOT) / "test-cases" / "categories.json"
+CATEGORY_NAMES = {"A": "Core business", "B": "Validation", "C": "Feature", "D": "Screen check"}
+_CATS: dict = {"stamp": None, "map": {}}
+
+
+def categories() -> dict:
+    """{test id: {"cat": "A".."D", "pri": "P1".."P3"}}; re-read only when the file changes."""
+    try:
+        st = CATEGORY_FILE.stat()
+        stamp = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return {}
+    if _CATS["stamp"] != stamp:
+        try:
+            _CATS.update(stamp=stamp, map=json.loads(CATEGORY_FILE.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            _CATS.update(stamp=stamp, map={})
+    return _CATS["map"]
+
+
 def ver_summary(c) -> dict | None:
     v = c.verification or {}
     if not v.get("status"):
@@ -275,16 +297,17 @@ def _check_and_build() -> list[dict]:
     with state.db() as con:              # one query, not one connection per case (1,300+ cases)
         rows = con.execute("SELECT * FROM tests").fetchall()
     metas = {r["id"]: dict(r) for r in rows}
-    key = (case_loader.cache_key(), e2e._cache.get("key"), memory._cache.get("stamp"),
+    cats = categories()
+    key = (case_loader.cache_key(), e2e._cache.get("key"), memory._cache.get("stamp"), _CATS["stamp"],
            tuple(sorted(tuple(r) for r in rows)))
     if not (_LIST["key"] == key and _LIST["out"] is not None):
-        _LIST.update(key=key, out=_build_list(cases, with_script, M, metas))
+        _LIST.update(key=key, out=_build_list(cases, with_script, M, metas, cats))
     # a save during this check: the next request checks again (this answer may not have it yet)
     _LIST.update(at=t_check if _LIST["gen"] == gen else 0.0, built=gen)
     return _LIST["out"]
 
 
-def _build_list(cases, with_script, M, metas) -> list[dict]:
+def _build_list(cases, with_script, M, metas, cats=None) -> list[dict]:
     from ui_studio import store
     out = []
     for c in cases:
@@ -306,7 +329,9 @@ def _build_list(cases, with_script, M, metas) -> list[dict]:
                     "priority": (store.PRIORITY.get(str(meta["priority"] or "").lower()) if meta else None)
                     or c.priority,
                     "tags": [t for t in (c.tags or []) if t != "imported"], "scripts": len(with_script.get(c.id, [])),
-                    "ver": ver_summary(c), "needsFix": NEEDS_FIX_TAG in (c.tags or [])})
+                    "ver": ver_summary(c), "needsFix": NEEDS_FIX_TAG in (c.tags or []),
+                    "cat": ((cats or {}).get(c.id) or {}).get("cat") or "",
+                    "catPri": ((cats or {}).get(c.id) or {}).get("pri") or ""})
     # drafts that still have red lines exist only in the database
     have = {t["id"] for t in out}
     for r in [m for m in metas.values() if m["kind"] == "draft"]:
@@ -402,6 +427,8 @@ def _detail_of(c) -> dict | None:
     return {"preconditions": [str(x) for x in det.get("preconditions") or []],
             "expected": [str(x) for x in det.get("expected") or []] or list(c.expected or []),
             "refs": [str(x) for x in det.get("refs") or []], "checked_live": bool(det.get("checked_live")),
+            # the steps as the test case sheet wrote them (shown as "Test steps"; the robot's own steps are separate)
+            "steps": [str(x) for x in det.get("steps") or []],
             "written_by": str(det.get("written_by") or ""), "updated": str(det.get("updated") or "")}
 
 

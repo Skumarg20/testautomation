@@ -8,13 +8,22 @@
  * first test. The original value of a setting is the one before the FIRST unrecorded change (a later run never
  * overwrites it), so a run stopped twice still restores the true value.
  */
+import { perLogin } from './loginFiles';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { PW_DIR } from './config';
+import { PW_DIR, settings } from './config';
 
 export interface Pending { company: string; label: string; orig: string; at: string }
 
-const FILE = path.join(PW_DIR, '.auth', 'pending-settings.json');
+/** The journal's file name. A second run queue on another login ($COMPANY_MAP set, 21-Dec-2026) keeps its own file per
+ *  user: with one shared file each run would 'put back' the other's live changes before its first test (and drop the
+ *  other's entries as 'not a QA test company'), and two read-modify-write cycles at once could lose an entry. */
+export function journalName(): string {
+  // since 22-Dec-2026 also any login with its own credentials (pool-run), not only a $COMPANY_MAP queue: lib/loginFiles.ts
+  return perLogin('pending-settings.json');
+}
+
+const FILE = path.join(PW_DIR, '.auth', journalName());
 const key = (p: { company: string; label: string }) => `${p.company.trim().toLowerCase()}|${p.label.trim().toLowerCase()}`;
 
 export function pending(): Pending[] {

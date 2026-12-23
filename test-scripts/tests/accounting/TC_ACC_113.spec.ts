@@ -1,171 +1,88 @@
-// TC_ACC_113: Invoice Delete (Only Bill-Time Payment)
-// Source YAML: test-cases/library/accounting.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p2
-// Tags: imported, trade:all, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Source: ai-projects e2e/scenarios/outstanding-advance.md OA-047
-//   - Scenario: Bill Amount = ₹1,000 / Paid at save = ₹300
-//   - Manual steps: Delete invoice
-// Expected:
-//   - Outstanding: 0
-//   - Advance: 0
-// Destructive: yes
-// spec-hash: 27e964e2164d833a
+// TC_ACC_113: Invoice Delete (Only Bill-Time Payment)   (P2; Bill ₹1,000 / Paid at save ₹300, then the bill is deleted)
+// Source: test-cases/library/accounting.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 on the proven Outstanding steps (lib/outstandingSteps.ts, lib/outstandingMoreSteps.ts; same flow as
+// FE_OS_023). The old AI script (never run) is replaced.
+// Test data the script makes itself: a NEW Bill-By-Bill debtor per run (QA_Party_ACC_113_<time>), Bill-A (deleted).
+// Data notes:
+//  - Found live (FE_OS_004, 11-Dec-2026): the sheet's company QA Garment has no 0% item ("QA Outstanding Exempt Item"
+//    is not there) and a rate above M.R.P. is refused, so the company is QA GST Billing General and ₹N =
+//    (N / 50) x ₹50 of QA_Item_Exempt (0% GST).
+//  - Control Room 'Mode of Payment required in Sale' = Yes is set for the test and put back by the fixture.
+// Destructive: creates a sale bill with a cash payment and deletes it, only in the QA company.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('Invoice Delete (Only Bill-Time Payment) → in QA Billing General → set Mode of Payment required in Sale = Yes → pick QA_Pg_12 → save → set Mode of Payment required in Sale = No → Outstanding: 0', { tag: ['@TC_ACC_113', '@p2', '@accounting'] }, async ({ app }) => {
+test('Invoice Delete (Only Bill-Time Payment) → Mode of Payment required in Sale = Yes → new Bill-By-Bill customer → Sale Bill ₹1,000 → Mode Of Payment Cash 300 → Sale > Bill list → Delete → Yes: success → Outstanding 0, Advance 0',
+  { tag: ['@TC_ACC_113', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'TC_ACC_113', createsData: true });
-  await app.useCompany('QA Billing General');
-  // Saving a bill opens Mode Of Payment
-  await app.setSetting('Mode of Payment required in Sale = Yes');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New sale bill
-  await app.press('Alt+n');
-  await app.waitText('Invoice Value');
-  await app.sleep(4);
-  // Bill-A number
-  await app.readValue('[formcontrolname="entryNo"]', 'b');
-  await app.click('[formcontrolname="ledgerName"]');
-  // Open Select Party
-  await app.press('Space', { target: '[formcontrolname="ledgerName"]', note: 'Open Select Party' });
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Pg_12', { insideModal: true });
-  await app.sleep(2.5);
-  // Party QA_Pg_12 (Bill By Bill)
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Pg_12"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(4);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Pg_12');
-  await app.sleep(2);
-  // Product cell (closes an auto-opened list)
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]');
-  // Open Select Item
-  await app.press('Space', { target: '#txt-itemLinkID-0', note: 'Open Select Item' });
-  await app.waitText('Total no of items');
-  await app.sleep(1.5);
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Control+A', { target: '#txt-quantity-0' });
-  await app.press('1', { target: '#txt-quantity-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-quantity-0' });
-  await app.sleep(0.3);
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1);
-  await app.press('Control+A', { target: '#txt-salePurchaseRate-0' });
-  await app.press('1', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(0.3);
-  // Rate 100
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1);
-  await app.press('Enter', { target: '#txt-discount1-0' });
-  await app.sleep(1.5);
-  // Value 1000.00
-  await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(.,"1,000.00") or contains(.,"1000.00")]');
-  await app.clickText('Bill No.');
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10', { optional: true });
-  await app.sleep(2);
-  await app.waitText('Mode Of Payment');
-  await app.press('Control+A', { target: '#txt-amount-0' });
-  await app.press('3', { target: '#txt-amount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-amount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-amount-0' });
-  await app.sleep(0.3);
-  // Cash Account 300 at bill time
-  await app.press('Enter', { target: '#txt-amount-0' });
-  await app.sleep(1);
-  // Save payment
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { insideModal: true });
-  // If Bill Adjustment opens: save as proposed
-  await app.press('F10', { optional: true });
-  // E-Way detail popup, if shown
-  await app.press('Escape', { optional: true });
-  // Print popup = bill saved
-  await app.waitText('Select Format');
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Sale bill list
-  await app.press('Alt+M');
-  await app.sleep(5);
-  // Focus Bill-A row
-  await app.click('xpath=//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="{ctx.b}"]]//div[@col-id="entryNo"]');
-  await app.sleep(1);
-  // Focused row is Bill-A
-  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="{ctx.b}"]][contains(.,"QA_Pg_12")]');
-  // Row menu
-  await app.click('xpath=//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="{ctx.b}"]]//button[last()]');
-  await app.sleep(1);
-  // Delete
-  await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//*[normalize-space()="Delete"]');
-  await app.sleep(1.5);
-  // Confirmation with the bill number
-  await app.waitText('Do you want to delete this');
-  await app.assertText('{ctx.b}');
-  // Yes, delete
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { insideModal: true });
-  await app.sleep(3);
-  // Delete not refused
-  await app.assertNoText('Adjustment Available');
-  await app.sleep(2);
-  // Bill-A gone from the list
-  await app.assertNotVisible('xpath=//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="{ctx.b}"]]');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New sale bill (only to reach Select Party + F8)
-  await app.press('Alt+n', { note: 'New sale bill (only to reach Select Party + F8)' });
-  await app.waitText('Invoice Value');
-  await app.sleep(4);
-  await app.click('[formcontrolname="ledgerName"]');
-  // Open Select Party
-  await app.press('Space', { target: '[formcontrolname="ledgerName"]', note: 'Open Select Party' });
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  // Highlight QA_Pg_12
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Pg_12', { insideModal: true });
-  await app.sleep(2);
-  // F8 Outstanding of the highlighted party (bill-wise)
-  await app.press('F8');
-  await app.waitText('Outstanding');
-  await app.sleep(3);
-  // No open row for Bill-A
-  await app.assertNotVisible('xpath=//ngb-modal-window//div[@role="row"][.//div[normalize-space()="{ctx.b}"]]');
-  await app.screenshot('outstanding');
-  await app.cleanup(async () => {
-    // Close Outstanding
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Close Select Party
-    await app.press('Escape', { note: 'Close Select Party' });
-    await app.sleep(1.5);
-    await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Back (runner also restores)
-    await app.setSetting('Mode of Payment required in Sale = No');
+  const party = os.freshName('QA_Party_ACC_113');
+  let bill = '';
+
+  await test.step('1. Log in and open company QA Garment', async () => {
+    await app.useCompany(os.COMPANY);   // QA GST Billing General: see the data note at the top
+    await app.ensureSetting('Mode of Payment required in Sale = Yes');   // precondition; put back by the fixture
   });
+
+  await test.step("2. Open Sale > Bill > Create (F2); in Party select the case's customer", async () => {
+    await os.newSaleBill(app);
+    await os.createParty(app, party);   // the case's customer is made new (Create/F2 in Select Party)
+    await app.assertValue('[formcontrolname="ledgerName"]', party, { note: `Party is ${party}` });
+  });
+
+  await test.step('3. In the item grid pick QA Outstanding Exempt Item, Qty 1, Rate 1000 (line amount ₹1,000, GST 0)', async () => {
+    await os.itemLine(app, 1000);   // QA_Item_Exempt 20 x 50; checks Invoice Value 1,000.00
+    bill = await app.readValue('[formcontrolname="entryNo"]', 'billNo', { note: 'Bill No. (Bill-A)' });
+  });
+
+  await test.step('4. Press Tab on the first empty grid row, then F10 / Save (press F10 once more if focus only moves to Additional Details)', async () => {
+    await om.mopOpen(app);   // F10 until the Mode Of Payment window is there
+  });
+
+  await test.step('5. In the Mode Of Payment window (Bill Amount ₹1,000), type 300 in the Cash Account ₹ Amount cell and press Enter', async () => {
+    await om.mopCash(app, 300);
+  });
+
+  await test.step('6. Click SAVE; if Bill Adjustment opens press F10; in the Print window click Close. Note the bill number as Bill-A', async () => {
+    await om.mopSave(app);
+    await app.waitText('Sale Bill Saved Successfully');
+    if (await os.seen(app, 'Bill Adjustment')) await os.adjSave(app);
+    await os.home(app);
+  });
+
+
+  await test.step("7-8. Open Sale > Bill (list), search Bill-A, open its ⋮ menu and click Delete; answer Yes to the confirmation; a success message shows", async () => {
+    // os.deleteBill: Sale > Bill list -> the row's three dots -> Delete -> confirmation (checked to name Bill-A) -> Yes
+    const said = await os.deleteBill(app, bill);
+    await app.note('Delete of Bill-A said: ' + said);
+    expect(said, 'delete is allowed (only a bill-time payment, no adjustment)').not.toMatch(/Can't Delete|cannot be deleted|Adjustment (Found|Available)/i);
+    expect(said, 'a success message shows').toMatch(/success/i);
+  });
+
+  await test.step('8a. (expected) Bill-A is gone from the Sale > Bill list', async () => {
+    await os.saleBillList(app);
+    expect(await os.inList(app, bill), 'Bill-A is gone from the Sale > Bill list').toBe(false);
+  });
+
+  await test.step('9-10. Outstanding of the case\'s customer (Receivable > Ledger Wise, F7 Show All Ledger): read the Outstanding column of every row and the Grand Total', async () => {
+    const r = await os.outstanding(app, party, 'TC_ACC_113', { showAll: true });
+    const o = readOut(r);
+    expect(r.rows.filter((x) => x.BillNo === bill).length, 'Bill-A is gone from the report').toBe(0);
+    expect(o.outstanding, 'Outstanding (sum of the positive rows) = 0').toBe(0);
+    expect(o.negatives.length, 'Advance = 0: the bill-time payment went with the bill (no negative row)').toBe(0);
+  });
+
+  await os.home(app);
 });
+
+/** The sheet's read-out: sum of the positive rows, the negative (advance) rows, the Grand Total of the Outstanding column. */
+function readOut(r: os.OsReport) {
+  const signed = (s: string) => os.num(s) * (/Cr/i.test(s) ? -1 : 1);
+  return {
+    outstanding: r.rows.filter((x) => x.Outstanding > 0).reduce((s, x) => s + x.Outstanding, 0),
+    advance: -r.rows.filter((x) => x.Outstanding < 0).reduce((s, x) => s + x.Outstanding, 0),
+    negatives: r.rows.filter((x) => x.Outstanding < 0),
+    grand: r.total ? r.total.Outstanding : r.listed ? signed(r.balance) : 0,
+  };
+}

@@ -3,7 +3,7 @@
 // Source: Downloads/TestCases (3).xlsx, sheet "Outstanding" (written 14-Dec-2026, NOT run: the login was in use). Module: accounting (Outstanding)
 // Company QA GST Billing General; a NEW Bill-By-Bill debtor per run; bills of 1,000 (15 days old) and 500 (16 days old);
 // Sale BackDate Billing = Yes (put back after).
-// TODO live: the popup starts with 5 rows; how rows 4-5 are removed (Delete key on the row is assumed) is not known.
+// The popup has a fixed 5 rows (code: defaults 1-30 ... 121-365); none can be removed (see the step below).
 // Data fix (as FE_OS_001, seen live 11-Dec-2026): QA_Item_Nil is not in the company and a rate above M.R.P. is refused, so the
 // 0% item is QA_Item_Exempt at rate 50 and the value is made with the quantity (1,000 = 20 x 50). Steps: lib/outstandingSteps.ts + lib/outstandingReportSteps.ts
 import { test, expect } from '../../lib/fixtures';
@@ -21,15 +21,13 @@ test('Custom ageing slabs are inclusive → new debtor → bills 15 and 16 days 
 
   await rs.billWise(app, party);
   await rs.openAgeing(app);
-  // rows 5 and 4 removed first (TODO live), then 1-15, 16-45, 46-999
-  for (const r of [4, 3]) {
-    await app.click(`xpath=(//ngb-modal-window)[last()]//div[@row-index="${r}"]//div[@col-id="FromValue"]`, { insideModal: true, note: `Slab row ${r + 1}` });
-    await app.press('Delete', { note: 'Remove the slab row (TODO live)' });
-    await app.sleep(1);
-  }
-  await rs.ageingSet(app, [[1, 15], [16, 45], [46, 999]]);
+  // Live 21-Dec-2026 (login 2, run 1): the popup has a fixed 5 rows and no way to remove one (Delete did nothing), and
+  // code (ageing.modal.ts validateBeforeNavigation :143-172) refuses an empty row (To must be > From) and a From not above
+  // the previous To. So the sheet's 1-15 / 16-45 / 46-999 is typed with 46-999 split over rows 3-5 (46-995, 996-997,
+  // 998-999): the boundary 15/16 and the open last bucket 1000+ (what the case checks) are the same.
+  await rs.ageingSet(app, [[1, 15], [16, 45], [46, 995], [996, 997], [998, 999]]);
   const slabs = await rs.ageingSlabs(app);
-  expect(slabs.map((s) => `${s.from}-${s.to}`), 'slabs typed').toEqual(['1-15', '16-45', '46-999']);
+  expect(slabs.map((s) => `${s.from}-${s.to}`), 'slabs typed').toEqual(['1-15', '16-45', '46-995', '996-997', '998-999']);
   const ok = await rs.ageingOk(app);
   expect(ok.alerts, 'no validation alert').toEqual([]);
 

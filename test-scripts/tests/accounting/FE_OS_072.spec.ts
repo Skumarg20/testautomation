@@ -15,7 +15,10 @@ test('Opening bills are outstanding and adjustable → new Bill-By-Bill party, o
   const party = os.freshName('QA_Party_OS_072');
 
   // 1. Ledger with the bill-wise opening
-  await rs.newLedger(app, party, { opening: { amount: 1500, bills: [{ no: 'OB-1', amount: 1000 }, { no: 'OB-2', amount: 500 }] } });
+  // Live 22-Dec-2026 (login 2, run 1): rs.newLedger's opening window steps looked for a 'Bill No' header text, but the
+  // bill-wise Opening Balance window has no header texts (seen live 17-Dec-2026 by FE_OS_070). The FE_OS_070 steps are used:
+  // Enter on the Dr/Cr box opens the window, cells by col-id (dDate, BillNo, BillValue).
+  await rs.newLedgerWithOpening(app, party, { amount: 1500, bills: [{ no: 'OB-1', amount: 1000 }, { no: 'OB-2', amount: 500 }] });
 
   // 2. Outstanding before
   let r = await os.outstanding(app, party, 'FE_OS_072_before');

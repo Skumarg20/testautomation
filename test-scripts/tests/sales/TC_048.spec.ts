@@ -1,4 +1,5 @@
 // TC_048: Bill Discount Amount Validation In Exclusive GST → Enable Exclusive GST → Apply Bill Discount Amount → Validate Invoice Amount
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Exclusive calculation matched the expected invoice value and CGST/SGST amounts.
 // Source YAML: test-cases/saved/TC_048.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:bill-discount.spec.ts, priority-medium

@@ -1,109 +1,125 @@
-// TC_GRBI_017: Zero purchase rate asks 'Do you want to continue with 0 Rate?'
-// Source YAML: test-cases/trades/trade_grocery_billing.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p1
-// Tags: trade:grocery, trade:billing, negative, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Settings: Control Room > 'Indicate when enter rate 0 while billing' (CR 75) = Y (default T^^^^^^Y)
-//   - Manual steps: Purchase > Bill -> Create -> item -> Qty 5 -> Rate 0 -> Enter through the discount column
-//   - KB: Purchase_Bill_1.0.0.xls#2 Conditions (Rate: confirmation after Discount column); registry setting 75
-// Expected:
-//   - Confirmation 'Do you want to continue with 0 Rate?' appears after the discount column; No returns to Rate
-// Destructive: yes
-// spec-hash: 1e29c80807ac9db1
+// TC_GRBI_017: Zero purchase rate asks 'Do you want to continue with 0 Rate?'   (P1)
+// Source: test-cases/trades/trade_grocery_billing.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026: the old AI script (never run) did not check where the cursor goes after No, nor that nothing is saved.
+// Flow as seen live: TC_GRBI_030 (passed 18-Nov-2026, QA GST Grocery): Alt+P -> Select Party -> QA_Supplier_Reg -> Start Manual
+// Entry -> Invoice No. Enter, Enter -> Product cell (type the item, Enter) -> M.R.P -> #txt-quantity-0 -> Free -> Rate -> Disc %.
+// Test data the script makes itself: a NEW Invoice No. per run (QA-G17_<ddHHmmss>); supplier created when missing.
+// Setting: 'Indicate if Billing Rate is Zero' is left as found (sheet: the scan shows Indicate On Item, the default); the
+// Control Room has three rows with that label (ddl3015 / 3043 / 3080) and which one is the purchase row is not known.
+// QUESTION: the purchase wording is not known (sheet: case text 'Do you want to continue with 0 Rate?', sale bill 'Are you
+// sure you want to go with 0 rate?'; knowledge/case_review.md: the item-level confirm may need 'Indicate On Item and Bill').
+// The spec asserts the sheet's words: a confirmation to continue / go with 0 rate.
+// Not destructive: the bill is closed without saving.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
-test('Zero purchase rate asks \'Do you want to continue with 0 Rate?\' → in QA GST Grocery → Confirmation \'Do you want to continue with 0 Rate?\' appears after the…', { tag: ['@TC_GRBI_017', '@p1', '@purchase'] }, async ({ app }) => {
-  app.meta({ id: 'TC_GRBI_017', createsData: false });
-  await app.useCompany('QA GST Grocery', { preconds: ['Indicate when enter rate 0 while billing = Y'] });
-  // Precondition: Indicate when enter rate 0 while billing = Y
-  await app.ensureSetting('Indicate when enter rate 0 while billing = Y', { optionalEnv: true });
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Purchase bill (Alt+P)
-  await app.press('Alt+P');
-  // Supplier list opens
+const CO = 'QA GST Grocery';
+const SUPPLIER = 'QA_Supplier_Reg';
+const ITEM = 'QA_Item_GST12';
+const ZERO_RATE = /(continue|go) with 0 rate/i;
+
+/** Alt+P -> 'Select Party' -> the supplier (created when missing) -> Enter -> 'Start Manual Entry' when asked. */
+async function newPurchase(app: App): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+p', { note: 'New Purchase Bill (Alt+P)' });
   await app.waitText('Select Party');
-  // Pick QA_Supplier_Reg
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]', { insideModal: true, note: 'Pick QA_Supplier_Reg' });
-  await app.press('Enter');
-  await app.sleep(2);
-  // Choose manual entry
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true, note: 'Choose manual entry' });
-  // Invoice No.
-  await app.click('xpath=//input[starts-with(@id,"txtentryNo")]');
-  await app.press('Q');
-  await app.press('A');
-  await app.press('G');
-  await app.press('0');
-  await app.press('1');
-  await app.press('7');
-  // Invoice date
-  await app.press('Enter');
-  // To the first product cell
-  await app.press('Enter');
-  await app.sleep(1);
-  // Product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  // Type QA_Item_GST12
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2);
-  // Item list filtered
-  await app.assertVisible('xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="QA_Item_GST12"]');
-  // Take the item
-  await app.press('Enter');
-  await app.sleep(2);
-  // M.R.P as offered
-  await app.press('Enter');
+  await app.sleep(1.5);
+  await td.pickOrCreateSupplier(app, SUPPLIER);
+  await app.assertValue('[formcontrolname="ledgerName"]', SUPPLIER, { note: `Party ${SUPPLIER}` });
+}
+
+/** Number cell `col` of line `row` (#txt-<col>-<row>): select all, type the keys, Enter. */
+async function cell(app: App, row: number, col: string, value: string | number): Promise<void> {
+  const box = `#txt-${col}-${row}`;
+  await app.press('Control+a', { target: box });
+  for (const ch of String(value)) await app.press(ch, { target: box, note: `${col} = ${value}` });
+  await app.press('Enter', { target: box });
   await app.sleep(1.2);
-  // Cursor on Qty
-  await app.assertVisible('#txt-quantity-0');
-  await app.press('Control+A');
-  // Qty 5
-  await app.press('5');
-  await app.press('Enter');
-  await app.sleep(1);
-  // Free 0
-  await app.press('Enter');
-  await app.sleep(1);
-  // Cursor on Rate
-  await app.assertVisible('#txt-salePurchaseRate-0:focus');
-  await app.press('Control+A', { target: '#txt-salePurchaseRate-0' });
-  // Rate 0
-  await app.press('0', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(0.3);
-  await app.assertValue('#txt-salePurchaseRate-0', '0');
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  // Discount column
-  await app.press('Enter', { target: '#txt-discount1-0', optional: true });
-  await app.sleep(2);
-  await app.screenshot('TC_GRBI_017_confirm');
-  // Confirmation about continuing with 0 rate
-  await app.assertVisible('xpath=//ngb-modal-window[contains(translate(.,"RATE","rate")," 0 rate")]');
-  // No
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="No"]', { insideModal: true });
-  await app.sleep(1.5);
-  // No returns the cursor to Rate
-  await app.assertVisible('#txt-salePurchaseRate-0:focus');
-  await app.screenshot('TC_GRBI_017');
-  await app.cleanup(async () => {
-    // Leave the unsaved bill
-    await app.press('Alt+H');
-    await app.sleep(2);
-    // Transaction data will be loss? Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-  });
+}
+
+test("Zero purchase rate asks 'Do you want to continue with 0 Rate?'",
+  { tag: ['@TC_GRBI_017', '@p1', '@purchase', '@grocery', '@rate'] }, async ({ app }) => {
+  app.meta({ id: 'TC_GRBI_017', createsData: false });
+  const inv = os.freshName('QA-G17');
+  let asked = '';
+  await app.useCompany(CO);
+
+  try {
+    await test.step("1-2. Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens; pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'", async () => {
+      await newPurchase(app);
+    });
+
+    await test.step('3. Invoice No. QA-G17, Enter, Enter', async () => {
+      await app.fill('input[id^="txtentryNo"]', inv, { note: `Invoice No. ${inv} (QA-G17 + run time)` });
+      await app.press('Enter', { target: 'input[id^="txtentryNo"]' });
+      await app.sleep(1.5);
+      await app.press('Enter', { note: 'Invoice Date: today' });
+      await app.sleep(2);
+    });
+
+    await test.step('4. Product QA_Item_GST12, Enter; M.R.P Enter', async () => {
+      await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]', { note: 'Product cell' });
+      for (const ch of ITEM) await app.press(ch, { note: `Product: type ${ITEM}` });
+      await app.sleep(2);
+      await app.assertVisible(`xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="${ITEM}"]`, { note: `${ITEM} in the item list` });
+      await app.press('Enter', { note: `Take ${ITEM}` });
+      await app.sleep(2);
+      await app.press('Enter', { note: 'M.R.P: as offered' });
+      await app.sleep(1.2);
+    });
+
+    await test.step('5. Qty = 5, Enter; Free Enter', async () => {
+      await cell(app, 0, 'quantity', 5);
+      await app.press('Enter', { target: '#txt-free-0', note: 'Free: Enter' });
+      await app.sleep(1);
+    });
+
+    await test.step('6. Rate: select all, type 0, Enter', async () => {
+      await cell(app, 0, 'salePurchaseRate', 0);
+    });
+
+    await test.step('7. Press Enter on the discount column(s)', async () => {
+      // Disc 1.% (and Disc 2 when shown) until the confirmation opens
+      for (let i = 0; i < 2; i++) {
+        await app.press('Enter', { unlessText: 'with 0 ', note: 'Disc %: Enter' });
+        await app.sleep(1.5);
+      }
+      await app.assertVisible('xpath=//ngb-modal-window[contains(translate(.,"RATE","rate")," 0 rate")]', { note: 'a confirmation about the 0 rate is open' });
+    });
+
+    await test.step('8. Read the confirmation; click No', async () => {
+      asked = ((await app.page.locator('ngb-modal-window:visible').last().innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+      await app.note(`Confirmation: ${asked}`);
+      if (!app.failed) expect(asked, "after the discount column a confirmation asks to continue with 0 rate ('Do you want to continue with 0 Rate?')").toMatch(ZERO_RATE);
+      await app.click('xpath=(//ngb-modal-window)[last()]//button[@id="btnNo" or normalize-space()="No"]', { insideModal: true, note: 'No' });
+      await app.sleep(1.5);
+    });
+
+    await test.step('9. Check where the cursor is', async () => {
+      await app.assertVisible('#txt-salePurchaseRate-0:focus', { note: 'No returns the cursor to Rate' });
+    });
+
+    await test.step('10. Close with Esc + Yes (no save)', async () => {
+      for (let i = 0; i < 2; i++) {
+        await app.press('Escape', { optional: true, note: 'Esc' });
+        await app.sleep(1);
+        await app.click('#btnYes', { optional: true, insideModal: true, note: 'leave without saving: Yes' });
+        await app.sleep(1.5);
+      }
+      await os.home(app);
+      // expected: nothing is saved
+      await pur.purchaseBillList(app);
+      await app.fill('#SearchBox >> visible=true', inv.slice(0, 16), { note: `Search ${inv}` });
+      await app.sleep(2.5);
+      if (!app.failed) expect(await app.page.locator(pur.billRow(inv)).count(), `no purchase bill ${inv} was saved`).toBe(0);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await os.home(app);
+    });
+  }
 });

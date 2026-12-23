@@ -1,4 +1,5 @@
 // TC_071: Rate F Validation → Open Item Master → Change Rate-F → Open Bill → Set Setting Rate to Rate-F → Add Item → Validate Rate
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Rate-F was applied correctly and the item amount matched the expected value.
 // Source YAML: test-cases/saved/TC_071.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:rate-validation.spec.ts, priority-medium

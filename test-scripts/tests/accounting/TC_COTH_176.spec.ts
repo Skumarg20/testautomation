@@ -1,207 +1,73 @@
-// TC_COTH_176: Daily flow 5: full receipt against the bill clears the outstanding and raises cash
-// Source YAML: test-cases/trades/common_other_e2e.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p1
-// Tags: trade:all, e2e, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Data: TC_COTH_174 bill 672 unpaid; note cash book balance
-//   - Manual steps: Receipt (Alt+R) -> customer -> 672 cash -> adjust against the bill -> save
-//   - KB: careportal:309517; jira MBC-5117, MBC-13525 (bill adjustment window balances)
-// Expected:
-//   - Bill adjustment window shows the bill with balance 672 before adjusting
-//   - After save: receivable outstanding 0, customer ledger balance 0, cash book +672
-// Destructive: yes
-// spec-hash: 2544544b1a18ad45
+// TC_COTH_176: Daily flow 5: full receipt against the bill clears the outstanding and raises cash   (P1)
+// Source: test-cases/trades/common_other_e2e.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 over the old AI script (never run): it depended on the TC_COTH_174 bill of 672.00 made by
+// another case; this script makes its own bill.
+// Test data the script makes itself: a NEW Bill-By-Bill debtor per run (QA_Party_COTH_176_<time>) with one credit sale
+// bill of ₹1,000 (QA_Item_Exempt 20 x 50, 0% GST, lib/outstandingSteps.saleBill, live-verified by FE_OS_004).
+// Data notes: company QA GST Billing General. The sheet's 672 is the value of the TC_COTH_174 bill: here the bill is
+// ₹1,000 and the receipt is the full bill value, 1,000. Cash book closing = the Cash ledger's closing balance in Ledger
+// Master (Alt+L, outstandingMoreSteps.ledgerBalance); the customer's F8 outstanding = the Receivable Ledger Wise
+// outstanding (the refs: same report).
+// Destructive: saves a sale bill and a receipt, only in the QA company.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
+import * as ors from '../../lib/outstandingReportSteps';
 
-test('Daily flow 5: full receipt against the bill clears the outstanding and raises c… → in QA GST Billing General → save → Bill adjustment window shows the bill with balance 672 before adjusti…', { tag: ['@TC_COTH_176', '@p1', '@accounting'] }, async ({ app }) => {
+const AMOUNT = 1000;
+const CASH = 'Cash';
+/** '1,000.00 Dr' -> 1000, '1,000.00 Cr' -> -1000 */
+const signed = (s: string) => os.num(s) * (/Cr/i.test(s) ? -1 : 1);
+
+test('Daily flow 5: full receipt against the bill clears the outstanding and raises cash → new debtor, bill ₹1,000 → Receipt Cash 1,000 → Bill Adjustment balance 1,000.00, tick, Adjusted 1,000.00 → saved → customer balance 0, outstanding 0 → Cash + 1,000',
+  { tag: ['@TC_COTH_176', '@p1', '@accounting', '@daily-flow'] }, async ({ app }) => {
   app.meta({ id: 'TC_COTH_176', createsData: true });
-  await app.useCompany('QA GST Billing General');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Ledger list
-  await app.press('Alt+L');
-  await app.waitText('Ledger Master');
-  await app.fill('input[placeholder="Search here.."]', 'Cash');
-  await app.sleep(2.5);
-  // Cash balance
-  await app.readValue('xpath=//div[@col-id="0"][ancestor::div[@row-index=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="Cash"]]/@row-index]]', 'cash0', { note: 'Cash balance' });
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Shortcut Alt+N: new Sale Bill
-  await app.press('Alt+n');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Pick QA_Party_Debtor
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Party_Debtor');
-  await app.sleep(3);
-  // Remember this new bill's number
-  await app.readValue('[formcontrolname="entryNo"]', 'bno');
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2);
-  await app.assertVisible('xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="QA_Item_GST12"]');
-  // Take QA_Item_GST12
-  await app.press('Enter');
-  await app.assertVisible('#txt-quantity-0');
-  await app.sleep(1);
-  await app.press('Control+a');
-  await app.press('6');
-  await app.press('Enter');
-  await app.assertVisible('#txt-salePurchaseRate-0');
-  await app.sleep(1);
-  // Rate 100 (item default)
-  await app.press('Enter');
-  await app.assertVisible('#txt-discount1-0');
-  await app.sleep(1);
-  // Next line
-  await app.press('Enter');
-  await app.assertVisible('#txt-itemLinkID-1');
-  await app.sleep(1);
-  // Invoice Value 672.00
-  await app.assertVisible('xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"672.00")]');
-  // Save (first F10 goes to the customer field)
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10');
-  // Mode Of Payment (when on): SAVE as credit
-  await app.click('role=button:SAVE', { optional: true, insideModal: true });
-  // Bill Adjustment (when shown): Save
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  // Print window = bill saved
-  await app.waitText('Select Format');
-  await app.press('Escape');
-  await app.sleep(4);
-  // Close the party list of the next new bill
-  await app.press('Escape');
-  await app.sleep(1);
-  // Esc Close the empty bill
-  await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Open Receipt
-  await app.press('Alt+R');
-  await app.waitText('Receipt Voucher');
-  await app.sleep(2);
-  // List opened: Create
-  await app.press('F2', { ifText: 'Receipt Voucher List' });
-  await app.sleep(2);
-  // Mode: keep Cash Account
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Space in the ledger cell opens the ledger list
-  await app.press('Space', { optional: true, unlessText: 'Ledger Master', note: 'Space in the ledger cell opens the ledger list' });
-  // Account list opens
-  await app.waitText('Ledger Master');
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'QA_Party_Debtor', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Party_Debtor
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
-  await app.sleep(2.5);
-  await app.press('Control+a');
-  await app.press('6');
-  await app.press('7');
-  await app.press('2');
-  // Amount 672
-  await app.press('Enter');
-  await app.sleep(1);
-  // Short amount 0
-  await app.press('Enter');
-  await app.waitText('Bill Adjustment');
-  await app.sleep(2);
-  // Bill {ctx.bno} balance 672.00
-  await app.assertVisible('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//div[@role="row"][.//div[contains(normalize-space(.),"{ctx.bno}")]][contains(normalize-space(.),"672.00")]', { note: 'Bill {ctx.bno} balance 672.00' });
-  // Bill {ctx.bno}
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//div[@role="row"][.//div[contains(normalize-space(.),"{ctx.bno}")]]', { insideModal: true });
-  // Tick the bill
-  await app.press('Space');
-  await app.sleep(1.5);
-  // Adjusted 672.00
-  await app.assertVisible('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//*[contains(normalize-space(.),"672.00")]');
-  // Save the bill adjustment
-  await app.press('F10');
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // Save the receipt
-  await app.press('F10');
-  // 'Receipt Voucher Saved Successfully'
-  await app.waitText('Saved Successfully');
-  // Close the print popup
-  await app.click('role=button:Close', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Party Wise Outstanding (Alt+O)
-  await app.press('Alt+o');
-  await app.waitText('QA_Party_Debtor');
-  await app.sleep(3);
-  await app.click('xpath=//div[@role="row"]//div[@col-id="LedgerName" and normalize-space(.)="QA_Party_Debtor"]');
-  await app.sleep(1);
-  // Bill-wise outstanding of the party
-  await app.press('Enter');
-  await app.waitText('Due Date');
-  await app.sleep(3);
-  // Bill no longer outstanding
-  await app.assertNotVisible('xpath=//div[@role="row"][.//div[@col-id="BillNo" and normalize-space(.)="{ctx.bno}"]]');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Ledger list
-  await app.press('Alt+L');
-  await app.waitText('Ledger Master');
-  await app.fill('input[placeholder="Search here.."]', 'Cash');
-  await app.sleep(2.5);
-  // Cash balance
-  await app.readValue('xpath=//div[@col-id="0"][ancestor::div[@row-index=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="Cash"]]/@row-index]]', 'cash1', { note: 'Cash balance' });
-  // Cash up by 672.00
-  await app.assertSame('{ctx.cash0} + 672', '{ctx.cash1}');
-  await app.screenshot('TC_COTH_176');
-  await app.cleanup(async () => {
-    await app.press('Escape');
+  const party = os.freshName('QA_Party_COTH_176');
+  let bill = '';
+  let cash0 = 0;
+
+  await test.step("Precondition: the test customer's bill is unpaid; note today's Cash book closing balance", async () => {
+    await app.useCompany(os.COMPANY);
+    bill = await os.saleBill(app, party, AMOUNT, { create: true });
+    cash0 = signed(await om.ledgerBalance(app, CASH));
+    await app.note(`Cash before: ${cash0}`);
   });
-  await app.sleep(1.5);
-  await app.cleanup(async () => {
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step("1-4. Alt+R 'Receipt Voucher'; Enter on Receipt Mode keeps 'Cash Account'; Space in the ledger cell opens 'Ledger Master', search the customer, Enter; amount 1000, Enter; Enter on the short amount (0)", async () => {
+    await os.receiptTo(app, party, AMOUNT);
   });
-  await app.sleep(1.5);
-  await app.cleanup(async () => {
-    await app.press('Escape', { optional: true });
+
+  await test.step("5. In the 'Bill Adjustment' window read the bill row: Bill No., amount and balance", async () => {
+    const row = (await os.adjRows(app)).find((r) => r.ref === bill);
+    expect(row, 'the Bill Adjustment window lists the bill').toBeTruthy();
+    expect(row!.invoice, 'bill amount 1,000.00').toBe(AMOUNT);
+    expect(row!.balance, 'before adjusting, balance 1,000.00').toBe(AMOUNT);
   });
-  await app.sleep(1);
-  await app.cleanup(async () => {
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step("6. Tick the bill; check 'Adjusted Amount' = 1,000.00", async () => {
+    await os.adjTick(app, bill);
+    expect((await os.adjFooter(app)).adjusted, "'Adjusted Amount' = 1,000.00").toBe(AMOUNT);
   });
-  await app.sleep(2);
+
+  await test.step('7. Press F10 to save the adjustment, then F10 to save the receipt', async () => {
+    await os.adjSave(app);
+    await os.saveReceipt(app);   // waits for 'Receipt Voucher Saved Successfully'
+  });
+
+  await test.step('8. Master > Ledger: search the customer, read the balance; press F8 (outstanding)', async () => {
+    const bal = await om.ledgerBalance(app, party);
+    expect(signed(bal), 'customer balance 0.00').toBe(0);
+    const r = await os.outstanding(app, party, 'TC_COTH_176_after', { showAll: true });
+    expect(r.rows.filter((x) => x.BillNo === bill && x.Outstanding !== 0).length, 'the outstanding no longer shows the bill').toBe(0);
+    expect(r.rows.reduce((s, x) => s + x.Outstanding, 0), 'outstanding 0').toBe(0);
+  });
+
+  await test.step("9. Report > Accounts Report > Cash/Bank Books > Cash: read today's closing", async () => {
+    const cash1 = signed(await om.ledgerBalance(app, CASH));
+    expect(Math.round((cash1 - cash0) * 100) / 100, 'Cash closing = noted figure + 1,000.00').toBe(AMOUNT);
+    expect(await ors.receiptListed(app, party), 'the receipt is listed').toBe(true);
+  });
+
+  await os.home(app);
 });

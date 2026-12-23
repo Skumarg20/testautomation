@@ -16,6 +16,7 @@
  * The company and the screen stay as the previous test left them, as in the Studio (useCompany is a no-op when
  * the company is already open).
  */
+import { FAST, BLOCK_HOSTS } from './fast';
 import { test as base, expect } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 import { installEvalCompat } from './evalCompat';
@@ -51,7 +52,7 @@ async function putBackLeftovers(page: Page): Promise<void> {
     }
   }
   if (journal.pending().length) throw new Error('Settings of an earlier stopped run could not all be put back '
-    + '(see test-scripts/.auth/pending-settings.json); fix them before running tests on a wrong setup.');
+    + `(see test-scripts/.auth/${journal.journalName()}); fix them before running tests on a wrong setup.`);
 }
 
 interface Session { context: BrowserContext; page: Page }
@@ -68,6 +69,9 @@ async function signedInSession(browser: import('@playwright/test').Browser): Pro
       ignoreHTTPSErrors: true,
     });
     await armContext(context);
+    if (FAST) {   // fast mode: third-party analytics / chat / ad scripts are not loaded (lib/fast.ts)
+      await context.route((u) => { try { return BLOCK_HOSTS.test(new URL(u).hostname); } catch { return false; } }, (r) => r.abort());
+    }
     // MargBooks allows one tab: a lock left by an earlier browser must not block this one (auth.new_tab)
     await context.addInitScript({ content: "try { localStorage.removeItem('app-tab-lock') } catch (e) {}" });
     const page = await context.newPage();

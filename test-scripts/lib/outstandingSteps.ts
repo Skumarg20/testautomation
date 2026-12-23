@@ -18,6 +18,7 @@
  */
 import { expect } from '@playwright/test';
 import type { App } from './app';
+import { spinnerVisible } from './settle';
 
 export const COMPANY = 'QA GST Billing General';
 export const ITEM = 'QA_Item_Exempt';
@@ -100,6 +101,14 @@ export async function home(app: App): Promise<void> {
       } else await until(app, async () => !(await hasYes(app)), 3000);
       continue;
     }
+    // live 22-Dec-2026 (TC_GRBI_168, QA Grocery): after a sale saves, the next bill opens with 'Select Store' on top;
+    // Esc does not close it (it comes back) - Enter takes the highlighted store, then the empty bill is left as usual
+    // ... and in a billing company the new bill's 'Customer List' (or a chemist's 'Patient List') does the same
+    if (/^\s*(Select Store|Customer List|Patient List|Doctor List)/.test(await topModalText(app))) {
+      await app.press('Enter', { note: "'Select Store' / 'Customer List' on the next bill: take the highlighted row" });
+      await wait(app, 1500);
+      continue;
+    }
     if (await modalOpen(app)) {
       const before = await page.locator(`${MODAL}:visible`).count();
       await app.press('Escape', { note: 'Close the open window' });
@@ -116,7 +125,16 @@ export async function home(app: App): Promise<void> {
 // ------------------------------------------------------------------------------------------------ sale bill
 
 /** Sale > Bill > Create (Alt+N): the 'Select Party' window is open. */
+let itemEnsured = false;
+
 export async function newSaleBill(app: App): Promise<void> {
+  // 21-Dec-2026: a new QA company (login 2) has no QA_Item_Exempt; it is made once per run when missing (M.R.P. 60,
+  // Rate A 50 as the QA item; standing rule: the script creates missing test data). Present: only looked up.
+  if (!itemEnsured) {
+    itemEnsured = true;
+    const td = await import('./testData');
+    await td.ensureItem(app, ITEM, 'Others', { mrp: 60, rateA: RATE });
+  }
   await home(app);
   await app.press('Alt+n', { note: 'New Sale Bill (Alt+N)' });
   await app.waitText('Select Party');
@@ -199,11 +217,54 @@ export async function setQty(app: App, amount: number): Promise<void> {
     { note: `Invoice Value ${amount.toFixed(2)}` });
 }
 
+/**
+ * Fill every empty name box a sale document asks for before it saves, in screen order: Customer / Patient, then Doctor
+ * ('Doctor Name required !', FE_CR_044 22-Dec-2026). Space opens the box's list and Enter takes the first entry; when
+ * no list opens a name is typed. Returns how many boxes were filled.
+ */
+export async function fillNameBoxes(app: App): Promise<number> {
+  let filled = 0;
+  for (const label of ['Customer Name', 'Patient Name', 'Doctor Name']) {
+    const who = app.page.locator(`xpath=(//*[normalize-space()="${label}"]/following::input[1])[1]`);
+    if (!(await who.isVisible().catch(() => false)) || (await who.inputValue().catch(() => '')).trim()) continue;
+    await who.click({ timeout: 5000 }).catch(() => undefined);
+    await app.page.keyboard.press('Space').catch(() => undefined);
+    await app.sleep(2);
+    if (await modalOpen(app)) {
+      await app.press('Enter', { optional: true, note: `${label} list: take the first entry` });
+    } else {
+      await who.fill(label === 'Doctor Name' ? 'QA Doctor' : 'QA Walk-in').catch(() => undefined);
+      await app.press('Enter', { optional: true, note: `${label}: typed` });
+    }
+    await app.sleep(2);
+    filled++;
+  }
+  return filled;
+}
+
 /** F10 until the document is saved or asks something (at most 3 presses, never into an open window). */
 async function f10(app: App): Promise<void> {
   for (let i = 0; i < 3; i++) {
     if (await modalOpen(app)) break;
     await app.press('F10', { note: 'F10 Save' });
+    await until(app, () => modalOpen(app), 3000);
+  }
+  // live 22-Dec-2026 (TC_GRBI_168 cash sale, FE_CR_019 chemist sale): the focus jumps to an empty 'Customer Name' /
+  // 'Patient Name' box ('Press SpaceBar') and the bill does not save without one - Space opens its list, Enter takes the
+  // first entry; when no list opens a name is typed
+  if (!(await modalOpen(app)) && !/Saved Successfully/i.test((await app.page.locator('body').innerText().catch(() => '')) || '')) {
+    const filled = await fillNameBoxes(app);
+    if (filled) {
+      for (let i = 0; i < 2 && !(await modalOpen(app)); i++) {
+        await app.press('F10', { note: 'F10 Save (after the customer / patient name)' });
+        await until(app, () => modalOpen(app), 3000);
+      }
+    }
+  }
+  // live 21-Dec-2026 (TC_GRBI_168, a cash sale): the focus sat in 'Customer Name' and the F10 keys did nothing - when no
+  // window came and nothing was saved, the page's own Save button is clicked once
+  if (!(await modalOpen(app)) && !/Saved Successfully/i.test((await app.page.locator('body').innerText().catch(() => '')) || '')) {
+    await app.click('button[id^="btnSave"] >> visible=true', { optional: true, note: 'F10 / End Save button (the F10 key was not taken)' });
     await until(app, () => modalOpen(app), 3000);
   }
 }
@@ -751,16 +812,24 @@ export async function outstanding(app: App, party: string, shot?: string, opts: 
   await app.waitText('Outstanding Receivable Report');
   await app.sleep(4);
   const cell = `xpath=//div[@role="row"]//div[@col-id="LedgerName" and normalize-space(.)="${party}"]`;
-  for (let t = 0; t < 3 && !(await app.page.locator(cell).count()); t++) {
+  // Live 18-Dec-2026 (FE_OS_049): the party list of QA GST Billing General has grown; it was still loading (spinner on
+  // the screen) while the search was typed, so the search did not filter. Wait for the list to finish loading first.
+  const loaded = async () => { for (let w = 0; w < 90000 && (await spinnerVisible(app.page)); w += 500) await app.page.waitForTimeout(500); };
+  await loaded();
+  for (let t = 0; t < 4 && !(await app.page.locator(cell).count()); t++) {
     // the search box is sometimes not ready yet (typing timed out once, FE_OS_016): try again
+    if (t) await app.fill('input#SearchBox >> visible=true', '', { optional: true, note: 'Clear the search' });
     await app.fill('input#SearchBox >> visible=true', party, { optional: true, note: `Search ${party}` });
     await app.sleep(2.5);
+    await loaded();
   }
   if (opts.showAll && !(await app.page.locator(cell).count())) {
     // a party whose bills and advances net to 0 is left out of the list; 'F7 Show All Ledger' shows it
     // the F7 key alone did not switch the list (11-Dec-2026): click the 'F7 Show All Ledger' button
     await app.click('xpath=//button[contains(normalize-space(.),"Show All Ledger")]', { note: 'F7 Show All Ledger' });
     await app.sleep(4);
+    // Live 21-Dec-2026 (FE_OS_009 runs 1-2, login 2): the toast says 'Display All Party - On' but the list still shows
+    // only the parties with a balance; opening the report again resets the switch to Off (it is not kept).
     // the list did not reload by itself after 'Display All Party - On' (11-Dec-2026): press the report's refresh, if it has one
     await app.click('xpath=//*[(@title="Refresh" or @ngbtooltip="Refresh" or @mattooltip="Refresh") and not(ancestor::ngb-modal-window)]', { optional: true, timeoutMs: 3000, note: 'Refresh the list' });
     await app.sleep(4);

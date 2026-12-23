@@ -1,134 +1,120 @@
-// TC_GRBI_014: Purchase M.R.P accepts 9999999.99 and rejects more (max length 10, numeric with decimal)
-// Source YAML: test-cases/trades/trade_grocery_billing.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: trade:grocery, mrp, boundary, unverified, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Manual steps: Purchase > Bill -> Create -> select party and item -> type 9999999.99 in M.R.P, then try 10000000.00 and 'abc'
-//   - KB: Purchase_Bill_1.0.0.xls#1 Field Structure (MRP ND, length 10, mandatory Y, Max Value allowed 9999999.99); Kirana.docx#1
-//   - Open question: what does the screen do with a value above the maximum (trims, blocks, message text)? Re-check 2026-11-17: no KB source found (careportal:296722 only covers Decimal for M.R.P.).
-// Expected:
-//   - 9999999.99 is accepted; a larger value and letters are not accepted
-// Destructive: yes
-// spec-hash: 166c80834c21e83b
+// TC_GRBI_014: Purchase M.R.P accepts 9999999.99 and rejects more (max length 10, numeric with decimal)   (P2)
+// Source: test-cases/trades/trade_grocery_billing.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026: the old AI script (never run) filled the values programmatically (fill skips the key filter of
+// the field) and never checked that nothing was saved.
+// Flow as seen live: TC_GRBI_030 (passed 18-Nov-2026, QA GST Grocery): Alt+P -> Select Party -> QA_Supplier_Reg -> Start Manual
+// Entry -> Invoice No. Enter, Enter -> Product cell (type the item, Enter): the cursor is on M.R.P.
+// The values are TYPED key by key (as a user does), so the field's own length / number filter applies.
+// Test data the script makes itself: a NEW Invoice No. per run (QA-G14_<ddHHmmss>); supplier created when missing.
+// TODO live: the M.R.P cell id (#txt-mrp-<row>, the grid's #txt-<col-id>-<row> pattern).
+// Not destructive: the bill is closed without saving.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
-test('Purchase M.R.P accepts 9999999.99 and rejects more (max length 10, numeric with… → in QA GST Grocery → 99 is accepted; a larger value and letters are not accepted', { tag: ['@TC_GRBI_014', '@p2', '@purchase'] }, async ({ app }) => {
-  app.meta({ id: 'TC_GRBI_014', createsData: false });
-  await app.useCompany('QA GST Grocery');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+p');
+const CO = 'QA GST Grocery';
+const SUPPLIER = 'QA_Supplier_Reg';
+const ITEM = 'QA_Item_GST12';
+const MRP = '#txt-mrp-0';
+
+/** Alt+P -> 'Select Party' -> the supplier (created when missing) -> Enter -> 'Start Manual Entry' when asked. */
+async function newPurchase(app: App): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+p', { note: 'New Purchase Bill (Alt+P)' });
   await app.waitText('Select Party');
-  await app.sleep(2);
-  // Pick QA_Supplier_Reg
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]', { insideModal: true, note: 'Pick QA_Supplier_Reg' });
-  await app.press('Enter');
-  await app.sleep(3);
-  // How would you like to create your purchase bill? -> Enter Manually
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Party QA_Supplier_Reg selected
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier_Reg');
-  // Supplier invoice no.
-  await app.fill('[formcontrolname="entryNo"]', 'QA-G14');
-  await app.press('Enter');
+  await app.sleep(1.5);
+  await td.pickOrCreateSupplier(app, SUPPLIER);
+  await app.assertValue('[formcontrolname="ledgerName"]', SUPPLIER, { note: `Party ${SUPPLIER}` });
+}
+
+/** What the app says from now on: toasts, open windows and red field messages. */
+function listen(app: App): () => Promise<string> {
+  const toasts = os.watchToasts(app);
+  return async () => {
+    const page = app.page;
+    const wins = await page.locator('ngb-modal-window:visible').allInnerTexts().catch(() => [] as string[]);
+    const errs = await page.locator('.text-danger:visible, .invalid-feedback:visible, .error-msg:visible').allInnerTexts().catch(() => [] as string[]);
+    const said = [await toasts(), ...wins, ...errs].map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ');
+    await app.note(`App said: ${said || '(nothing)'}`);
+    return said;
+  };
+}
+
+/** M.R.P: select all (Ctrl+A) and type `text` key by key (no Enter); returns what the field keeps. */
+async function typeMrp(app: App, text: string): Promise<string> {
+  await app.press('Control+a', { target: MRP });
+  for (const ch of text) await app.press(ch, { target: MRP, note: `M.R.P: type ${text}` });
   await app.sleep(1);
-  // Invoice date: today
-  await app.press('Enter');
-  await app.sleep(2);
-  // Product cell
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]');
-  // Type QA_Item_GST12
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2);
-  // Item list filtered
-  await app.assertVisible('xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="QA_Item_GST12"]');
-  // Take QA_Item_GST12
-  await app.press('Enter');
-  await app.sleep(2);
-  // Cursor on M.R.P
-  await app.assertVisible('#txt-mrp-0:focus');
-  await app.press('Control+a', { target: '#txt-mrp-0' });
-  // M.R.P 9999999.99
-  await app.press('9');
-  await app.press('9');
-  await app.press('9');
-  await app.press('9');
-  await app.press('9');
-  await app.press('9');
-  await app.press('9');
-  await app.press('.');
-  await app.press('9');
-  await app.press('9');
-  await app.sleep(0.5);
-  // 10 chars accepted
-  await app.assertValue('#txt-mrp-0', '9999999.99');
-  await app.press('Control+a', { target: '#txt-mrp-0' });
-  // M.R.P 10000000.00 (11 chars)
-  await app.press('1');
-  await app.press('0');
-  await app.press('0');
-  await app.press('0');
-  await app.press('0');
-  await app.press('0');
-  await app.press('0');
-  await app.press('0');
-  await app.press('.');
-  await app.press('0');
-  await app.press('0');
-  await app.sleep(0.5);
-  // Max length 10: the 11th character is not kept
-  await app.assertValue('#txt-mrp-0', '10000000.0');
-  await app.press('Control+a', { target: '#txt-mrp-0' });
-  // Letters
-  await app.press('a');
-  await app.press('b');
-  await app.press('c');
-  await app.sleep(0.5);
-  // Letters not typed (numeric only)
-  await app.assertValue('#txt-mrp-0', '');
-  await app.screenshot('TC_GRBI_014');
-  await app.cleanup(async () => {
-    // Esc: leave the bill (or close a popup/panel)
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // exit without saving? -> Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Close the party list of a new empty bill, if one opened
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Close button of the bill
-    await app.click('button[id^=btnEsc][title=Close] >> visible=true', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Second bill tab, if any
-    await app.click('button[id^=btnEsc][title=Close] >> visible=true', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // On the dashboard
-    await app.waitText('Net Sale');
-  });
+  return app.readValue(MRP, 'mrp_kept', { note: 'what the M.R.P field keeps' });
+}
+
+test('Purchase M.R.P accepts 9999999.99 and rejects more (max length 10, numeric with decimal)',
+  { tag: ['@TC_GRBI_014', '@p2', '@purchase', '@grocery', '@mrp'] }, async ({ app }) => {
+  app.meta({ id: 'TC_GRBI_014', createsData: false });
+  const inv = os.freshName('QA-G14');
+  await app.useCompany(CO);
+
+  try {
+    await test.step("1-2. Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens; pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'", async () => {
+      await newPurchase(app);
+    });
+
+    await test.step('3. Invoice No. QA-G14, Enter, Enter', async () => {
+      await app.fill('input[id^="txtentryNo"]', inv, { note: `Invoice No. ${inv} (QA-G14 + run time)` });
+      await app.press('Enter', { target: 'input[id^="txtentryNo"]' });
+      await app.sleep(1.5);
+      await app.press('Enter', { note: 'Invoice Date: today' });
+      await app.sleep(2);
+    });
+
+    await test.step('4. Product: QA_Item_GST12, Enter', async () => {
+      await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]', { note: 'Product cell' });
+      for (const ch of ITEM) await app.press(ch, { note: `Product: type ${ITEM}` });
+      await app.sleep(2);
+      await app.assertVisible(`xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="${ITEM}"]`, { note: `${ITEM} in the item list` });
+      await app.press('Enter', { note: `Take ${ITEM}` });
+      await app.sleep(2);
+      await app.assertVisible(MRP, { note: 'cursor on M.R.P' });
+    });
+
+    await test.step('5. In M.R.P select all (Ctrl+A) and type 9999999.99; look at the field', async () => {
+      const kept = await typeMrp(app, '9999999.99');
+      if (!app.failed) expect(kept.replace(/,/g, ''), '9999999.99 is accepted (10 characters, 2 decimals)').toBe('9999999.99');
+    });
+
+    await test.step('6. Select all and type 10000000.00; look at what the field keeps / any message', async () => {
+      const said = listen(app);
+      const kept = await typeMrp(app, '10000000.00');
+      const msg = await said();
+      if (!app.failed) {
+        const tookIt = os.num(kept) > 9999999.99;     // a value above the maximum is kept
+        expect(tookIt && !/\S/.test(msg), `10000000.00 is not accepted: the field keeps "${kept}"${msg ? `, message "${msg}"` : ', no message'}`).toBe(false);
+      }
+    });
+
+    await test.step('7. Select all and type abc; look at the field', async () => {
+      const kept = await typeMrp(app, 'abc');
+      if (!app.failed) expect(kept, 'letters are not typed into the M.R.P field (numeric only)').not.toMatch(/[a-z]/i);
+    });
+
+    await test.step('8. Close the bill with Esc and answer Yes (no save)', async () => {
+      await app.press('Escape', { note: 'Esc' });
+      await app.sleep(1);
+      await app.click('#btnYes', { optional: true, insideModal: true, note: 'leave without saving: Yes' });
+      await app.sleep(1.5);
+      await os.home(app);
+      // expected: nothing is saved - no purchase bill with this run's Invoice No. in the list
+      await pur.purchaseBillList(app);
+      await app.fill('#SearchBox >> visible=true', inv.slice(0, 16), { note: `Search ${inv}` });
+      await app.sleep(2.5);
+      if (!app.failed) expect(await app.page.locator(pur.billRow(inv)).count(), `no purchase bill ${inv} was saved`).toBe(0);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await os.home(app);
+    });
+  }
 });

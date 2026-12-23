@@ -11,10 +11,16 @@
 // Destructive: yes
 // spec-hash: dc88fe611504c1bd
 import { test, expect } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
+import * as os from '../../lib/outstandingSteps';
+import { ensureItem } from '../../lib/testData';
+import { createSupplier } from '../../lib/outstandingMoreSteps';
 
 test('Return against a bill with a real supplier: Purchase > Return > Create, enter d… → in QA Mobile Trade → go to /dashboard → Items of the bill load into the return; qty and rate are editable; th…', { tag: ['@TC_PUR_020', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_PUR_020', verifiedOn: '2026-11-19', createsData: true });
   await app.useCompany('QA Mobile Trade');
+  // TEST DATA (21-Dec-2026, run in another company via COMPANY_MAP): the item is created only when it is missing
+  await ensureItem(app, 'QA_Item_GST5');
   await app.goto('/dashboard');
   await app.waitText('Net Sale');
   // Purchase Bill List (today)
@@ -28,6 +34,13 @@ test('Return against a bill with a real supplier: Purchase > Return > Create, en
   await app.press('Alt+p');
   await app.waitText('Select Party');
   await app.sleep(2);
+  // TEST DATA (21-Dec-2026): QA_Supplier is created as a Sundry Creditor only when it is not in the list
+  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true, note: 'Search QA_Supplier' });
+  await app.sleep(2.5);
+  if (!(await app.page.locator('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]').count())) {
+    await app.note('TEST DATA: supplier QA_Supplier is missing in this company: creating it');
+    await createSupplier(app, 'QA_Supplier');
+  }
   // QA_Supplier
   await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
   await app.press('Enter');
@@ -82,23 +95,9 @@ test('Return against a bill with a real supplier: Purchase > Return > Create, en
   await app.sleep(1.5);
   // Purchase 7 x 41 = 287.00
   await app.assertVisible('xpath=//*[normalize-space(text())="Invoice Value :"]/following::*[contains(normalize-space(text()),"287.00")][1]');
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10');
-  await app.waitText('Bill Adjustment');
-  await app.sleep(1);
-  // Save (Bill Adjustment)
-  await app.press('F10');
-  await app.sleep(2);
-  // Confirm 'amount will be transferred into New Ref' (shown sometimes)
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Save in Bill Adjustment if it is still open
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Proceed (if asked again)
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  // Saved: a new purchase bill opens
+  // live 21-Dec-2026 (login 2, Mobile Trader): two F10 presses left the focus on Bill Value with no Bill Adjustment;
+  // the shared save (live-proven in TC_CPUR_041/075/076/078 and this spec's return) walks Bill Value / Bill Adjustment / Proceed
+  await pur.savePurchaseBill(app);
   await app.waitText('Select Party');
   await app.sleep(1);
   await app.press('Escape');
@@ -153,22 +152,24 @@ test('Return against a bill with a real supplier: Purchase > Return > Create, en
   // Return total = 287.00 (sum of returned lines)
   await app.assertVisible('xpath=//*[normalize-space(text())="Invoice Value :"]/following::*[contains(normalize-space(text()),"287.00")][1]');
   await app.screenshot('TC_PUR_020');
-  await app.press('F10');
-  await app.sleep(2.5);
-  await app.press('F10');
-  await app.waitText('Bill Adjustment');
+  // live 19-Dec-2026 (run 1, fail_step_112): two F10 presses left the focus on Bill Value (287) with no Bill Adjustment.
+  // The return form has the purchase bill's footer, so the shared pur.savePurchaseBill (live-proven in TC_CPUR_041/075/
+  // 078/076) walks the save: Enter on Bill Value, Bill Adjustment Save / Proceed when shown, Save again until Select Party.
+  // live 19-Dec-2026 (run 2, page snapshot at fail_step_130): the save was refused by a short toast 'DN00001Already
+  // exists forPurchaseReturnDebitNote': the Dr. Note No. the app offers (DN00001) is already used in QA Mobile Trade
+  // (same as FE_OS_042, lib/outstandingMoreSteps.ts purchaseReturn). Give this return its own Dr. Note No.
+  await app.fill('[formcontrolname="entryNo"]', `DN${Date.now().toString().slice(-7)}`, { note: 'Dr. Note No.: a new number for this run' });
+  // live 19-Dec-2026 (TC_PUR_028 run 1, fail_step_176): with the bill's items loaded, leaving a changed Dr. Note No. asks
+  // 'Change Dr. Note? Are you sure want to change Dr. Note.' (Yes / No): confirm Yes so the new number is kept.
+  await app.press('Enter', { target: '[formcontrolname="entryNo"]', note: 'Leave the Dr. Note No.' });
+  await app.sleep(1.5);
+  await app.click('#btnYes', { optional: true, insideModal: true, ifText: 'Change Dr. Note', note: "Change Dr. Note? -> Yes" });
   await app.sleep(1);
-  // Save the return
-  await app.press('F10');
-  await app.sleep(2);
-  // Confirm New Ref (shown sometimes)
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Save in Bill Adjustment if it is still open
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Proceed (if asked again)
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
+  await app.sleep(0.5);
+  await app.readValue('[formcontrolname="entryNo"]', 'dn', { note: 'Dr. Note No. of this return' });
+  const toasts = os.watchToasts(app);
+  await pur.savePurchaseBill(app);
+  await app.note(`Return save messages: ${(await toasts()) || '(no toast)'}`);
   // Saved: a new return opens (Select Party)
   await app.waitText('Select Party', { note: 'Saved: a new return opens (Select Party)' });
   await app.sleep(1);
@@ -194,7 +195,7 @@ test('Return against a bill with a real supplier: Purchase > Return > Create, en
   await app.click('xpath=//a[@title="Return" and starts-with(@id,"menu-3-")]');
   await app.waitText('Purchase Return');
   await app.sleep(2);
-  // The return (QA_Supplier, 287.00) is in the Purchase Return Debit Note list
-  await app.assertVisible('xpath=//div[@role="row" and @row-index and contains(.,"QA_Supplier") and contains(.,"287.00")]');
+  // This run's return ({ctx.dn}, QA_Supplier, 287.00) is in the Purchase Return Debit Note list
+  await app.assertVisible('xpath=//div[@role="row" and @row-index and .//div[normalize-space(.)="{ctx.dn}"] and contains(.,"QA_Supplier") and contains(.,"287.00")]');
   await app.screenshot('TC_PUR_020_list');
 });

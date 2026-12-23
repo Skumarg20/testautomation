@@ -1,313 +1,75 @@
-// TC_ACC_091: Multiple Sale Returns on One Bill
-// Source YAML: test-cases/library/accounting.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p2
-// Tags: imported, trade:all, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Source: ai-projects e2e/scenarios/outstanding-advance.md OA-025
-//   - Scenario: Bill Amount = ₹1,000 / Sale Return-1 = ₹200 / Sale Return-2 = ₹300
-//   - Manual steps: Create bill ₹1,000 / Create two sale returns
-// Expected:
-//   - Outstanding: 500
-//   - Advance: 0
-// Destructive: yes
-// spec-hash: efb4635b43efedc6
+// TC_ACC_091: Multiple Sale Returns on One Bill   (P2; scenario OA-025, Bill ₹1,000 / Sale Return-1 ₹200 / Sale Return-2 ₹300)
+// Source: test-cases/library/accounting.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 on the proven Outstanding steps (lib/outstandingSteps.ts; return flow of FE_OS_012/015). The old
+// AI script (never run) is replaced.
+// Test data the script makes itself: a NEW Bill-By-Bill debtor per run (QA_Party_ACC_091_<time>), Bill A, SR1, SR2.
+// Data notes:
+//  - Found live (FE_OS_004, 11-Dec-2026): the sheet's company QA Garment has no 0% item and a rate above M.R.P. is
+//    refused, so the company is QA GST Billing General and ₹N = (N / 50) x ₹50 of QA_Item_Exempt (0% GST).
+//  - The sheet steps make only the bill; the scenario's two returns (₹200 and ₹300, both against Bill A) are made by the
+//    script (steps 6a, 6b) the reviewed way: saved first, then opened and saved with Tab -> Bill Adjustment Agst Ref ->
+//    tick Bill A -> F10 (reviewer remark, FE_OS_012-019).
+//  - "Nothing outside the test customer's ledger changes" is not checked (the report is read for the new customer only).
+// Destructive: creates a sale bill and two sale returns, only in the QA company.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('Multiple Sale Returns on One Bill → in QA GST Billing General → set Sale Return = Yes → pick QA_OA_091_ → save → pick QA_Item_Nil → Outstanding: 500', { tag: ['@TC_ACC_091', '@p2', '@accounting'] }, async ({ app }) => {
+test('Multiple Sale Returns on One Bill → new Bill-By-Bill customer → Sale Bill ₹1,000 (credit) → Sale Return-1 ₹200 adjusted → Sale Return-2 ₹300 adjusted → Outstanding 500, Advance 0, Grand Total 500',
+  { tag: ['@TC_ACC_091', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'TC_ACC_091', createsData: true });
-  await app.useCompany('QA GST Billing General');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // Sale > Return menu (restored after the run)
-  await app.setSetting('Sale Return = Yes');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // New sale bill
-  await app.press('Alt+N');
-  await app.waitText('Invoice Value');
-  await app.sleep(4);
-  // Close a party / unsaved-bills popup if one opened
-  await app.press('Escape', { optional: true });
-  await app.sleep(1);
-  // Party Name field
-  await app.click('[formcontrolname="ledgerName"]');
-  // Opens Select Party
-  await app.press('Enter', { note: 'Opens Select Party' });
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Create/F2 in the Select Party window
-  await app.press('F2', { target: 'input#SearchBox', note: 'Create/F2 in the Select Party window' });
-  await app.waitText('Create Ledger');
-  await app.sleep(2);
-  // New Bill-By-Bill customer for this case
-  await app.fill('#txtlegername', 'QA_OA_091_{today}', { insideModal: true });
-  // Group Sundry Debtors
-  await app.assertValue('#drpAccountGroup', 'Sundry Debtors');
-  await app.click('#ddlstation', { insideModal: true });
-  await app.fill('#ddlstation', 'Oth', { insideModal: true });
-  await app.sleep(2);
-  // Station Others
-  await app.click('xpath=//*[self::li or self::button or self::a][normalize-space()="Others"]', { insideModal: true });
-  // Mobile (mandatory)
-  await app.fill('#txtMobile', '{{mobile}}', { insideModal: true });
-  // Save ledger
-  await app.press('F10', { target: '#txtMobile' });
-  await app.waitText('Record Saved Successfully');
-  await app.sleep(2);
-  // Close the cleared Create Ledger window
-  await app.press('Escape');
-  await app.waitText('Are you sure you want to close?');
-  await app.click('#btnYes', { insideModal: true });
-  await app.sleep(2);
-  await app.fill('input#SearchBox', 'QA_OA_091_{today}', { insideModal: true });
-  await app.sleep(2);
-  // Select the new party
-  await app.press('Enter', { target: 'input#SearchBox', note: 'Select the new party' });
-  await app.sleep(3);
-  // New party selected
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_OA_091_{today}');
-  // Product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  await app.sleep(1);
-  // Typing opens Select Item
-  await app.press('Q', { note: 'Typing opens Select Item' });
-  await app.waitText('Select Item');
-  await app.sleep(1.5);
-  await app.fill('input#searchItems', 'QA_Item_Nil', { insideModal: true });
-  await app.sleep(3);
-  // Pick QA_Item_Nil
-  await app.press('Enter', { target: 'input#searchItems', note: 'Pick QA_Item_Nil' });
-  await app.sleep(2);
-  // Take the first batch / M.R.P lot if that window opened
-  await app.press('Enter', { optional: true, note: 'Take the first batch / M.R.P lot if that window opened' });
-  await app.sleep(2);
-  // Qty cell
-  await app.assertVisible('#txt-unitToEnteredValue-0:focus');
-  await app.press('Control+a');
-  await app.press('1');
-  await app.sleep(0.5);
-  await app.press('Enter', { target: '#txt-unitToEnteredValue-0' });
-  await app.sleep(2);
-  // Rate cell
-  await app.assertVisible('#txt-salePurchaseRate-0:focus');
-  await app.press('Control+a');
-  // Rate 1000
-  await app.fill('#txt-salePurchaseRate-0', '1000');
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Bill A = 1,000.00 (0% item)
-  await app.assertVisible('xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"1,000.00")]');
-  // Remember the bill number
-  await app.readValue('[formcontrolname="entryNo"]', 'bno');
-  // Save (first F10 can stop on Bill Discount)
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10', { optional: true });
-  await app.waitText('Mode Of Payment');
-  await app.sleep(1);
-  // SAVE with Cash 0 = credit bill
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { insideModal: true });
-  await app.sleep(2);
-  // Bill Adjustment: save as proposed (if it opens)
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[normalize-space()="Save"]', { optional: true, insideModal: true });
-  // Print window = saved
-  await app.waitText('Select Format');
-  // Close print popup
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { insideModal: true });
-  await app.sleep(3);
-  // Leave the next empty bill
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // Side menu Purchase (resets the open group)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@id,"menu") and contains(.,"Purchase")]');
-  await app.sleep(1);
-  // Side menu Sale
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@id,"menu") and contains(.,"Sale")]');
-  await app.sleep(1);
-  // Sale > Return + (new return)
-  await app.click('xpath=//a[@title="Return" and starts-with(@id,"menu-")]/following-sibling::a[contains(@class,"addLInks")][1]');
-  await app.waitText('Sale Return Credit Note');
-  await app.sleep(3);
-  // Date -> Party list
-  await app.press('Enter');
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  await app.fill('input#SearchBox', 'QA_OA_091_{today}', { insideModal: true });
-  await app.sleep(2);
-  await app.press('Enter', { target: 'input#SearchBox' });
-  // Bill Details popup
-  await app.waitText('Returns of Bills');
-  // Close it: manual return (no bill reference)
-  await app.click('xpath=//ngb-modal-window//button[contains(@class,"close")]', { insideModal: true });
-  await app.sleep(3);
-  // Typing opens Select Item
-  await app.press('Q', { note: 'Typing opens Select Item' });
-  await app.waitText('Select Item');
-  await app.sleep(1.5);
-  await app.fill('input#searchItems', 'QA_Item_Nil', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(2);
-  // Take the batch / lot if asked
-  await app.press('Enter', { optional: true, note: 'Take the batch / lot if asked' });
-  await app.sleep(1.5);
-  await app.press('Control+A');
-  // Qty 1
-  await app.press('1');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.press('Control+a');
-  // Rate 200
-  await app.fill('#txt-salePurchaseRate-0', '200');
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  // Return line 200.00
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="DisplayAmount" and contains(.,"200.00")]');
-  // Cr. Note number
-  await app.readValue('[formcontrolname="entryNo"]', 'cr1');
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10', { optional: true });
-  await app.waitText('Mode Of Payment');
-  // Refund 0
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { insideModal: true });
-  await app.sleep(2);
-  // Bill Adjustment: Save
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[normalize-space()="Save"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.clickText('Proceed', { optional: true, insideModal: true });
-  await app.clickText('Yes', { optional: true, insideModal: true });
-  // Saved: print popup
-  await app.waitText('Format');
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { insideModal: true });
-  await app.sleep(3);
-  // Close the next return's party list
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // Side menu Purchase (resets the open group)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@id,"menu") and contains(.,"Purchase")]');
-  await app.sleep(1);
-  // Side menu Sale
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@id,"menu") and contains(.,"Sale")]');
-  await app.sleep(1);
-  // Sale > Return + (new return)
-  await app.click('xpath=//a[@title="Return" and starts-with(@id,"menu-")]/following-sibling::a[contains(@class,"addLInks")][1]');
-  await app.waitText('Sale Return Credit Note');
-  await app.sleep(3);
-  // Date -> Party list
-  await app.press('Enter');
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  await app.fill('input#SearchBox', 'QA_OA_091_{today}', { insideModal: true });
-  await app.sleep(2);
-  await app.press('Enter', { target: 'input#SearchBox' });
-  // Bill Details popup
-  await app.waitText('Returns of Bills');
-  // Close it: manual return (no bill reference)
-  await app.click('xpath=//ngb-modal-window//button[contains(@class,"close")]', { insideModal: true });
-  await app.sleep(3);
-  // Typing opens Select Item
-  await app.press('Q', { note: 'Typing opens Select Item' });
-  await app.waitText('Select Item');
-  await app.sleep(1.5);
-  await app.fill('input#searchItems', 'QA_Item_Nil', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(2);
-  // Take the batch / lot if asked
-  await app.press('Enter', { optional: true, note: 'Take the batch / lot if asked' });
-  await app.sleep(1.5);
-  await app.press('Control+A');
-  // Qty 1
-  await app.press('1');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.press('Control+a');
-  // Rate 300
-  await app.fill('#txt-salePurchaseRate-0', '300');
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  // Return line 300.00
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="DisplayAmount" and contains(.,"300.00")]');
-  // Cr. Note number
-  await app.readValue('[formcontrolname="entryNo"]', 'cr2');
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10', { optional: true });
-  await app.waitText('Mode Of Payment');
-  // Refund 0
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { insideModal: true });
-  await app.sleep(2);
-  // Bill Adjustment: Save
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[normalize-space()="Save"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.clickText('Proceed', { optional: true, insideModal: true });
-  await app.clickText('Yes', { optional: true, insideModal: true });
-  // Saved: print popup
-  await app.waitText('Format');
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { insideModal: true });
-  await app.sleep(3);
-  // Close the next return's party list
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // New sale bill
-  await app.press('Alt+N');
-  await app.waitText('Invoice Value');
-  await app.sleep(4);
-  // Close a party / unsaved-bills popup if one opened
-  await app.press('Escape', { optional: true });
-  await app.sleep(1);
-  await app.click('[formcontrolname="ledgerName"]');
-  // Select Party
-  await app.press('Enter', { note: 'Select Party' });
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  await app.fill('input#SearchBox', 'QA_OA_091_{today}', { insideModal: true });
-  await app.sleep(2.5);
-  // F8: Outstanding of the highlighted party (same bill-wise view as Outstanding Report ledger-wise)
-  await app.press('F8', { target: 'input#SearchBox' });
-  await app.sleep(3.5);
-  // Outstanding window (bill-wise)
-  await app.assertVisible('xpath=//ngb-modal-window[contains(.,"Outstanding") and contains(.,"Due Date")]');
-  // Bill A outstanding 500 after returns 200 + 300
-  await app.assertVisible('xpath=//ngb-modal-window//div[@role="row"][contains(.,"{ctx.bno}")][contains(.,"500.00")]');
-  await app.screenshot('TC_ACC_091');
-  // Close Outstanding
-  await app.press('Escape');
-  await app.sleep(1);
-  // Close Select Party
-  await app.press('Escape', { note: 'Close Select Party' });
-  await app.sleep(1);
-  // Close the bill without saving
-  await app.closeForm();
+  const party = os.freshName('QA_Party_ACC_091');
+  let bill = '';
+
+  await test.step('1. Log in, open company QA Garment and create the new Bill-By-Bill customer for this case', async () => {
+    await app.useCompany(os.COMPANY);   // QA GST Billing General: see the data note at the top
+    await app.ensureSetting('Mode of Payment required in Sale = Yes');   // precondition; put back by the fixture
+  });
+
+  await test.step('2-6. Sale > Bill, Create; pick the test customer; 0% GST item for ₹1,000; save; Mode Of Payment Cash 0 (credit); Bill Adjustment as proposed; Print Close; note Bill A', async () => {
+    bill = await os.saleBill(app, party, 1000, { create: true });
+    expect(bill, 'the saved bill has a number (Bill A)').toBeTruthy();
+  });
+
+  for (const [label, amount, balance] of [['6a', 200, 1000], ['6b', 300, 800]] as const) {
+    await test.step(`${label}. (scenario data the sheet steps leave out) Sale Return-${label === '6a' ? 1 : 2} ₹${amount} for the test customer, saved; opened again and saved with Tab: Bill Adjustment Agst Ref, tick Bill A (Adjusted ${amount}), F10`, async () => {
+      const cn = await os.saleReturn(app, party, amount);
+      const rows = await om.openAdjustment(app, 'return', cn);
+      const a = rows.find((x) => x.ref === bill);
+      expect(a, 'Bill A is offered to the return').toBeTruthy();
+      expect(a!.balance, `Bill A balance before this return is ${balance}`).toBe(balance);
+      await os.adjTick(app, bill);
+      if ((await os.adjFooter(app)).adjusted !== amount) await os.adjType(app, bill, amount);
+      const f = await os.adjFooter(app);
+      expect(f.adjusted, `the return adjusts ${amount}`).toBe(amount);
+      expect(f.pending, 'Pending Amount 0').toBe(0);
+      await os.adjSave(app);
+      await os.home(app);
+    });
+  }
+
+  await test.step('7-8. Outstanding of the test customer (Receivable > Ledger Wise, F7 Show All Ledger): read every row and the Grand Total', async () => {
+    const r = await os.outstanding(app, party, 'TC_ACC_091', { showAll: true });
+    const o = readOut(r);
+    expect(o.outstanding, 'Outstanding (sum of the positive rows) = 500').toBe(500);
+    expect(o.negatives.length, 'Advance = 0: no negative row').toBe(0);
+    expect(o.grand, 'Grand Total of the Outstanding column = 500').toBe(500);
+    const row = r.rows.find((x) => x.BillNo === bill);
+    expect(row, 'Bill A is listed').toBeTruthy();
+    expect(row!.Adjustment, 'Bill A Adjustment = 200 + 300').toBe(500);
+  });
+
+  await os.home(app);
 });
+
+/** The sheet's read-out: sum of the positive rows, the negative (advance) rows, the Grand Total of the Outstanding column. */
+function readOut(r: os.OsReport) {
+  const signed = (s: string) => os.num(s) * (/Cr/i.test(s) ? -1 : 1);
+  return {
+    outstanding: r.rows.filter((x) => x.Outstanding > 0).reduce((s, x) => s + x.Outstanding, 0),
+    advance: -r.rows.filter((x) => x.Outstanding < 0).reduce((s, x) => s + x.Outstanding, 0),
+    negatives: r.rows.filter((x) => x.Outstanding < 0),
+    grand: r.total ? r.total.Outstanding : r.listed ? signed(r.balance) : 0,
+  };
+}

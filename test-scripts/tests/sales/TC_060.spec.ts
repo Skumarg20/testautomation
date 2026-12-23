@@ -1,4 +1,5 @@
 // TC_060: Ledger Master D1 & D2 Validation → Open Ledger Master → Change Discount 1 & 2 → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Discount 1 & Discount 2
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Ledger-level Discount 1 and Discount 2 matched the configured test values.
 // Source YAML: test-cases/saved/TC_060.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:master-discount.spec.ts, priority-medium

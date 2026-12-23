@@ -1,4 +1,5 @@
 // TC_053: Validate Batch Window → Open Sale Bill → Fill Header → Add Multi-Batch Item → Select Batch
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Batch selection displayed the available batches and accepted QA_B_OK.
 // Source YAML: test-cases/saved/TC_053.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:creation.spec.ts, priority-medium

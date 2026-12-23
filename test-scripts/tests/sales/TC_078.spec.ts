@@ -1,4 +1,5 @@
 // TC_078: Add Items by Batch Barcode → Open Control Room → Set Barcode to Batch Wise → Open Sale Bill → Fill Header → Add Batch Item
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Batch-wise barcode added the correct item, batch QA_B1 and quantity.
 // Source YAML: test-cases/saved/TC_078.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:creation.spec.ts, priority-medium

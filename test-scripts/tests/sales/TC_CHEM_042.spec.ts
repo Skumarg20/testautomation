@@ -13,6 +13,10 @@
 // spec-hash: af4001acb81e3b55
 import { test, expect } from '../../lib/fixtures';
 
+// 16-Dec-2026 sheet-step conversion: NOT converted (no known way to give a batch a barcode; QA8900001 batch does not exist). This old AI script (never run) is kept but
+// switched off so it can never run by mistake; see artifacts/convert/REPORT.md.
+test.fixme(true, 'no known way to give a batch a barcode; QA8900001 batch does not exist');
+
 test('Batch barcode scan with one non-expired batch fills the batch directly → in QA Chemist → set Barcode Required = Batch wise → Item and batch filled without the batch window; focus on quantity', { tag: ['@TC_CHEM_042', '@p2', '@sales'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_042', createsData: false });
   await app.useCompany('QA Chemist', { preconds: ['Barcode Required = Batch wise'] });

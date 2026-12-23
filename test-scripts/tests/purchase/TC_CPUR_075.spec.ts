@@ -1,312 +1,113 @@
-// TC_CPUR_075: Delete an unsold purchase bill removes its stock and the supplier credit
-// Source YAML: test-cases/trades/common_purchase_stock.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p1
-// Tags: trade:all, delete, stock, ledger, ai-script, not-run-yet, conf:high
-// Preconditions:
-//   - Data: purchase bill qty 10 of item A, supplier credit 1,120; nothing sold
-//   - Manual steps: Purchase > Bill list -> three dots -> Delete -> confirm
-//   - KB: vimeo:1230209255#28 (delete from the three dots), procedure usp_mob_deletePurchasebill (writes AccountingDetails, BatchMaster, Outstanding)
-// Expected:
-//   - Bill leaves the list; item stock falls by 10; supplier ledger and outstanding drop by 1,120
-// Destructive: yes
-// spec-hash: 2725022e20420c69
+// TC_CPUR_075: Delete an unsold purchase bill removes its stock and the supplier credit   (P1)
+// Source: test-cases/trades/common_purchase_stock.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 from the sheet steps; NOT run yet. The old AI script (never run) is replaced.
+// Selectors: purchase bill entry, list, Date Filter, search and row menu from lib/purchaseSteps.ts (TC_CPUR_061) and
+// lib/outstandingMoreSteps.ts (deletePurchaseBill / ledgerBalance / outstandingPayable, live 14-Dec-2026, FE_OS_041).
+// Test data the script makes itself: a NEW registered supplier per run (QA_Sup_CPUR_075_<time>, GSTIN given by
+// td.ensureSupplierGstin with a fresh PAN, so 12% GST is charged) and its purchase bill QA_Item_GST12 qty 10 x 100
+// = 1,000 + 12% = 1,120.00, Invoice No. QA075_<time>.
+// Data notes: company QA GST Billing General (os.COMPANY; the case is common to all trades and needs GST). A new
+// supplier starts at 0, so its balance / outstanding are exactly this bill. Nothing of the bill is sold.
+// Destructive: creates a supplier and a purchase bill, the bill is deleted by the case itself.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as omore from '../../lib/outstandingMoreSteps';
+import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
-test('Delete an unsold purchase bill removes its stock and the supplier credit → in QA Billing General → pick QA_Supplier → save → Bill leaves the list; item stock falls by 10; supplier ledger and out…', { tag: ['@TC_CPUR_075', '@p1', '@purchase'] }, async ({ app }) => {
+const ITEM = 'QA_Item_GST12';
+const QTY = 10;
+const RATE = 100;
+const GST = 0.12;
+const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const freshPan = () => `AAACQ${String(Date.now()).slice(-4)}R`;
+
+/** A NEW registered supplier: created from the Select Party window of a purchase bill left unsaved, then given a GSTIN. */
+async function newRegisteredSupplier(app: App, name: string): Promise<void> {
+  await pur.newPurchaseBill(app);
+  await omore.createSupplier(app, name);
+  await pur.leaveBill(app);
+  await td.ensureSupplierGstin(app, name, 'QA_Supplier', freshPan());
+}
+
+/** Purchase bill of `qty` x `rate` of QA_Item_GST12 for `supplier`, Invoice No. `inv`; checks the Invoice Value and the save toast. */
+async function purchaseBill(app: App, supplier: string, inv: string, qty: number, rate: number): Promise<void> {
+  await pur.newPurchaseBill(app);
+  await pur.pickParty(app, supplier);
+  await pur.billHeader(app, inv);
+  await pur.itemLine(app, 0, ITEM, qty, 0, rate);
+  await app.assertVisible(pur.invoiceValue(money(qty * rate * (1 + GST))), { note: `Invoice Value ${money(qty * rate * (1 + GST))}` });
+  const toasts = os.watchToasts(app);
+  await pur.savePurchaseBill(app);
+  for (let t = 0; t < 20 && !/Purchase Bill saved successfully/i.test(await toasts()); t++) await app.sleep(0.5);
+  expect(await toasts(), 'the purchase bill is saved').toMatch(/Purchase Bill saved successfully/i);
+  await pur.leaveBill(app);
+}
+
+test('Delete an unsold purchase bill removes its stock and the supplier credit → new registered supplier → purchase QA_Item_GST12 10 x 100 = 1,120.00 → Purchase > Bill, Date Filter, search, ⋮ Delete, Yes → bill gone, stock -10, supplier balance and outstanding -1,120.00',
+  { tag: ['@TC_CPUR_075', '@p1', '@purchase', '@delete'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_075', createsData: true });
-  await app.useCompany('QA Billing General');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Item list (Alt+I)
-  await app.press('Alt+i');
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(3);
-  // Remember the stock of QA_Item_GST12
-  await app.readValue('xpath=//div[@role="row"][.//div[@col-id="Product" and normalize-space(.)="QA_Item_GST12"]]//div[@col-id="Opening"]', 's', { note: 'Remember the stock of QA_Item_GST12' });
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P): its supplier list shows balances
-  await app.press('Alt+p');
-  await app.waitText('Select Party');
-  await app.sleep(3);
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
-  await app.sleep(2.5);
-  // Remember QA_Supplier balance
-  await app.readValue('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="LedgerName" and normalize-space(.)="QA_Supplier"]]//div[@col-id="0"]', 'b', { note: 'Remember QA_Supplier balance' });
-  await app.press('Escape');
-  await app.sleep(1.5);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+p');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Search QA_Supplier
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  // How would you like to create your purchase bill? -> Enter Manually
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier');
-  // Invoice No. QA-C075-{now}
-  await app.fill('input[id^="txtentryNo"]', 'QA-C075-{now}');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Cursor on Invoice Date
-  await app.assertVisible('input[id^="txtisInvoiceDate"]:focus');
-  // Invoice Date today
-  await app.press('Enter');
-  await app.sleep(2);
-  // Open the item list on line 1
-  await app.press('Space', { target: '#txt-itemLinkID-0', optional: true, note: 'Open the item list on line 1' });
-  await app.waitText('Select Item');
-  // Search QA_Item_GST12
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  // Line 1 is QA_Item_GST12
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]');
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  // Qty 10
-  await app.fill('#txt-quantity-0', '10', { insideModal: true });
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1.5);
-  await app.press('Enter', { target: '#txt-free-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  // Rate 100
-  await app.fill('#txt-salePurchaseRate-0', '100', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(2);
-  // Save
-  await app.press('F10');
-  await app.sleep(2.5);
-  // Save (second F10, the first stops on Bill Value)
-  await app.press('F10');
-  await app.sleep(2);
-  // Confirm New Ref (shown sometimes)
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(1);
-  // Save in Bill Adjustment if it opened
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  // Saved; a new purchase bill opens
-  await app.waitText('Select Party');
-  await app.sleep(1.5);
-  // Close the party list of the new form
-  await app.press('Escape');
-  await app.sleep(1.5);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Item list (Alt+I)
-  await app.press('Alt+i');
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(3);
-  // Bill saved: stock up by 10
-  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="Product" and normalize-space(.)="QA_Item_GST12"]]//div[@col-id="Opening" and normalize-space(.)="{ctx.s+10}"]', { note: 'Bill saved: stock up by 10' });
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: fold the other group
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // The test bill is in the list
-  await app.waitText('QA-C075-{now}');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: fold the other group
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // Focus the test bill row (row menu acts on the focused row)
-  await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-C075-{now}"]])[1]//div[@col-id="tmp_LedgerName"]');
-  await app.sleep(1);
-  // The focused row is the test bill
-  await app.assertVisible('xpath=//div[@role="row" and contains(@class,"ag-row-focus")]//div[@col-id="partyBillNo" and normalize-space(.)="QA-C075-{now}"]');
-  // Row menu (three dots)
-  await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-C075-{now}"]])[1]//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]');
-  await app.sleep(2);
-  // Delete
-  await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { insideModal: true });
-  await app.sleep(2);
-  // The confirmation names the test bill
-  await app.waitText('Do you want to delete this Bill No.- QA-C075-{now}');
-  // Confirm delete
-  await app.clickText('Yes', { insideModal: true });
-  await app.sleep(4);
-  // The bill is no longer in the list
-  await app.assertNotVisible('xpath=//div[@role="row"]//div[@col-id="partyBillNo" and normalize-space(.)="QA-C075-{now}"]');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Item list (Alt+I)
-  await app.press('Alt+i');
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(3);
-  // After the delete the stock falls back by 10
-  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="Product" and normalize-space(.)="QA_Item_GST12"]]//div[@col-id="Opening" and normalize-space(.)="{ctx.s}"]', { note: 'After the delete the stock falls back by 10' });
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P): its supplier list shows balances
-  await app.press('Alt+p');
-  await app.waitText('Select Party');
-  await app.sleep(3);
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
-  await app.sleep(2.5);
-  // Supplier balance back to the value before the bill
-  await app.assertVisible('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="LedgerName" and normalize-space(.)="QA_Supplier"]]//div[@col-id="0" and contains(.,"{ctx.b}")]', { note: 'Supplier balance back to the value before the bill' });
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.screenshot('TC_CPUR_075');
-  await app.cleanup(async () => {
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(3);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.press('Alt+H', { optional: true });
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
-    // Side menu: fold the other group
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-    await app.sleep(2);
-    // Side menu: Purchase
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-    await app.sleep(2);
-    // Purchase > Bill list
-    await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-    await app.waitText('Purchase Bill List');
-    await app.sleep(3);
-    // Focus the test bill row (row menu acts on the focused row)
-    await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-C075-{now}"]])[1]//div[@col-id="tmp_LedgerName"]', { optional: true });
-    await app.sleep(1);
-    // Row menu (three dots)
-    await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-C075-{now}"]])[1]//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]', { optional: true });
-    await app.sleep(2);
-    // Delete
-    await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Confirm delete
-    await app.clickText('Yes', { optional: true, insideModal: true });
-    await app.sleep(4);
-    // Esc: close the open form
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Exit without saving: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Close a party list, if open
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Close button of the form
-    await app.click('button[id^=btnEsc][title=Close] >> visible=true', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(3);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.press('Alt+H', { optional: true });
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
+  const supplier = os.freshName('QA_Sup_CPUR_075');
+  const inv = os.freshName('QA075');
+  const value = QTY * RATE * (1 + GST);            // 1,120.00
+  let stockBill = 0;
+  let toasts: () => Promise<string> = async () => '';
+
+  // Preconditions: QA company, the supplier and item, and the bill of qty 10 rate 100 (1,120.00); note stock and balance
+  await app.useCompany(os.COMPANY);
+  await td.ensureItem(app, ITEM);
+  await newRegisteredSupplier(app, supplier);
+  const stockBefore = await td.itemStock(app, ITEM);
+  expect(stockBefore, `stock of ${ITEM} is read from the Item List`).not.toBeNull();
+  await purchaseBill(app, supplier, inv, QTY, RATE);
+  stockBill = (await td.itemStock(app, ITEM)) as number;
+  expect(stockBill, `the bill added ${QTY} to the stock`).toBe((stockBefore as number) + QTY);
+  const balBill = await omore.ledgerBalance(app, supplier);
+  expect(os.num(balBill), `supplier balance = this bill ${money(value)}`).toBe(value);
+  const osBill = await omore.outstandingPayable(app, supplier, 'TC_CPUR_075_before');
+  expect(osBill.rows.filter((r) => r.text.includes(inv)).reduce((s, r) => s + r.Outstanding, 0), `outstanding of ${inv} = ${money(value)}`).toBe(value);
+
+  await test.step('1. Open Purchase > Bill (the Purchase Bill List)', async () => {
+    await pur.purchaseBillList(app);
   });
+
+  await test.step("2-3. Use the Date Filter so the test bill's date is included and click Apply; type the bill's Invoice No. in the search box to find the row", async () => {
+    await pur.findBill(app, inv);                   // Date Filter (Alt+D) Apply, #SearchBox, the row is there
+  });
+
+  await test.step('4. Click the three vertical dots on the row and click Delete', async () => {
+    const row = pur.listRow(inv, 'partyBillNo');
+    await app.click(`xpath=${row}//div[@col-id="tmp_LedgerName"]`, { note: `Focus row ${inv}` });
+    await app.click(`xpath=${row}//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]`, { note: 'Three vertical dots' });
+    await app.sleep(1.5);
+    await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { note: 'Delete' });
+    await app.waitText('Do you want to delete');
+  });
+
+  await test.step('5. Click Yes', async () => {
+    toasts = os.watchToasts(app);
+    await app.click('xpath=(//ngb-modal-window)[last()]//button[@id="btnYes" or normalize-space()="Yes"]', { insideModal: true, note: 'Yes' });
+    for (let t = 0; t < 20 && !(await toasts()); t++) await app.sleep(0.5);
+    await app.note(`Delete said: ${await toasts()}`);
+    expect(await toasts(), 'the delete is not refused').not.toMatch(/can'?t|cannot|not allowed/i);
+  });
+
+  await test.step("6. Check the item's stock and the supplier ledger / outstanding", async () => {
+    // expected 1: the bill is no longer in the list
+    await pur.purchaseBillList(app);
+    await app.fill('#SearchBox >> visible=true', inv, { note: `Search ${inv}` });
+    await app.sleep(2.5);
+    expect(await app.page.locator(pur.billRow(inv)).count(), 'the bill is no longer in the list').toBe(0);
+    // expected 2: item stock falls by 10
+    expect(await td.itemStock(app, ITEM), `stock of ${ITEM} falls by ${QTY}`).toBe(stockBill - QTY);
+    // expected 3: supplier balance and outstanding fall by 1,120.00 (new supplier: from 1,120.00 to 0)
+    const bal = await omore.ledgerBalance(app, supplier);
+    expect(os.num(bal), `supplier balance falls by ${money(value)} (to 0)`).toBe(os.num(balBill) - value);
+    const after = await omore.outstandingPayable(app, supplier, 'TC_CPUR_075_after');
+    expect(after.rows.filter((r) => r.text.includes(inv)).length, `no outstanding row of ${inv}`).toBe(0);
+    expect(after.rows.reduce((s, r) => s + r.Outstanding, 0), `supplier outstanding falls by ${money(value)} (to 0)`).toBe(0);
+  });
+
+  await os.home(app);
 });

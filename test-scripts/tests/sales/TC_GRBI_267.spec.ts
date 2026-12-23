@@ -1,106 +1,510 @@
-// TC_GRBI_267: Cash bill without a customer earns and saves no loyalty points
-// Source YAML: test-cases/trades/trade_grocery_billing.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: sales   Priority: p2
-// Tags: trade:grocery, trade:billing, loyalty, negative, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Settings: Control Room > Loyalty Management = Yes; setup Bill wise Fraction Rs 100 = 1 point
-//   - Manual steps: Sale > Bill (or POS) on Cash with no customer/mobile -> items 500.00 -> Save -> open the loyalty report
-//   - KB: requirement 66b80b17 AC-02.2 (no customer or a customer with no mobile or linked record: no points shown or saved; saved only if customerlinkid > 0, Loyalty.businesslogic.ts:103)
-// Expected:
-//   - No loyalty points are shown on the bill and the loyalty report has no entry for this bill
-// Destructive: yes
-// spec-hash: 8b9d117fb55a7714
+// TC_GRBI_267: Cash bill without a customer earns and saves no loyalty points   (P2)
+// Source: test-cases/trades/trade_grocery_billing.yaml (title, priority, company QA Grocery) + backend/config/case_details.json
+// (the sheet steps below, word for word). Overwrites the old AI script (never run; it billed the shared QA_Item_GST12 and
+// never opened the loyalty report).
+// Test data the script makes itself: item QA_Item_GRBI_267_<time> (rate 500; QA Grocery is GST unregistered, so 0 % tax)
+// and one saved Cash sale bill of 500.00.
+// Settings (put back by the fixture): Loyalty Management = Yes, Stock Negative allowed = Yes. Loyalty Setup: Bill Amount,
+// Fraction, Rs. 100, Point 1 (+ Point Redeem Rate 1, required to save); put back as it was in `finally`.
+// Data notes: points are saved by a separate POST LoyalityPoints/Save after BillSales/Save, only when the bill has a
+// customer (customerlinkid > 0, Loyalty.businesslogic.ts:103): the test also watches that request.
+// Destructive: saves one Cash sale bill and changes the Loyalty Setup (put back).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import type { Page, Request } from '@playwright/test';
+import { settings } from '../../lib/config';
+import * as os from '../../lib/outstandingSteps';
 
-test('Cash bill without a customer earns and saves no loyalty points → in QA Grocery → set Loyalty Management = Yes → save → No loyalty points are shown on the bill and the loyalty report has no…', { tag: ['@TC_GRBI_267', '@p2', '@sales'] }, async ({ app }) => {
-  app.meta({ id: 'TC_GRBI_267', createsData: true });
-  await app.useCompany('QA Grocery', { preconds: ['Loyalty Management = Yes', 'setup Bill wise Fraction Rs 100 = 1 point'] });
-  // Precondition: Loyalty Management = Yes
-  await app.ensureSetting('Loyalty Management = Yes', { optionalEnv: true });
-  // Precondition: setup Bill wise Fraction Rs 100 = 1 point
-  await app.ensureSetting('setup Bill wise Fraction Rs 100 = 1 point', { optionalEnv: true });
-  await app.setSetting('Loyalty Management = Yes');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  // New sale bill
-  await app.press('Alt+N');
-  await app.waitText('Invoice Value');
-  await app.sleep(5);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'Cash Account');
-  // First product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  await app.sleep(1);
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2);
-  // List filtered
-  await app.assertVisible('xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="QA_Item_GST12"]');
-  await app.press('Enter');
-  // M.R.P lot window
-  await app.waitText('Closing Qty.');
-  await app.sleep(1);
-  // Take the lot
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.assertVisible('#txt-unitToEnteredValue-0:focus');
-  await app.press('Control+a');
-  await app.press('5');
-  await app.press('Enter', { target: '#txt-unitToEnteredValue-0' });
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(2);
-  // No loyalty points on a Cash bill
-  await app.assertNotVisible('xpath=//*[contains(normalize-space(text()),"Loyalty Point") or contains(normalize-space(text()),"Earn Point")]');
-  // Tab to the footer
-  await app.press('Tab');
-  await app.sleep(1.5);
-  // Save (F10): Bill Discount
-  await app.press('F10');
-  await app.sleep(2);
-  // F10 again
-  await app.press('F10');
-  await app.sleep(2);
-  // F10: Additional ledgers / Mode Of Payment
-  await app.press('F10', { optional: true });
-  await app.sleep(2);
-  // Mode Of Payment: SAVE (when shown)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { optional: true, insideModal: true });
-  await app.waitText('Sale Bill Saved Successfully');
-  // Print window
-  await app.waitText('Select Format');
-  await app.screenshot('TC_GRBI_267');
-  // Close the print window
-  await app.press('Escape');
-  await app.sleep(3);
-  // No points earned message
-  await app.assertNoText('Points Earned');
-  await app.cleanup(async () => {
-    // Close any popup
-    await app.press('Escape', { optional: true });
-    await app.sleep(1);
-    // Esc Close an open bill
-    await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-    await app.sleep(2);
-    // Exit without saving: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1);
+// ---------------------------------------------------------------- no real messages from a test
+// A test never sends a real WhatsApp / SMS / e-mail / OTP: such requests are answered inside the browser and never
+// leave it (registered once per page; it stays for the rest of the run, which is what every test wants).
+const MESSAGE_URL = /whatsapp|send[-_]?sms|\/sms\/|(send|check|verify|generate|resend)[-_]?otp|otp[-_/]?(send|verify)|send[-_]?e?mail|\/email\//i;
+async function blockMessages(app: App): Promise<void> {
+  const p = app.page as unknown as { __qaNoMessages?: boolean };
+  if (p.__qaNoMessages) return;
+  p.__qaNoMessages = true;
+  await app.page.route(MESSAGE_URL, async (route) => {
+    console.log(`  [no-message guard] BLOCKED ${route.request().method()} ${route.request().url().split('?')[0].slice(0, 120)}`);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"blocked_by":"qa-no-message-guard"}' });
   });
+}
+// ---------------------------------------------------------------- local sale-bill helpers
+// Selectors: lib/outstandingSteps.ts (Alt+N, Select Party, Create/F2 party, Select Item, F10 + Mode Of Payment, home:
+// live-verified), sales/TC_SALE_030 (grid read by headers, item creation, qty / rate cells), the grocery AI scripts of
+// this trade (M.R.P cell #txt-batchLinkID-<r> and Qty #txt-unitToEnteredValue-<r> on a lot-less item).
+const ROWCELL = (r: number, col: string) => `xpath=(//div[@row-index="${r}"][not(ancestor::ngb-modal-window)]//div[@col-id="${col}"])[1]`;
+
+/** Header text -> cell text of row `r` of the bill grid (also '#<col-id>' -> text). */
+async function gridRow(app: App, r: number): Promise<Record<string, string>> {
+  return app.page.evaluate((r) => {
+    const head: Record<string, string> = {};
+    document.querySelectorAll('.ag-header-cell[col-id]').forEach((h) => {
+      if (h.closest('ngb-modal-window')) return;
+      const t = ((h as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
+      if (t) head[h.getAttribute('col-id')!] = t;
+    });
+    const out: Record<string, string> = {};
+    document.querySelectorAll(`[role=row][row-index="${r}"]`).forEach((row) => {
+      if (row.closest('ngb-modal-window')) return;
+      row.querySelectorAll('[col-id]').forEach((c) => {
+        const id = c.getAttribute('col-id')!;
+        const inp = c.querySelector('input') as HTMLInputElement | null;
+        const v = ((inp ? inp.value : '') || (c as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
+        if (head[id]) out[head[id]] = v;
+        out['#' + id] = v;
+      });
+    });
+    return out;
+  }, r);
+}
+
+/** Header texts of the bill's item grid (outside any window). */
+async function gridHeaders(app: App): Promise<{ id: string; text: string }[]> {
+  return app.page.evaluate(() => [...document.querySelectorAll('.ag-header-cell[col-id]')]
+    .filter((h) => !h.closest('ngb-modal-window') && (h as HTMLElement).getClientRects().length > 0)
+    .map((h) => ({ id: h.getAttribute('col-id') || '', text: ((h as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim() })));
+}
+
+/** Number of the first cell whose '#col-id' is one of `ids`, else whose header matches `re` (null when none). */
+function cellNum(row: Record<string, string>, ids: string[], re: RegExp): number | null {
+  for (const id of ids) if (row['#' + id] !== undefined && row['#' + id] !== '') return os.num(row['#' + id]);
+  const k = Object.keys(row).find((h) => !h.startsWith('#') && re.test(h));
+  return k ? os.num(row[k]) : null;
+}
+
+/** Invoice Value of the open bill (footer 'Invoice Value : 1,120.00'). */
+async function invoiceValue(app: App): Promise<number> {
+  const t = await app.page.locator('xpath=(//div[contains(@class,"bill-value-text")])[1]').innerText().catch(() => '');
+  return os.num(t.replace(/^[^:]*:/, ''));
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+/** 1170 -> '1,170.00' (the app's money format). */
+const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Quantity box of row `r`: lot / batch grids use 'unitToEnteredValue', the others 'quantity'. */
+async function qtyBox(app: App, r: number): Promise<string> {
+  for (const id of [`#txt-unitToEnteredValue-${r}`, `#txt-quantity-${r}`]) {
+    if (await app.page.locator(`${id}:visible`).count().catch(() => 0)) return id;
+  }
+  return `#txt-quantity-${r}`;
+}
+
+/** Row `r`: open Select Item, search `item`, take it; a lot window ('Closing Qty.') takes the highlighted lot, an
+ *  empty M.R.P cell (an item with no lot yet) is accepted with Enter. */
+async function pickItemRow(app: App, r: number, item: string): Promise<void> {
+  if (!(await app.page.locator(`#txt-itemLinkID-${r}:visible`).count().catch(() => 0))) {
+    await app.click(ROWCELL(r, 'itemLinkID'), { optional: true, unlessText: 'Select Item', note: `Product cell of row ${r + 1}` });
+    await app.sleep(1);
+  }
+  await app.press('Space', { target: `#txt-itemLinkID-${r}`, optional: true, unlessText: 'Select Item', note: `Open Select Item on row ${r + 1}` });
+  await app.waitText('Select Item');
+  await app.sleep(1.5);
+  await app.fill('input#searchItems', item, { insideModal: true, note: `Search ${item}` });
+  await app.sleep(3);
+  await app.click(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${item}"]`, { insideModal: true, note: `Row ${item}` });
+  await app.press('Enter', { note: `Take ${item}` });
+  await app.sleep(3);
+  if (await os.seen(app, 'Closing Qty.')) {
+    await app.press('Enter', { note: 'Lot window: take the highlighted lot' });
+    await app.sleep(2);
+  }
+  if (await app.page.locator(`#txt-batchLinkID-${r}:focus`).count().catch(() => 0)) {
+    await app.press('Enter', { target: `#txt-batchLinkID-${r}`, note: 'M.R.P cell (no lot yet): as offered' });
+    await app.sleep(1.5);
+  }
+  await app.assertVisible(`xpath=//div[@row-index="${r}"]//div[@col-id="itemLinkID"][contains(.,"${item}")]`, { note: `Row ${r + 1} is ${item}` });
+}
+
+/** Row `r`: quantity `qty` (Enter); `rate`: the Rate typed over (Enter), else kept (Enter). Free: as the app filled it. */
+async function qtyRate(app: App, r: number, qty: number, rate?: number): Promise<void> {
+  const q = await qtyBox(app, r);
+  if (!(await app.page.locator(`${q}:visible`).count().catch(() => 0))) {
+    await app.click(ROWCELL(r, q.includes('unitTo') ? 'unitToEnteredValue' : 'quantity'), { note: `Qty cell of row ${r + 1}` });
+    await app.sleep(1);
+  }
+  await app.press('Control+a', { target: q });
+  await app.fill(q, qty, { note: `Qty ${qty}` });
+  await app.press('Enter', { target: q });
+  await app.sleep(1.5);
+  // a stock alert on a new item (no stock in this company) is answered and the line goes on
+  await app.click('#btnYes', { optional: true, insideModal: true, ifText: 'tock', note: 'Stock alert (when shown): Yes' });
+  if (await app.page.locator(`#txt-free-${r}:focus`).count().catch(() => 0)) {
+    await app.press('Enter', { target: `#txt-free-${r}`, note: 'Free: as the app filled it' });
+    await app.sleep(1.5);
+  }
+  if (rate !== undefined) {
+    await app.press('Control+a', { target: `#txt-salePurchaseRate-${r}` });
+    await app.fill(`#txt-salePurchaseRate-${r}`, rate, { note: `Rate ${rate}` });
+  }
+  await app.press('Enter', { target: `#txt-salePurchaseRate-${r}`, optional: true, note: rate !== undefined ? `Rate ${rate}` : 'Rate as offered' });
+  await app.sleep(1.5);
+}
+
+/** Leave the line (the next row's Product cell) so the line and the totals are worked out. */
+async function leaveLine(app: App, next: number): Promise<void> {
+  await app.click(ROWCELL(next, 'itemLinkID'), { optional: true, note: `Row ${next + 1}: totals are worked out` });
+  await app.sleep(2);
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list of the empty row' });
+  await app.sleep(1);
+}
+
+/** Back to the Qty cell of row `r` and change it to `qty` (Enter through the line; rate kept). */
+async function changeQty(app: App, r: number, qty: number): Promise<void> {
+  await app.click(ROWCELL(r, (await qtyBox(app, r)).includes('unitTo') ? 'unitToEnteredValue' : 'quantity'), { note: `Back to Qty of row ${r + 1}` });
+  await app.sleep(1);
+  await qtyRate(app, r, qty);
+}
+
+/** New sale bill (Alt+N) with 'Ask Party in Retail Billing = Ask': the party is created (Create/F2) or picked. */
+async function newBillFor(app: App, party: string, opts: { create?: boolean } = {}): Promise<void> {
+  await os.newSaleBill(app);
+  if (opts.create) await os.createParty(app, party); else await os.pickParty(app, party);
+  await app.assertValue('[formcontrolname="ledgerName"]', party, { note: `Party is ${party}` });
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list if it opened by itself' });
+  await app.sleep(1);
+}
+
+/** New sale bill on Cash: 'Cash Account' taken in Select Party (Ask) or the bill date accepted (Don't Ask). */
+async function newCashBill(app: App): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+n', { note: 'New Sale Bill (Alt+N)' });
+  await app.sleep(4);
+  if (await os.seen(app, 'Select Party')) {
+    await os.pickParty(app, 'Cash Account');
+  } else {
+    await app.click('xpath=//input[contains(@class,"mydate")]', { optional: true, note: 'Bill date (closes the preferences popup)' });
+    await app.press('Enter', { note: 'Accept today; Cash Account fills in' });
+    await app.sleep(2);
+  }
+  await app.assertValue('[formcontrolname="ledgerName"]', 'Cash Account', { note: 'Party is Cash Account' });
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list if it opened by itself' });
+  await app.sleep(1);
+}
+
+/** Bill No. of the open bill. */
+async function billNo(app: App): Promise<string> {
+  return app.readValue('[formcontrolname="entryNo"]', 'billNo', { note: 'Bill No.' });
+}
+
+/**
+ * Master > Item (Alt+I) > Create/F2: a NEW item `name` (Unit PCS, the first HSN, a tax category matching `tax` when
+ * given, Company Others, no opening stock), M.R.P. / Sale Rate typed when given (steps of lib/testData.ensureItem and
+ * sales/TC_SALE_030). Returns the tax category the form shows.
+ */
+async function createItem(app: App, name: string, o: { tax?: string; mrp?: number; rate?: number } = {}): Promise<string> {
+  await os.home(app);
+  await app.press('Alt+i', { note: 'Item List' });
+  await app.waitText('Item List');
+  await app.sleep(2);
+  await app.press('F2', { note: 'Create Item' });
+  await app.waitText('Create Item');
+  await app.sleep(3);
+  const code = app.page.locator('#txtItemCode');
+  if ((await code.isVisible().catch(() => false)) && !(await code.inputValue().catch(() => ''))) {
+    await app.fill('#txtItemCode', name.slice(0, 20), { note: 'Item Code' });
+  }
+  await app.fill('#txtProduct', name, { note: `Product ${name}` });
+  await app.click('#unit', { note: 'Unit 1st' });
+  await app.sleep(1);
+  for (const k of 'PCS') await app.press(k);
+  await app.sleep(2);
+  await app.press('Enter');
+  await app.sleep(1);
+  await app.click('#hsn', { note: 'HSN/SAC' });
+  await app.sleep(1);
+  await app.press('Space', { note: 'HSN list' });
+  await app.sleep(2);
+  await app.press('Enter', { note: 'Take the first HSN' });
+  await app.sleep(1.5);
+  await app.press('Space', { note: 'Tax Category list' });
+  await app.sleep(2);
+  if (o.tax) {
+    await app.click(`xpath=(//ngb-modal-window//div[@role="gridcell"][contains(normalize-space(),"${o.tax}")])[1]`, { insideModal: true, note: `Tax category with ${o.tax}` });
+  }
+  await app.press('Enter', { note: 'Take the tax category' });
+  await app.sleep(1.5);
+  const tax = await app.readValue('#taxxCategory', 'taxCategory', { note: 'Tax category chosen' });
+  await app.click('#txtcompName', { note: 'Company' });
+  await app.press('Space');
+  await app.waitText('Select Agency');
+  await app.sleep(1.5);
+  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox" or contains(@placeholder,"Search")]', 'Others', { insideModal: true, optional: true });
+  await app.sleep(2);
+  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Others"]', { insideModal: true, optional: true });
+  await app.press('Enter');
+  await app.sleep(1.5);
+  if (o.mrp !== undefined) await app.fill('#txtmrp', o.mrp, { note: `M.R.P. ${o.mrp}` });
+  if (o.rate !== undefined) await app.fill('#txtratea', o.rate, { note: `Sale Rate ${o.rate}` });
+  await app.click('xpath=//button[contains(normalize-space(.),"Save")]', { note: 'Save the item' });
+  await app.waitText('Do you want to add item Opening', { note: 'Item saved: opening stock question' });
+  await app.click('#btnNo', { insideModal: true, note: 'No opening stock' });
+  await app.sleep(3);
+  await os.home(app);
+  return tax;
+}
+// ---------------------------------------------------------------- local loyalty helpers (NOT seen live: TODO live)
+// Loyalty Setup = CRM > Loyalty Management System, /crm/loyalty/create-loyalty (heading 'Loyalty Setup'; one setup per
+// company, 'F10 Save' / 'F10 Update', toasts 'Record Saved Successfully.' / 'Record Updated Successfully.'; the Rs. box has
+// a decimal mask that only Backspace empties): ai-projects e2e/specs/crm-module.md. Form controls pointApplyon, isItems,
+// pointRedeemLedgerLinkId, pointRedeemRate, pointRoundOff, pointCalculateMethod, rate, point, MinimumLimit,
+// MinimumPointsReq, MaximumPointsAvail, otpRequired: code KB createloyalty.component.ts:173-189.
+// Redeem window (button 'Reedem' in the bill footer): controls isReedem, pointType ('%' / 'No.'), redeemPoint, pointInRs,
+// otpdata: code KB Loyaltypoint.component.ts:100-109. The loyalty strip 'Total Points Earned' / 'Bill Points earned' is
+// read from the bill's text (Loyalty_Program_v1.1.docx#3.1 Fig 1.7).
+// The setup is changed only in the QA company and is put back in `finally` with plain page calls (app steps stop after
+// a failure).
+const LOYALTY_URL = '/crm/loyalty/create-loyalty';
+const LOY_KEYS = ['pointApplyon', 'isItems', 'pointRedeemLedgerLinkId', 'pointRedeemRate', 'pointRoundOff', 'pointCalculateMethod',
+  'rate', 'point', 'MinimumLimit', 'MinimumPointsReq', 'MaximumPointsAvail', 'otpRequired'] as const;
+type Loy = Partial<Record<(typeof LOY_KEYS)[number], string>>;
+
+async function openLoyaltySetup(page: Page): Promise<void> {
+  await page.goto(`${settings.BASE_URL}${LOYALTY_URL}`, { waitUntil: 'domcontentloaded' });
+  await page.getByText('Loyalty Setup').first().waitFor({ state: 'visible', timeout: 30000 });
+  await page.waitForTimeout(3000);
+}
+
+/** Every setup control that is on the screen: select -> the chosen option's text, input -> its value. */
+async function readLoyalty(page: Page): Promise<Loy> {
+  const out: Loy = {};
+  for (const k of LOY_KEYS) {
+    const el = page.locator(`[formcontrolname="${k}"]`).first();
+    if (!(await el.count()) || !(await el.isVisible().catch(() => false))) continue;
+    out[k] = String(await el.evaluate((e) => (e.tagName === 'SELECT'
+      ? ((e as HTMLSelectElement).selectedOptions[0]?.text || '')
+      : ((e as HTMLInputElement).value ?? '')))).trim();
+  }
+  return out;
+}
+
+/** Type the values (select: by option text, exact first, then the first option containing it; input: emptied with
+ *  Backspace, then typed key by key). A control that is not on the screen is an error. */
+async function writeLoyalty(page: Page, v: Loy): Promise<void> {
+  for (const k of LOY_KEYS) {
+    if (v[k] === undefined) continue;
+    const want = String(v[k]);
+    const el = page.locator(`[formcontrolname="${k}"]`).first();
+    await el.waitFor({ state: 'visible', timeout: 10000 });
+    if ((await el.evaluate((e) => e.tagName)) === 'SELECT') {
+      const opts = (await el.locator('option').allTextContents()).map((s) => s.trim());
+      const label = opts.find((o) => o.toLowerCase() === want.toLowerCase()) ?? opts.find((o) => o.toLowerCase().includes(want.toLowerCase()));
+      if (!label) throw new Error(`Loyalty Setup: ${k} has no option '${want}' (offered: ${opts.join(' / ')})`);
+      await el.selectOption({ label });
+      await el.dispatchEvent('change').catch(() => undefined);
+    } else {
+      await el.click();
+      await el.press('End');
+      for (let i = 0; i < 15; i++) await el.press('Backspace');
+      if (want) await el.pressSequentially(want, { delay: 60 });
+      await el.press('Tab');
+    }
+    await page.waitForTimeout(500);
+    console.log(`  [loyalty setup] ${k} = ${want}`);
+  }
+}
+
+/** F10 Save / F10 Update of the setup; returns the toasts and windows seen after it. */
+async function saveLoyalty(page: Page): Promise<string> {
+  const before = await page.locator('.notifier__notification').allInnerTexts().catch(() => [] as string[]);
+  await page.locator('xpath=//button[contains(normalize-space(),"F10")][not(ancestor::ngb-modal-window)]').first().click();
+  let said = '';
+  for (let t = 0; t < 40; t++) {
+    await page.waitForTimeout(250);
+    const now = await page.locator('.notifier__notification').allInnerTexts().catch(() => [] as string[]);
+    said = now.filter((x) => !before.includes(x)).join(' | ');
+    if (/Successfully|Please Enter/i.test(said)) break;
+  }
+  return said;
+}
+
+/** Change the setup to `v` and save it; returns the setup as it was (for loyaltyPutBack). */
+async function loyaltySetup(app: App, v: Loy): Promise<Loy> {
+  await os.home(app);
+  await openLoyaltySetup(app.page);
+  const before = await readLoyalty(app.page);
+  await app.note(`Loyalty Setup before the test: ${JSON.stringify(before)}`);
+  await writeLoyalty(app.page, v);
+  const said = await saveLoyalty(app.page);
+  await app.note(`Loyalty Setup saved: ${said || '(no message read)'}`);
+  expect(said, 'the loyalty setup is saved').toMatch(/Record (Saved|Updated) Successfully/i);
+  await app.screenshot('loyalty_setup');
+  return before;
+}
+
+/** Put the setup back as it was before the test (plain page calls: works after a failed step too). */
+async function loyaltyPutBack(app: App, before: Loy | null): Promise<void> {
+  if (!before || !Object.keys(before).length) return;
+  try {
+    await app.page.keyboard.press('Escape').catch(() => undefined);
+    await app.page.locator('ngb-modal-window #btnYes').last().click({ timeout: 1000 }).catch(() => undefined);
+    await openLoyaltySetup(app.page);
+    await writeLoyalty(app.page, before);
+    console.log(`  [loyalty setup] put back: ${await saveLoyalty(app.page)}`);
+  } catch (e) {
+    console.log(`  [loyalty setup] PUT BACK FAILED, set it by hand to ${JSON.stringify(before)}: ${String((e as Error).message).slice(0, 160)}`);
+  }
+}
+
+/** The loyalty strip of the open bill: 'Total Points Earned' and 'Bill Points earned' (null when not on the screen). */
+async function loyaltyStrip(app: App): Promise<{ total: number | null; bill: number | null; text: string }> {
+  // the windows (ngb-modal-window) come after the bill in the page, so the first match is the bill's own strip
+  const t = await app.page.locator('body').innerText().catch(() => '');
+  const total = /Total\s*Points?\s*Earned\s*:?\s*(-?[\d,]+(?:\.\d+)?)/i.exec(t);
+  const bill = /Bill\s*Points?\s*Earned\s*:?\s*(-?[\d,]+(?:\.\d+)?)/i.exec(t);
+  const r = { total: total ? os.num(total[1]) : null, bill: bill ? os.num(bill[1]) : null, text: (/[^\n]*Points?\s*Earned[^\n]*/i.exec(t) || [''])[0] };
+  await app.note(`Loyalty strip: Total Points Earned ${r.total}, Bill Points earned ${r.bill} (${r.text.slice(0, 120)})`);
+  return r;
+}
+
+/** One sale bill of `value` (1 x `item` at rate `value`; 0 % tax in this company) for `party`, saved (F10, Mode Of
+ *  Payment SAVE). `create`: the party is made first (Create/F2, with a mobile number). Returns the Bill No. and the
+ *  loyalty strip read just before the save. */
+async function pointsBill(app: App, party: string, item: string, value: number, opts: { create?: boolean } = {}): Promise<{ no: string; strip: { total: number | null; bill: number | null } }> {
+  await newBillFor(app, party, opts);
+  await pickItemRow(app, 0, item);
+  await qtyRate(app, 0, 1, value);
+  await leaveLine(app, 1);
+  expect(round2(await invoiceValue(app)), `Invoice Value of the bill is ${value.toFixed(2)}`).toBe(value);
+  const strip = await loyaltyStrip(app);
+  const no = await billNo(app);
+  await os.saveBill(app);
+  return { no, strip };
+}
+
+/** 'Total Points Earned' of `party`: a new bill for the party is opened, the strip read, the bill left unsaved. */
+async function pointsOf(app: App, party: string): Promise<number | null> {
+  await newBillFor(app, party);
+  const s = await loyaltyStrip(app);
+  await os.home(app);
+  return s.total;
+}
+
+const RW = 'ngb-modal-window';
+/** Click 'Reedem' in the bill footer: the Redeem Point window opens. */
+async function openRedeem(app: App): Promise<void> {
+  await app.click('xpath=//button[contains(normalize-space(),"Reedem") or contains(normalize-space(),"Redeem")][not(ancestor::ngb-modal-window)]', { note: "Footer button 'Reedem'" });
+  await app.sleep(2);
+  await app.assertVisible(`${RW} [formcontrolname="redeemPoint"]`, { note: 'Redeem Point window is open' });
+}
+
+/** Point Type of the Redeem window: '%' or 'No.'. */
+async function redeemType(app: App, type: '%' | 'No.'): Promise<void> {
+  await app.select(`${RW} select[formcontrolname="pointType"]`, type, { insideModal: true, note: `Point Type ${type}` });
+  await app.sleep(1);
+}
+
+/** Redeem Point = n, then Tab; returns the toasts / alert windows the app showed for it. */
+async function redeemPoints(app: App, n: number): Promise<string> {
+  const toasts = os.watchToasts(app);
+  const box = `${RW} input[formcontrolname="redeemPoint"]`;
+  await app.press('Control+a', { target: box });
+  await app.fill(box, n, { insideModal: true, note: `Redeem Point ${n}` });
+  await app.press('Tab', { target: box, note: 'Tab' });
+  await app.sleep(2);
+  const alerts = (await app.page.locator(`${RW}:visible`).allInnerTexts().catch(() => [] as string[]))
+    .filter((t) => !/Redeem|Reedem|Point Type/i.test(t)).join(' ');
+  const said = `${await toasts()} ${alerts}`.replace(/\s+/g, ' ').trim();
+  await app.note(`After Redeem Point ${n} + Tab: ${said || '(no message)'}`);
+  return said;
+}
+
+/** Close an alert the redeem window raised (OK), leaving the Redeem window open. */
+async function closeAlert(app: App): Promise<void> {
+  await app.click(`xpath=(//ngb-modal-window[not(.//*[@formcontrolname="redeemPoint"])]//button[@id="btnYes" or normalize-space()="OK" or normalize-space()="Ok"])[last()]`, { insideModal: true, optional: true, note: 'Alert: OK (when shown)' });
+  await app.sleep(1);
+}
+
+/** Redeem Point and Point in Rs of the open Redeem window. */
+async function redeemValues(app: App): Promise<{ redeem: number; inRs: number }> {
+  const v = async (k: string) => os.num(await app.page.locator(`${RW} input[formcontrolname="${k}"]`).first().inputValue().catch(() => ''));
+  const r = { redeem: await v('redeemPoint'), inRs: await v('pointInRs') };
+  await app.note(`Redeem window: Redeem Point ${r.redeem}, Point in Rs ${r.inRs}`);
+  return r;
+}
+
+/** Tick 'Redeemed' and press OK in the Redeem window. */
+async function redeemOk(app: App): Promise<void> {
+  const tick = app.page.locator(`${RW} input[formcontrolname="isReedem"]`).first();
+  if (!(await tick.isChecked().catch(() => false))) await app.click(`${RW} input[formcontrolname="isReedem"]`, { insideModal: true, note: "Tick 'Redeemed'" });
+  await app.sleep(1);
+  await app.click(`xpath=//ngb-modal-window[.//*[@formcontrolname="redeemPoint"]]//button[normalize-space()="OK" or normalize-space()="Ok" or normalize-space()="Send OTP" or normalize-space()="Verify OTP"]`, { insideModal: true, note: 'OK' });
+  await app.sleep(2);
+}
+
+/** Loyality Point Report, detail view (/report/loyality-point/lp-detail): the text of every grid row. */
+async function loyaltyReportRows(app: App): Promise<string[]> {
+  // QUESTION: the menu path of the report is not known (sheet: UNVERIFIED); the route is the code's (report.module.ts:224)
+  await os.home(app);
+  await app.goto('/report/loyality-point/lp-detail');
+  await app.sleep(4);
+  await app.click('xpath=//ngb-modal-window//button[normalize-space()="OK" or normalize-space()="Ok" or contains(normalize-space(),"Show")]', { insideModal: true, optional: true, note: 'Report filter window (when shown): OK' });
+  await app.sleep(4);
+  await app.waitText('Loyal', { note: 'the Loyality Point report is open' });
+  const rows = await app.page.evaluate(() => [...document.querySelectorAll('[role=row][row-index]')]
+    .filter((r) => !r.closest('.ag-header'))
+    .map((r) => ((r as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+  await app.note(`Loyalty report: ${rows.length} rows`);
+  await app.screenshot('loyalty_report');
+  return rows;
+}
+// ---------------------------------------------------------------- end of the local helpers
+
+const COMPANY = 'QA Grocery';
+
+test('Cash bill without a customer earns and saves no loyalty points',
+  { tag: ['@TC_GRBI_267', '@p2', '@sales', '@loyalty'] }, async ({ app }) => {
+  app.meta({ id: 'TC_GRBI_267', createsData: true });
+  const item = os.freshName('QA_Item_GRBI_267');
+  let before: Loy | null = null;
+  let no = '';
+  const loyaltySaves: string[] = [];
+  const onRequest = (r: Request) => { if (/LoyalityPoints\/Save(\?|$)/i.test(r.url())) loyaltySaves.push(`${r.method()} ${r.url()}`); };
+
+  await app.useCompany(COMPANY);
+  await blockMessages(app);
+  await app.setSetting('Loyalty Management = Yes');
+  await app.setSetting('Stock Negative allowed = Yes');
+  try {
+    before = await loyaltySetup(app, { pointApplyon: 'Bill Amount', pointCalculateMethod: 'Fraction', rate: '100', point: '1', pointRedeemRate: '1' });
+    await createItem(app, item, { rate: 500 });
+
+    await test.step('1-2. Open Sale > Bill and press +; Party: Cash (no customer, no mobile)', async () => {
+      await newCashBill(app);
+    });
+
+    await test.step('3. Add items worth 500.00', async () => {
+      await pickItemRow(app, 0, item);
+      await qtyRate(app, 0, 1, 500);
+      await leaveLine(app, 1);
+      expect(round2(await invoiceValue(app)), 'the bill is worth 500.00').toBe(500);
+    });
+
+    await test.step('4. Look for loyalty points on the bill', async () => {
+      const s = await loyaltyStrip(app);
+      await app.screenshot('TC_GRBI_267_bill');
+      // QUESTION: 'No loyalty points are shown' is read as: no points earned on the bill (the strip may still be drawn with 0)
+      expect(s.bill ?? 0, 'No loyalty points are shown on the bill (Cash, no customer)').toBe(0);
+      expect(s.total ?? 0, 'no customer: no point balance is shown').toBe(0);
+    });
+
+    await test.step('5. Press F10', async () => {
+      no = await billNo(app);
+      app.page.on('request', onRequest);
+      await os.saveBill(app);
+      app.page.off('request', onRequest);
+      expect(loyaltySaves, 'no loyalty points are saved for a Cash bill (no LoyalityPoints/Save request)').toEqual([]);
+    });
+
+    await test.step('6. Open the loyalty points report and search this bill number', async () => {
+      const rows = await loyaltyReportRows(app);
+      const hit = rows.filter((r) => new RegExp(`(^|\\s)${no.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(\\s|$)`).test(r));
+      expect(hit, `the loyalty report has no entry for bill ${no}`).toEqual([]);
+    });
+  } finally {
+    app.page.off('request', onRequest);
+    await loyaltyPutBack(app, before);
+  }
+  await os.home(app);
 });

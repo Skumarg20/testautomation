@@ -1,169 +1,82 @@
-// TC_CACC_102: Changing a ledger from On Account to Bill By Bill makes the adjustment window appear
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p2
-// Tags: trade:all, accounting, masters, settings, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Manual steps: Master > Accounts Master > Ledger -> F3 on QA_ party -> Balancing Method = Bill By Bill -> Update; then create a receipt
-//   - KB: careportal:308672
-// Expected:
-//   - After the change the receipt opens the Bill Adjustment window for the party
-// Destructive: yes
-// spec-hash: aa1d519ee3119861
+// TC_CACC_102: Changing a ledger from On Account to Bill By Bill makes the adjustment window appear   (P2)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Spec rewritten over the old AI script (never run).
+// Company: QA GST Billing General (os.COMPANY; the case is trade:all, the sheet names QA Billing General). The sheet's
+// shared data (QA_Party_Debtor ...) is replaced by data the script makes itself each run, with fresh names, so other
+// tests' bills cannot change the numbers. Bills are QA_Item_Exempt (0% GST) at rate 50, value by quantity (FE_OS_004 live).
+// Ledger modify path (Alt+L list, row edit button, 'Modify Party', #ddlBalancingMethod, #btn-Update, 'Record Updated
+// Successfully') is copied from masters/TC_MSTR_073 and lib/outstandingReportSteps.createPartyEx (not seen live).
+// Destructive: saves a bill and changes the script's own new ledger (QA company only).
 import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
+import * as rs from '../../lib/outstandingReportSteps';
 
-test('Changing a ledger from On Account to Bill By Bill makes the adjustment window a… → in QA Billing General → save → After the change the receipt opens the Bill Adjustment window for the…', { tag: ['@TC_CACC_102', '@p2', '@accounting'] }, async ({ app }) => {
+test("Changing a ledger from On Account to Bill By Bill makes the adjustment window appear → new On Account debtor with a pending sale bill → Ledger: Modify, Balancing Method = Bill By Bill, Update → Receipt Cash Account 100 → Bill Adjustment lists the bill → Esc",
+  { tag: ['@TC_CACC_102', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'TC_CACC_102', createsData: true });
-  await app.useCompany('QA Billing General');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New sale bill
-  await app.press('Alt+n');
-  await app.waitText('Invoice Value');
-  await app.sleep(4);
-  // Number of the test bill
-  await app.readValue('[formcontrolname="entryNo"]', 'b');
-  await app.click('[formcontrolname="ledgerName"]');
-  // Open Select Party
-  await app.press('Space', { target: '[formcontrolname="ledgerName"]', note: 'Open Select Party' });
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Party_OnAcc', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Party_OnAcc"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(4);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Party_OnAcc');
-  await app.sleep(2);
-  // Product cell
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]');
-  // Open Select Item
-  await app.press('Space', { target: '#txt-itemLinkID-0', note: 'Open Select Item' });
-  await app.waitText('Total no of items');
-  await app.sleep(1.5);
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Control+A', { target: '#txt-quantity-0' });
-  await app.press('1', { target: '#txt-quantity-0' });
-  await app.sleep(0.3);
-  await app.assertValue('#txt-quantity-0', '1');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1);
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1);
-  await app.press('Enter', { target: '#txt-discount1-0' });
-  await app.sleep(1.5);
-  // Bill value 100.00
-  await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(.,"100.00")]');
-  await app.clickText('Bill No.');
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10', { optional: true });
-  await app.sleep(2);
-  // SAVE in Mode Of Payment if the window shows
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Bill saved
-  await app.waitText('Select Format');
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Ledger list
-  await app.press('Alt+l');
-  await app.waitText('Ledger Master');
-  await app.fill('input[placeholder="Search here.."]', 'QA_Party_OnAcc');
-  await app.sleep(3);
-  await app.click('xpath=//div[@role="row"][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_OnAcc"]]');
-  // Edit (modify)
-  await app.click('xpath=//div[@role="row"][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_OnAcc"]]//button[starts-with(@id,"Grideditbtn")]');
-  await app.sleep(3);
-  await app.assertValue('#txtlegername', 'QA_Party_OnAcc');
-  // Balancing Method = Bill By Bill
-  await app.select('#ddlBalancingMethod', 'Bill By Bill');
-  await app.assertValue('#ddlBalancingMethod', 'Bill By Bill');
-  // F10 Update
-  await app.click('xpath=//button[contains(normalize-space(.),"Update")]');
-  await app.waitText('Record Updated Successfully');
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New receipt
-  await app.press('Alt+r');
-  await app.waitText('Receipt Voucher');
-  await app.sleep(4);
-  // Receipt Mode Cash Account
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Open the ledger list
-  await app.press('Space', { target: '#txt-ledgerLinkID-0', note: 'Open the ledger list' });
-  await app.waitText('Ledger Master');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Party_OnAcc', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Party_OnAcc"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.press('Control+A', { target: '#txt-drAmount-0' });
-  await app.press('1', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  // Amount 100
-  await app.press('Enter', { target: '#txt-drAmount-0' });
-  await app.sleep(2);
-  // Short amount 0
-  await app.press('Enter', { target: '#txt-crAmount-0' });
-  await app.waitText('Bill Adjustment');
-  await app.sleep(1.5);
-  // Bill Adjustment lists the pending bill
-  await app.assertVisible('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="cus_invoiceNo" and normalize-space()="{ctx.b}"]]');
-  await app.screenshot('TC_CACC_102');
-  await app.cleanup(async () => {
-    await app.press('Escape');
-    await app.sleep(2);
-    await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-    // Transaction data will be loss? Yes
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.press('Alt+H');
-    await app.sleep(2);
-    // Transaction data will be loss? Yes
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    // Transaction data will be loss? Yes
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Ledger list
-    await app.press('Alt+l');
+  const party = os.freshName('QA_Party_OnAcc_CACC_102');
+  let bill = '';
+  const rowX = () => `xpath=//div[@role="row"][.//div[@col-id="LedgerName"][normalize-space()="${party}"]]`;
+
+  await test.step("Precondition (sheet): Company: QA Billing General (the case is trade:all; any QA trade company can be used). Data: QA_Party_OnAcc (On Account) with a pending sale bill.", async () => {
+    await app.useCompany(os.COMPANY);
+    bill = await rs.saleBillOn(app, party, 1000, 0, { create: { onAccount: true } });
+    expect(bill, 'the pending sale bill has a number').toBeTruthy();
+  });
+
+  await test.step("1. Open Master > Accounts Master > Ledger", async () => {
+    await os.home(app);
+    await app.press('Alt+l', { note: 'Master > Accounts Master > Ledger (Alt+L)' });
     await app.waitText('Ledger Master');
-    await app.fill('input[placeholder="Search here.."]', 'QA_Party_OnAcc');
+    await app.sleep(2);
+    await app.fill('input[placeholder="Search here.."]', party, { note: `Search ${party}` });
     await app.sleep(3);
-    await app.click('xpath=//div[@role="row"][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_OnAcc"]]');
-    // Edit (modify)
-    await app.click('xpath=//div[@role="row"][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_OnAcc"]]//button[starts-with(@id,"Grideditbtn")]');
-    await app.sleep(3);
-    await app.assertValue('#txtlegername', 'QA_Party_OnAcc');
-    // Balancing Method = On Account
-    await app.select('#ddlBalancingMethod', 'On Account');
-    await app.assertValue('#ddlBalancingMethod', 'On Account');
-    // F10 Update
-    await app.click('xpath=//button[contains(normalize-space(.),"Update")]');
+  });
+
+  await test.step("2. Select QA_Party_OnAcc and press F3 (Modify)", async () => {
+    await app.click(rowX(), { note: `Select ${party}` });
+    await app.click(`${rowX()}//button[starts-with(@id,"Grideditbtn")]`, { note: 'Modify (F3 / edit)' });
+    await app.waitText('Modify Party');
+    await app.sleep(2);
+    await app.assertValue('#ddlBalancingMethod', 'On Account', { note: 'Balancing Method is On Account before' });
+  });
+
+  await test.step("3. Set Balancing Method = Bill By Bill", async () => {
+    await app.select('#ddlBalancingMethod', 'Bill By Bill', { insideModal: true, note: 'Balancing Method = Bill By Bill' });
+  });
+
+  await test.step("4. Click Update", async () => {
+    await app.click('#btn-Update', { note: 'Update' });
     await app.waitText('Record Updated Successfully');
     await app.sleep(2);
+    // expected: the ledger saves with Balancing Method Bill By Bill (reopened and read)
+    await os.home(app);
+    await app.press('Alt+l', { note: 'Ledger list' });
+    await app.waitText('Ledger Master');
+    await app.sleep(2);
+    await app.fill('input[placeholder="Search here.."]', party);
+    await app.sleep(3);
+    await app.click(rowX());
+    await app.click(`${rowX()}//button[starts-with(@id,"Grideditbtn")]`, { note: 'Reopen the ledger' });
+    await app.waitText('Modify Party');
+    await app.sleep(2);
+    await app.assertValue('#ddlBalancingMethod', 'Bill By Bill', { note: 'the ledger saved Balancing Method Bill By Bill' });
+    await os.home(app);
   });
+
+  await test.step("5-8. Open Accounting Trans. > Receipt (or press Alt+R); the 'Receipt Voucher List' window opens; Click Create (or press F2) to open a new receipt; In Receipt Mode press Space, pick 'Cash Account' and press Enter; Account = QA_Party_OnAcc, Enter; Date, Enter; Amount 100, Enter", async () => {
+    await os.receiptTo(app, party, 100);   // Alt+R, Cash Account, the party, 100, Enter; fails if no 'Bill Adjustment' window opens
+  });
+
+  await test.step("9. Press Esc to close without saving", async () => {
+    await app.screenshot('TC_CACC_102_adjustment');
+    expect(await os.seen(app, 'Bill Adjustment'), 'the receipt now opens the Bill Adjustment window').toBe(true);
+    await os.adjRefType(app, 'Agst Ref');
+    const rows = await os.adjRows(app);
+    await app.note('Rows: ' + JSON.stringify(rows));
+    expect(rows.map((r) => r.ref), "it lists the party's pending bill").toContain(bill);
+    await os.leave(app);   // Esc without saving
+  });
+
+
 });

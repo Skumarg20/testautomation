@@ -44,6 +44,21 @@ export function configPath(label: string): [string, string] | null {
   return parts.length >= 2 ? [parts[parts.length - 2], parts[parts.length - 1]] : null;
 }
 
+/**
+ * Settings that are not Control Room rows but fields of a row's Configure window, named by their bare label in the
+ * cases. 'Stock Negative allowed' (CR 151) and 'Indicate if going in negative stock' (CR 152) sit in the Configure
+ * window of the row 'Stock Negative' (ControlRoomDesignData.cs bindCode 3036; screen ControlRoomSettingStockNegative).
+ * Live V 4.3.617, 19-Dec-2026: the bare label is not a row in QA Pharma Distribution nor QA GST Billing General.
+ */
+const CONFIG_WINDOW: Record<string, string> = {
+  [normLabel('Stock Negative allowed')]: 'Control Room > Stock Negative (Configure) > Stock Negative allowed',
+  [normLabel('Indicate if going in negative stock')]: 'Control Room > Stock Negative (Configure) > Indicate if going in negative stock',
+};
+export function configWindowLabel(label: string): string {
+  if (String(label).includes('>')) return label;
+  return CONFIG_WINDOW[normLabel(label)] ?? label;
+}
+
 /** Settings the app cannot turn back once changed (the company's data is converted). */
 const ONE_WAY = ['pos?', 'pos', 'multi unit required in sale', 'multi unit required in purchase', 'multi unit'];
 export function isOneWay(label: string): boolean {
@@ -56,6 +71,14 @@ export function pickRow(rows: Row[], label: string, nth: number | null = null): 
   label = label.includes('>') ? label.replace(/^.*>\s*/, '') : label;
   const want = normLabel(label);
   if (!want) throw new ControlRoomNotOpen(`empty setting label ${JSON.stringify(label)}`);
+  // A row the app shows without a readable label (it shows a number such as '344' / '345', e.g. 'Edit Outstanding',
+  // field 4448 - live 18-Dec-2026, FE_OS_055) is named by its control id: 'ddl4448'.
+  const byId = /^ddl(\d+)$/i.exec(label.trim());
+  if (byId) {
+    const r = rows.filter((x) => (x.css ?? '').toLowerCase().endsWith(`#ddl${byId[1]}`));
+    if (r.length === 1) return r[0];
+    throw new ControlRoomNotOpen(`No Control Room setting with the control id ${label} (${r.length} rows)`);
+  }
   let hits = rows.filter((r) => normLabel(r.label ?? '') === want);
   if (!hits.length) hits = rows.filter((r) => normLabel(r.label ?? '').includes(want));
   if (!hits.length) {
@@ -444,17 +467,44 @@ async function setConfigSetting(page: Page, rowLabel: string, fieldLabel: string
     const res = await setControl(page, f.css, want);
     if (!res.ok) throw new ControlRoomNotOpen(`${JSON.stringify(label)} could not be set to ${JSON.stringify(want)}: ${res.why}`);
     const save = page.locator("xpath=(//ngb-modal-window | //div[contains(@class,'modal') and contains(@class,'show')])[last()]//button[contains(normalize-space(),'Save')]").first();
-    await guardedClick(save, `controlroom.configure.save:${rowLabel}`, true);
-    await safeWait(page, 1500);
-    for (const txt of ['Yes', 'Ok', 'OK']) {
-      const b = page.locator(`xpath=//ngb-modal-window//button[normalize-space()='${txt}']`);
-      if ((await b.count()) && (await b.first().isVisible())) {
-        await guardedClick(b.first(), `controlroom.configure.confirm:${txt}`, true);
-        await safeWait(page, 1500);
-        break;
+    if (await visibleWithin(save)) {
+      // a Configure window with its own Save button
+      await guardedClick(save, `controlroom.configure.save:${rowLabel}`, true);
+      await safeWait(page, 1500);
+      for (const txt of ['Yes', 'Ok', 'OK']) {
+        const b = page.locator(`xpath=//ngb-modal-window//button[normalize-space()='${txt}']`);
+        if ((await b.count()) && (await b.first().isVisible())) {
+          await guardedClick(b.first(), `controlroom.configure.confirm:${txt}`, true);
+          await safeWait(page, 1500);
+          break;
+        }
       }
+      await waitAppBack(page);
+    } else {
+      // No Save of its own (ControlRoomSettingStockNegative, stock-negative-setting.html: only (click)close and
+      // (change)modelChange). modelChange hands the value to the Control Room (controlRoomService.setSharedData, which
+      // marks the panel changed); the window's close (X / Esc / F10) only closes it. The Control Room's own
+      // Esc -> 'Save Changes ?' -> Yes -> Reload saves it, the same path as the panel's other settings.
+      await forceCloseModal(page);
+      await safeWait(page, 800);
+      const yb = page.locator('div.modal-new #btnYes, .modal.show #btnYes').first();
+      let saved: Record<string, unknown>;
+      if (await visibleWithin(yb)) {
+        // closing the window with Esc can already have asked 'Save Changes ?'
+        forgetRows();
+        await guardedClick(yb, 'controlroom.save:#btnYes', true, { timeout: 6000 });
+        await waitReady(page, 20000);
+        await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+        await waitReady(page, 30000);
+        saved = { save: true, prompt: 'on window close' };
+      } else {
+        saved = await saveSetting(page);
+      }
+      if (!saved.save) {
+        throw new ControlRoomNotOpen(`${JSON.stringify(label)}: the Control Room did not offer 'Save Changes' after the Configure window closed. Save flow: ${JSON.stringify(saved)}`);
+      }
+      await waitAppBack(page);
     }
-    await waitAppBack(page);
   } finally {
     await forceCloseModal(page);
     await forceCloseModal(page);
@@ -473,6 +523,7 @@ export interface ReadResult { label: string; value: string; options: string[]; c
 
 /** control_room.read_setting: the current value of one setting (cached rows / the app's copy / the screen). */
 export async function readSetting(page: Page, label: string): Promise<ReadResult> {
+  label = configWindowLabel(label);
   const cp = configPath(label);
   if (cp) {
     try {
@@ -514,6 +565,7 @@ const same = (a: unknown, b: unknown) => String(a ?? '').trim().toLowerCase() ==
 /** control_room.set_setting (spec D.4): set ANY setting by its label, save, reload, read back. QA companies only. */
 export async function setSetting(page: Page, label: string, want: string): Promise<SetResult> {
   await qa.requireTestCompany(page, `change setting ${JSON.stringify(label)}`);
+  label = configWindowLabel(label);
   const cp = configPath(label);
   if (cp) {
     try {

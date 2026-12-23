@@ -1,113 +1,89 @@
-// TC_CACC_107: Payment to a sundry creditor shows pending amounts as Cr in the adjustment window
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p2
-// Tags: trade:all, accounting, outstanding, regression, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Data: supplier (Sundry Creditors, Bill By Bill) with an unpaid purchase bill
-//   - Manual steps: Payment -> supplier -> amount -> Bill Adjustment
-//   - KB: support:cluster:accounts:voucher:6 (adjustment window showed Dr for a creditor and voucher did not save)
-// Expected:
-//   - Pending amount of the purchase bill shows Cr; the payment saves against the bill
-// Destructive: yes
-// spec-hash: 6758086d7f91d042
+// TC_CACC_107: Payment to a sundry creditor shows pending amounts as Cr in the adjustment window   (P2)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Spec rewritten over the old AI script (never run).
+// Company: QA GST Billing General (os.COMPANY; the case is trade:all). Test data the script makes itself: a NEW supplier
+// (Sundry Creditors, created by om.purchaseBill when missing) and a 1,000 purchase bill (QA_Item_Exempt 20 x 50).
+// Payment voucher steps copied from om.paymentAgainst (FE_OS_042); Outstanding Payable from om.outstandingPayable.
+// Destructive: saves a purchase bill and a payment for the script's own new supplier (QA company only).
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('Payment to a sundry creditor shows pending amounts as Cr in the adjustment wind… → in QA Billing General → pick QA_Supplier_Reg → Pending amount of the purchase bill shows Cr; the payment saves again…', { tag: ['@TC_CACC_107', '@p2', '@accounting'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CACC_107', createsData: false });
-  await app.useCompany('QA Billing General');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Item list (a screen with the side menu)
-  await app.press('Alt+i');
-  await app.waitText('Item List');
-  // Mouse over the side menu (it expands)
-  await app.hover('#lft-dropdown');
-  await app.sleep(1);
-  // Side menu Accounting Trans.
-  await app.click('xpath=//span[normalize-space(text())="Accounting Trans."]');
-  await app.sleep(1);
-  // Accounting Trans. > Payment
-  await app.click('xpath=//a[@title="Payment"]', { optional: true });
-  await app.sleep(2);
-  await app.hover('#lft-dropdown', { optional: true });
-  // Group was closed: click it again
-  await app.click('xpath=//span[normalize-space(text())="Accounting Trans."]', { optional: true });
-  await app.sleep(1);
-  // Link (if not opened yet)
-  await app.click('xpath=//a[@title="Payment"]', { optional: true });
-  await app.waitText('Payment Voucher List');
-  await app.sleep(2);
-  // Create/F2: new Payment
-  await app.press('F2');
-  await app.waitText('Payment Voucher');
-  await app.sleep(2);
-  // Payment Mode Cash Account
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.press('Space', { target: '#txt-ledgerLinkID-0' });
-  await app.waitText('Ledger Master');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier_Reg', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Supplier_Reg
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Supplier_Reg"]', { insideModal: true, note: 'Pick QA_Supplier_Reg' });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.sleep(1);
-  await app.press('Control+A', { target: '#txt-drAmount-0' });
-  await app.press('1', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  // Amount 1000
-  await app.press('Enter', { target: '#txt-drAmount-0' });
-  await app.sleep(2);
-  await app.press('Enter', { target: '#txt-crAmount-0', optional: true });
-  await app.waitText('Bill Adjustment');
-  await app.sleep(2);
-  // Pending amount shown as Cr
-  await app.assertVisible('xpath=//ngb-modal-window//div[@role="row"][contains(.,"Cr")]');
-  // Not Dr
-  await app.assertNotVisible('xpath=//ngb-modal-window//div[@role="row"]//div[contains(@col-id,"alance") or contains(@col-id,"ending")][contains(.,"Dr")]');
-  await app.screenshot('TC_CACC_107');
-  await app.cleanup(async () => {
-    await app.press('Escape');
+/** Type an amount key by key into the focused voucher cell (the grid keeps only typed keys, as os.receiptTo). */
+async function digits(app: App, sel: string, amount: number): Promise<void> {
+  await app.press('Control+A', { target: sel });
+  for (const ch of String(amount)) { await app.press(ch, { target: sel, note: `Amount ${amount}` }); await app.sleep(0.3); }
+}
+
+test("Payment to a sundry creditor shows pending amounts as Cr in the adjustment window → new Bill-By-Bill supplier with an unpaid purchase bill of 1,000 → Payment Cash Account 1,000 → the bill shows Cr → Space, F10, save → the bill leaves Outstanding Payable",
+  { tag: ['@TC_CACC_107', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CACC_107', createsData: true });
+  const supplier = os.freshName('QA_Supplier_CACC_107');
+  const inv = os.freshName('QA107').replace(/^QA107_/, 'Q107');
+  let ref = '';
+
+  await test.step("Precondition (sheet): Company: QA Billing General (the case is trade:all; any QA trade company can be used). Data: QA_Supplier_Reg (Sundry Creditors, Bill By Bill) with an unpaid purchase bill of 1000.", async () => {
+    await app.useCompany(os.COMPANY);
+    await om.purchaseBill(app, supplier, inv, 1000);
+    const before = await om.outstandingPayable(app, supplier, 'TC_CACC_107_before');
+    expect(before.rows.find((x) => x.text.includes(inv))?.Outstanding, 'the purchase bill of 1,000 is unpaid').toBe(1000);
   });
-  await app.sleep(1.5);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.cleanup(async () => {
-    await app.press('Escape');
-  });
-  await app.sleep(1.5);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.cleanup(async () => {
-    // Dashboard
-    await app.press('Alt+H');
+
+  await test.step("1-2. Open Accounting Trans. > Payment; the payment voucher list opens; Click Create (or press F2) to open a new payment", async () => {
+    await os.home(app);
+    await app.openScreen('payment', { note: 'Accounting Trans. > Payment' });
+    await app.waitText('Payment Voucher List');
     await app.sleep(3);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
+    await app.press('F2', { note: 'Create/F2' });
+    await app.waitText('Payment Voucher');
+    await app.sleep(3);
+  });
+
+  await test.step("3. In Payment Mode press Space, pick 'Cash Account' and press Enter", async () => {
+    await app.press('Enter', { note: 'Payment Mode: Cash Account' });
     await app.sleep(1.5);
-    await app.press('Alt+H', { optional: true });
+  });
+
+  await test.step("4. Account = QA_Supplier_Reg, Enter; Date, Enter; Amount 1000, Enter", async () => {
+    await app.press('Space', { optional: true, unlessText: 'Ledger Master', note: 'Open the ledger list' });
+    await app.waitText('Ledger Master');
+    await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', supplier, { insideModal: true });
     await app.sleep(2);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
+    await app.click(`xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="${supplier}"]`, { insideModal: true, note: `Account ${supplier}` });
+    await app.press('Enter');
+    await app.sleep(1.5);
+    await app.press('Control+a');
+    for (const ch of '1000') await app.press(ch, { note: 'Amount 1000' });
+    await app.press('Enter');
+    await app.sleep(1);
+    await app.press('Enter', { note: 'Short amount 0' });
+    await app.waitText('Bill Adjustment');
     await app.sleep(2);
   });
+
+  await test.step("5. In Bill Adjustment read the side (Dr/Cr) of the purchase bill's pending amount", async () => {
+    const rows = await os.adjRows(app);
+    await app.note('Bill Adjustment rows: ' + JSON.stringify(rows));
+    await app.screenshot('TC_CACC_107_side');
+    const row = rows.find((r) => r.balance === 1000);
+    expect(row, 'the purchase bill of 1,000 is offered').toBeTruthy();
+    ref = row!.ref;
+    expect(row!.balanceText, 'the pending amount shows Cr').toMatch(/Cr/);
+    expect(row!.balanceText, 'not Dr').not.toMatch(/Dr/);
+  });
+
+  await test.step("6. Press Space on the bill, F10, then End to save", async () => {
+    await os.adjTick(app, ref);
+    expect((await os.adjFooter(app)).adjusted, 'the payment is adjusted against the bill').toBe(1000);
+    await os.adjSave(app, 'Yes');
+    await app.press('F10', { note: 'Save the payment' });
+    await app.waitText('Saved Successfully');
+    await app.click('role=button:Close', { optional: true, insideModal: true });
+    await app.sleep(2);
+    const after = await om.outstandingPayable(app, supplier, 'TC_CACC_107_after');
+    expect(after.rows.filter((x) => x.text.includes(inv) && x.Outstanding !== 0).length, 'the bill leaves Outstanding Payable').toBe(0);
+  });
+
+  await os.home(app);
 });

@@ -219,6 +219,13 @@ export async function createSupplier(app: App, name: string): Promise<void> {
   await app.sleep(2);
   await app.click('xpath=//*[self::li or self::button or self::a][normalize-space()="Others"]', { insideModal: true, note: 'Station Others' });
   await app.fill('#txtMobile', '{{mobile}}', { insideModal: true, optional: true, note: 'Mobile No. 1' });
+  // live 21-Dec-2026 (TC_MCAU_049, Mobile Trader, login 2: Mobile No. 1 is mandatory there): on a slow app the typing
+  // timed out after 7 digits and the save was refused. An incomplete number is set again in one go.
+  const mob = app.page.locator('ngb-modal-window #txtMobile').first();
+  if ((await mob.isVisible().catch(() => false)) && !/^\d{10}$/.test((await mob.inputValue().catch(() => '')).replace(/\D/g, ''))) {
+    await mob.fill(`9${String(Date.now()).slice(-9)}`);
+    await app.note(`Mobile No. 1 set again in one go: ${await mob.inputValue().catch(() => '')}`);
+  }
   await app.press('F10', { target: '#txtlegername', note: 'Save the ledger' });
   await app.waitText('Record Saved Successfully');
   await app.sleep(2);
@@ -331,7 +338,7 @@ export async function openPurchaseBill(app: App, inv: string): Promise<void> {
 }
 
 /** Purchase Bill list -> three dots -> Delete -> Yes. Returns the toasts / windows seen. Is the bill still listed after? */
-export async function deletePurchaseBill(app: App, inv: string): Promise<{ said: string; stillListed: boolean }> {
+export async function deletePurchaseBill(app: App, inv: string): Promise<{ said: string; stillListed: boolean; asked: string }> {
   await purchaseList(app, 'Bill');
   await app.waitText('Purchase Bill List');
   const toasts = os.watchToasts(app);
@@ -367,7 +374,9 @@ export async function deletePurchaseBill(app: App, inv: string): Promise<{ said:
   await purchaseList(app, 'Bill');
   await app.sleep(2);
   const stillListed = (await app.page.locator(`xpath=${pRow(inv)}`).count()) > 0;
-  return { said, stillListed };
+  // asked: the warnings / questions answered on the way (e.g. 'Stock going in negative!') - when the delete is then
+  // refused with no further window, that warning IS the app's message (TC_GARM_049, 21-Dec-2026)
+  return { said, stillListed, asked: asked.join(' / ') };
 }
 
 /**

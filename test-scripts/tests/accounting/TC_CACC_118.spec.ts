@@ -1,159 +1,188 @@
-// TC_CACC_118: Multi Narration (F8) on stores a separate narration per line
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p3
-// Tags: trade:all, accounting, keyboard, unverified, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Manual steps: Journal -> F8 Multi Narration -> narration for each Dr/Cr line -> Save -> reopen
-//   - Open question: re-checked KB (docs) - no doc on where line narrations appear in ledger / day book.
-//   - KB: onedrive Credit_Note_v1.0 Fig 1.3 and GST RCM xlsx (buttons F8 Multi Narration, 'Narration - Multi Off')
-// Expected:
-//   - Narration box toggles Multi On/Off; each line keeps its own narration after reopen
-// Destructive: yes
-// spec-hash: 78fe0a65ece2e6cb
+// TC_CACC_118: Multi Narration (F8) on stores a separate narration per line   (P3)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Replaces the old AI script (never run), whose selectors it reuses
+// (Journal list -> F2, F8, label 'Narration - Multi Off', #txt-ledgerLinkID-<n>, #txt-drAmount-<n> / #txt-crAmount-<n>, #remark).
+// Company: QA Billing General (the sheet's and the YAML's company).
+// Test data the script makes itself: TWO NEW expense ledgers per run (QA_Exp_CACC_118_<time> for QA_Exp_Txn and
+// QA_Bank_Chg_CACC_118_<time> for QA_Exp_BankCharges, group Indirect Expenses); Cr side is the company's 'Cash Account'.
+// QUESTION: the 'Multi On' label text and where line narrations show in the Ledger report are not documented (sheet:
+// UNVERIFIED); the label is checked as /Multi On/ and the ledger report through the Ledger list (Alt+L) -> Enter.
+// Destructive: creates two ledgers and a journal of 150; the journal is deleted at the end.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('Multi Narration (F8) on stores a separate narration per line → in QA Billing General → pick QA_Exp_Txn → save → Narration box toggles Multi On/Off; each line keeps its own narration…', { tag: ['@TC_CACC_118', '@p3', '@accounting'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CACC_118', createsData: true });
-  await app.useCompany('QA Billing General');
-  // Item list (a screen with the side menu)
-  await app.press('Alt+i');
-  await app.waitText('Item List');
-  // Mouse over the side menu (it expands)
-  await app.hover('#lft-dropdown');
-  await app.sleep(1);
-  // Side menu Accounting Trans.
-  await app.click('xpath=//span[normalize-space(text())="Accounting Trans."]');
-  await app.sleep(1);
-  // Accounting Trans. > Journal
-  await app.click('xpath=//a[@title="Journal"]', { optional: true });
-  await app.sleep(2);
-  await app.hover('#lft-dropdown', { optional: true });
-  // Group was closed: click it again
-  await app.click('xpath=//span[normalize-space(text())="Accounting Trans."]', { optional: true });
-  await app.sleep(1);
-  // Link (if not opened yet)
-  await app.click('xpath=//a[@title="Journal"]', { optional: true });
-  await app.waitText('Journal Voucher List');
-  await app.sleep(2);
-  // Create/F2: new Journal
-  await app.press('F2');
-  await app.waitText('Journal Voucher');
-  await app.sleep(2);
-  await app.assertText('Narration - Multi Off');
-  // F8 Multi Narration
-  await app.press('F8');
-  await app.sleep(1);
-  await app.assertText('Multi On');
-  await app.assertNoText('Narration - Multi Off');
-  // Line 1: Account
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="ledgerLinkID"]');
-  // Open the ledger list
-  await app.press('Space', { target: '#txt-ledgerLinkID-0', note: 'Open the ledger list' });
-  await app.waitText('Total No of Ledgers');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Exp_Txn', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Exp_Txn
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Exp_Txn"]', { insideModal: true, note: 'Pick QA_Exp_Txn' });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Control+A', { target: '#txt-drAmount-0' });
-  await app.press('1', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  // Debit 100
-  await app.press('Enter', { target: '#txt-drAmount-0' });
-  await app.sleep(2);
-  // Line 1 narration
-  await app.fill('#remark', 'line 1 QA');
-  await app.sleep(1);
-  // Line 2: Account
-  await app.click('xpath=//div[@row-index="1"]//div[@col-id="ledgerLinkID"]');
-  // Open the ledger list
-  await app.press('Space', { target: '#txt-ledgerLinkID-1', note: 'Open the ledger list' });
-  await app.waitText('Total No of Ledgers');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Exp_BankCharges', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Exp_BankCharges
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Exp_BankCharges"]', { insideModal: true, note: 'Pick QA_Exp_BankCharges' });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Control+A', { target: '#txt-drAmount-1' });
-  await app.press('5', { target: '#txt-drAmount-1' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-1' });
-  await app.sleep(0.3);
-  // Debit 50
-  await app.press('Enter', { target: '#txt-drAmount-1' });
-  await app.sleep(2);
-  await app.fill('#remark', 'line 2 QA');
-  await app.sleep(1);
-  // Line 3: Account
-  await app.click('xpath=//div[@row-index="2"]//div[@col-id="ledgerLinkID"]');
-  // Open the ledger list
-  await app.press('Space', { target: '#txt-ledgerLinkID-2', note: 'Open the ledger list' });
-  await app.waitText('Total No of Ledgers');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'Cash', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick Cash
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Cash"]', { insideModal: true, note: 'Pick Cash' });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Control+A', { target: '#txt-crAmount-2' });
-  await app.press('1', { target: '#txt-crAmount-2' });
-  await app.sleep(0.3);
-  await app.press('5', { target: '#txt-crAmount-2' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-crAmount-2' });
-  await app.sleep(0.3);
-  // Credit 150
-  await app.press('Enter', { target: '#txt-crAmount-2' });
-  await app.sleep(2);
-  await app.fill('#remark', 'line 3 QA');
-  await app.sleep(1);
-  // Save
-  await app.press('F10');
-  await app.waitText('Saved Successfully');
-  await app.sleep(2);
-  await app.press('Escape', { optional: true });
-  await app.sleep(1.5);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Journal Voucher List');
+const CASH = 'Cash Account';
+
+async function newLedger(app: App, name: string, groupTyped: string, groupLabel: string): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+l', { note: 'Ledger Master list (Alt+L)' });
+  await app.waitText('Ledger Master');
   await app.sleep(3);
-  // Reopen the journal
-  await app.dblclick('xpath=(//div[@role="row"][contains(.,"150.00")])[1]');
-  await app.sleep(3);
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="ledgerLinkID"]');
-  await app.sleep(1);
-  // Row 1 has its own narration
-  await app.assertValue('#remark', 'line 1 QA');
-  await app.click('xpath=//div[@row-index="1"]//div[@col-id="ledgerLinkID"]');
-  await app.sleep(1);
-  // Row 2 has its own narration
-  await app.assertValue('#remark', 'line 2 QA');
-  await app.click('xpath=//div[@row-index="2"]//div[@col-id="ledgerLinkID"]');
-  await app.sleep(1);
-  // Row 3 has its own narration
-  await app.assertValue('#remark', 'line 3 QA');
-  await app.screenshot('TC_CACC_118');
-  await app.cleanup(async () => {
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(3);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
+  await app.press('F2', { note: 'Create (F2)' });
+  await app.waitText('Create Party');
+  await app.sleep(2);
+  await app.fill('#txtlegername', name, { note: `Ledger Name ${name}` });
+  await app.click('#drpAccountGroup');
+  await app.press('Control+a', { target: '#drpAccountGroup' });
+  await app.fill('#drpAccountGroup', groupTyped, { note: `Account Group ${groupLabel}` });
+  await app.sleep(2);
+  await app.click(`xpath=//*[self::li or self::button or self::a][normalize-space()="${groupLabel}"]`, { note: groupLabel });
+  await app.sleep(2);
+  await app.assertValue('#drpAccountGroup', groupLabel);
+  if (await app.page.locator('#ddlstation').isVisible().catch(() => false)) {
+    await app.click('#ddlstation');
+    await app.press('O');
+    await app.press('t');
     await app.sleep(1.5);
-    await app.press('Alt+H', { optional: true });
-    await app.sleep(2);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
+    await app.click('xpath=//ngb-typeahead-window//button[normalize-space()="Others"]', { note: 'Station Others' });
+  }
+  if (await app.page.locator('#txtMobile').isVisible().catch(() => false)) await app.fill('#txtMobile', '{{mobile}}');
+  await app.press('F10', { note: 'Save the ledger' });
+  await app.waitText('Record Saved Successfully');
+  await app.sleep(2);
+  await os.home(app);
+}
+
+async function digits(app: App, sel: string, amount: number): Promise<void> {
+  await app.press('Control+A', { target: sel });
+  for (const ch of String(amount)) { await app.press(ch, { target: sel, note: `Amount ${amount}` }); await app.page.waitForTimeout(250); }
+}
+
+async function pickLedger(app: App, name: string): Promise<void> {
+  await app.waitText('Ledger Master');
+  await app.sleep(1);
+  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', name, { insideModal: true, note: `Search ${name}` });
+  await app.sleep(2.5);
+  await app.click(`xpath=(//ngb-modal-window)[last()]//div[@role="gridcell"][normalize-space()="${name}"]`, { insideModal: true, note: `Ledger ${name}` });
+  await app.press('Enter');
+  await app.sleep(2.5);
+}
+
+async function journalLine(app: App, row: number, side: 'Dr' | 'Cr', ledger: string, amount: number): Promise<void> {
+  await app.click(`xpath=(//div[@row-index="${row}"]//div[@col-id="creditOrDebit"])[1]`, { note: `Cr/Dr of line ${row + 1}` });
+  await app.press(side === 'Dr' ? 'D' : 'C', { note: side });
+  await app.press('Enter');
+  await app.sleep(1.5);
+  await app.press('Space', { optional: true, unlessText: 'Ledger Master', note: 'Open the ledger list' });
+  await pickLedger(app, ledger);
+  const col = side === 'Dr' ? 'drAmount' : 'crAmount';
+  if (!(await app.page.locator(`#txt-${col}-${row}:visible`).count())) {
+    await app.click(`xpath=(//div[@row-index="${row}"]//div[@col-id="${col}"])[1]`, { note: `${side} amount of line ${row + 1}` });
+    await app.sleep(1);
+  }
+  await digits(app, `#txt-${col}-${row}`, amount);
+  await app.press('Enter', { target: `#txt-${col}-${row}`, note: `${side} ${amount}` });
+  await app.sleep(2);
+}
+
+/** Put the cursor on line `row` (its Account cell) so the Narration box shows that line's narration. */
+async function onRow(app: App, row: number): Promise<void> {
+  await app.click(`xpath=(//div[@row-index="${row}"]//div[@col-id="ledgerLinkID"])[1]`, { note: `Line ${row + 1}` });
+  await app.press('Escape', { optional: true, ifText: 'Ledger Master', note: 'Close the account list' });
+  await app.sleep(1);
+}
+
+const rowX = (ledger: string) => `(//div[@role="row"][.//div[@col-id][normalize-space(.)="${ledger}"]])[1]`;
+
+async function openJournal(app: App, ledger: string): Promise<void> {
+  await os.home(app);
+  await app.openScreen('journal');
+  await app.waitText('Journal Voucher List');
+  await app.sleep(3);
+  await app.click(`xpath=${rowX(ledger)}//div[@col-id][normalize-space(.)="${ledger}"]`, { note: `Journal of ${ledger}` });
+  await app.press('Enter', { note: 'Open the journal' });
+  await app.sleep(4);
+}
+
+test('Multi Narration (F8) on stores a separate narration per line',
+  { tag: ['@TC_CACC_118', '@p3', '@accounting', '@voucher'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CACC_118', createsData: true });
+  const exp = os.freshName('QA_Exp_CACC_118');
+  const chg = os.freshName('QA_Bank_Chg_CACC_118');
+  const lines: [string, 'Dr' | 'Cr', number, string][] = [[exp, 'Dr', 100, 'line 1 QA'], [chg, 'Dr', 50, 'line 2 QA'], [CASH, 'Cr', 150, 'line 3 QA']];
+
+  await test.step('1. Log in and open the company QA Billing General', async () => {
+    await app.useCompany('QA Billing General');
+    await newLedger(app, exp, 'Indirect Exp', 'Indirect Expenses');
+    await newLedger(app, chg, 'Indirect Exp', 'Indirect Expenses');
   });
+
+  await test.step('2. Open Accounting Trans. > Journal and press F2 (Create)', async () => {
+    await app.openScreen('journal', { note: 'Accounting Trans. > Journal' });
+    await app.waitText('Journal Voucher List');
+    await app.sleep(3);
+    await app.press('F2', { note: 'Create (F2)' });
+    await app.sleep(3);
+    await app.waitText('Journal Voucher');
+    await app.press('Enter', { target: 'input[id^="txtEntryDate"]', optional: true, note: 'Date: today' });
+    await app.press('Escape', { optional: true, ifText: 'Ledger Master', note: 'Close the account list' });
+  });
+
+  await test.step("3. Read the Narration box label: it reads 'Narration - Multi Off'", async () => {
+    await app.assertText('Narration - Multi Off');
+  });
+
+  await test.step("4. Press F8 (button 'F8 Multi Narration') and read the label again", async () => {
+    await app.press('F8', { note: 'F8 Multi Narration' });
+    await app.sleep(1.5);
+    await app.screenshot('TC_CACC_118_f8');
+    expect(await os.seen(app, 'Narration - Multi Off'), "F8 changes the label from 'Narration - Multi Off'").toBe(false);
+    expect(await os.seen(app, 'Multi On'), 'F8 toggles the label to Multi On').toBe(true);
+  });
+
+  for (let i = 0; i < lines.length; i++) {
+    const [ledger, side, amount, text] = lines[i];
+    const shown = i === 2 ? 'Cash' : ledger;
+    await test.step(`${i + 5}. Row ${i + 1}: ${side} ${shown}, ${side === 'Dr' ? 'Debit' : 'Credit'} ${amount}; type the line narration '${text}'`, async () => {
+      await journalLine(app, i, side, ledger, amount);
+      await onRow(app, i);
+      await app.fill('#remark', text, { note: `Narration of line ${i + 1}` });
+    });
+  }
+
+  await test.step('8. Press F10 / End to save', async () => {
+    const toasts = os.watchToasts(app);
+    await app.press('F10', { note: 'F10 / End: save' });
+    for (let t = 0; t < 16 && !(await toasts()); t++) await app.sleep(0.5);
+    const said = `${await toasts()} ${await om.windowsText(app)}`.replace(/\s+/g, ' ');
+    expect(said, 'the journal saves').toMatch(/Saved Successfully/i);
+    await os.home(app);
+  });
+
+  await test.step('9. Reopen the journal from the Journal list and move to each row; read the narration shown for it', async () => {
+    await openJournal(app, exp);
+    for (let i = 0; i < lines.length; i++) {
+      await onRow(app, i);
+      const got = await app.page.locator('#remark').first().inputValue();
+      await app.note(`Line ${i + 1} narration: ${got}`);
+      expect(got.trim(), `row ${i + 1} shows its own narration, not one shared text`).toBe(lines[i][3]);
+    }
+    await os.home(app);
+  });
+
+  await test.step(`10. Open Report > Ledger for ${exp} and read the narration of this journal`, async () => {
+    await app.press('Alt+l', { note: 'Ledger Master list (Alt+L)' });
+    await app.waitText('Ledger Master');
+    await app.sleep(2);
+    await app.fill('input[placeholder="Search here.."]', exp, { note: `Search ${exp}` });
+    await app.sleep(3);
+    await app.click(`xpath=(//div[@col-id="LedgerName"][normalize-space()="${exp}"])[1]`, { note: exp });
+    await app.press('Enter', { note: 'Ledger report of the ledger' });   // TODO live: Enter opens the ledger report
+    await app.sleep(5);
+    await app.screenshot('TC_CACC_118_ledger');
+    expect(await os.seen(app, 'line 1 QA'), "the ledger report shows the narration of this ledger's own line").toBe(true);
+    expect(await os.seen(app, 'line 2 QA'), "another line's narration is not shown for this ledger").toBe(false);
+  });
+
+  await test.step('(clean-up) Delete the test journal', async () => {
+    await openJournal(app, exp);
+    await app.press('Delete', { note: 'Del Delete' });
+    await app.sleep(1.5);
+    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { insideModal: true, note: 'Confirmation: Yes' });
+    await app.waitText('deleted successfully');
+  });
+
+  await os.home(app);
 });

@@ -1,169 +1,107 @@
-// TC_CSAL_100: Convert a Sale Quotation into a Sale Order via the Pending Quotation window
-// Source YAML: test-cases/trades/common_sale.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: sales   Priority: p1
-// Tags: trade:all, quotation, conversion, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Data: QA_ quotation SQ for QA_Party1
-//   - Manual steps: Sale > Order (+) -> Enter -> QA_Party1 -> 'Pending Quotation of QA_Party1' -> select -> Save -> Pending Quotation Item -> Save -> Save
-//   - KB: careportal:307521
-// Expected:
-//   - Quotation items load into the order; order saves
-// Destructive: yes
-// spec-hash: 7d4fd91ee6364759
+// TC_CSAL_100: Convert a Sale Quotation into a Sale Order via the Pending Quotation window   (P1)
+// Source: test-cases/trades/common_sale.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 over the old AI script (never run). Windows as seen live: 'Pending Quotation' with the
+// quotation no. in a grid cell (TC_CSAL_101, 18-Nov-2026); pending-document pattern of TC_CSAL_093 (tick the row in
+// col 0, F10 Save, then the '... Item' window, F10 Save). Bill / party / item steps: lib/outstandingSteps.
+// Test data the script makes itself: a NEW party per run (QA_Party_100_<time>) and ONE Sale Quotation for it
+// (QA_Item_Exempt qty 2 x 50 = 100.00).
+// Data notes: company QA GST Billing General; Control Room 'Sale Quotation' and 'Sale Order' = Yes for the test (put
+// back by the fixture).
+// Destructive: creates a party, a quotation and the sale order made from it (kept).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
 
-test('Convert a Sale Quotation into a Sale Order via the Pending Quotation window → in QA GST Billing General → set Sale Quotation = Yes → save → Quotation items load into the order; order saves', { tag: ['@TC_CSAL_100', '@p1', '@sales'] }, async ({ app }) => {
+const AMOUNT = 100;            // QA_Item_Exempt 2 x 50
+const QTY = AMOUNT / os.RATE;
+const M = 'ngb-modal-window';
+const modalsText = async (app: App) => (await app.page.locator(`${M}:visible`).allInnerTexts().catch(() => [])).join('\n');
+const SAVE_IN_WINDOW = 'xpath=(//ngb-modal-window)[last()]//button[contains(normalize-space(),"Save")]';
+
+/** F10 on the open document until a 'Successfully' toast; returns the toasts. */
+async function saveDoc(app: App): Promise<string> {
+  const toasts = os.watchToasts(app);
+  for (let i = 0; i < 3 && !/Successfully/.test(await toasts()); i++) {
+    await app.press('F10', { note: 'F10 Save' });
+    await app.sleep(3);
+    if (/Mode Of Payment/i.test(await modalsText(app))) await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { insideModal: true, optional: true });
+  }
+  return toasts();
+}
+
+/** Sale > Order list (side menu Sale > Order). */
+async function saleOrderList(app: App): Promise<void> {
+  await os.home(app);
+  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@id,"menu") and contains(.,"Purchase")]', { note: 'Side menu: fold (Purchase)' });
+  await app.sleep(1);
+  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@id,"menu") and contains(.,"Sale")]', { note: 'Side menu: Sale' });
+  await app.sleep(1);
+  await app.click('xpath=//a[@title="Order" and starts-with(@id,"menu-") and not(contains(@class,"addLInks"))]', { note: 'Sale > Order' });
+  await app.sleep(4);
+}
+
+test('Convert a Sale Quotation into a Sale Order via the Pending Quotation window',
+  { tag: ['@TC_CSAL_100', '@p1', '@sales', '@quotation'] }, async ({ app }) => {
   app.meta({ id: 'TC_CSAL_100', createsData: true });
-  await app.useCompany('QA GST Billing General');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.setSetting('Sale Quotation = Yes');
-  await app.assertSetting('Sale Order = Yes');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle")][.//*[local-name()="title" and text()="Purchase"]]');
-  await app.sleep(1);
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle")][.//*[local-name()="title" and text()="Sale"]]');
-  await app.sleep(1.5);
-  // Sale > Quotation (+)
-  await app.click('xpath=//a[@title="Quotation" and starts-with(@id,"menu-2-")]/following-sibling::a[contains(@class,"addLInks")]');
-  await app.sleep(5);
-  await app.waitText('Quotation No.');
-  await app.sleep(2);
-  await app.readValue('[formcontrolname="entryNo"]', 'q');
-  await app.click('[formcontrolname="ledgerName"]');
-  await app.press('Space', { target: '[formcontrolname="ledgerName"]' });
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Party_Debtor', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(4);
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]');
-  await app.press('Space', { target: '#txt-itemLinkID-0' });
-  await app.waitText('Total no of items');
-  await app.sleep(1.5);
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Control+A', { target: '#txt-quantity-0' });
-  await app.press('4', { target: '#txt-quantity-0' });
-  await app.sleep(0.5);
-  await app.assertValue('#txt-quantity-0', '4');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1);
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Save quotation
-  await app.press('F10');
-  await app.waitText('Sale Quotation Saved Successfully');
-  await app.sleep(2);
-  await app.cleanup(async () => {
-    // Leave the bill / popup
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Exit without saving, when asked
-    await app.click('#btnYes', { optional: true, insideModal: true });
+  const party = os.freshName('QA_Party_100');
+  let quotation = '';
+
+  await test.step('Precondition: a saved Sale Quotation (SQ...) for QA_Party1', async () => {
+    await app.useCompany(os.COMPANY);
+    await app.setSetting('Sale Quotation = Yes');
+    await app.setSetting('Sale Order = Yes');
+    await os.home(app);
+    await app.openScreen('sale_quotation', { note: 'Sale > Quotation > +' });
+    await app.waitText('Select Party');
     await app.sleep(2);
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Close button of the bill, if still open
-    await app.click('xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
+    await os.createParty(app, party);
+    await os.itemLine(app, AMOUNT);
+    quotation = await app.readValue('[formcontrolname="entryNo"]', 'quotationNo', { note: 'Quotation No.' });
+    expect(await saveDoc(app), 'the quotation is saved').toMatch(/Quotation Saved Successfully|Saved Successfully/i);
+    await os.home(app);
+  });
+
+  await test.step('1. Open Sale > Order > + (Create)', async () => {
+    await app.openScreen('sale_order', { note: 'Sale > Order > +' });
+    await app.waitText('Select Party');
     await app.sleep(2);
   });
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.openScreen('sale_order');
-  await app.sleep(3);
-  await app.waitText('Select Party', { optional: true });
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.waitText('Pending Quotation');
-  await app.click('xpath=//ngb-modal-window//span[normalize-space()="{ctx.q}"]', { insideModal: true });
-  // Tick the quotation
-  await app.press('Space');
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Save")]', { insideModal: true });
-  await app.waitText('Pending Quotation Item');
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Save")]', { insideModal: true });
-  await app.sleep(3);
-  // Quotation item loaded
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_Item_GST12")]');
-  // Qty 4
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="quantity" and contains(.,"4.00")]');
-  // Save the order
-  await app.press('F10');
-  await app.sleep(3);
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Order saved
-  await app.assertNoText('Pending Quotation Item');
-  await app.cleanup(async () => {
-    // Leave the bill / popup
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Exit without saving, when asked
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Close button of the bill, if still open
-    await app.click('xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step("2. Press Enter in the Party field; in 'Select Party' pick QA_Party1", async () => {
+    await os.pickParty(app, party);
+  });
+
+  await test.step("3. In the 'Pending Quotation of QA_Party1' window select the quotation no. and click Save", async () => {
+    await app.waitText('Pending Quotation');
+    expect(await modalsText(app), `the window lists ${quotation}`).toContain(quotation);
+    await app.click(`xpath=(//ngb-modal-window//div[@role="row"][contains(.,"${quotation}")]//div[@col-id="0"])[1]`, { insideModal: true, note: `Select ${quotation}` });
+    await app.click(SAVE_IN_WINDOW, { insideModal: true, note: 'Save' });
+  });
+
+  await test.step("4. In the 'Pending Quotation Item' window click Save", async () => {
+    await app.waitText('Pending Quotation Item');
+    await app.click(SAVE_IN_WINDOW, { insideModal: true, note: 'Save' });
     await app.sleep(2);
   });
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.openScreen('sale_order');
-  await app.sleep(3);
-  await app.waitText('Select Party', { optional: true });
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(4);
-  // Converted quotation not offered again
-  await app.assertNotVisible('xpath=//ngb-modal-window//span[normalize-space()="{ctx.q}"]');
-  await app.screenshot('TC_CSAL_100');
-  await app.cleanup(async () => {
-    // Leave the bill / popup
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Exit without saving, when asked
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step('5. Check the items in the order grid and click Save (F10)', async () => {
+    await app.assertVisible(`xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"][contains(.,"${os.ITEM}")]`, { note: 'Quotation item loaded into the Sale Order' });
+    await app.assertVisible(`xpath=//div[@row-index="0"]//div[@col-id="quantity"][contains(.,"${QTY}")]`, { note: `with the quotation quantity ${QTY}` });
+    expect(await saveDoc(app), 'the order saves').toMatch(/Order Saved Successfully|Saved Successfully/i);
+    await saleOrderList(app);
+    await app.assertVisible(`xpath=//div[@role="row"][contains(.,"${party}")]`, { note: 'the order is listed in Sale > Order' });
+  });
+
+  await test.step('6. Start another Sale > Order for QA_Party1 and see if the quotation is still offered', async () => {
+    await os.home(app);
+    await app.openScreen('sale_order', { note: 'Sale > Order > +' });
+    await app.waitText('Select Party');
     await app.sleep(2);
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Close button of the bill, if still open
-    await app.click('xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
+    await os.pickParty(app, party);
+    await app.sleep(3);
+    expect(await modalsText(app), 'the converted quotation is not offered again as pending').not.toContain(quotation);
+    await app.screenshot('TC_CSAL_100');
+    await os.home(app);
   });
 });

@@ -97,7 +97,18 @@ async function deletePurchase(app: App, inv: string) {
 }
 
 test('Allow Modifications and Deletion in Purchase = No → QA GST Billing General → setting No → purchase bill → list: Modify and Delete not allowed → setting Yes → Modify opens, Delete works', { tag: ['@TC_CPUR_080', '@p1', '@purchase'] }, async ({ app }) => {
-  test.fixme(true, "What the user sees with 'Allow Modifications and Deletion in Purchase' = No is unknown: the KB describes it as a branch setting sent from head office, the QA baseline is already No in every company and TC_CPUR_075 deletes purchase bills with it - the expected block cannot be established.");
+  // 21-Dec-2026 (code-kb + a read-only live probe on login 2): the 19-Dec note that the app never reads 4375 was wrong.
+  // The purchase entry screen calls HeadOfficeControlRoom.SetCommonRights(this, 4375, ...)
+  // (newmarg-webangular20 Component/Transaction/InverntoryTransaction/transactionin.component.ts SetCommonRights;
+  // Component/Shared/headoffice.controlfunction.ts) which sets IsActions.isedit / isdelete:
+  //   - superadmin user (UserLoginData.issuperadmin == 1): edit and delete always allowed;
+  //   - 'Multi branch management' (4039) = No: role rights decide;
+  //   - otherwise edit/delete need 4375 = Yes; a branch (SelectedCompany.ParentCompLinkid > 0) reads 4375 and 4039 from
+  //     its HEAD OFFICE Control Room (Company/GetHOControlRoom).
+  // Live 21-Dec-2026, login 2: Head Office, Branch 1, Branch 2 all show 4375 = No and Multi branch management = Yes,
+  // but the login is a superadmin, so the block can never show; the QA logins are owners too. The app code shows no
+  // message text for the block (the flags only gate F3 / Del in the bill), so there is nothing verified to assert.
+  test.fixme(true, "BLOCKED: setting 4375 is applied only on the purchase entry screen (SetCommonRights) for a NON-superadmin user of a company with Multi branch management = Yes (a branch reads its head office's value). Every available login is a superadmin (login 2 probed live 21-Dec-2026: issuperadmin = 1), for whom edit/delete are always allowed. Needs a non-superadmin user on a branch org, and the expected on-screen behaviour (no message text in the code).");
   app.meta({ id: 'TC_CPUR_080', createsData: true });
   await app.useCompany('QA GST Billing General');
   await app.ensureSetting('Allow Modifications and Deletion in Purchase = No');

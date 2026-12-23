@@ -1,87 +1,117 @@
-// TC_GRBI_227: Ask Party in Retail Billing = Ask opens the party ledger window when a sale bill is created
-// Source YAML: test-cases/trades/trade_grocery_billing.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: sales   Priority: p2
-// Tags: trade:grocery, trade:billing, retail-billing, settings, ai-script, not-run-yet, conf:high
-// Preconditions:
-//   - Settings: Control Room > Ask Party in Retail Billing = Ask
-//   - Manual steps: Settings > Control Room > Configure -> search 'Ask Party' -> Ask -> Esc -> Yes -> OK; Sale > Bill (+)
-//   - KB: careportal:296574 (select 'Ask' so the Party ledger window displays when creating the Sale Bill), registry 2370
-// Expected:
-//   - The party ledger window opens after the bill date
-// Destructive: yes
-// spec-hash: e8a48388e981439a
+// TC_GRBI_227: Ask Party in Retail Billing = Ask opens the party ledger window when a sale bill is created   (P2; sales, trade Supermarket / Billing)
+// Source: test-cases/trades/trade_grocery_billing.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Overwrites the old AI script (never run); its selectors were reused only where a live spec proves them.
+// Expected (sheet): The party ledger window opens after the bill date
+// Test data the script makes itself: nothing (an unsaved new sale bill is left with Esc / Yes).
+// Data notes:
+//   'Ask Party in Retail Billing #1' is the live Control Room label (TC_SALE_159, TC_067 passed with it); the fixture puts
+//   it back after the test. A new bill is Alt+N; the party window is polled (app.waitText would open it from the Party box).
+//   QUESTION: the bill date box (input.mydate) was only in a never-run script. If the party window is already open
+//   right after Alt+N the date step is not possible; the spec then records it and checks the window is open.
+// Destructive: yes - creates data / changes settings, only in the QA company; cleaned up / put back as noted.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as more from '../../lib/outstandingMoreSteps';
 
-test('Ask Party in Retail Billing = Ask opens the party ledger window when a sale bil… → in QA Grocery → The party ledger window opens after the bill date', { tag: ['@TC_GRBI_227', '@p2', '@sales'] }, async ({ app }) => {
-  app.meta({ id: 'TC_GRBI_227', createsData: false });
-  await app.useCompany('QA Grocery', { preconds: ['Ask Party in Retail Billing = Ask'] });
-  // Precondition: Ask Party in Retail Billing = Ask
-  await app.ensureSetting('Ask Party in Retail Billing = Ask', { optionalEnv: true });
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  // New sale bill
-  await app.press('Alt+N');
-  await app.waitText('Invoice Value');
-  await app.sleep(5);
-  // Sale Bill Setting (gear on the bill)
-  await app.click('#aControlRoomSetting');
-  await app.waitText('Sale Bill Setting');
-  await app.sleep(1);
-  await app.clickText('Basic Setting', { insideModal: true });
-  // Ask Party in Retail Billing = Ask
-  await app.select('#txtaskpartyinretailbilling', 'Ask');
-  await app.sleep(2);
-  await app.assertValue('#txtaskpartyinretailbilling', 'Ask');
-  await app.press('Escape');
-  await app.sleep(3);
-  // Esc Close the bill
-  await app.click('xpath=//button[starts-with(@id,"btnEsc")]');
-  await app.sleep(2);
-  // Exit without saving: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // New sale bill
-  await app.press('Alt+N');
-  await app.waitText('Party Name');
-  await app.sleep(4);
-  // Bill Date
-  await app.click('xpath=//input[contains(@class,"mydate")]');
-  // Enter on the bill date
-  await app.press('Enter');
-  // Party ledger window opens after the date
-  await app.waitText('Select Party');
-  await app.assertVisible('xpath=//ngb-modal-window//*[normalize-space(text())="Select Party"]');
-  await app.screenshot('TC_GRBI_227');
-  // Close the party list
-  await app.press('Escape');
-  await app.sleep(2);
-  await app.cleanup(async () => {
-    // Sale Bill Setting (gear on the bill)
-    await app.click('#aControlRoomSetting');
-    await app.waitText('Sale Bill Setting');
-    await app.sleep(1);
-    await app.clickText('Basic Setting', { insideModal: true });
-    // Ask Party in Retail Billing = Don't Ask
-    await app.select('#txtaskpartyinretailbilling', 'Don\'t Ask');
-    await app.sleep(2);
-    await app.assertValue('#txtaskpartyinretailbilling', 'Don\'t Ask');
-    await app.press('Escape');
-    await app.sleep(3);
-    // Close any popup
-    await app.press('Escape', { optional: true });
-    await app.sleep(1);
-    // Esc Close an open bill
-    await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-    await app.sleep(2);
-    // Exit without saving: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1);
+// ------------------------------------------------------------------------------------------------ Sale Bill (local)
+const PARTY_WIN = 'xpath=//ngb-modal-window[.//*[contains(normalize-space(text()),"Select Party")]]';
+
+/** Is the party ledger window ('Select Party') open within `ms`? (polled; app.waitText would open it itself) */
+async function partyWindow(app: App, ms: number): Promise<boolean> {
+  const win = app.page.locator(PARTY_WIN);
+  for (let t = 0; t <= ms; t += 250) {
+    if (await win.first().isVisible().catch(() => false)) return true;
+    await app.page.waitForTimeout(250);
+  }
+  return false;
+}
+
+/** Lines of the open Sale Bill: product and quantity. */
+async function billLines(app: App): Promise<{ item: string; qty: number }[]> {
+  const raw = await app.page.evaluate(() => {
+    const by: Record<string, Record<string, string>> = {};
+    document.querySelectorAll('[role=row][row-index]').forEach((r) => {
+      if (r.closest('ngb-modal-window') || r.closest('.ag-header')) return;
+      const k = r.getAttribute('row-index') || '';
+      by[k] = by[k] || {};
+      r.querySelectorAll('[col-id]').forEach((c) => {
+        const inp = c.querySelector('input') as HTMLInputElement | null;
+        const t = ((c as HTMLElement).innerText || '').trim() || (inp ? inp.value.trim() : '');
+        if (t) by[k][c.getAttribute('col-id') || ''] = t;
+      });
+    });
+    return Object.values(by).map((v) => ({ item: v.itemLinkID || '', qty: v.quantity || v.unitToEnteredValue || '' }));
   });
+  const lines = raw.filter((r) => r.item.trim()).map((r) => ({ item: r.item.trim(), qty: os.num(r.qty) }));
+  await app.note(`Sale Bill lines: ${JSON.stringify(lines)}`);
+  return lines;
+}
+
+/** Invoice Value of the open bill (the bill-value-text box, as os.setQty checks it). */
+async function invoiceValue(app: App): Promise<number> {
+  const t = await app.page.locator('xpath=//div[contains(@class,"bill-value-text")]').first().innerText().catch(() => '');
+  await app.note(`Invoice Value: ${t.trim()}`);
+  return os.num(t);
+}
+
+/** The converted Sale Bill: Enter on the party field and take the Cash ledger (a Supermarket company asks the party). */
+async function cashLedger(app: App): Promise<void> {
+  if (!(await partyWindow(app, 4000))) {
+    await app.press('Enter', { target: '[formcontrolname="ledgerName"]', note: 'Enter on the party field' });
+    await app.sleep(2);
+  }
+  if (await partyWindow(app, 2000)) await os.pickParty(app, 'Cash Account');
+  await app.assertValue('[formcontrolname="ledgerName"]', 'Cash Account', { note: 'The bill is on the Cash ledger' });
+}
+
+/** Save the open Sale Bill (F10; Mode Of Payment, when asked, gets the whole Invoice Value in cash). Returns the Bill No. */
+async function saveSaleBill(app: App): Promise<string> {
+  const no = await app.readValue('[formcontrolname="entryNo"]', 'billNo', { note: 'Bill No.' });
+  const value = await invoiceValue(app);
+  const toasts = os.watchToasts(app);
+  for (let i = 0; i < 5; i++) {
+    if (/Saved Successfully/i.test(await toasts())) break;
+    if (await os.seen(app, 'Mode Of Payment')) {
+      await more.mopCash(app, value);
+      await more.mopSave(app);
+      break;
+    }
+    await app.press('F10', { note: 'F10 Save' });
+    await app.sleep(2.5);
+  }
+  await app.waitText('Sale Bill Saved Successfully');
+  await os.home(app);
+  return no;
+}
+
+test("Ask Party in Retail Billing = Ask opens the party ledger window when a sale bill is created", { tag: ["@TC_GRBI_227", "@p2", "@sales", "@retail-billing"] }, async ({ app }) => {
+  app.meta({ id: 'TC_GRBI_227', createsData: true });
+
+  await test.step("1. Settings (gear icon) > Control Room > Configure > search 'Ask Party in Retail Billing' > set 'Ask Party in Retail Billing' = Ask > Esc > Save > OK, then refresh the page", async () => {
+    await app.useCompany('QA Grocery');
+    await app.setSetting('Ask Party in Retail Billing #1 = Ask');
+    await app.reload();
+    await os.home(app);
+  });
+
+  await test.step("2. Open Sale > Bill (+)", async () => {
+    await app.press('Alt+n', { note: 'Sale > Bill (+)' });
+    await app.page.locator('[formcontrolname="ledgerName"]').first().waitFor({ state: 'visible', timeout: 20000 });
+  });
+
+  await test.step("3. Enter the bill date and press Enter", async () => {
+    if (await partyWindow(app, 1500)) {
+      await app.note('NOTE: the party ledger window was open right after the new bill, before the bill date step');
+    } else {
+      await app.click('xpath=(//input[contains(@class,"mydate")])[1]', { note: 'Bill date' });
+      await app.press('Enter', { target: 'xpath=(//input[contains(@class,"mydate")])[1]', note: 'Enter on the bill date' });
+    }
+    // The party ledger window opens after the bill date
+    expect(await partyWindow(app, 8000), 'the party ledger window opens').toBe(true);
+    await app.screenshot('TC_GRBI_227');
+  });
+
+  await os.home(app);
 });

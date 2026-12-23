@@ -11,6 +11,7 @@
 // Sources: specs copied: accounting/TC_CACC_157 (purchase entry, Payment voucher Ctrl+F2 with Bill Adjustment tick), purchase/TC_CPUR_075 (list delete + confirmation text); backend/knowledge/accounts.yaml (voucher delete: soft, outstanding reversed)
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
+import * as pur from '../../lib/purchaseSteps';
 
 async function home(app: App) {
   await app.press('Alt+H');
@@ -56,14 +57,10 @@ async function purchaseHeader(app: App, supplier: string, inv: string) {
 }
 
 // Save the purchase bill: F10 through Bill Value, Bill Adjustment / Proceed when they come (TC_CPUR_075, TC_GARM_045)
+// live 19-Dec-2026 (run 1, fail_step_53): two F10 presses left the focus on Bill Value (784.00) and the bill unsaved;
+// the shared pur.savePurchaseBill (live-proven in TC_CPUR_041/075/078) clicks Save until the next bill's Select Party.
 async function savePurchase(app: App) {
-  await app.press('F10');
-  await app.sleep(2.5);
-  await app.press('F10', { unlessText: 'Bill Adjustment' });
-  await app.sleep(2);
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.click('xpath=//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
+  await pur.savePurchaseBill(app);
   await app.waitText('Select Party');
   await app.press('Escape');
   await app.sleep(1.5);
@@ -107,12 +104,14 @@ async function askDelete(app: App, inv: string) {
 }
 
 async function paymentList(app: App) {
+  // live 19-Dec-2026 (run 2, fail_step_168): Ctrl+F2 opens a NEW Payment Voucher, not the list, and Esc did not leave it.
+  // Side-menu route of tests/accounting/TC_CACC_162 (live-proven): Purchase (folds the others) > Accounting Trans. > Payment.
   await home(app);
-  await app.press('Control+F2');
-  await app.waitText('Payment Voucher');
-  await app.press('Escape', { ifText: 'Ledger Master' });
-  await app.click('button[id^=btnEsc][title=Close] >> visible=true', { optional: true, unlessText: 'Payment Voucher List' });
-  await app.click('#btnYes', { optional: true, insideModal: true });
+  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]', { note: 'Side menu: Purchase (folds other groups)' });
+  await app.sleep(2);
+  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-4-")][contains(normalize-space(.),"Accounting Trans")]', { note: 'Side menu: Accounting Trans.' });
+  await app.sleep(2);
+  await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Payment"]', { note: 'Accounting Trans. > Payment' });
   await app.waitText('Payment Voucher List');
   await app.sleep(3);
 }
@@ -183,14 +182,21 @@ test('Adjusted purchase bill cannot be deleted → QA GST Billing General → pu
   await purchaseList(app);
   await app.assertVisible(`xpath=${purchaseRow('QA076-{now}')}`);
   // Remove the adjustment: delete the payment voucher
+  // live 19-Dec-2026 (run 3): an earlier failed run had left its own QA_Supplier_Reg 784.00 payment; the first matching
+  // row was that old one, so this run's bill stayed adjusted and its delete was refused again. Every QA_Supplier_Reg
+  // 784.00 payment is a voucher made by this script (784 = 7 x 100 + 12%), so all of them are deleted (each logged),
+  // which removes this run's adjustment whatever the row order.
   await paymentList(app);
-  await app.click(`xpath=${payRow}//div[@col-id="tmp_LedgerName" or @col-id="LedgerName"]`, { optional: true });
-  await app.click(`xpath=${payRow}//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]`);
-  await app.sleep(2);
-  await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { insideModal: true });
-  await app.sleep(2);
-  await app.clickText('Yes', { insideModal: true });
-  await app.sleep(4);
+  for (let k = 0; k < 6 && (await app.page.locator(`xpath=${payRow}`).count()) > 0; k++) {
+    await app.note(`Delete test payment ${k + 1}: ${((await app.page.locator(`xpath=${payRow}`).innerText().catch(() => '')) || '').replace(/\s+/g, ' ').slice(0, 120)}`);
+    await app.click(`xpath=${payRow}//div[@col-id="tmp_LedgerName" or @col-id="LedgerName"]`, { optional: true });
+    await app.click(`xpath=${payRow}//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]`);
+    await app.sleep(2);
+    await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { insideModal: true });
+    await app.sleep(2);
+    await app.clickText('Yes', { insideModal: true });
+    await app.sleep(4);
+  }
   // Now the bill can be deleted
   await askDelete(app, 'QA076-{now}');
   await purchaseList(app);

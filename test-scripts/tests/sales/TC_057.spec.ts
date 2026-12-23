@@ -1,4 +1,5 @@
 // TC_057: Bill Discount 1 & 2 Validation In Inclusive GST → Enable Inclusive GST → Apply Bill Discount 1 & 2 → Validate Invoice Amount
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Failed – Inclusive bill calculation shows an incorrect second discount (approximately ₹1.79 instead of ₹17.90). Investigate the Bill Discount 1/2 calculation sequence.
 // Source YAML: test-cases/saved/TC_057.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:bill-discount.spec.ts, priority-medium, app-defect?

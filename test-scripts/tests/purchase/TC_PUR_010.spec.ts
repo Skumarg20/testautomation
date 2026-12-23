@@ -1,84 +1,91 @@
-// TC_PUR_010: After selecting Item
-// Source YAML: test-cases/library/purchase.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: imported, trade:chemist, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Source: ai-projects e2e/scenarios/manual-sale-purchase.md PC-014 (Purchase checklist row 14)
-//   - Group: Batch and expiry
-//   - Needs: chemist account
-// Expected:
-//   - Focus goes to batch cell user can enter batch name
-// Destructive: yes
-// spec-hash: 5623a2aca5eff9ab
+// TC_PUR_010: After selecting Item   (P2; Purchase checklist row 14, PC-014)
+// Source: test-cases/library/purchase.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 from the sheet steps; NOT run yet. The old AI script (never run) is overwritten.
+// Selectors: purchase bill steps of lib/purchaseSteps.ts (newPurchaseBill, pickParty, billHeader, pickItem, leaveBill) and
+// lib/testData.pickOrCreateSupplier; the batch cell #txt-batchLinkID-0 right after the item from purchase/TC_PUR_013
+// (passed 18-Nov-2026, QA GST Chemist: item -> batch -> expiry -> qty).
+// Test data the script makes itself: a NEW supplier QA_Supp_PUR010_<time> (created in Select Party) for the sheet's
+// QA_Supplier_Reg; QA_Item_GST12 is created by lib/testData.ensureItem when the company does not have it.
+// Data notes: company QA Chemist (the YAML's use_company). An Invoice No. QA010_<time> is typed to reach the grid (and to
+// check that nothing is saved). The batch name gets a run suffix (QAB010<nnnn>) so it is always a new batch.
+// Not destructive: the bill is closed with Esc, unsaved.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as pur from '../../lib/purchaseSteps';
+import { ensureItem, itemStock, pickOrCreateSupplier } from '../../lib/testData';
+const COMPANY = 'QA Chemist';
+const ITEM = 'QA_Item_GST12';
 
-test('After selecting Item → in QA Chemist → pick QA_Supplier → pick QA_Item_GST12 → Focus goes to batch cell user can enter batch name', { tag: ['@TC_PUR_010', '@p2', '@purchase'] }, async ({ app }) => {
-  app.meta({ id: 'TC_PUR_010', createsData: false });
-  await app.useCompany('QA Chemist');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.press('Alt+p');
-  await app.sleep(2);
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
+// ---------------------------------------------------------------- local steps (lib/purchaseSteps, purchase/TC_PUR_013 passed 18-Nov-2026)
+
+/** id of the focused element ('' when none). */
+const focusId = (app: App) => app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || '').catch(() => '');
+
+/** Sheet steps 1-2: Purchase > Bill, Create/F2 ('Select Party'); the supplier (created when missing); Invoice No. `inv`
+ *  (needed to reach the grid, and to prove later that nothing was saved), Invoice Date; a pending window closed (Esc). */
+async function startBill(app: App, supplier: string, inv: string): Promise<void> {
+  await pur.newPurchaseBill(app);
+  await pickOrCreateSupplier(app, supplier);
+  await pur.billHeader(app, inv);
+}
+
+/** Item cell of row 1: Enter / Space opens 'Select Item'; `item` is taken. */
+async function itemCell(app: App, item: string): Promise<void> {
+  await app.press('Enter', { target: '#txt-itemLinkID-0', optional: true, unlessText: 'Select Item', note: 'Item cell: Enter' });
   await app.sleep(1.5);
-  await app.waitText('Select Party');
-  await app.sleep(1.5);
-  // Search QA_Supplier
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
+  await pur.pickItem(app, item);
+}
+
+/** Type `text` key by key into the focused cell (as a user does). */
+async function typeKeys(app: App, text: string, note: string): Promise<void> {
+  for (const ch of text) await app.press(ch, { note });
+}
+
+/** The bill `inv` is not in the Purchase Bill List (nothing saved). */
+async function notSaved(app: App, inv: string): Promise<void> {
+  await pur.purchaseBillList(app);
+  await app.fill('#SearchBox >> visible=true', inv.slice(0, 16), { optional: true, note: `Search ${inv}` });
   await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  // Enter manually (when asked)
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.fill('xpath=//input[starts-with(@id,"txtentryNo")]', 'QA-PUR-010-{now}');
-  await app.press('Enter');
-  await app.sleep(1);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Close a pending window if any
-  await app.press('Escape', { optional: true });
-  await app.sleep(1);
-  // Item list
-  await app.press('Space', { target: '#txt-itemLinkID-0', optional: true });
-  await app.waitText('Total no of items');
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.waitText('QA_Item_GST12');
-  await app.sleep(2);
-  // Pick QA_Item_GST12
-  await app.press('Enter', { target: 'input#searchItems', note: 'Pick QA_Item_GST12' });
-  await app.sleep(3);
-  // Cursor on Batch of the same line
-  await app.assertVisible('#txt-batchLinkID-0', { note: 'Cursor on Batch of the same line' });
-  await app.press('Q', { target: '#txt-batchLinkID-0' });
-  await app.press('A');
-  await app.press('B');
-  await app.press('0');
-  await app.press('1');
-  await app.press('0');
-  await app.sleep(1);
-  await app.screenshot('TC_PUR_010');
-  await app.cleanup(async () => {
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // exit without saving? -> Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Close button of the bill
-    await app.click('button[id^=btnEsc][title=Close] >> visible=true', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
+  expect(await app.page.locator(pur.billRow(inv)).count(), `nothing is saved: bill ${inv} is not in the list`).toBe(0);
+  await pur.home(app);
+}
+test('After selecting an item in a purchase bill → QA Chemist, new supplier → Item cell: QA_Item_GST12 → the cursor moves to the Batch cell of the same line → a batch name can be typed there → Esc: nothing saved',
+  { tag: ['@TC_PUR_010', '@p2', '@purchase', '@batch'] }, async ({ app }) => {
+  app.meta({ id: 'TC_PUR_010', createsData: false });
+  await app.useCompany(COMPANY);
+  const supplier = os.freshName('QA_Supp_PUR010');
+  const inv = os.freshName('QA010');
+  const batch = `QAB010${String(Date.now()).slice(-4)}`;
+  await ensureItem(app, ITEM);
+
+  await test.step('1. Open Purchase > Bill and press + (new bill)', async () => {
+    await pur.newPurchaseBill(app);
+  });
+
+  await test.step('2. Party: select QA_Supplier_Reg and press Enter; close any pending order/challan window with Esc', async () => {
+    await pickOrCreateSupplier(app, supplier);
+    await pur.billHeader(app, inv);
+  });
+
+  await test.step('3. On the Item cell of row 1 press Enter, search QA_Item_GST12 in the item window and select it', async () => {
+    await itemCell(app, ITEM);
+  });
+
+  await test.step('4. Look at which grid cell holds the cursor', async () => {
+    await app.sleep(1);
+    const id = await focusId(app);
+    await app.note(`Focused element: #${id}`);
+    expect(id, 'after the item is selected the cursor is in the Batch cell of the same line (batch input open)').toBe('txt-batchLinkID-0');
+  });
+
+  await test.step('5. Type a batch name, e.g. QAB010', async () => {
+    await typeKeys(app, batch, `Batch ${batch}`);
+    await app.assertValue('#txt-batchLinkID-0', batch, { note: 'the batch name can be typed in the Batch cell' });
+  });
+
+  await test.step('6. Close the bill with Esc without saving', async () => {
+    await pur.leaveBill(app);
+    await notSaved(app, inv);
   });
 });

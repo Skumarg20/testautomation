@@ -10,6 +10,7 @@
 // Destructive: yes
 // spec-hash: 5e1ed94dee9dc5af
 import { test, expect } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
 
 test('Saved bill appears in /purchase/purchasebook/bill with Invoice No., supplier, a… → in QA Computer Hardware → pick QA_Item_GST12 → save → Amount equals bill value', { tag: ['@TC_PUR_068', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_PUR_068', verifiedOn: '2026-11-20', createsData: true });
@@ -22,7 +23,7 @@ test('Saved bill appears in /purchase/purchasebook/bill with Invoice No., suppli
   await app.waitText('Select Party');
   await app.sleep(2);
   // QA_Supplier balance before (Cr)
-  await app.readValue('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id][normalize-space()="QA_Supplier"]]//div[@col-id="0"]', 'bal', { note: 'QA_Supplier balance before (Cr)' });
+  const balBefore = await app.readValue('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id][normalize-space()="QA_Supplier"]]//div[@col-id="0"]', 'bal', { note: 'QA_Supplier balance before (Cr)' });
   // Supplier QA_Supplier
   await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
   await app.press('Enter');
@@ -78,17 +79,14 @@ test('Saved bill appears in /purchase/purchasebook/bill with Invoice No., suppli
   await app.press('Enter');
   await app.waitText('Bill Adjustment');
   await app.sleep(1);
-  // Bill Adjustment: Save
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { insideModal: true });
+  // Bill Adjustment: Save, then Proceed / Mode Of Payment only when asked (as TC_PUR_067, 19-Dec-2026); the save is
+  // proven by its toast: a 'Select Party' list also opens over Mode Of Payment, so it is not a proof of the save
+  const said = await pur.saveFromBillAdjustment(app);
+  await app.note(`Save: ${said || '(no toast)'}`);
+  expect(said, 'the purchase bill is saved').toMatch(/Purchase Bill Saved Successfully/i);
+  // Saved: a new purchase bill may open (live 19-Dec-2026 run 1, QA Computer Hardware: it did not; the toast above is the
+  // proof of the save). Give it a moment, do not require it.
   await app.sleep(3);
-  // Amount to New Ref -> Proceed (when asked)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  // Bill Adjustment (New Ref): Save
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(4);
-  // Saved: a new purchase bill opens
-  await app.waitText('Select Party');
   await app.cleanup(async () => {
     // Esc: leave the bill (or close a popup/panel)
     await app.press('Escape');
@@ -143,7 +141,12 @@ test('Saved bill appears in /purchase/purchasebook/bill with Invoice No., suppli
   await app.waitText('Select Party');
   await app.sleep(2);
   // Supplier balance (payable, Cr) rose by the bill value 80
-  await app.assertVisible('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id][normalize-space()="QA_Supplier"]]//div[@col-id="0"][contains(translate(.,",",""),"{ctx.bal+80}")]', { note: 'Supplier balance (payable, Cr) rose by the bill value 80' });
+  // live 19-Dec-2026 (run 2): {ctx.bal+80} rendered with commas ('363,440.000 Cr') while the check strips the cell's commas
+  // ('3,63,440.000 Cr' -> '363440.000 Cr'), so it could never match. Compute the expected value without commas, same decimals.
+  const m = (balBefore || '').replace(/,/g, '').match(/([\d.]+)\s*(Cr|Dr)?/);
+  const dec = m && m[1].includes('.') ? m[1].split('.')[1].length : 2;
+  const balAfter = m ? `${(parseFloat(m[1]) + 80).toFixed(dec)} ${m[2] || 'Cr'}` : 'balance not read';
+  await app.assertVisible(`xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id][normalize-space()="QA_Supplier"]]//div[@col-id="0"][contains(translate(.,",",""),"${balAfter}")]`, { note: 'Supplier balance (payable, Cr) rose by the bill value 80' });
   await app.screenshot('TC_PUR_068');
   await app.cleanup(async () => {
     // Esc: leave the bill (or close a popup/panel)

@@ -1,158 +1,136 @@
-// TC_CACC_228: In a payment only the Dr party line opens bill adjustment
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p3
-// Tags: trade:all, accounting, outstanding, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Manual steps: Payment double entry -> Cr a Bill-by-Bill party (unusual refund) -> amount
-//   - KB: voucher-flow.md section 5 (for a payment voucher only the Dr side opens the popup; for other types both sides can)
-// Expected:
-//   - No bill adjustment opens on the Cr line of a payment; in a journal the Cr party line does open it
-// Destructive: yes
-// spec-hash: b94e8a4387123080
+// TC_CACC_228: In a payment only the Dr party line opens bill adjustment   (P3)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 over the old AI script (never run): it used the shared QA_Party_Debtor without making sure the
+// party is Bill By Bill with an open bill, and did not check the sheet's third expected result (Dr line in a payment).
+// Test data the script makes itself: a NEW Bill-By-Bill debtor per run (QA_Party_CACC_228_<time>) with one open credit
+// sale bill of ₹1,000 (QA_Item_Exempt 20 x 50, lib/outstandingSteps.saleBill, live-verified by FE_OS_004).
+// Data notes: company QA GST Billing General (the proven sale-bill data is there; the sheet allows any QA company).
+// Settings: Is double entry required = Yes (put back by the fixture after the test).
+// Destructive: saves one sale bill (left in place); the payment and the journal are cancelled with Esc, nothing else saved.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('In a payment only the Dr party line opens bill adjustment → in QA Billing General → set Is double entry required = Yes → No bill adjustment opens on the Cr line of a payment; in a journal th…', { tag: ['@TC_CACC_228', '@p3', '@accounting'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CACC_228', createsData: false });
-  await app.useCompany('QA Billing General');
-  await app.setSetting('Is double entry required = Yes');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Purchase (folds other groups)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Side menu: Accounting Trans.
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-4-")][contains(normalize-space(.),"Accounting Trans")]');
-  await app.sleep(2);
-  // Accounting Trans. > Payment
-  await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Payment"]');
-  // The list opens first
-  await app.waitText('Payment Voucher List');
+const LAST = '(//ngb-modal-window)[last()]';
+const CASH = 'Cash';
+
+async function pickLedger(app: App, name: string): Promise<void> {
+  await app.waitText('Ledger Master');
+  await app.sleep(1);
+  await app.fill(`xpath=${LAST}//input[@id="SearchBox"]`, name, { insideModal: true, note: `Search ${name}` });
+  await app.sleep(2.5);
+  await app.click(`xpath=${LAST}//div[@role="gridcell"][normalize-space()="${name}"]`, { insideModal: true, note: `Ledger ${name}` });
+  await app.press('Enter');
+  await app.sleep(2.5);
+}
+
+async function digits(app: App, sel: string, amount: number): Promise<void> {
+  await app.press('Control+A', { target: sel });
+  for (const ch of String(amount)) { await app.press(ch, { target: sel, note: `Amount ${amount}` }); await app.page.waitForTimeout(250); }
+}
+
+async function line(app: App, i: number, side: 'Dr' | 'Cr', ledger: string, amount: number): Promise<void> {
+  await app.press('Escape', { optional: true, ifText: 'Ledger Master', note: 'Close the account list to set Cr/Dr' });
+  await app.click(`xpath=(//div[@row-index="${i}"]//div[@col-id="creditOrDebit"])[1]`, { note: `Cr/Dr of line ${i + 1}` });
+  await app.press(side === 'Dr' ? 'D' : 'C', { note: side });
+  await app.press('Enter');
+  await app.sleep(1.5);
+  await app.press('Space', { optional: true, unlessText: 'Ledger Master', note: 'Open the ledger list' });
+  await pickLedger(app, ledger);
+  const col = side === 'Dr' ? 'drAmount' : 'crAmount';
+  await app.click(`xpath=(//div[@row-index="${i}"]//div[@col-id="${col}"])[1]`, { note: `${side} amount of line ${i + 1}` });
+  await app.sleep(1);
+  await digits(app, `#txt-${col}-${i}`, amount);
+  await app.press('Enter', { target: `#txt-${col}-${i}`, note: `${side} ${amount}` });
+}
+
+/** Is the Bill Adjustment window open within `ms`? */
+async function adjustmentOpens(app: App, ms = 5000): Promise<boolean> {
+  for (let t = 0; t < ms; t += 500) {
+    if (/Bill Adjustment/.test(await om.windowsText(app))) return true;
+    await app.page.waitForTimeout(500);
+  }
+  return /Bill Adjustment/.test(await om.windowsText(app));
+}
+
+async function newVoucher(app: App, screen: 'payment' | 'journal', title: string): Promise<void> {
+  await os.home(app);
+  await app.openScreen(screen, { note: `Accounting Trans. > ${title}` });
+  await app.waitText(`${title} Voucher List`);
   await app.sleep(3);
-  // Create
-  await app.press('F2');
-  await app.waitText('Payment Voucher');
+  await app.press('F2', { note: 'Create/F2' });
+  await app.waitText(`${title} Voucher`);
   await app.sleep(2);
-  // Switch to Double
-  await app.clickText('Double Entry');
-  await app.sleep(2);
-  // Date today
-  await app.assertValue('input[id^="txtEntryDate"]', '{today}');
-  await app.press('Enter', { target: 'input[id^="txtEntryDate"]' });
-  await app.press('Escape', { optional: true, ifText: 'Ledger Master' });
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="creditOrDebit"])[1]');
-  await app.press('C');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.press('Space', { optional: true, unlessText: 'Ledger Master' });
-  // Line 1 (Cr)
-  await app.waitText('Ledger Master');
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'QA_Party_Debtor', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Party_Debtor
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
-  await app.sleep(2.5);
-  // crAmount of line 1
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="crAmount"])[1]');
-  await app.sleep(1);
-  await app.press('Control+a', { target: '#txt-crAmount-0' });
-  await app.fill('#txt-crAmount-0', '200', { insideModal: true });
-  await app.assertValue('#txt-crAmount-0', '200');
-  await app.press('Enter', { target: '#txt-crAmount-0' });
-  await app.sleep(1.5);
-  await app.sleep(2);
-  // Payment: Cr party line opens no bill adjustment
-  await app.assertNoText('Bill Adjustment');
-  await app.screenshot('TC_CACC_228_pay');
-  await app.cleanup(async () => {
-    await app.press('Escape');
+}
+
+test('In a payment only the Dr party line opens bill adjustment → new Bill-By-Bill debtor with an open bill → Payment (double) Cr party 200: no Bill Adjustment → Journal Cr party 200: Bill Adjustment → Payment Dr party: Bill Adjustment',
+  { tag: ['@TC_CACC_228', '@p3', '@accounting', '@bill-adjustment'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CACC_228', createsData: true });
+  const party = os.freshName('QA_Party_CACC_228');
+
+  await test.step('Precondition: Double Entry Required = Yes; the test debtor is Bill By Bill with an open bill', async () => {
+    await app.useCompany(os.COMPANY);
+    await app.ensureSetting('Is double entry required = Yes');
+    const bill = await os.saleBill(app, party, 1000, { create: true });
+    expect(bill, 'the open bill of the test debtor is saved').toBeTruthy();
   });
-  await app.sleep(1.5);
-  await app.cleanup(async () => {
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step('1. Open Accounting Trans. > Payment > Create; switch the radio to Double.', async () => {
+    await newVoucher(app, 'payment', 'Payment');
+    await app.clickText('Double Entry', { note: 'Radio: Double' });
+    await app.sleep(2);
+    await app.assertVisible('[formcontrolname="voucherNo"]', { note: 'double entry: Voucher No. is shown' });
+    await app.press('Enter', { target: 'input[id^="txtEntryDate"]', optional: true, note: 'Date: today' });
   });
-  await app.sleep(1.5);
-  await app.cleanup(async () => {
-    await app.press('Escape', { optional: true });
+
+  await test.step('2. Line 1: choose Cr and QA_Party_Debtor, Amount 200, press Enter.', async () => {
+    await line(app, 0, 'Cr', party, 200);
   });
-  await app.sleep(1);
-  await app.cleanup(async () => {
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step('3. Look whether the Bill Adjustment window opens.', async () => {
+    const opened = await adjustmentOpens(app);
+    await app.screenshot('TC_CACC_228_payment_cr');
+    expect(opened, 'Payment: no bill adjustment opens on the Cr party line').toBe(false);
   });
-  await app.sleep(2);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Purchase (folds other groups)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Side menu: Accounting Trans.
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-4-")][contains(normalize-space(.),"Accounting Trans")]');
-  await app.sleep(2);
-  // Accounting Trans. > Journal
-  await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Journal"]');
-  // The list opens first
-  await app.waitText('Journal Voucher List');
-  await app.sleep(3);
-  // Create
-  await app.press('F2');
-  await app.waitText('Journal Voucher');
-  await app.sleep(2);
-  // Date today
-  await app.assertValue('input[id^="txtEntryDate"]', '{today}');
-  await app.press('Enter', { target: 'input[id^="txtEntryDate"]' });
-  // Line 1 (Dr)
-  await app.waitText('Ledger Master');
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'Cash', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick Cash
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="Cash"]', { insideModal: true, note: 'Pick Cash' });
-  await app.press('Enter');
-  await app.sleep(2.5);
-  // drAmount of line 1
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="drAmount"])[1]');
-  await app.sleep(1);
-  await app.press('Control+a', { target: '#txt-drAmount-0' });
-  await app.fill('#txt-drAmount-0', '200', { insideModal: true });
-  await app.assertValue('#txt-drAmount-0', '200');
-  await app.press('Enter', { target: '#txt-drAmount-0' });
-  await app.sleep(1.5);
-  await app.press('Enter', { optional: true });
-  // Line 2 (Cr)
-  await app.waitText('Ledger Master');
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'QA_Party_Debtor', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Party_Debtor
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
-  await app.sleep(2.5);
-  await app.press('Enter', { optional: true });
-  // Journal: Cr party line opens bill adjustment
-  await app.waitText('Bill Adjustment');
-  await app.screenshot('TC_CACC_228_jv');
-  await app.cleanup(async () => {
-    await app.press('Escape');
+
+  await test.step('4. Press Esc to cancel the payment.', async () => {
+    await os.home(app);
   });
-  await app.sleep(1.5);
-  await app.cleanup(async () => {
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step('5. Open Accounting Trans. > Journal > Create.', async () => {
+    await newVoucher(app, 'journal', 'Journal');
+    await app.press('Enter', { target: 'input[id^="txtEntryDate"]', optional: true, note: 'Date: today' });
   });
-  await app.sleep(1.5);
-  await app.cleanup(async () => {
-    await app.press('Escape', { optional: true });
+
+  await test.step('6. Line 1: Dr Cash 200; Line 2: Cr QA_Party_Debtor 200, press Enter.', async () => {
+    await line(app, 0, 'Dr', CASH, 200);
+    await app.sleep(2);
+    await line(app, 1, 'Cr', party, 200);
   });
-  await app.sleep(1);
-  await app.cleanup(async () => {
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
+
+  await test.step('7. Look whether the Bill Adjustment window opens.', async () => {
+    const opened = await adjustmentOpens(app, 8000);
+    await app.screenshot('TC_CACC_228_journal_cr');
+    expect(opened, 'Journal: the Cr party line does open the bill adjustment').toBe(true);
   });
-  await app.sleep(2);
+
+  await test.step('8. Press Esc to cancel.', async () => {
+    await os.home(app);
+  });
+
+  await test.step('Expected 3: A Dr party line in a payment (normal case) does open it (Payment > Create, Dr the party 200, Enter; Esc)', async () => {
+    await newVoucher(app, 'payment', 'Payment');
+    await app.clickText('Double Entry', { note: 'Radio: Double' });
+    await app.sleep(2);
+    await app.press('Enter', { target: 'input[id^="txtEntryDate"]', optional: true, note: 'Date: today' });
+    await line(app, 0, 'Dr', party, 200);
+    const opened = await adjustmentOpens(app, 8000);
+    await app.screenshot('TC_CACC_228_payment_dr');
+    expect(opened, 'Payment: the Dr party line opens the bill adjustment').toBe(true);
+    await os.home(app);
+  });
+
+  await os.home(app);
 });

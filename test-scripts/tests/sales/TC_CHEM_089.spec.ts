@@ -13,6 +13,10 @@
 // spec-hash: 5088ec94dc08bf5f
 import { test, expect } from '../../lib/fixtures';
 
+// 16-Dec-2026 sheet-step conversion: NOT converted (no recorded way to create an M.R. master or link it to a party). This old AI script (never run) is kept but
+// switched off so it can never run by mistake; see artifacts/convert/REPORT.md.
+test.fixme(true, 'no recorded way to create an M.R. master or link it to a party');
+
 test('Pick M.R. From = Master: MR is taken from the selected party ledger → in QA Billing General → set M.R.Master = Yes → pick QA_Pg_20 → set M.R.Master = No → MR field shows QA_MR_A automatically', { tag: ['@TC_CHEM_089', '@p2', '@sales'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_089', createsData: false });
   await app.useCompany('QA Billing General', { preconds: ['Pick M.R. From = Master'] });

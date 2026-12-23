@@ -1,81 +1,56 @@
-// TC_CACC_134: Bill-time payment above the bill amount shows 'Please Enter less then Bill amount'
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p2
-// Tags: trade:all, accounting, sales, negative, ai-script, not-run-yet, conf:high
-// Preconditions:
-//   - Settings: Control Room > Mode of Payment required in Sale = Yes (crawl: Yes)
-//   - Manual steps: sale bill of 500 -> Mode Of Payment -> Cash Account 600
-//   - KB: global.ts AlertMsg.BilAmountPayment, modeofpayment.component.ts:527 (via e2e_scripts outstanding-advance.md)
-// Expected:
-//   - Message 'Please Enter less then Bill amount'; not saved
-// Destructive: yes
-// spec-hash: 4a5492ad64d65862
+// TC_CACC_134: Bill-time payment above the bill amount shows 'Please Enter less then Bill amount'   (P2)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Replaces the old AI script (never run). Built on the proven sale
+// bill steps (lib/outstandingSteps.ts) and the Mode Of Payment window steps of lib/outstandingMoreSteps.ts (mopOpen /
+// mopCash: FE_OS_020 passed live with the same window).
+// Company: QA GST Billing General (os.COMPANY: where those steps ran; the sheet says QA Billing General).
+// Control Room 'Mode of Payment required in Sale' (select#ddl3083) is set to Yes (QA value Yes); the fixture puts it back.
+// Test data the script makes itself: a NEW Bill-By-Bill debtor per run (QA_Party_CACC_134_<time>) for QA_Party_Debtor;
+// the item is QA_Item_Exempt (0% GST, rate 50, found live) so the Bill Amount is exactly 10 x 50 = 500 (QA_Item_GST12
+// would add GST).
+// Destructive: changes a setting (put back) and creates a party; the bill is NOT saved (left with Esc).
 import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('Bill-time payment above the bill amount shows \'Please Enter less then Bill amou… → in QA Billing General → Message \'Please Enter less then Bill amount\'; not saved', { tag: ['@TC_CACC_134', '@p2', '@accounting'] }, async ({ app }) => {
+test('Bill-time payment above the bill amount shows \'Please Enter less then Bill amount\'',
+  { tag: ['@TC_CACC_134', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'TC_CACC_134', createsData: true });
-  await app.useCompany('QA Billing General', { preconds: ['Mode of Payment required in Sale = Yes'] });
-  // Precondition: Mode of Payment required in Sale = Yes
-  await app.ensureSetting('Mode of Payment required in Sale = Yes', { optionalEnv: true });
-  // MOP window on save
-  await app.setSetting('Mode of Payment required in Sale = Yes');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // New sale bill (Cash Account)
-  await app.openScreen('sale_bill');
-  // Close the Set Transaction Preferences popup
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  // Product cell opens Select Item
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]', { note: 'Product cell opens Select Item' });
-  await app.waitText('Total no of items');
-  await app.sleep(2);
-  await app.clickText('QA_Item_GST12', { insideModal: true });
-  await app.press('Enter');
-  // Qty 3 x 100 = 300
-  await app.press('3', { target: '#txt-quantity-0' });
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.press('Enter', { target: '#txt-discount1-0' });
-  await app.sleep(1.5);
-  // Bill Amount 300.00
-  await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(.,"300.00")]');
-  // Leave the grid
-  await app.clickText('Bill No.');
-  // Save (first F10 stops on Mobile No.)
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10');
-  await app.waitText('Mode Of Payment');
-  // Cash Account amount
-  await app.click('xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id="amount"]', { insideModal: true });
-  // Cash 400 > bill 300
-  await app.fill('#txt-amount-0', '400', { insideModal: true });
-  await app.press('Enter', { target: '#txt-amount-0' });
-  await app.sleep(1);
-  // SAVE (if the message did not show on Enter)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { optional: true, insideModal: true });
-  await app.waitText('Please Enter less then Bill amount');
-  // Bill not saved
-  await app.assertNoText('Sale Bill Saved Successfully');
-  // Mode Of Payment window stays open
-  await app.assertVisible('#txt-amount-0');
-  await app.screenshot('TC_CACC_134');
-  await app.cleanup(async () => {
-    // Close Mode Of Payment
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Close the unsaved bill
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    // Transaction data will be loss? Yes (only when a new empty form is open)
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Restore
-    await app.setSetting('Mode of Payment required in Sale = No');
+  const party = os.freshName('QA_Party_CACC_134');
+  let said = '';
+
+  await test.step('1. Log in and open the company QA Billing General', async () => {
+    await app.useCompany(os.COMPANY);
+    await app.setSetting('Mode of Payment required in Sale = Yes');
   });
+
+  await test.step(`2. Open Sale > Bill, Party ${party}`, async () => {
+    await os.newSaleBill(app);
+    await os.createParty(app, party);
+    await app.assertValue('[formcontrolname="ledgerName"]', party, { note: `Party is ${party}` });
+  });
+
+  await test.step('3. Load the item with qty / rate so the Bill Amount is 500', async () => {
+    await os.itemLine(app, 500);   // checks Invoice Value 500.00
+  });
+
+  await test.step("4. Press F10 / End: the 'Mode Of Payment' window opens", async () => {
+    await om.mopOpen(app);
+  });
+
+  await test.step('5. In the Cash Account amount cell type 600 and press Enter / SAVE', async () => {
+    const toasts = os.watchToasts(app);
+    await om.mopCash(app, 600);
+    await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { insideModal: true, optional: true, unlessText: 'less then Bill amount', note: 'SAVE in Mode Of Payment' });
+    for (let t = 0; t < 12 && !/less then/i.test(await toasts()); t++) await app.sleep(0.5);
+    said = `${await toasts()} ${await om.windowsText(app)}`.replace(/\s+/g, ' ');
+    await app.note(`Cash 600 on a 500 bill: ${said}`);
+    await app.screenshot('TC_CACC_134_600');
+    expect(said, "message 'Please Enter less then Bill amount'").toMatch(/Please Enter less then Bill amount/i);
+    expect(said, 'the bill is not saved').not.toMatch(/Sale Bill Saved Successfully/i);
+    await app.click('ngb-modal-window #btnYes >> visible=true', { optional: true, insideModal: true, ifText: 'less then Bill amount', note: 'OK on the message' });
+    expect(await app.page.locator('.modal.show #txt-amount-0').count(), 'the Mode Of Payment window stays open').toBeGreaterThan(0);
+  });
+
+  await os.home(app);   // Esc; 'Transaction data will be loss' Yes: nothing saved
 });

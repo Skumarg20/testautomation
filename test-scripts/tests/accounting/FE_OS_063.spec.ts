@@ -16,9 +16,14 @@ test('Patient receipt by mobile → Manage Patient/Customer Wise Outstanding = Y
   await app.useCompany(rs.CHEMIST);
   await app.ensureSetting('Manage Patient/Customer Wise Outstanding = Yes');
   const party = os.freshName('QA_Party_OS_063');
-  const b1 = await rs.chemistBill(app, party, 1, { create: true });
-  const b2 = await rs.chemistBill(app, party, 2);
-  const mobile = await rs.patientMobile(app);
+  // live 22-Dec-2026 (FE_OS_063-3): with the shared 'Sample Patient' the bills went to Sample Ledger (the patient's
+  // party), so the receipt of QA_Party_OS_063 had no bills and its mobile 9999999999 was 'Not Found' (screenshot
+  // FE_OS_063_patient_bills). The run's own patient is used and the party is set again after it (as FE_OS_065).
+  const patient = os.freshName('QA_PAT_OS063');
+  await rs.ensurePatient(app, patient);
+  const b1 = await rs.chemistBillFor(app, party, patient, 1, { create: true });
+  const b2 = await rs.chemistBillFor(app, party, patient, 2);
+  const mobile = await rs.patientMobile(app, patient);
   expect(mobile, 'patient mobile known').toMatch(/^\d{10}$/);
 
   // 1. Receipt -> amount -> Bill Adjustment -> mobile search -> Enter -> tick one bill -> Save

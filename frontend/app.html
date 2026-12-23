@@ -2090,7 +2090,7 @@ async function openCase(el) {
         ${needsFixBlock(d)}${verBlock(d)}
         <div class="cs-paper"><b>${esc(d.id)} · ${esc(d.name)}</b>
           ${d.detail && d.detail.preconditions.length ? `<h4>Before you start</h4>${liOf(d.detail.preconditions)}` : ''}
-          <h4>Test steps</h4><ol>${d.text_steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+          <h4>Test steps</h4>${d.detail && d.detail.steps && d.detail.steps.length ? `<ol>${d.detail.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` + (d.steps.length ? `<details class="cs-more"><summary>Automation steps (${d.steps.length}) – what the robot does</summary><ol>${d.text_steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '') : `<ol>${d.text_steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`}
           <h4>Expected result</h4>${liOf(d.detail ? d.detail.expected : d.expected)}
           ${d.detail && d.detail.refs.length ? `<details class="cs-more"><summary>Where this is in the code / docs</summary>${liOf(d.detail.refs)}</details>` : ''}
           ${d.detail ? `<p class="hint" style="margin:6px 0 0">${d.detail.checked_live ? 'Steps checked in the live app' : 'Steps written from the code, specs and docs: not yet checked in the live app'}${d.detail.updated ? ' · ' + esc(d.detail.updated) : ''}</p>` : ''}</div>

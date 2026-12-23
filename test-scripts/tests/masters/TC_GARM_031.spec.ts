@@ -12,6 +12,10 @@
 // spec-hash: 065a9746d87ebfda
 import { test, expect } from '../../lib/fixtures';
 
+// 16-Dec-2026 sheet-step conversion: NOT converted (it changes Barcode Management settings (one-way) - needs a QA company made for it). This old AI script (never run) is kept but
+// switched off so it can never run by mistake; see artifacts/convert/REPORT.md.
+test.fixme(true, 'it changes Barcode Management settings (one-way) - needs a QA company made for it');
+
 test('Generate Barcode on Create Item follows Barcode Numbering Style (Automatic / Ma… → in QA Garment → The dropdown default matches the Control Room style; with Barcode Req…', { tag: ['@TC_GARM_031', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_GARM_031', createsData: false });
   await app.useCompany('QA Garment', { preconds: ['Barcode Numbering Style = Automatic'] });

@@ -1,163 +1,213 @@
-// TC_CMAS_060: Set Min Qty, Max Qty, Reorder Days and Reorder Qty on an item
-// Source YAML: test-cases/trades/common_masters_admin.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: masters   Priority: p2
-// Tags: trade:all, positive, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Data: item QA_Item_MinMax
-//   - Manual steps: Item list -> QA_Item_MinMax -> Edit -> Advance Info -> Quantity -> Min 2, Max 100, Reorder Days 10, Reorder Qty 10 -> Update
-//   - KB: careportal:297130, careportal:296541
-// Expected:
-//   - Values are saved and shown on reopening
-// Destructive: yes
-// spec-hash: dc100141ed47389d
+// TC_CMAS_060: Set Min Qty, Max Qty, Reorder Days and Reorder Qty on an item   (P2)
+// Source: test-cases/trades/common_masters_admin.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Replaces the old AI script (never run): it typed the tax category key by key (live 15-Dec-2026 that picked a wrong
+// category) and reused the fixed name QA_Itm_060.
+// Test data the script makes itself: a NEW item QA_Item_MinMax_060_<time> (the sheet's QA_Item_MinMax; Product, Unit 1st
+// PCS, HSN/SAC, Tax Category, Company Others), keyed as lib/testData.ensureItem (live 15-Dec-2026).
+// Screens: Advance Info = checkbox #moreInfo, then its tab 'Quantity' (masters/TC_CMAS_059); the four boxes by their form
+// controls MinimumQuantity / MaximumQuantity / ReorderDays / ReorderQuantity (backend/knowledge/inventory.yaml).
+// Company: QA Billing General (sheet).
+// Expected (sheet): toast 'Record updated successfully'; on reopening Minimum Qty 2, Maximum Qty 100, Reorder Days 10,
+// Reorder Qty 10.
+// Destructive: creates an item; it is deleted at the end.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('Set Min Qty, Max Qty, Reorder Days and Reorder Qty on an item → in QA Billing General → pick QA_Itm_060 → save → Values are saved and shown on reopening', { tag: ['@TC_CMAS_060', '@p2', '@masters'] }, async ({ app }) => {
+const COMPANY = 'QA Billing General';
+const halt = (app: App) => { if (app.pendingFailure) throw app.pendingFailure; };
+const BOX = (c: string) => `#${c}, [formcontrolname="${c}"]`;
+const WANT: [string, string, number][] = [
+  ['MinimumQuantity', 'Minimum Qty', 2], ['MaximumQuantity', 'Maximum Qty', 100],
+  ['ReorderDays', 'Reorder Days', 10], ['ReorderQuantity', 'Reorder Qty', 10],
+];
+
+test('Set Min Qty, Max Qty, Reorder Days and Reorder Qty on an item → Modify Item > Advance Info > Quantity: Min 2, Max 100, Reorder Days 10, Reorder Qty 10 → F10 → Record updated successfully → reopened shows the four values',
+  { tag: ['@TC_CMAS_060', '@p2', '@masters', '@item'] }, async ({ app }) => {
   app.meta({ id: 'TC_CMAS_060', createsData: true });
-  await app.useCompany('QA Billing General');
-  await app.press('Alt+h');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Item list
-  await app.press('Alt+i');
+  const item = os.freshName('QA_Item_MinMax_060');
+  let said = '';
+
+  try {
+    await test.step('1. Log in as an Admin user (all Master rights) and open the company QA Billing General', async () => {
+      await app.useCompany(COMPANY);
+      await createItem(app, item);   // precondition: the item exists
+    });
+
+    await test.step('2-3. Press Alt+I; type QA_Item_MinMax in the search box and click its row; press F3 (Modify Item opens)', async () => {
+      await openItem(app, item);
+      await app.assertValue('#txtProduct', item);
+    });
+
+    await test.step('4. Open Advance Info > Quantity', async () => {
+      await advanceTab(app, 'Quantity');
+    });
+
+    await test.step('5. Minimum Qty: 2; Maximum Qty: 100; Reorder Days: 10; Reorder Qty: 10', async () => {
+      for (const [c, label, v] of WANT) {
+        await app.press('Control+a', { target: BOX(c) });
+        await app.fill(BOX(c), v, { note: `${label} ${v}` });
+      }
+    });
+
+    await test.step('6. Press F10 (Update)', async () => {
+      said = await saveItem(app, 'F10');
+      await app.note(`Update: ${said}`);
+      halt(app);
+      expect(said, "toast 'Record updated successfully'").toMatch(/Record updated successfully/i);
+      await os.home(app);
+    });
+
+    await test.step('7. Reopen the item with F3 and go to Advance Info > Quantity', async () => {
+      await openItem(app, item);
+      await advanceTab(app, 'Quantity');
+      await app.screenshot('TC_CMAS_060_reopened');
+      halt(app);
+      for (const [c, label, v] of WANT) {
+        const got = await app.page.locator(BOX(c)).first().inputValue().catch(() => '(no box)');
+        expect(os.num(got), `on reopening: ${label} ${v} (box shows '${got}')`).toBe(v);
+      }
+      await os.home(app);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await deleteItem(app, item);
+      await os.home(app);
+    });
+  }
+});
+// ------------------------------------------------------------------------------------------------ local steps (items)
+
+const SEARCH = 'input[placeholder="Search here.."]';
+const ITEM_ROW = (n: string) => `//div[@role="row"][.//div[@col-id="Product"][normalize-space()="${n}"]]`;
+const SAVE_BTN = 'xpath=//button[contains(normalize-space(.),"Save")]';
+
+/** Dashboard, then Alt+I: the 'Item List'. */
+async function itemList(app: App): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+i', { note: 'Item List (Alt+I)' });
   await app.waitText('Item List');
-  // Create/F2
-  await app.press('F2');
+  await app.sleep(2);
+}
+
+async function searchItem(app: App, name: string): Promise<void> {
+  await app.fill(SEARCH, name, { note: `Search ${name}` });
+  await app.sleep(3);
+}
+
+/** Rows of the open Item List whose Product is `name`. */
+async function itemRows(app: App, name: string): Promise<number> {
+  return app.page.locator(`xpath=${ITEM_ROW(name)}`).count().catch(() => 0);
+}
+
+/** Item List -> F2: an empty 'Create Item'. */
+async function newItemForm(app: App): Promise<void> {
+  await itemList(app);
+  await app.press('F2', { note: 'Create/F2' });
   await app.waitText('Create Item');
   await app.sleep(3);
-  // Product
-  await app.fill('#txtProduct', 'QA_Itm_060');
-  // Unit 1st
-  await app.click('#unit');
+}
+
+/** Item List: search `name`, click its row, F3: 'Modify Item'. */
+async function openItem(app: App, name: string): Promise<void> {
+  await itemList(app);
+  await searchItem(app, name);
+  await app.click(`xpath=${ITEM_ROW(name)}//div[@col-id="Product"]`, { note: `Row ${name}` });
+  await app.press('F3', { note: 'F3 (Modify Item)' });
+  await app.waitText('Modify Item');
+  await app.sleep(2);
+}
+
+/**
+ * The mandatory Create Item fields, keyed as lib/testData.ensureItem does (live 15-Dec-2026): Product, Unit 1st PCS,
+ * the first HSN/SAC, a tax category from its list (Space + Enter), Company Others from 'Select Agency' (unless
+ * `company` is false).
+ */
+async function basicFields(app: App, name: string, company = true): Promise<void> {
+  const code = app.page.locator('#txtItemCode');
+  if ((await code.isVisible().catch(() => false)) && !(await code.inputValue().catch(() => ''))) {
+    await app.fill('#txtItemCode', name.slice(0, 20), { note: 'Item Code (shown by the company setting)' });
+  }
+  await app.fill('#txtProduct', name, { note: `Product ${name}` });
+  await app.click('#unit', { note: 'Unit 1st' });
   await app.sleep(1);
-  // PCS
-  await app.press('P');
-  await app.press('C');
-  await app.press('S');
+  for (const k of 'PCS') await app.press(k);
   await app.sleep(2);
   await app.press('Enter');
   await app.sleep(1);
   await app.assertValue('#unit', 'PCS');
-  // Unit in Decimal
-  await app.press('Enter');
+  await app.click('#hsn', { note: 'HSN/SAC' });
   await app.sleep(1);
-  // Cursor on HSN/SAC
-  await app.assertVisible('#hsn:focus');
-  // HSN list
+  await app.press('Space', { note: 'HSN list (SpaceBar)' });
+  await app.sleep(2);
+  await app.press('Enter', { note: 'Take the first HSN' });
+  await app.sleep(1.5);
+  await app.press('Space', { note: 'Tax Category list' });
+  await app.sleep(2);
+  await app.press('Enter', { note: 'Take a tax category' });
+  await app.sleep(1.5);
+  if (!company) return;
+  await app.click('#txtcompName', { note: 'Company' });
   await app.press('Space');
-  await app.sleep(2);
-  // Take 12345678
-  await app.press('Enter');
+  await app.waitText('Select Agency');
   await app.sleep(1.5);
-  await app.assertValue('#hsn', '12345678');
-  // Tax Category: GST Sale - 12%
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press(' ');
-  await app.press('S');
-  await app.press('a');
-  await app.press('l');
-  await app.press('e');
-  await app.press(' ');
-  await app.press('-');
-  await app.press(' ');
-  await app.press('1');
-  await app.press('2');
+  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox" or contains(@placeholder,"Search")]', 'Others', { insideModal: true });
   await app.sleep(2);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.assertValue('#taxxCategory', 'GST Sale - 12%');
-  // Cursor on Company
-  await app.assertVisible('#txtcompName:focus');
-  // Company: Others
-  await app.press('O');
-  await app.press('t');
-  await app.press('h');
-  await app.sleep(2);
+  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Others"]', { insideModal: true, note: 'Others' });
   await app.press('Enter');
   await app.sleep(1.5);
   await app.assertValue('#txtcompName', 'Others');
-  // F10 Save
-  await app.click('xpath=//button[contains(normalize-space(.),"Save")]');
-  // Saved: asks whether to add opening stock
-  await app.waitText('Do you want to add item Opening', { note: 'Saved: asks whether to add opening stock' });
-  // No opening stock
+}
+
+/** Click Save (F10) on Create Item; the toasts and windows seen in the next 8 s. */
+async function saveItem(app: App, how: 'click' | 'F10' = 'click'): Promise<string> {
+  const toasts = os.watchToasts(app);
+  if (how === 'click') await app.click(SAVE_BTN, { note: 'Save (F10)' });
+  else await app.press('F10', { note: 'F10' });
+  for (let i = 0; i < 32 && !(await toasts()) && !(await os.seen(app, 'Do you want to add item Opening')); i++) await app.page.waitForTimeout(250);
+  await app.page.waitForTimeout(1500);
+  return `${await toasts()} ${(await om.windowsText(app)).replace(/\s+/g, ' ')}`.trim();
+}
+
+/** A new item `name` with the mandatory fields, saved without opening stock. */
+async function createItem(app: App, name: string): Promise<void> {
+  await newItemForm(app);
+  await basicFields(app, name);
+  await app.click(SAVE_BTN, { note: 'Save (F10)' });
+  await app.waitText('Do you want to add item Opening', { note: 'Saved: opening stock question' });
   await app.click('#btnNo', { insideModal: true, note: 'No opening stock' });
   await app.sleep(3);
-  // Leave the next blank Create Item form
-  await app.press('Escape', { optional: true });
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  // Item list
-  await app.press('Alt+i');
-  await app.waitText('Item List');
-  await app.sleep(2);
-  // Search
-  await app.fill('input[placeholder="Search here.."]', 'QA_Itm_060');
-  await app.sleep(3);
-  // Item is the selected first row
-  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][@row-index="0"]//div[normalize-space()="QA_Itm_060"]');
-  // F3 = Modify
-  await app.press('F3');
-  await app.waitText('Modify Item');
-  await app.sleep(2);
-  await app.assertValue('#txtProduct', 'QA_Itm_060');
-  // Advance Info
-  await app.clickText('Advance Info');
-  await app.sleep(1.5);
-  // Quantity section
-  await app.clickText('Quantity');
-  await app.sleep(1.5);
-  await app.fill('[formcontrolname="MinimumQuantity"]', '2');
-  await app.fill('[formcontrolname="MaximumQuantity"]', '100');
-  await app.fill('[formcontrolname="ReorderDays"]', '10');
-  await app.fill('[formcontrolname="ReorderQuantity"]', '10');
-  // Update
-  await app.press('F10');
-  // Toast Record updated successfully
-  await app.waitText('updated successfully');
-  await app.sleep(2);
-  // Item list
-  await app.press('Alt+i');
-  await app.waitText('Item List');
-  await app.sleep(2);
-  // Search
-  await app.fill('input[placeholder="Search here.."]', 'QA_Itm_060');
-  await app.sleep(3);
-  // Item is the selected first row
-  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][@row-index="0"]//div[normalize-space()="QA_Itm_060"]');
-  // F3 = Modify
-  await app.press('F3');
-  await app.waitText('Modify Item');
-  await app.sleep(2);
-  await app.assertValue('#txtProduct', 'QA_Itm_060');
-  await app.clickText('Advance Info');
-  await app.sleep(1.5);
-  await app.clickText('Quantity');
-  await app.sleep(1.5);
-  await app.assertValue('[formcontrolname="MinimumQuantity"]', '2');
-  await app.assertValue('[formcontrolname="MaximumQuantity"]', '100');
-  await app.assertValue('[formcontrolname="ReorderDays"]', '10');
-  await app.assertValue('[formcontrolname="ReorderQuantity"]', '10');
-  await app.screenshot('TC_CMAS_060');
-  await app.press('Escape');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.cleanup(async () => {
-    // Item list (clean-up)
-    await app.press('Alt+i');
-    await app.waitText('Item List');
+  await os.home(app);
+}
+
+/** Advance Info ticked, then its tab `tab` (Quantity / Other Info / Rate / Discount). */
+async function advanceTab(app: App, tab: string): Promise<void> {
+  if (!(await app.page.locator('#moreInfo').first().isChecked().catch(() => false))) {
+    await app.click('#moreInfo', { note: 'Advance Info' });
     await app.sleep(2);
-    await app.fill('input[placeholder="Search here.."]', 'QA_Itm_060');
-    await app.sleep(3);
-    // Click the row
-    await app.click('xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Itm_060"]]', { optional: true });
-    // Delete it (clean-up so the case can run again)
-    await app.click('xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="QA_Itm_060"]]//button[starts-with(@id,"Griddeletetbtn")]', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(3);
-    await app.press('Alt+h');
-    await app.sleep(2);
-  });
-});
+  }
+  await app.click(`xpath=//*[self::a or self::button or self::li or self::span][normalize-space()="${tab}"]`, { note: `Advance Info > ${tab}` });
+  await app.sleep(1.5);
+}
+
+/** Clean-up: delete item `name` from the Item List when it is there. */
+async function deleteItem(app: App, name: string): Promise<void> {
+  await itemList(app);
+  await searchItem(app, name);
+  if (!(await itemRows(app, name))) return;
+  await app.click(`xpath=${ITEM_ROW(name)}//div[@col-id="Product"]`, { note: `Row ${name}` });
+  await app.click(`xpath=${ITEM_ROW(name)}//button[starts-with(@id,"Griddeletetbtn")]`, { note: `Delete ${name}` });
+  await app.waitText('Are you sure you want to delete the selected Record?');
+  await app.click('ngb-modal-window #btnYes >> visible=true', { insideModal: true, note: 'Yes' });
+  await app.sleep(3);
+}
+
+/** Is any element of `sel` visible now? */
+async function anyVisible(app: App, sel: string): Promise<boolean> {
+  const l = app.page.locator(sel);
+  const n = Math.min(await l.count().catch(() => 0), 10);
+  for (let i = 0; i < n; i++) if (await l.nth(i).isVisible().catch(() => false)) return true;
+  return false;
+}

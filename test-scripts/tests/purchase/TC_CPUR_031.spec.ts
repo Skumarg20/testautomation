@@ -14,12 +14,15 @@
 // Company / data notes: GST 60.00 needs a GST company -> QA GST Billing General (QA Billing General has no GST).
 //   QA_Supplier is used when QA_Supplier_Reg is missing. Invoice No. QA-CPUR-031-<run>; the bill is deleted in clean-up.
 import { test } from '../../lib/fixtures';
+import * as td from '../../lib/testData';
 import * as pur from '../../lib/purchaseSteps';
 
 test('Free quantity adds to stock, not to the amount → QA GST Billing General → Free Quantity Required in Purchase = Yes → note QA_Item_GST12 stock → Purchase > Bill → Create (F2) → QA_Supplier_Reg → Invoice No. QA-CPUR-031 → QA_Item_GST12 Qty 10, Free 2, Rate 50 → line amount 500.00, GST 60.00, Invoice Value 560.00 → F10 / End → saved → stock up by 12', { tag: ['@TC_CPUR_031', '@p1', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_031', createsData: true });
   // Step 1: open the company (GST twin, see header)
   await app.useCompany('QA GST Billing General');
+  // Test data: QA_Supplier_Reg must be a registered dealer (GSTIN) for the 12% GST of the case (15-Dec-2026)
+  await td.ensureSupplierGstin(app);
   // Precondition 3 (put back after the test)
   // Live 15-Dec-2026: QA GST Billing General has no Control Room row with this label (only '... in Sale' / '... in
   // Decimal'); the purchase grid shows the Free column anyway, and the Free cell below proves it. Not a blocker.
@@ -37,7 +40,7 @@ test('Free quantity adds to stock, not to the amount → QA GST Billing General 
   await pur.itemLine(app, 0, 'QA_Item_GST12', 10, 2, 50);
   // Step 6 / Expected 1: line Amount 500.00, Goods Value 500.00, GST 60.00 (CGST 30 + SGST 30), Invoice Value 560.00
   // TODO live: col-id of the line Amount cell (guessed 'amount')
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="amount" or @col-id="Amount"][contains(.,"500.00")]', { note: 'Line amount 500.00 (free not charged)' });
+  await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="DisplayAmount" or @col-id="amount" or @col-id="Amount"][contains(.,"500.00")]', { note: 'Line amount 500.00 (free not charged)' });
   await app.assertVisible('xpath=//*[normalize-space()="Goods Value"]/following::*[contains(translate(normalize-space(.),",",""),"500.00")][1]', { note: 'Goods Value 500.00' });
   await app.assertVisible(pur.taxValue('CGST', '30.00'), { note: 'CGST 30.00' });
   await app.assertVisible(pur.taxValue('SGST', '30.00'), { note: 'SGST 30.00 (GST 60.00)' });

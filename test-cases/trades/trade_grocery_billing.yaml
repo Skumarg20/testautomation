@@ -1,43 +1,3 @@
-- id: TC_GRBI_001
-  module: company
-  title: New Supermarket/Grocery company has 'Default Billing Rate' (CR 4113) = M.R.P.
-  priority: p1
-  tags:
-  - trade:grocery
-  - settings
-  - default
-  destructive: true
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Data: create a new company with Business Type = Supermarket/Grocery (Kirana)'
-  - 'Manual steps: Open Control Room > Sale > Default Billing Rate'
-  - 'KB: registry setting 4113 (live ProfileMaster: business type 5, 17 = ^^^^^^3); lookup type 1085 DefaultBillingRate
-    (3 = M.R.P., 5 = A-Rate)'
-  expected:
-  - Default Billing Rate shows M.R.P. (value 3)
-  steps: []
-- id: TC_GRBI_002
-  module: company
-  title: New Billing [General] company has 'Default Billing Rate' (CR 4113) = A-Rate
-  priority: p1
-  tags:
-  - trade:billing
-  - settings
-  - default
-  destructive: true
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Data: create a new company with Business Type = Billing [General]'
-  - 'Manual steps: Open Control Room > Sale > Default Billing Rate'
-  - 'KB: registry setting 4113 (live ProfileMaster: business type 1, 2, 3, 8, 9, 12, 13, 19 = ^^^^^^5); lookup 1085/5
-    A-Rate'
-  - 'Note: the ProfileString base is ^^^^^^F and names only 2/8/12/19; the value for type 3 comes from the migration
-    / live row'
-  expected:
-  - Default Billing Rate shows A-Rate (value 5)
-  steps: []
 - id: TC_GRBI_003
   module: company
   title: New Supermarket company has 'Calculation Type in Sale' (CR 2354) = Inclusive
@@ -12454,30 +12414,6 @@
       - As Per M.R.P Allowed Upto :120'' (Yes/No); Yes keeps 125.00, Invoice Value 125.00, the bill saves and is
       listed at 125.00. Alert text (the case''s open question) recorded here; expectation unchanged. The first Save
       click after the grid only leaves the grid; a second click saves.'
-- id: TC_GRBI_059
-  module: sales
-  title: POS / counter grid applies the same rate-above-M.R.P rule (block = 2, alert = 3)
-  priority: p2
-  tags:
-  - trade:grocery
-  - trade:billing
-  - pos
-  - mrp
-  - unverified
-  destructive: false
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Settings: POS enabled; CR 4124 = 2, then 3'
-  - 'Data: item M.R.P 50.00'
-  - 'Manual steps: POS -> scan item -> Rate 55 -> Enter'
-  - 'KB: CFG-19 (template.pos.decimalformat.ts:164,242; PosDecimalFormatTemplate.saleRatealert)'
-  - 'Open question (re-check 2026-11-17): careportal:301339 confirms a sale rate above M.R.P is not allowed until
-    ''Billing Rate Greater then MRP'' = Yes, but only for the sale bill; POS behaviour and the Alert (3) value are
-    not described in the KB.'
-  expected:
-  - '2: rate refused; 3: alert then rate kept'
-  steps: []
 - id: TC_GRBI_060
   module: sales
   title: CR 163 = Yes indicates a row whose sale rate is below purchase rate or above M.R.P
@@ -13197,75 +13133,6 @@
       total: 13
     evidence:
     - artifacts/verify/shots/8812_TC_GRBI_064.png
-    kb:
-    - 08-tax-expenses-and-roundoff.md 2.0
-    notes: Needs Calculation type = Item Wise (CR 4584) and an item 'Calc. on Sale/Purchase' option. Control Room
-      of QA GST Grocery (548 settings scanned) has no 'Calculation type' setting (CR 4584 Item Wise / Bill Wise);
-      the nearest, 'Item Wise Tax Inclusive?', was set to Yes and back to No and in neither state the Create Item
-      form shows 'Calc. on Sale' / 'Calc. on Purchase'. So item-wise calculation (and the item's Tax on MRP (Inc.)
-      option) is not available in this trade's company. Steps show the item form without those fields.
-- id: TC_GRBI_065
-  module: sales
-  title: Item-wise tax company gives the same tax on a sale bill and a counter sale for one item
-  priority: p2
-  tags:
-  - trade:grocery
-  - gst
-  - pos
-  - calculation
-  - not_applicable
-  destructive: false
-  draft: false
-  preconditions:
-  - 'Settings: CR 4584 = Item Wise; CR 4103 Counter Sale = Yes'
-  - 'Data: item Calc. on Sale = Inclusive, GST 5%, Rate 105'
-  - 'Manual steps: bill the item once on Sale > Bill and once on Counter Sale; compare taxable and GST'
-  - 'KB: item-master-flow.md (Inclusivecondition: dataCalculation.ts:2465 has ''|| (TaxType == 1 && taxOnMRPSale
-    != 2)'', Pos.businesslogic.ts:1593 does not)'
-  - 'Open question: documented divergence; is the counter sale expected to be inclusive too? Re-check 2026-11-17:
-    no KB source (careportal:297032 describes the counter sale process only).'
-  expected:
-  - Both give taxable 100.00 and GST 5.00
-  steps:
-  - action: use_company
-    value: QA GST Grocery
-  - action: press
-    value: Alt+H
-  - action: sleep
-    value: 2
-  - action: assert_setting
-    value: Item Wise Tax Inclusive? = No
-    note: Closest Control Room setting; no 'Calculation type' (CR 4584 Item Wise / Bill Wise) is offered
-  - action: press
-    value: Alt+I
-  - action: wait_text
-    value: Item List
-  - action: press
-    value: F2
-    note: Create item
-  - action: wait_text
-    value: Create Item
-  - action: sleep
-    value: 4
-  - action: assert_no_text
-    value: Calc. on Sale
-    note: No Calc. on Sale field
-  - action: assert_no_text
-    value: Calc. on Purchase
-    note: No Calc. on Purchase field
-  - action: screenshot
-    value: TC_GRBI_062
-  - action: press
-    value: Escape
-  verification:
-    status: not_applicable
-    company: QA GST Grocery
-    date: '2026-11-18'
-    run:
-      passed: 13
-      total: 13
-    evidence:
-    - artifacts/verify/shots/8812_TC_GRBI_065.png
     kb:
     - 08-tax-expenses-and-roundoff.md 2.0
     notes: Needs Calculation type = Item Wise (CR 4584) and an item 'Calc. on Sale/Purchase' option. Control Room
@@ -14131,25 +13998,6 @@
     text)? Re-check 2026-11-17: no KB source found (not queried in this pass).'
   expected:
   - Record the differences; batch column, if printed, shows the M.R.P for Supermarket
-  steps: []
-- id: TC_GRBI_089
-  module: inventory
-  title: Grocery barcode generation shows option 'mrp wise' in place of 'Batch wise'
-  priority: p2
-  tags:
-  - trade:grocery
-  - barcode
-  - mrp
-  destructive: false
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Manual steps: open Barcode Generate (and the barcode option dropdown in Control Room) in a Supermarket company
-    and in a Billing company'
-  - 'KB: business-config-integration.md CFG-35 (Helper.services.ts:6080, 7548: bustype 17 rewrites ''Batch wise''
-    to ''mrp wise'')'
-  expected:
-  - 'Supermarket: option reads ''mrp wise''; Billing: option reads ''Batch wise'''
   steps: []
 - id: TC_GRBI_090
   module: purchase
@@ -19671,28 +19519,6 @@
   expected:
   - The other unit shows 10 (150 / 15)
   steps: []
-- id: TC_GRBI_172
-  module: sales
-  title: POS Billing Unit cannot be edited until Multi Unit Required In Sale = Yes
-  priority: p2
-  tags:
-  - trade:grocery
-  - trade:billing
-  - pos
-  - multiunit
-  - settings
-  destructive: false
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Settings: Multi Unit Required In Sale = No (Billing default) then Yes'
-  - 'Manual steps: Control Room > POS? > Configure -> Billing Unit row'
-  - 'KB: onedrive POS_Configure_v.1.0.docx (row 10 Billing Unit with note ''*Note: Enable multi unit in Sale to
-    edit billing unit.''); registry 4366 ''Multi unit in POS'' (key PosInUnit, default ^^^^^^1)'
-  expected:
-  - With multi unit off the Billing Unit dropdown is not editable and the note is shown
-  - With multi unit on, Unit-1 / Unit-2 can be chosen
-  steps: []
 - id: TC_GRBI_173
   module: sales
   title: POS with Billing Unit = Unit-2 does not divide the rate by the conversion
@@ -20210,50 +20036,6 @@
   - 'KB: pos-counter-sale.md 3.2 step 4 (no row with itemLinkID > 0 -> silent return, no message)'
   expected:
   - No bill is saved, no payment window opens and no message is shown
-  steps: []
-- id: TC_GRBI_191
-  module: sales
-  title: POS with Patient Mobile Number Mandatory = Yes asks 'Please enter Customer details!' on save
-  priority: p1
-  tags:
-  - trade:grocery
-  - trade:billing
-  - pos
-  - settings
-  - validation
-  - negative
-  destructive: false
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Settings: Control Room > POS? = Yes; Patient Mobile Number Mandatory (CR 4590) = Yes (default F)'
-  - 'Manual steps: Open POS -> add an item -> leave mobile number / customer empty -> Save'
-  - 'KB: 11-payment-outstanding-and-ledger.md N1/N2 (4590 T and no PatientDetails -> AlertMsg.ValidCustm ''Please
-    enter Customer details!'' for non-chemist types, focus to #txtMobileNumber; global.ts:19345/19364), registry
-    4590'
-  expected:
-  - Alert 'Please enter Customer details!' (not the chemist text 'Please enter Patient details!')
-  - Focus moves to the Mobile Number field and the bill is not saved
-  steps: []
-- id: TC_GRBI_192
-  module: sales
-  title: POS with Patient Mobile Number Mandatory = No saves a walk-in bill on the Cash ledger
-  priority: p2
-  tags:
-  - trade:grocery
-  - trade:billing
-  - pos
-  - settings
-  - positive
-  destructive: true
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Settings: Control Room > POS? = Yes; Patient Mobile Number Mandatory (CR 4590) = No'
-  - 'Manual steps: Open POS -> add an item -> leave the customer empty -> Save -> pay in cash'
-  - 'KB: 11-payment-outstanding-and-ledger.md N1/N2 (otherwise the bill silently uses the Cash ledger, pos.component.ts:1622-1640)'
-  expected:
-  - The bill saves without a customer prompt and appears in the sale list on the Cash ledger
   steps: []
 - id: TC_GRBI_193
   module: sales
@@ -24621,27 +24403,6 @@
     (Getledgerlist GET ledger/list)'
   expected:
   - The salesman ledger is offered; the ordinary debtor ledger is not
-  steps: []
-- id: TC_GRBI_251
-  module: crm
-  title: Selecting a Home Delivery row shows its items, Created By / Modified By, delivery address and remarks
-  priority: p3
-  tags:
-  - trade:grocery
-  - trade:billing
-  - home-delivery
-  - list
-  destructive: false
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Settings: Control Room > Home Delivery = Yes'
-  - 'Data: a home-delivery bill with two items, a party address and a remark'
-  - 'Manual steps: CRM > Home Delievery -> click the bill row'
-  - 'KB: system-kb modules/homedelivery.md (''Selecting a row shows its items and Created By / Modified By, Delivery
-    Details (address), Remarks''), API DashBoard/gethomedeliveryitemlist'
-  expected:
-  - The lower panel lists the two items, the creating and modifying users, the party address and the remark
   steps: []
 - id: TC_GRBI_252
   module: crm

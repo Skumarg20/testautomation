@@ -13,12 +13,15 @@
 // Company / data notes: the 1,120.00 / 1,220.00 values need GST -> QA GST Billing General. QA_Supplier when
 //   QA_Supplier_Reg is missing. Invoice No. QA-CPUR-055-<run>; the bill is deleted in clean-up.
 import { test } from '../../lib/fixtures';
+import * as td from '../../lib/testData';
 import * as pur from '../../lib/purchaseSteps';
 
 test('Freight 10% in Additional Details → QA GST Billing General → Cursor wait on Additional Ledgers = Wait on Tab → Purchase > Bill → Create (F2) → QA_Supplier_Reg → Invoice No. QA-CPUR-055 → QA_Item_GST12 Qty 10, Free 0, Rate 100 → Invoice Value 1,120.00 → Tab → Spacebar → Freight - Inward → 10%, Enter → Freight row 100.00 → Invoice Value 1,220.00 → F10 / End → saved', { tag: ['@TC_CPUR_055', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_055', createsData: true });
   // Step 1: open the company (GST twin, see header)
   await app.useCompany('QA GST Billing General');
+  // Test data: QA_Supplier_Reg must be a registered dealer (GSTIN) for the 12% GST of the case (15-Dec-2026)
+  await td.ensureSupplierGstin(app);
   // Precondition 3 (put back after the test when it was changed)
   // TODO live: this is a Purchase Bill screen setting (txtcursorwaitonadditionaledger); confirm ensureSetting finds it
   //   in Control Room, else use app.formSetting('Cursor wait on Additional Ledgers in Billing = Wait on Tab') in the bill
@@ -39,7 +42,8 @@ test('Freight 10% in Additional Details → QA GST Billing General → Cursor wa
   // Steps 7-8: Spacebar -> Freight - Inward -> Enter -> 10% -> Enter
   await pur.additionalLedger(app, 2, 'Freight - Inward', { percent: 10 });
   // Step 9 / Expected 1: Freight row 100.00 (10% of 1,000.00)
-  await app.assertValue('#txt-amount-2', '100.00', { note: 'Freight row 100.00' });
+  // live 15-Dec-2026: the box holds the plain number '100' (shown as 100.00 once the row is left)
+  await app.assertValue('#txt-amount-2', '100', { note: 'Freight row 100 (10% of 1,000)' });
   // Expected 2: Invoice Value up by 100.00 -> 1,220.00 (freight not taxed)
   await app.assertVisible(pur.invoiceValue('1,220.00'), { note: 'Invoice Value 1,220.00 (1,120.00 + 100.00)' });
   await app.screenshot('TC_CPUR_055_bill');

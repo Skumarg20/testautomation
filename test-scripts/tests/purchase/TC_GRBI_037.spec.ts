@@ -1,110 +1,139 @@
-// TC_GRBI_037: Purchase batch window: Rate A above M.R.P or below Cost is refused
-// Source YAML: test-cases/trades/trade_grocery_billing.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p1
-// Tags: trade:grocery, trade:billing, mrp, negative, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Settings: CR 4163 = F
-//   - Data: item cost 70.00
-//   - Manual steps: batch window -> M.R.P 100 -> Rate A 105; then Rate A 65
-//   - KB: transactioninbatch.component.ts:1015-1022
-// Expected:
-//   - Rate A 105: 'Rate A should be less than or equal to M.R.P.'
-//   - Rate A 65: 'Rate A should be greater than or equal to Cost.'
-// Destructive: yes
-// spec-hash: 51dca0b7a54ec7f2
+// TC_GRBI_037: Purchase batch window: Rate A above M.R.P or below Cost is refused   (P1)
+// Source: test-cases/trades/trade_grocery_billing.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026: the old AI script (never run) did not set CR 4163.
+// Flow as seen live: TC_GRBI_030 (passed 18-Nov-2026, QA GST Grocery): Alt+P -> Select Party -> QA_Supplier_Reg -> Start Manual
+// Entry -> Invoice No. Enter, Enter -> Product cell (type the item, Enter) -> M.R.P -> #txt-quantity-0 -> Free -> Rate -> Disc %
+// -> 'M.R.P Details' window (#txtmrp M.R.P, #txtratea Sale Rate / Rate A; #txtrateb, #txtratec from the old AI script).
+// Setting: Control Room 'Billing rate greater then M.R.P on purchase' (CR 4163) = No; the fixture puts the value found back.
+// Cost 70.00 comes from the line Rate 70 the script types (sheet: 'use Rate 70 on the line').
+// Test data the script makes itself: a NEW Invoice No. per run (QA-G37_<ddHHmmss>); supplier created when missing.
+// QUESTION: the Rate A message texts are not confirmed on screen (knowledge/case_review.md); the sheet's texts are asserted.
+// Not destructive: the bill is closed without saving (the setting is put back).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as td from '../../lib/testData';
 
-test('Purchase batch window: Rate A above M.R.P or below Cost is refused → in QA GST Grocery → pick QA_Supplier_Reg → pick QA_Item_GST12 → Rate A 105: \'Rate A should be less than or equal to M.R.P.\'', { tag: ['@TC_GRBI_037', '@p1', '@purchase'] }, async ({ app }) => {
-  app.meta({ id: 'TC_GRBI_037', createsData: false });
-  await app.useCompany('QA GST Grocery', { preconds: ['CR 4163 = F'] });
-  // Precondition: CR 4163 = F
-  await app.ensureSetting('CR 4163 = F', { optionalEnv: true });
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+p');
+const CO = 'QA GST Grocery';
+const SUPPLIER = 'QA_Supplier_Reg';
+const ITEM = 'QA_Item_GST12';
+const WIN = 'ngb-modal-window:visible:has-text("M.R.P Details")';
+
+/** Alt+P -> 'Select Party' -> the supplier (created when missing) -> Enter -> 'Start Manual Entry' when asked. */
+async function newPurchase(app: App): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+p', { note: 'New Purchase Bill (Alt+P)' });
   await app.waitText('Select Party');
   await app.sleep(1.5);
-  // Search QA_Supplier_Reg
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier_Reg', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  // How would you like to create your purchase bill? -> Enter Manually
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
+  await td.pickOrCreateSupplier(app, SUPPLIER);
+  await app.assertValue('[formcontrolname="ledgerName"]', SUPPLIER, { note: `Party ${SUPPLIER}` });
+}
+
+/** Invoice No. `inv`, Enter; Invoice Date Enter (today). */
+async function invoiceNo(app: App, inv: string): Promise<void> {
+  await app.fill('input[id^="txtentryNo"]', inv, { note: `Invoice No. ${inv}` });
+  await app.press('Enter', { target: 'input[id^="txtentryNo"]' });
   await app.sleep(1.5);
-  // Party selected
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier_Reg');
-  // Invoice No.
-  await app.fill('input[id^="txtentryNo"]', 'QA-G37-{now}');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Invoice Date: today
-  await app.press('Enter');
+  await app.press('Enter', { note: 'Invoice Date: today' });
   await app.sleep(2);
-  // Open the item list on line 1
-  await app.press('Space', { target: '#txt-itemLinkID-0', optional: true, note: 'Open the item list on line 1' });
-  await app.waitText('Select Item');
-  // Search QA_Item_GST12
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(2.5);
-  // Line 1 is QA_Item_GST12
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]');
-  // M.R.P as offered
-  await app.press('Enter');
+}
+
+/** Number cell `col` of line 1 (#txt-<col>-0): select all, type the keys, Enter. */
+async function cell(app: App, col: string, value: string | number): Promise<void> {
+  const box = `#txt-${col}-0`;
+  await app.press('Control+a', { target: box });
+  for (const ch of String(value)) await app.press(ch, { target: box, note: `${col} = ${value}` });
+  await app.press('Enter', { target: box });
   await app.sleep(1.2);
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  // Qty 1
-  await app.fill('#txt-quantity-0', '1', { insideModal: true });
-  await app.press('Enter', { target: '#txt-quantity-0' });
+}
+
+/** Line 1: QA_Item_GST12 (typed, Enter); M.R.P Enter; Qty `qty`; Free Enter; Rate `rate`; Disc % Enter: 'M.R.P Details' opens. */
+async function toMrpDetails(app: App, qty: number, rate: number): Promise<void> {
+  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]', { note: 'Product cell' });
+  for (const ch of ITEM) await app.press(ch, { note: `Product: type ${ITEM}` });
+  await app.sleep(2);
+  await app.assertVisible(`xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="${ITEM}"]`, { note: `${ITEM} in the item list` });
+  await app.press('Enter', { note: `Take ${ITEM}` });
+  await app.sleep(2);
+  await app.press('Enter', { note: 'M.R.P: as offered' });
+  await app.sleep(1.2);
+  await cell(app, 'quantity', qty);
+  await app.press('Enter', { target: '#txt-free-0', note: 'Free: Enter' });
+  await app.sleep(1);
+  await cell(app, 'salePurchaseRate', rate);
+  await app.click('#dontStore', { optional: true, insideModal: true, note: "Update Change Rate: Don't Store (when asked)" });
+  await app.press('Enter', { note: 'Disc %: Enter' });
+  await app.waitText('M.R.P Details', { note: "'M.R.P Details' window" });
   await app.sleep(1.5);
-  // Free: none
-  await app.press('Enter', { target: '#txt-free-0' });
+}
+
+/** A box of the M.R.P Details window: select all, type `value`, Tab. */
+async function winBox(app: App, box: string, value: number | string): Promise<void> {
+  await app.click(`${WIN} >> ${box}`, { insideModal: true, note: box });
+  await app.press('Control+a', { target: box });
+  for (const ch of String(value)) await app.press(ch, { target: box, note: `${box} = ${value}` });
+  await app.press('Tab', { target: box });
   await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  // Rate 70
-  await app.fill('#txt-salePurchaseRate-0', '70', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  // Disc %: none
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // M.R.P Details (batch) window
-  await app.waitText('M.R.P Details', { note: 'M.R.P Details (batch) window' });
-  await app.sleep(1.5);
-  // M.R.P 100
-  await app.fill('#txtmrp', '100', { insideModal: true });
-  // Rate A 105
-  await app.fill('#txtratea', '105', { insideModal: true });
-  await app.press('Tab');
-  await app.sleep(1.5);
-  await app.waitText('Rate A should be less than or equal to M.R.P.');
-  // Rate A 65
-  await app.fill('#txtratea', '65', { insideModal: true });
-  await app.press('Tab');
-  await app.sleep(1.5);
-  await app.waitText('Rate A should be greater than or equal to Cost.');
-  await app.screenshot('TC_GRBI_037');
-  // Close the M.R.P window
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.cleanup(async () => {
-    await app.press('Escape');
+}
+
+/** Text of the M.R.P Details window (its red field messages included). */
+async function winText(app: App): Promise<string> {
+  const t = ((await app.page.locator(WIN).last().innerText().catch(() => '')) || '').replace(/\s+/g, ' ');
+  await app.note(`M.R.P Details: ${t.slice(0, 500)}`);
+  return t;
+}
+
+/** Esc out of the window, close the bill with Esc + Yes, dashboard. */
+async function closeBill(app: App): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    await app.press('Escape', { optional: true, note: 'Esc' });
+    await app.sleep(1);
+    await app.click('#btnYes', { optional: true, insideModal: true, note: 'leave without saving: Yes' });
     await app.sleep(1.5);
-    await app.press('Escape');
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-  });
+  }
+  await os.home(app);
+}
+
+test('Purchase batch window: Rate A above M.R.P or below Cost is refused',
+  { tag: ['@TC_GRBI_037', '@p1', '@purchase', '@grocery', '@mrp'] }, async ({ app }) => {
+  app.meta({ id: 'TC_GRBI_037', createsData: false });
+  const inv = os.freshName('QA-G37');
+  await app.useCompany(CO);
+  await app.ensureSetting('Billing rate greater then M.R.P on purchase = No');
+
+  try {
+    await test.step("1-2. Press Alt+P (or Purchase > Bill > Create): the 'Select Party' window opens; pick QA_Supplier_Reg and press Enter; if 'How would you like to create your purchase bill?' appears click 'Start Manual Entry'", async () => {
+      await newPurchase(app);
+    });
+
+    await test.step('3. Invoice No. QA-G37, Enter, Enter', async () => {
+      await invoiceNo(app, inv);
+    });
+
+    await test.step("4. Product QA_Item_GST12; M.R.P Enter; Qty 1; Rate 70; Disc % Enter: 'M.R.P Details' opens", async () => {
+      await toMrpDetails(app, 1, 70);
+    });
+
+    await test.step('5. M.R.P = 100; Sale Rate (Rate A) = 105; Tab; read the error', async () => {
+      await winBox(app, '#txtmrp', 100);
+      await winBox(app, '#txtratea', 105);
+      const t = await winText(app);
+      if (!app.failed) expect(t, "Rate A 105: 'Rate A should be less than or equal to M.R.P.'").toMatch(/Rate A should be less than or equal to M\.R\.P\./);
+    });
+
+    await test.step('6. Sale Rate = 65; Tab; read the error', async () => {
+      await winBox(app, '#txtratea', 65);
+      const t = await winText(app);
+      if (!app.failed) expect(t, "Rate A 65: 'Rate A should be greater than or equal to Cost.'").toMatch(/Rate A should be greater than or equal to Cost\./);
+    });
+
+    await test.step('7. Esc; close with Esc + Yes', async () => {
+      await closeBill(app);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await closeBill(app);
+    });
+  }
 });

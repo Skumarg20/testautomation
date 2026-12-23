@@ -1269,6 +1269,25 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": f"Something went wrong inside Test Studio (error {ref}). Try again; if it keeps "
                                  f"happening, tell the Studio admin (the details are in the server log under {ref})."}, 500)
 
+    _NEW_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+                  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".json": "application/json"}
+
+    def _new_frontend(self, path: str):
+        """The React Studio: /new -> /new/, /new/ -> dist/index.html, /new/assets/<file> -> that built file.
+        Built files have a content hash in their name, so they may be cached; index.html never is."""
+        if path == "/new":
+            return self._send(301, b"", "text/plain", {"Location": "new/"})
+        dist = (ROOT / "frontend" / "web" / "dist").resolve()
+        rel = path[len("/new/"):] or "index.html"
+        f = (dist / rel).resolve()
+        if dist not in f.parents or not f.is_file():
+            if not (dist / "index.html").is_file():
+                return self._send(404, b"The new Studio is not built yet: run npm run build in frontend/web.", "text/plain; charset=utf-8")
+            return self._json({"error": "not found"}, 404)
+        ctype = self._NEW_TYPES.get(f.suffix.lower(), "application/octet-stream")
+        extra = {"Cache-Control": "public, max-age=31536000, immutable"} if rel.startswith("assets/") else None
+        return self._send(200, f.read_bytes(), ctype, extra)
+
     def do_GET(self):
         u = urlparse(self.path)
         q = parse_qs(u.query)
@@ -1280,6 +1299,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(204, b"", "image/x-icon")
         if u.path in ("/", "/index.html"):
             return self._send(200, (ROOT / "frontend" / "app.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path == "/new" or u.path.startswith("/new/"):   # the React Studio (frontend/web, built to dist/), side by side
+            return self._new_frontend(u.path)
         if u.path == "/api/record/screen":               # the live recording screen (WebSocket <-> VNC)
             return self._screen_socket(_q(q, "session"))
         if u.path == "/api/replay/screen":               # the live replay screen (WebSocket <-> VNC)

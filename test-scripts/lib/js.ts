@@ -525,7 +525,7 @@ export const CONFIG_FIELDS_JS = String.raw`() => {
       if (label) break;
     }
     if (!e.id) e.setAttribute('data-mbcfg', String(i));
-    out.push({css: e.id ? '#' + e.id : '[data-mbcfg="' + i + '"]', tag: e.tagName.toLowerCase(), label: label.split('\n')[0].trim(),
+    out.push({css: e.id ? '#' + e.id : '[data-mbcfg="' + i + '"]', tag: e.tagName.toLowerCase(), label: (label.split(/[\n\t]/).map(x => x.trim()).filter(x => x && !/^\d+\.?$/.test(x))[0] || label.split('\n')[0].trim()),
               value: e.tagName === 'SELECT' ? ((e.options[e.selectedIndex] || {}).text || '') : (e.checked ? 'Yes' : 'No'),
               options: e.tagName === 'SELECT' ? [...e.options].map(o => o.text) : ['No', 'Yes']});
   });

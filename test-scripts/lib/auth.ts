@@ -274,6 +274,34 @@ async function pickOrganisation(page: Page): Promise<void> {
       if (await appReady(page, 5000)) return;
     }
   }
+  if (!n) {
+    // Live 22-Dec-2026 (login 2, full sign-in after the session expired): the Organisation List is an ag-grid with a
+    // 'Search here..' box, not a table, and it draws only the rows on screen (the QA organisations were below the fold),
+    // so 'tr td' found nothing. Search the name, then click / double-click / Enter on its grid cell.
+    const search = page.locator('input[placeholder^="Search"]:visible').first();
+    if (await search.isVisible().catch(() => false)) {
+      await search.fill(company).catch(() => undefined);
+      await safeWait(page, 2500);
+      const gcells = page.locator('[role="gridcell"]:visible');
+      const m = Math.min(await gcells.count(), 60);
+      for (let i = 0; i < m; i++) {
+        const cell = gcells.nth(i);
+        try {
+          if (!matches(await cell.innerText())) continue;
+          await guardedClick(cell, 'org.name_cell', false, { timeout: 5000 });
+          await safeWait(page, 3500);
+          if (await appReady(page, 12000)) return;
+          await cell.dblclick({ timeout: 4000 });
+          await safeWait(page, 3500);
+          if (await appReady(page, 12000)) return;
+          await cell.press('Enter').catch(() => undefined);
+          if (await appReady(page, 15000)) return;
+        } catch {
+          if (await appReady(page, 5000)) return;
+        }
+      }
+    }
+  }
   if (await appReady(page, 20000)) return;
   throw new LoginBlocked(`'${company}' Organisation List me nahi mila (ya click kaam nahi kiya).`);
 }

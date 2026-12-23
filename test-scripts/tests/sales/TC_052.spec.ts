@@ -1,4 +1,5 @@
 // TC_052: Expiry Batch → Open Sale Bill → Fill Header → Select Item with Expired Batch → Select Expired Batch
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Expired batch QA_B_EXP was blocked and not added to the bill.
 // Source YAML: test-cases/saved/TC_052.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:creation.spec.ts, priority-medium

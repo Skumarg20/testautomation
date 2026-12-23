@@ -1,79 +1,109 @@
-// TC_CPUR_024: Purchase bill for the Cash party without Mode of Payment creates an automatic payment voucher
-// Source: Downloads/Ten Points Test Cases (2).xlsx, sheet "14-12-2026" (reviewed; Validated Manual Test Steps applied). Verdict: Review - usable
-// Old source YAML: test-cases/trades/common_purchase_stock.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2   Trade: all
-// Preconditions (sheet):
-//   1. Company QA Billing General (any QA trade company works the same way)
-//   2. Party 'Cash Account' and item QA_Item_GST12
-//   3. Purchase bill setting 'Mode of Payment' (CR 4321 'Mode of Payment required in Purchase') = No
-//   4. Note the Cash Book closing balance for today
-//   5. Admin user;  6. DESTRUCTIVE: the bill is deleted afterwards
-// Expected (sheet):
-//   1. The bill saves without a Mode of Payment window
-//   2. Cash Book shows a payment of 1,120.00 for this bill; the cash closing balance falls by 1,120.00
-//   3. An automatic payment voucher of 1,120.00 is listed (record its number and type)
-// Company / data notes:
-//   - 1,120.00 = 1,000 + 12% GST, so the GST twin QA GST Billing General is used (QA Billing General has no GST).
-//   - "Cash closing balance" is read from the Cash Account row of the Ledger list (Alt+L, selector of TC_CPUR_054)
-//     before and after; the Cash Book report is opened for the payment row.
-//   - Invoice No. QA-CPUR-024-<run> (unique per run); the bill is deleted in clean-up.
-import { test } from '../../lib/fixtures';
+// TC_CPUR_024: Purchase bill for the Cash party without Mode of Payment creates an automatic payment voucher   (P2)
+// Source: test-cases/trades/common_purchase_stock.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Replaces the earlier script (from the 'Ten Points' sheet).
+// Selectors: purchase bill from lib/purchaseSteps.ts (TC_CPUR_061, live 15-Dec-2026); Cash Book = route
+// /partymaster/cashbankbook-report, Cash Account row + Enter (rerun 15-Dec-2026 of the earlier TC_CPUR_024); Payment
+// voucher list by app.openScreen('payment') (earlier TC_CPUR_024); Cash balance from the Ledger list (omore.ledgerBalance).
+// USER DECISION 15-Dec-2026: MargBooks charges no GST on a purchase from 'Cash Account' (un-registered: 0%), so the
+// bill, the cash payment and the automatic payment voucher are 1,000.00, not the sheet's 1,120.00 (1,000 + 12% GST).
+// Setting: Control Room 'Mode of Payment required in Purchase' (CR 4321) = No (put back by the fixture).
+// Company: QA GST Billing General (os.COMPANY) - the sheet's QA Billing General has no GST.
+// Test data: the party is the company's own 'Cash Account' (the case is about the Cash party); Invoice No. QA024_<time>.
+// Destructive: saves a purchase bill and deletes it at the end (QA company only).
+import { test, expect } from '../../lib/fixtures';
+import * as os from '../../lib/outstandingSteps';
+import * as omore from '../../lib/outstandingMoreSteps';
 import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
-test('Cash purchase without Mode of Payment posts an automatic payment → QA GST Billing General → Mode of Payment required in Purchase = No → note Cash balance → Purchase > Bill → Create (F2) → Cash Account → Invoice No. QA-CPUR-024 → QA_Item_GST12 Qty 10, Free 0, Rate 100 → F10 / End → saved without a Mode of Payment window → Cash Book: payment 1,120.00, cash falls by 1,120.00 → Payment list: automatic voucher 1,120.00', { tag: ['@TC_CPUR_024', '@p2', '@purchase'] }, async ({ app }) => {
+const ITEM = 'QA_Item_GST12';
+const AMOUNT = '1,000.00';   // user decision 15-Dec-2026 (sheet: 1,120.00)
+const MOP = 'xpath=//ngb-modal-window[contains(.,"Mode Of Payment") or contains(.,"Mode of Payment")]';
+/** signed balance: Dr positive, Cr negative */
+const dr = (s: string) => (/Cr/i.test(s) ? -os.num(s) : os.num(s));
+
+test('Purchase bill for the Cash party without Mode of Payment creates an automatic payment voucher → Mode of Payment required in Purchase = No → Cash Account → QA_Item_GST12 10 x 100 → F10: saved without a Mode of Payment window → Cash Book payment 1,000.00, cash balance down by 1,000.00 → automatic payment voucher 1,000.00 listed',
+  { tag: ['@TC_CPUR_024', '@p2', '@purchase', '@mode-of-payment'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_024', createsData: true });
-  // Step 1: open the company (GST twin, see header)
-  await app.useCompany('QA GST Billing General');
-  // Precondition 3: Mode of Payment = No (put back after the test)
-  await app.ensureSetting('Mode of Payment required in Purchase = No');
-  // Precondition 4: the cash closing balance before
-  // TODO live: the balance cell may carry Dr/Cr; {ctx.cash-1120} below assumes a plain Dr number
-  await pur.openLedgerList(app, 'Cash Account');
-  await app.readValue(pur.ledgerBalance('Cash Account'), 'cash', { note: 'Cash Account balance before' });
+  const inv = os.freshName('QA024');
+  let saved = false;
+  let cash0 = 0;
 
-  // Step 2: Purchase > Bill -> Create (F2)
-  await pur.newPurchaseBill(app);
-  // Step 3: 'Cash Account', Enter (Start Manual Entry when asked)
-  await pur.pickParty(app, 'Cash Account');
-  await app.assertValue('[formcontrolname="ledgerName"]', 'Cash Account');
-  // Step 4: Invoice No. QA-CPUR-024, Enter; Enter for Invoice Date = today
-  await pur.billHeader(app, 'QA-CPUR-024-{now}');
-  // Step 5: QA_Item_GST12, Qty 10, Free 0, Rate 100 (Batch Details: M.R.P. 150 when it opens)
-  await pur.itemLine(app, 0, 'QA_Item_GST12', 10, 0, 100);
-  await app.assertVisible(pur.invoiceValue('1,120.00'), { note: 'Invoice Value 1,120.00' });
-  // Step 6: F10 / End; Save in a confirmation window
-  await pur.savePurchaseBill(app);
-  // Expected 1: saved, no Mode of Payment window
-  await app.assertNotVisible('xpath=//ngb-modal-window[contains(.,"Mode Of Payment") or contains(.,"Mode of Payment")]', { note: 'No Mode of Payment window' });
-  await app.assertText('Purchase Bill saved successfully!');
-  await pur.leaveBill(app);
+  try {
+    await test.step('1. Log in and open company QA Billing General', async () => {
+      await app.useCompany(os.COMPANY);   // see the company note at the top
+      await app.ensureSetting('Mode of Payment required in Purchase = No');
+      await td.ensureItem(app, ITEM);
+      cash0 = dr(await omore.ledgerBalance(app, 'Cash Account'));   // precondition: note the cash balance
+    });
 
-  // Step 7: Report > Cash Book for today
-  // TODO live: route / menu of the Cash Book (backend/knowledge/accounts.yaml: /partymaster/cashbankbook-report, menu unverified)
-  await app.goto('/partymaster/cashbankbook-report');
-  await app.sleep(4);
-  await app.waitText('Cash');
-  // Expected 2: a payment of 1,120.00 for this bill
-  await app.assertVisible('xpath=//div[@role="row"][contains(.,"1,120.00") or contains(.,"1120.00")]', { note: 'Cash Book: payment 1,120.00' });
-  await app.screenshot('TC_CPUR_024_cashbook');
-  // Expected 2: the cash closing balance falls by 1,120.00
-  await pur.openLedgerList(app, 'Cash Account');
-  await app.assertValue(pur.ledgerBalance('Cash Account'), '{ctx.cash-1120}', { note: 'Cash balance fell by 1,120.00' });
+    await test.step('2. Open Purchase > Bill and click Create (F2)', async () => {
+      await pur.newPurchaseBill(app);
+    });
 
-  // Step 8: Accounting Trans. > Payment list for today
-  await pur.home(app);
-  await app.openScreen('payment');
-  await app.sleep(3);
-  await app.waitText('Payment');
-  // Expected 3: an automatic payment voucher of 1,120.00 (its number and type go to the step log)
-  const pv = 'xpath=(//div[@role="row"][contains(.,"1,120.00") or contains(.,"1120.00")])[1]';
-  await app.assertVisible(pv, { note: 'Automatic payment voucher 1,120.00' });
-  await app.readValue(pv, 'pv', { note: 'Payment voucher row (number and type recorded)' });
-  await app.screenshot('TC_CPUR_024');
+    await test.step("3. In Select Party pick 'Cash Account' and press Enter", async () => {
+      await pur.pickParty(app, 'Cash Account');
+      await pur.closePendingWindow(app);
+      await app.assertValue('[formcontrolname="ledgerName"]', 'Cash Account');
+    });
 
-  await app.cleanup(async () => {
-    // DESTRUCTIVE precondition 6: delete the bill
-    // TODO live: check that deleting the bill also removes its automatic payment voucher
-    await pur.deleteBill(app, 'QA-CPUR-024-{now}');
-  });
+    await test.step('4. Invoice No.: QA-CPUR-024, Enter; Enter for Invoice Date = today', async () => {
+      await pur.billHeader(app, inv);
+    });
+
+    await test.step("5. Line 1: Product = QA_Item_GST12 (Enter), Qty 10 (Enter), Free 0 (Enter), Rate 100 (Enter); if the 'Batch Details' window opens for a new batch, type M.R.P. 150 and press Enter", async () => {
+      await pur.itemLine(app, 0, ITEM, 10, 0, 100, 150);
+      await app.assertVisible(pur.invoiceValue(AMOUNT), { note: `Invoice Value ${AMOUNT}` });
+    });
+
+    await test.step('6. Press F10 / End to save; if a confirmation window shows, click Save', async () => {
+      const toasts = os.watchToasts(app);
+      let mopSeen = false;
+      const watch = setInterval(() => { app.page.locator(MOP).count().then((n) => { if (n) mopSeen = true; }).catch(() => undefined); }, 500);
+      try {
+        await pur.savePurchaseBill(app);
+        for (let t = 0; t < 20 && !/Purchase Bill saved successfully/i.test(await toasts()); t++) await app.sleep(0.5);
+      } finally {
+        clearInterval(watch);
+      }
+      saved = /Purchase Bill saved successfully/i.test(await toasts());
+      expect(mopSeen, 'the bill saves without a Mode of Payment window').toBe(false);
+      expect(await toasts(), 'Purchase Bill saved successfully!').toMatch(/Purchase Bill saved successfully/i);
+      await pur.leaveBill(app);
+    });
+
+    await test.step('7. Open Report > Cash Book for today', async () => {
+      await os.home(app);
+      await app.goto('/partymaster/cashbankbook-report');
+      await app.sleep(4);
+      await app.click('xpath=//div[@role="row"][.//div[normalize-space()="Cash Account"]]', { note: 'Cash Bank Book: Cash Account row' });
+      await app.press('Enter', { note: 'Open the Cash Account book' });
+      const row = `xpath=(//div[@role="row"][contains(.,"${AMOUNT}")])[1]`;
+      for (let t = 0; t < 30 && !(await app.page.locator(row).count()); t++) await app.sleep(1);
+      await app.screenshot('TC_CPUR_024_cashbook');
+      await app.assertVisible(row, { note: `Cash Book: a payment of ${AMOUNT} for this bill` });
+      expect(dr(await omore.ledgerBalance(app, 'Cash Account')), `the cash closing balance falls by ${AMOUNT}`).toBeCloseTo(cash0 - 1000, 2);
+    });
+
+    await test.step('8. Open the Payment voucher list (Accounting Trans. > Payment) for today', async () => {
+      await os.home(app);
+      await app.openScreen('payment');
+      await app.waitText('Payment');
+      await app.sleep(3);
+      const pv = `xpath=(//div[@role="row"][contains(.,"${AMOUNT}")][contains(.,"{today}")])[1]`;
+      await app.screenshot('TC_CPUR_024_payments');
+      await app.assertVisible(pv, { note: `An automatic payment voucher of ${AMOUNT} today` });
+      const row = await app.readValue(pv, 'pv', { note: 'Payment voucher row (its number and type)' });
+      await app.note(`Automatic payment voucher: ${row}`);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await pur.leaveBill(app);
+      if (saved) {
+        const r = await omore.deletePurchaseBill(app, inv);
+        expect(r.stillListed, `clean-up: ${inv} deleted`).toBe(false);
+      }
+      await os.home(app);
+    });
+  }
 });

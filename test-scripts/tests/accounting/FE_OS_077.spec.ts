@@ -23,9 +23,19 @@ test('F7 / F9 / F8 agree → new debtors A (1,000) and B (500) → Outstanding R
   await rs.openReport(app, 'receivable');
   await app.fill('input#SearchBox >> visible=true', base, { note: `Search ${base}` });
   await app.sleep(2.5);
+  // live 22-Dec-2026 (FE_OS_077-2): the tick box is an ag-grid checkbox (no visible <input>), and the highlighted row
+  // (B) was already ticked (fail_step_130) - so the grid's checkbox wrapper is clicked only when it is not ticked
   for (const p of [a, b]) {
-    await app.click(`xpath=(//div[@role="row"][.//div[@col-id="LedgerName" and normalize-space(.)="${p}"]]//input[@type="checkbox"])[1]`, { note: `Tick ${p}` });
+    const row = `xpath=(//div[@role="row"][.//div[@col-id="LedgerName" and normalize-space(.)="${p}"]])[1]`;
+    const box = app.page.locator(`${row}//*[contains(@class,"ag-checkbox-input-wrapper") or contains(@class,"ag-selection-checkbox")]`).first();
+    const ticked = await box.evaluate((e) => !!e.closest('.ag-row')?.classList.contains('ag-row-selected')
+      || !!e.querySelector('.ag-checked, [aria-checked="true"]') || e.classList.contains('ag-checked')
+      || !!(e.querySelector('input') as HTMLInputElement | null)?.checked).catch(() => false);
+    if (ticked) { await app.note(`${p} already ticked`); continue; }
+    await app.click(`${row}//*[contains(@class,"ag-checkbox-input-wrapper") or contains(@class,"ag-selection-checkbox")]`, { note: `Tick ${p}` });
+    await app.sleep(0.8);
   }
+  await app.screenshot('FE_OS_077_ticked');
 
   // 2-4. The three views: party totals and the grand total
   const views: Record<string, Record<string, number>> = {};

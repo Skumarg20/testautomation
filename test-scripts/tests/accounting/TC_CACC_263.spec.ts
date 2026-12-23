@@ -1,66 +1,110 @@
-// TC_CACC_263: Receipt double entry is reached only through the Single / Double radio
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p3
-// Tags: trade:all, accounting, navigation, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Settings: Is double entry required = Yes
-//   - KB: menu-master open-questions.md OQ-M2 (MenuMaster has Payment 51, Online Payment 52, Receipt 53, no 54; double entry receipt via the radio)
-// Expected:
-//   - The Receipt menu opens single entry; switching the radio gives double entry; there is no separate double-entry receipt menu
-// Destructive: yes
-// spec-hash: 308acc675a27f4a1
+// TC_CACC_263: Receipt double entry is reached only through the Single / Double radio   (P3)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 over the old AI script (never run): it did not read the menu items, did not check which radio
+// was selected, and did not check that the radio locks once an account is picked.
+// Test data: none is created (the receipt is closed without saving). The account picked on line 1 to check the radio
+// lock is the Cash ledger.
+// Data notes: company QA GST Billing General (the sheet allows any QA company). Side-menu selectors as
+// accounting/TC_CACC_123 (Accounting Trans. group #menu-4-*); voucher types from the refs: Receipt single 53, double 54.
+// Settings: Is double entry required = Yes (put back by the fixture after the test).
+// Not destructive: nothing is saved.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
 
-test('Receipt double entry is reached only through the Single / Double radio → in QA Billing General → open Dashboard → The Receipt menu opens single entry; switching the radio gives double…', { tag: ['@TC_CACC_263', '@p3', '@accounting'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CACC_263', createsData: false });
-  await app.useCompany('QA Billing General', { preconds: ['Is double entry required = Yes'] });
-  // Precondition: Is double entry required = Yes
-  await app.ensureSetting('Is double entry required = Yes', { optionalEnv: true });
-  await app.openScreen('dashboard');
-  await app.waitText('Net Sale');
-  // Control Room id 4071
-  await app.setSetting('Is double entry required = Yes');
-  await app.assertSetting('Is double entry required = Yes');
-  await app.hover('#lft-dropdown');
-  await app.sleep(1);
-  // Menu search: Receipt
-  await app.fill('input[placeholder="Type to search"]', 'Receipt', { insideModal: true });
-  await app.sleep(2);
-  // Receipt menu item exists
-  await app.assertVisible('xpath=//p[contains(normalize-space(),"Receipt")]');
-  // No separate double-entry receipt menu
-  await app.assertNotVisible('xpath=//p[contains(normalize-space(),"Double")]');
-  await app.press('Escape');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New receipt
-  await app.press('Alt+r');
-  await app.waitText('Receipt Voucher');
-  await app.sleep(3);
-  await app.assertText('Single');
-  await app.assertText('Double');
-  // Single radio (selected by default)
-  await app.assertVisible('xpath=//input[@type="radio"][following-sibling::*[1][contains(normalize-space(),"Single")] or ../descendant-or-self::*[contains(normalize-space(),"Single")]][@checked or contains(@class,"checked")] | //label[contains(normalize-space(),"Single")]/input[@type="radio"]');
-  // Switch to Double
-  await app.clickText('Double');
-  await app.sleep(2);
-  await app.assertText('Dr');
-  await app.assertText('Cr');
-  await app.screenshot('TC_CACC_263');
-  await app.cleanup(async () => {
-    await app.press('Escape');
+const LAST = '(//ngb-modal-window)[last()]';
+
+/** Which of the Single / Double radios is checked, and is it enabled. */
+async function radios(app: App): Promise<{ single: boolean; double: boolean; doubleDisabled: boolean; singleDisabled: boolean }> {
+  return app.page.evaluate(() => {
+    const find = (re: RegExp) => [...document.querySelectorAll('input[type=radio]')].find((r) => {
+      const lab = (r.closest('label') || (r.id && document.querySelector(`label[for="${r.id}"]`)) || r.parentElement) as HTMLElement | null;
+      return re.test((lab?.innerText || '').trim());
+    }) as HTMLInputElement | undefined;
+    const s = find(/Single/i);
+    const d = find(/Double/i);
+    return { single: !!s?.checked, double: !!d?.checked, singleDisabled: !!s?.disabled, doubleDisabled: !!d?.disabled };
   });
-  await app.sleep(1);
-  await app.cleanup(async () => {
-    await app.press('Alt+H');
+}
+
+test('Receipt double entry is reached only through the Single / Double radio → Accounting Trans. menu has Receipt, Payment, Online Payment and no double-entry receipt item → Receipt > Create opens Single → radio Double gives Dr / Cr lines → radio locks after an account is picked',
+  { tag: ['@TC_CACC_263', '@p3', '@accounting', '@navigation'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CACC_263', createsData: false });
+  let items: string[] = [];
+
+  await test.step('Precondition: Control Room Is double entry required = Yes', async () => {
+    await app.useCompany(os.COMPANY);
+    await app.ensureSetting('Is double entry required = Yes');
+    await os.home(app);
+  });
+
+  await test.step('1. Open the Accounting Trans. menu and read all its items', async () => {
+    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]', { note: 'Side menu: Purchase (folds other groups)' });
     await app.sleep(2);
-    // Transaction data will be loss? Yes (only when a new empty form is open)
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
+    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-4-")][contains(normalize-space(.),"Accounting Trans")]', { note: 'Side menu: Accounting Trans.' });
     await app.sleep(2);
-    // Put back (runner also restores)
-    await app.setSetting('Is double entry required = No');
+    items = await app.page.evaluate(() => [...document.querySelectorAll('a[id^="menu-4-"]')]
+      .map((a) => ((a as HTMLElement).getAttribute('title') || (a as HTMLElement).innerText || '').trim()).filter(Boolean));
+    await app.note(`Accounting Trans. items: ${JSON.stringify(items)}`);
+    expect(items, 'Accounting Trans. has Receipt').toContain('Receipt');
+    expect(items, 'Accounting Trans. has Payment').toContain('Payment');
+    expect(items.some((t) => /^Online Payment$/i.test(t)), 'Accounting Trans. has Online Payment').toBe(true);
+  });
+
+  await test.step('2. Look for a separate double-entry receipt item', async () => {
+    expect(items.filter((t) => /receipt/i.test(t) && /double/i.test(t)), 'no separate double-entry receipt menu').toEqual([]);
+    expect(items.filter((t) => /^receipt$/i.test(t)).length, 'one Receipt item only').toBe(1);
+  });
+
+  await test.step('3. Open Accounting Trans. > Receipt and click Create', async () => {
+    await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Receipt"]', { note: 'Accounting Trans. > Receipt' });
+    await app.waitText('Receipt Voucher List');
+    await app.sleep(3);
+    await app.press('F2', { note: 'Create' });
+    await app.waitText('Receipt Voucher');
+    await app.sleep(2);
+  });
+
+  await test.step('4. Look at the Single / Double radio and which one is selected', async () => {
+    const r = await radios(app);
+    await app.screenshot('TC_CACC_263_single');
+    expect(r.single && !r.double, 'Receipt opens in Single entry').toBe(true);
+    await app.assertText('Receipt Mode', { note: 'single entry header (Receipt Mode)' });
+    await app.assertNotVisible('[formcontrolname="voucherNo"]', { note: 'no Voucher No. in single entry' });
+    // QUESTION: the voucher type (53 single / 54 double) is not shown on the screen; the URL is read for it
+    await app.note(`URL in single entry: ${app.page.url()}`);
+  });
+
+  await test.step('5. Switch the radio to Double', async () => {
+    await app.clickText('Double Entry', { note: 'Radio: Double' });
+    await app.sleep(2);
+    const r = await radios(app);
+    expect(r.double && !r.single, 'the Double radio is selected').toBe(true);
+  });
+
+  await test.step('6. Look at the grid (Dr / Cr lines)', async () => {
+    await app.assertVisible('[formcontrolname="voucherNo"]', { note: 'double entry: Voucher No.' });
+    await app.assertVisible('xpath=//div[@col-id="creditOrDebit"]', { note: 'double entry: Cr/Dr column' });
+    await app.assertVisible('xpath=//div[@col-id="drAmount"]', { note: 'Debit column' });
+    await app.assertVisible('xpath=//div[@col-id="crAmount"]', { note: 'Credit column' });
+    await app.screenshot('TC_CACC_263_double');
+    // Expected: the radio locks once an account is picked on a line
+    await app.press('Enter', { target: 'input[id^="txtEntryDate"]', optional: true, note: 'Date: today' });
+    await app.press('Space', { optional: true, unlessText: 'Ledger Master', note: 'Open the ledger list' });
+    await app.waitText('Ledger Master');
+    await app.fill(`xpath=${LAST}//input[@id="SearchBox"]`, 'Cash', { insideModal: true, note: 'Search Cash' });
+    await app.sleep(2.5);
+    await app.click(`xpath=${LAST}//div[@role="gridcell"][normalize-space()="Cash"]`, { insideModal: true, note: 'Account Cash on line 1' });
+    await app.press('Enter');
+    await app.sleep(2.5);
+    await app.page.locator('xpath=//label[contains(normalize-space(.),"Single Entry")]').first().click({ timeout: 3000 }).catch(() => undefined);
+    await app.sleep(1.5);
+    const r = await radios(app);
+    expect(r.double && !r.single, 'the radio stays on Double once an account is picked (locked)').toBe(true);
+  });
+
+  await test.step('7. Press Esc to close without saving', async () => {
+    await os.home(app);
   });
 });

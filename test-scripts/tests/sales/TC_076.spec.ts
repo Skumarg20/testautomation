@@ -1,4 +1,5 @@
 // TC_076: Create Sale Bill by Item Code → Open Sale Bill → Fill Header → Add Items by Item Code → Save Bill
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Item code successfully added the mapped item and the bill was saved with the expected invoice value.
 // Source YAML: test-cases/saved/TC_076.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:creation.spec.ts, priority-medium

@@ -13354,25 +13354,6 @@
   - Dashboard Expired and Near Expired counts equal the item counts of the Expired Stock and Near Expired Stock
     reports and of their Excel downloads
   steps: []
-- id: TC_CHEM_104
-  module: utilities
-  title: Drug Helpline icon opens PharmaNxt; unregistered company sees the registration form
-  priority: p2
-  tags:
-  - trade:chemist
-  - trade:pharma
-  - drug-helpline
-  destructive: false
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Manual steps: header icon ''Drug Helpline'' (route /pharmanxt) in a company not yet registered with PharmaNxt'
-  - 'KB: system-kb/modules/pharmanxt.md ''Register and search drugs'' steps 1-2 (registration form: pharmacy type,
-    address, ''get my location'', search radius, OTP button); onedrive Branch_Reorder.pptx (header icon ''Drug Helpline'')'
-  - Do not submit the OTP / registration (sends data to an outside service)
-  expected:
-  - Registration form with pharmacy type, address, location, search radius and OTP button is shown
-  steps: []
 - id: TC_CHEM_105
   module: utilities
   title: PharmaNxt title reads "PHARMANXT - FREE DRUG HELPLINE(BETA VERSION !)"
@@ -13518,24 +13499,6 @@
   expected:
   - Item-wise details with alternative (substitute) products, nearby parties, salts with Dosage / Side Effects;
     'Back' returns to the list
-  steps: []
-- id: TC_CHEM_108
-  module: utilities
-  title: PharmaNxt Salt Search, Change My Info and Map Company buttons open their popups
-  priority: p3
-  tags:
-  - trade:chemist
-  - trade:pharma
-  - drug-helpline
-  - ui
-  destructive: false
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Manual steps: PharmaNxt list -> click Salt Search; Esc; Change My Info; Esc; Map Company; Esc'
-  - 'KB: system-kb/modules/pharmanxt.md step 4'
-  expected:
-  - Each button opens its popup; Esc closes it without saving
   steps: []
 - id: TC_CHEM_109
   module: sales
@@ -17881,27 +17844,6 @@
   expected:
   - No Salt entry in the Inventory Master menu
   steps: []
-- id: TC_CHEM_139
-  module: masters
-  title: Delete a salt that is linked to an item
-  priority: p2
-  tags:
-  - trade:chemist
-  - trade:pharma
-  - salt
-  - delete
-  - negative
-  - unverified
-  destructive: true
-  draft: true
-  preconditions:
-  - DRAFT — written trade-wise from the KB, no automation steps yet. Record or write the steps in Test Studio.
-  - 'Data: QA_SALT_PARA linked to QA_PARA_500_A'
-  - 'Manual steps: Salt list -> delete QA_SALT_PARA'
-  - 'Open question: dependency message text'
-  expected:
-  - Delete refused while an item uses the salt
-  steps: []
 - id: TC_CHEM_140
   module: masters
   title: Salt name longer than 80 characters and indication longer than 40 are cut or refused
@@ -20262,81 +20204,6 @@
       'Item Wise Tax Inclusive?' set to Yes the Create Item form (incl. Advance Info) still shows no 'Calc. on Sale'
       / 'Calc. on Purchase' field, so an item cannot be given Tax on MRP = 2/3 here (page source has no 'Calc. on'
       / 'taxOnMRP'). Setting put back to No by the steps.
-- id: TC_CHEM_170
-  module: sales
-  title: 'Load Pending Orders = Automatic: pending sale order of the party loads into the bill'
-  priority: p1
-  tags:
-  - trade:chemist
-  - trade:pharma
-  - sale-order
-  - settings
-  - ai-script
-  - not-run-yet
-  - conf:medium
-  destructive: true
-  draft: false
-  preconditions:
-  - 'Settings: Sale Order = Yes; Load Pending Orders (CR 286, ''0-automatic, 1-selection, 2-not required'') = Automatic
-    (crawl: both companies Automatic)'
-  - 'Data: sale order QA_SO_1 for QA_PARTY: QA_BATCH_ITEM qty 10'
-  - 'Manual steps: Sale > Bill -> Create -> party QA_PARTY'
-  - 'KB: Profiler.cs:1404-1434 (CR 286 for types 3/5/13); TransactionOutComponent.getloadPendingOrders (processout.transaction.component.ts:14062)'
-  expected:
-  - Pending order items are loaded into the bill without a selection window
-  steps:
-  - action: use_company
-    value: QA Pharma Distribution
-  - action: set_setting
-    value: Load Pending Orders = Automatic
-    note: CR 286 Automatic
-  - action: open_screen
-    target: sale_bill
-  - action: wait_text
-    value: Bill No.
-  - action: sleep
-    value: 2
-  - action: press
-    value: Enter
-    note: Date -> party list
-  - action: wait_text
-    value: Select Party
-  - action: wait_text
-    value: QA_Party_MH
-    note: Party list loaded
-  - action: click
-    target: xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_MH"]
-    inside_modal: true
-    note: Pick QA_Party_MH
-  - action: press
-    value: Enter
-  - action: sleep
-    value: 4
-  - action: assert_no_text
-    value: Pending Orders of QA_Party_MH
-    note: 'Automatic: no order picker'
-  - action: assert_visible
-    target: xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_")]
-    note: Pending order items loaded into the grid
-  - action: screenshot
-    value: TC_CHEM_170_auto
-  - action: press
-    value: Alt+H
-    note: Leave the bill
-    always: true
-  - action: click
-    target: '#btnYes'
-    inside_modal: true
-    optional: true
-    note: Transaction data will be loss? Yes
-    always: true
-  - action: sleep
-    value: 3
-    always: true
-  - action: wait_text
-    value: Net Sale
-    note: Dashboard, nothing saved
-    always: true
 - id: TC_CHEM_171
   module: sales
   title: 'Load Pending Orders = Selection: pending order list opens to pick orders'

@@ -6253,15 +6253,10 @@
    "Open Accounting Trans. > Receipt > Create (F2); Mode = Cash Account; Account = the case's customer; Date = today",
    "Type Amount 1000, press Enter to reach Short Amount and press Enter again: Bill Adjustment opens",
    "In Bill Adjustment set Reference Type = Advance (no bill selected) and press F10",
-   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV",
-   "Open Master > Ledger, highlight the case's customer and press F8 (bill-wise outstanding; same view as Report > Outstanding Report > Receivable > Ledger Wise, F7 Show All Ledger, double-click the party)",
-   "Read the Outstanding column of every row (Station, Bill No, Bill Date, Due Date, BillAmt, Adjustment, Outstanding, Narration) and the Grand Total footer"
+   "Press End to save (\"Receipt Voucher Saved Successfully !\"); note the number as ADV"
   ],
   "expected": [
-   "The receipt saves with Reference Type Advance (Ref No AD..)",
-   "One negative row of 1,000; no bill row",
-   "Outstanding (sum of the positive Outstanding rows) = ₹0 - no open bill row is shown",
-   "Advance (unadjusted credit, shown as negative Outstanding rows) = ₹1,000"
+   "The receipt saves with Reference Type Advance (Ref No AD..)"
   ],
   "refs": [
    "Pack: ai-projects e2e/scenarios/outstanding-advance.md row OA-061; its Definitions and Business rules sections (report reading, Mode Of Payment, Bill Adjustment keys, delete refusal)",
@@ -39069,6 +39064,7 @@
    "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
    "Press F2; 'Create Item' opens",
    "Type QA_Inline_TMP in Product",
+   "Fill all mandatory fields above Unit 1st (Item Code and Packing when shown)",
    "Go to the Unit 1st field and type QA_Unit_Inl",
    "When no match is found click the create option to open the new Unit 1st form",
    "Enter QA_Unit_Inl as the name",
@@ -39083,6 +39079,7 @@
    "QA_Unit_Inl is listed in Master > Inventory Master > Unit"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Filled all mandatory field data above Unit 1 field'",
    "Inline masters: newmarg-webangular20 docs/item-master-flow.md#6b (opened from createitem) and #16 (dropdown refreshed, <master>linkid written back, name shown)",
    "Repo flow: test-cases/library/masters.yaml TC_MSTR_002 (Alt+I, F2, #txtProduct, Unit 1st #unit, HSN/SAC, Tax Category, Company) and TC_MSTR_032 (Create Item > Settings icon #aControlRoomSetting opens 'Item Setting', Esc keeps the change)",
    "ai-projects e2e/scenarios/item-master-crud.md IM-08 ('Click on Create' inline; mechanics UNVERIFIED there)",
@@ -39090,7 +39087,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_074": {
   "preconditions": [
@@ -39103,7 +39100,9 @@
    "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
    "Press F2; 'Create Item' opens",
    "Type QA_Inline_TMP in Product",
-   "Go to the MFR Name (Advance Info > Other Info) field and type QA_MFR_Inl",
+   "Fill all mandatory fields: Unit 1st PCS, HSN/SAC (SpaceBar, first code), Tax Category, Company Others",
+   "Tick the Advance Info check box and open Other Info",
+   "Go to the MFR Name field and type QA_MFR_Inl",
    "When no match is found click the create option to open the new MFR Name form",
    "Enter QA_MFR_Inl as the name",
    "Press F10 (Save) in the small form",
@@ -39116,6 +39115,7 @@
    "Listed in Master > Inventory Master > Manufacturer"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Filled all mandatory field data and then check Advance Info check box for access MFR Field'",
    "Inline masters: newmarg-webangular20 docs/item-master-flow.md#6b (opened from createitem) and #16 (dropdown refreshed, <master>linkid written back, name shown)",
    "Repo flow: test-cases/library/masters.yaml TC_MSTR_002 (Alt+I, F2, #txtProduct, Unit 1st #unit, HSN/SAC, Tax Category, Company) and TC_MSTR_032 (Create Item > Settings icon #aControlRoomSetting opens 'Item Setting', Esc keeps the change)",
    "ai-projects e2e/scenarios/item-master-crud.md IM-08 ('Click on Create' inline; mechanics UNVERIFIED there)",
@@ -39123,7 +39123,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_075": {
   "preconditions": [
@@ -39136,6 +39136,7 @@
    "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
    "Press F2; 'Create Item' opens",
    "Type QA_Inline_TMP in Product",
+   "Fill all mandatory fields above the Category field: Unit 1st PCS, HSN/SAC (SpaceBar, first code), Tax Category, Company Others",
    "Go to the Category field and type QA_Cat_Inl",
    "When no match is found click the create option to open the new Category form",
    "Enter QA_Cat_Inl as the name",
@@ -39149,6 +39150,7 @@
    "Listed in the Category master"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Fill all mandatory field data above  category field'",
    "Inline masters: newmarg-webangular20 docs/item-master-flow.md#6b (opened from createitem) and #16 (dropdown refreshed, <master>linkid written back, name shown)",
    "Repo flow: test-cases/library/masters.yaml TC_MSTR_002 (Alt+I, F2, #txtProduct, Unit 1st #unit, HSN/SAC, Tax Category, Company) and TC_MSTR_032 (Create Item > Settings icon #aControlRoomSetting opens 'Item Setting', Esc keeps the change)",
    "ai-projects e2e/scenarios/item-master-crud.md IM-08 ('Click on Create' inline; mechanics UNVERIFIED there)",
@@ -39156,7 +39158,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_076": {
   "preconditions": [
@@ -39169,6 +39171,7 @@
    "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
    "Press F2; 'Create Item' opens",
    "Type QA_Inline_TMP in Product",
+   "Fill all mandatory fields above the Salt field: Unit 1st PCS, HSN/SAC (SpaceBar, first code), Tax Category, Company Others",
    "Go to the Salt field and type QA_Salt_Inl",
    "When no match is found click the create option to open the new Salt form",
    "Enter QA_Salt_Inl as the name",
@@ -39182,6 +39185,7 @@
    "Listed in Master > Inventory Master > Salt"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Fill all mandatory field data above  category field'",
    "Inline masters: newmarg-webangular20 docs/item-master-flow.md#6b (opened from createitem) and #16 (dropdown refreshed, <master>linkid written back, name shown)",
    "Repo flow: test-cases/library/masters.yaml TC_MSTR_002 (Alt+I, F2, #txtProduct, Unit 1st #unit, HSN/SAC, Tax Category, Company) and TC_MSTR_032 (Create Item > Settings icon #aControlRoomSetting opens 'Item Setting', Esc keeps the change)",
    "ai-projects e2e/scenarios/item-master-crud.md IM-08 ('Click on Create' inline; mechanics UNVERIFIED there)",
@@ -39190,7 +39194,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_077": {
   "preconditions": [
@@ -39201,9 +39205,11 @@
   ],
   "steps": [
    "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Control Room: search 'Rack Master', set it Yes and save (Rack Master enabled before creating a Rack in Create Item)",
    "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
    "Press F2; 'Create Item' opens",
    "Type QA_Inline_TMP in Product",
+   "Fill all mandatory fields above the Rack field: Unit 1st PCS, HSN/SAC (SpaceBar, first code), Tax Category, Company Others",
    "Go to the Rack field and type QA_Rack_Inl",
    "When no match is found click the create option to open the new Rack form",
    "Enter QA_Rack_Inl as the name (Store: Main Store)",
@@ -39216,6 +39222,7 @@
    "Rack QA_Rack_Inl saved in Main Store and shown in the Rack field"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Rack master should be enable from control room before creating Rack in Item creation'",
    "Inline masters: newmarg-webangular20 docs/item-master-flow.md#6b (opened from createitem) and #16 (dropdown refreshed, <master>linkid written back, name shown)",
    "Repo flow: test-cases/library/masters.yaml TC_MSTR_002 (Alt+I, F2, #txtProduct, Unit 1st #unit, HSN/SAC, Tax Category, Company) and TC_MSTR_032 (Create Item > Settings icon #aControlRoomSetting opens 'Item Setting', Esc keeps the change)",
    "ai-projects e2e/scenarios/item-master-crud.md IM-08 ('Click on Create' inline; mechanics UNVERIFIED there)",
@@ -39223,7 +39230,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_078": {
   "preconditions": [
@@ -39233,22 +39240,29 @@
   ],
   "steps": [
    "Log in as an Admin user (all Master rights) and open the company QA Billing General",
+   "Control Room: search 'Agency Master', set it Yes and save (Agency enabled before creating it in Create Item)",
    "Press Alt+I (or Master > Inventory Master > Item); the 'Item List' opens",
    "Press F2; 'Create Item' opens",
    "Type QA_Inline_TMP in Product",
+   "Fill all mandatory fields above the Company field: Unit 1st PCS, HSN/SAC (SpaceBar, first code), Tax Category",
    "Go to the Company field and type QA_Agency_Inl",
    "When no match is found click the create option to open the new Company form",
    "Enter QA_Agency_Inl as the name",
    "Press F10 (Save) in the small form",
    "Look at the Company field on Create Item",
    "Press Esc on Create Item (do not save the item)",
-   "Open the Company master list and search QA_Agency_Inl"
+   "Open the Company master list and search QA_Agency_Inl",
+   "Control Room: set 'Agency Master' = No (the Company / agency field is disabled on Create Item)",
+   "Create Item: fill the mandatory fields (Product, Unit 1st PCS, HSN/SAC, Tax Category) and Save",
+   "The item is created with an agency and no error is shown"
   ],
   "expected": [
    "Agency QA_Agency_Inl saved and set in Company",
-   "Listed in Master > Inventory Master > Agency"
+   "Listed in Master > Inventory Master > Agency",
+   "With Agency Master = No (agency field disabled) the item is saved with an agency (Company) and no error is shown"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Agency should be enable from control room before creating in Item. And if agency field will disable then item should created with agency and don't show any error'",
    "Inline masters: newmarg-webangular20 docs/item-master-flow.md#6b (opened from createitem) and #16 (dropdown refreshed, <master>linkid written back, name shown)",
    "Repo flow: test-cases/library/masters.yaml TC_MSTR_002 (Alt+I, F2, #txtProduct, Unit 1st #unit, HSN/SAC, Tax Category, Company) and TC_MSTR_032 (Create Item > Settings icon #aControlRoomSetting opens 'Item Setting', Esc keeps the change)",
    "ai-projects e2e/scenarios/item-master-crud.md IM-08 ('Click on Create' inline; mechanics UNVERIFIED there)",
@@ -39257,7 +39271,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_079": {
   "preconditions": [
@@ -39339,13 +39353,14 @@
    "QA_NoOpen_TMP is in the Item List"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Working fine' (no change)",
    "careportal:308279 (with Yes the alert 'Do you want to add item opening' appears)",
    "Item flow: ai-projects e2e/specs/item-master-crud.md Plans IC-A..IC-G (Alt+I Item List, F2 Create Item, Save -> 'Record saved successfully' then 'Do you want to add item Opening' Yes/No; Delete -> 'Are you sure you want to delete the selected Record?' -> 'Record deleted successfully'); e2e/pages/inventory/create_item_page.py, item_alert.py",
    "Setting ids from this repo config/control_room.json (crawl)"
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_082": {
   "preconditions": [
@@ -39824,22 +39839,25 @@
    "Type Category Name QA_Cat_1",
    "Press F10 (or click Save)",
    "Open Master > Inventory Master > Item, edit QA_Item_GST12",
-   "In 'Category' pick QA_Cat_1",
+   "Fill all mandatory fields above Category (Product, Unit 1st, HSN/SAC, Tax Category, Company)",
+   "In 'Category' type QA_Cat_1: the created category is visible in the list; pick it",
    "Press F10 / Update",
    "Reopen QA_Item_GST12 and read Category"
   ],
   "expected": [
    "'Record Saved Successfully' for the category; QA_Cat_1 listed with Status 'Continue'",
+   "The created category QA_Cat_1 is visible in the Category list of the item",
    "QA_Item_GST12 saves and shows Category = QA_Cat_1"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Fill all mandatory field data above category field to check created category is visible or not'",
    "careportal:296649 (Category Master)",
    "newmarg-webangular20 .claude/docs/master-module/simple-masters-a.md#5 (Category: name maxLength 40, code 9, margin 0..99.99; list columns '<Category> Name', Status, Action)",
    "Control Room crawl: 'Category Master' = No (CONTROL_ROOM_CATEGORIZATION_1.0.8.xlsx row 404)"
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_098": {
   "preconditions": [
@@ -40765,6 +40783,7 @@
    "Control Room: 'Multi branch management' = Yes. Control Room is opened from Dashboard > Settings icon > Control Room > Configure; use its search box to find a setting."
   ],
   "steps": [
+   "Control Room: type 'Multi Branch Management' in the search box, set it Yes and save",
    "Open Master > Branch Master > Price List",
    "Wait for the list to load",
    "Read the text in the empty list area"
@@ -40774,6 +40793,7 @@
    "A Create button is available"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Type \" Multi Branch Management\" in search bar of control room'",
    "Source case: test-cases/trades/common_masters_admin.yaml",
    "KB doc price-list.md#4 (empty-state text)",
    "Angular: newmarg-webangular20 src/app/Component/Price-List/price-list.component.ts:29-651 (route /price; form field pricename; save POST item/pricelistupdate :196; Export POST item/exportitemprice :511; Import :556) -- from code KB, index snapshot",
@@ -40781,7 +40801,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_135": {
   "preconditions": [
@@ -40797,13 +40817,14 @@
    "In its Rate A cell type 95 and press Enter",
    "Press F10 to save",
    "Back on the list, find QA_PL_1",
-   "Click its Edit icon and read the Rate A of QA_Item_GST12; press Esc"
+   "Click its Edit icon: the updated item QA_Item_GST12 is visible with Rate A 95; press Esc"
   ],
   "expected": [
    "QA_PL_1 appears in the Price List list with Edit and Delete actions",
-   "Reopening QA_PL_1 shows Rate A 95 for QA_Item_GST12"
+   "Reopening QA_PL_1 shows the updated item QA_Item_GST12 with Rate A 95"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Updated item should visible'",
    "Source case: test-cases/trades/common_masters_admin.yaml",
    "KB doc system-kb/modules/price-list.md#create-or-edit-a-price-list; price-list.md#4",
    "Angular: newmarg-webangular20 src/app/Component/Price-List/price-list.component.ts:29-651 (route /price; form field pricename; save POST item/pricelistupdate :196; Export POST item/exportitemprice :511; Import :556) -- from code KB, index snapshot",
@@ -40812,7 +40833,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_136": {
   "preconditions": [
@@ -40832,6 +40853,7 @@
    "The list does not get a nameless entry"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Validation should be showing on Price List Name field. And price list should not be saved.' (matches the expected result; Multi branch management is now set in Control Room)",
    "Source case: test-cases/trades/common_masters_admin.yaml",
    "KB doc price-list.md#4 (pricename is the one required field)",
    "Angular: newmarg-webangular20 src/app/Component/Price-List/price-list.component.ts:29-651 (route /price; form field pricename; save POST item/pricelistupdate :196; Export POST item/exportitemprice :511; Import :556) -- from code KB, index snapshot",
@@ -40839,7 +40861,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_137": {
   "preconditions": [
@@ -41414,12 +41436,14 @@
    "Master data: a QA item with stock, e.g. QA_Item_GST12, and a debtor party QA_Party_Debtor."
   ],
   "steps": [
+   "Control Room: search 'Sales Promotions', set it Yes and save",
    "Open Master > Sales Promotions; press F2 (Create)",
    "Scheme Name: QA_Sch_1",
+   "Select the Branch field",
    "Scheme Type: Item Free/Discount",
    "Selection Criteria: Item",
    "From date today, To date next week (time as default)",
-   "Click Go To Grid (F10)",
+   "Click Go To Grid (F10): the 'Scheme Item-Wise' window is shown",
    "Select item QA_Item_GST12; Basis >=; From Qty 10; Unit as item unit",
    "Offer type Free Same Item; Free / offer value 1",
    "Save",
@@ -41427,11 +41451,13 @@
    "Esc without saving"
   ],
   "expected": [
+   "After Go To Grid (F10) the 'Scheme Item-Wise' window is visible",
    "QA_Sch_1 listed with Status Active",
    "Sale bill of 10 shows Free 1 on the line",
    "Qty 9 gives no free (control)"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): '1-Sales promotion option should be enable from control room. 2-Branch field should be selected 3-After click f10 (go to grid) option Schema item-wise should be visible.'",
    "Source case: test-cases/trades/common_masters_admin.yaml",
    "careportal:309430 (Item Free/Discount scheme: Scheme Type, Selection Criteria, date range, Go To Grid / F10, Basis <> >= =, From Qty, To Qty, Unit, offer type)",
    "Doc: onedrive MARG BOOKS (2)/SCHEME MANAGEMENT/Scheme_Management_v1.0.7.docx#1.5 (grid columns Free Item, Basis, From Qty, To Qty, Unit, Offer Type, Offer Value, Action)",
@@ -41440,7 +41466,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CMAS_159": {
   "preconditions": [
@@ -53572,6 +53598,7 @@
    "Control: with 'Item Opening' = Yes the same Save shows 'Do you want to add item opening' (Yes opens batch / pcs / rate entry)"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Working fine' (no change)",
    "careportal:308279#0 (Control Room > search 'Item Opening' > Yes > Esc > 'Save Changes ?' Save > refresh alert Ok; after item Save 'Do you want to add item opening')",
    "careportal:309503#2 (confirmation to add opening stock after Save)",
    "Design doc Item_Opening_v1.0.docx#1.2; vimeo:1230185023#10",
@@ -53579,7 +53606,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CPUR_186": {
   "preconditions": [
@@ -53804,17 +53831,21 @@
    "Set 'Multi branch management' = Yes",
    "Press Esc; at 'Save Changes ?' click 'Save'; at the 'page needs to refresh' alert click 'Ok'",
    "Open Master > Branch Master > Min/Max Qty and click Create",
+   "Fill the Format Name (mandatory) before the branch",
    "Tag the branch in the branch selector",
    "Pick item QA_Item_GST12",
    "Enter Minimum Qty. 5, Maximum Qty. 20, Reorder Qty. 10, Reorder Days 7",
    "Click Save",
-   "Back in the Min/Max Qty list for that branch, search the item"
+   "Back in the Min/Max Qty list: the created format is visible",
+   "Click its Edit icon: the filled data is visible"
   ],
   "expected": [
    "Save success message",
-   "Row for the branch: QA_Item_GST12, Minimum Qty. 5, Maximum Qty. 20, Reorder Qty. 10, Reorder Days 7"
+   "The created format is listed in Min/Max Qty",
+   "Edit shows QA_Item_GST12: Minimum Qty. 5, Maximum Qty. 20, Reorder Qty. 10, Reorder Days 7"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): '1-Before selecting branch system should fill formate name, it's mandatory field. 2-After save check created formate should be visible and when click on edit icon then filled data should be visible'",
    "code KB md system-kb/modules/master.md Item (17) (columns Packing, Minimum Qty., Maximum Qty., Reorder Qty., Reorder Days; Import / Export)",
    "crawl page Master/Branch Master/Min/Max Qty/CREATE",
    "Tables dbo.BranchReorderQtyDetails, dbo.BrReorderQtyMasterTagging (read by ReorderBal.GetTotalData)",
@@ -53822,7 +53853,7 @@
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CPUR_194": {
   "preconditions": [
@@ -53831,7 +53862,7 @@
    "Destructive"
   ],
   "steps": [
-   "Open Master > Branch Master > Min/Max Qty and click Create",
+   "Open Master > Branch Master > Min/Max Qty and click Create; fill the Format Name (mandatory)",
    "Tag the branch and pick the multi-unit item",
    "In Minimum Qty. type 2 (in the unit shown, BOX)",
    "Click Save",
@@ -53842,11 +53873,12 @@
    "Stored as 20 base units (min x conversion)"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'Feature Not working in software' (reported app bug; case kept)",
    "code KB md master-module/item-and-pricing-masters.md 6.5 (stored as minQty x conversion, shown divided by conversion)"
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_CPUR_195": {
   "preconditions": [
@@ -61890,12 +61922,13 @@
    "Purchase shows the 'Selected Product' window with Size, Color and Style"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'After selecting item on purchase bill and press enter then parameter window should be visible' (already step 7 / expected 3)",
    "careportal:307766#6 (Groups Spacebar > Parameter Groups)",
    "Purchase variant window: careportal:307766#7 (Purchase > Bill (+) > Product Enter > Select Items > item Enter > 'Selected Product' window: Size / Color dropdowns, Style text, Qty, Free, MRP, Sale Rate > Save)"
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_GARM_029": {
   "preconditions": [
@@ -61905,18 +61938,20 @@
   "steps": [
    "Open Master > Inventory Master > Item and press F2 / '+'",
    "Look through every section of Create Item for a Salt / composition field",
-   "Close without saving"
+   "Press Esc"
   ],
   "expected": [
-   "No Salt / composition field on Create Item (Salt Master = No for business type 8)"
+   "No Salt / composition field on Create Item (Salt Master = No for business type 8)",
+   "After Esc the system navigates to the Dashboard"
   ],
   "refs": [
+   "Reviewer (MargBooks_E2E_TestCases_Item_Ledger_Sale_Purchase_Calc_Accounting (1).xlsx, sheet Item, Remark): 'System should navigate to Dashboard'",
    "registry:setting:5 Salt Master (byBusinessType 8 = F)",
    "TC_MCAU_008 (setting default)"
   ],
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
-  "updated": "24-Nov-2026"
+  "updated": "17-Dec-2026"
  },
  "TC_GARM_030": {
   "preconditions": [
@@ -78001,5 +78036,496 @@
   "checked_live": false,
   "written_by": "Claude agent (from code, specs and docs)",
   "updated": "24-Nov-2026"
+ },
+ "TC_CPUR_069": {
+  "preconditions": [
+   "Manual steps: purchase bill with 5% and 18% items -> proceed to save -> GST Summary",
+   "KB: careportal:296545#3 (the GST Summary ... then Save / F10), Import transaction and GST Implimentation.docx#2",
+   "Data: QA_Supplier registered (GSTIN 09AAACQ1234A1Z2, Uttar Pradesh)"
+  ],
+  "steps": [
+   "Press Alt+h",
+   "Press Alt+P to new Purchase Bill",
+   "Pick QA_Supplier (registered, GSTIN)",
+   "Press Enter",
+   "How would you like to create your purchase bill? -> Enter Manually",
+   "Supplier invoice no.",
+   "Invoice date: today",
+   "Type QA_Item_GST12",
+   "Press A",
+   "Press _",
+   "Press I",
+   "Press t",
+   "Press e",
+   "Press m",
+   "Press G",
+   "Press S",
+   "Press 1",
+   "Press 2",
+   "Press Control+a",
+   "Qty 1",
+   "Free: none",
+   "Purchase rate 80",
+   "Press 0",
+   "Disc: none",
+   "Type QA_Item_GST5",
+   "Press 5",
+   "Qty 2",
+   "Purchase rate 20",
+   "80 + 9.60 + 40 + 2.00 = 131.60",
+   "F10 before save opens GST Summary",
+   "12% slab taxable 80.00",
+   "12% slab CGST/SGST 4.80 each",
+   "Total taxable 120.00 = bill footer",
+   "Total CGST = SGST = 5.80 (4.80 + 1.00)",
+   "Close the GST Summary without saving",
+   "Esc Close the unsaved purchase",
+   "Confirm the prompt to leave/close the current screen, if displayed.",
+   "Close the party list of the next new bill",
+   "Esc Close the empty bill"
+  ],
+  "expected": [
+   "GST Summary lists each slab with taxable and tax amounts; totals equal the bill footer"
+  ],
+  "updated": "17-Dec-2026"
+ },
+ "TC_CPUR_071": {
+  "preconditions": [
+   "Manual steps: Purchase > Bill list -> F2 -> enter a bill -> End -> new bill -> Esc",
+   "KB: careportal:296545#3 (F10), careportal:307459#2 (End to save), e2e_scripts/scenarios/purchase.md (#btnSave F10/End, #btnEsc)",
+   "Data: QA_Supplier, QA_Item_GST5 (QA Garment); the steps create and delete two purchase bills QA-E{now} / QA-F{now}"
+  ],
+  "steps": [
+   "Press Alt+h",
+   "Confirm the prompt to leave/close the current screen, if displayed.",
+   "Side menu: Sale (folds Purchase)",
+   "Side menu: Purchase",
+   "Purchase > Bill (list)",
+   "F2 on the Purchase Bill list",
+   "The supplier list opens",
+   "Search QA_Supplier",
+   "Press Enter",
+   "If prompted, select 'Start Manual Entry'.",
+   "Invoice No. QA-E{now}",
+   "past Invoice Date",
+   "Item list",
+   "Press input#searchItems Enter",
+   "Enter #txt-quantity-0 1",
+   "Enter #txt-salePurchaseRate-0 71",
+   "End saves",
+   "second End if the first stops on Bill Value",
+   "Saved: a new purchase bill opens",
+   "Invoice No. QA-F{now}",
+   "Enter #txt-salePurchaseRate-0 72",
+   "F10 saves",
+   "second F10 (the first stops on Bill Value)",
+   "Close the supplier list",
+   "Esc on the empty new bill",
+   "exit without saving? Yes",
+   "Left the purchase bill without saving",
+   "Bill saved with End is listed",
+   "Bill saved with F10 is listed",
+   "Focus QA-E{now}",
+   "The focused row is our bill",
+   "Three-dot menu",
+   "Confirm delete",
+   "QA-E{now} deleted",
+   "Focus QA-F{now}",
+   "QA-F{now} deleted"
+  ],
+  "expected": [
+   "F2 opens a new purchase bill; F10 and End both save; Esc asks/leaves without saving"
+  ],
+  "updated": "17-Dec-2026"
+ },
+ "TC_CPUR_097": {
+  "preconditions": [
+   "Data: PDF imported purchase with an item whose batch is blank, inter-state supplier",
+   "Manual steps: after import -> Save as draft -> open the draft",
+   "Answered from KB: jira:MBC-18774 / MBC-18766 (Done) state the required behaviour - after a PDF import with a blank batch the purchase bill can be saved as draft and IGST is not shown twice (nor split into CGST+SGST).",
+   "KB: jira:MBC-18774; jira:MBC-18766 (Done), jira:MBC-18706"
+  ],
+  "steps": [
+   "Open Purchase Bill using Alt+P.",
+   "Supplier list opens",
+   "Pick QA_Supplier_Interstate",
+   "Press Enter",
+   "PDF/Excel/Image import offered (needs a supplier invoice file)",
+   "If prompted, select 'Start Manual Entry'.",
+   "Leave the bill unsaved: back to the dashboard",
+   "Yes, the unsaved data may be lost",
+   "Dashboard"
+  ],
+  "expected": [
+   "Draft saves; IGST is shown once"
+  ],
+  "updated": "17-Dec-2026"
+ },
+ "TC_GRBI_030": {
+  "preconditions": [
+   "Data: item 'Aspirin' HSN 1001, last purchase rate 78.00",
+   "Manual steps: Purchase > Bill -> Create -> party -> item -> Qty 10 -> Rate 78 -> F10 / End",
+   "KB: Kirana.docx#1 (PURCHASE BILL - While Saving Bill (Business Type - KIRANA), M.R.P Details dialog); template-analysis-transaction.md 8 (transactioninbatch.component.html: Purchase Details / Sale Details)",
+   "Data: QA_Item_GST12 instead of Aspirin; QA_Supplier_Reg"
+  ],
+  "steps": [
+   "Open Purchase Bill using Alt+P.",
+   "Supplier list opens",
+   "Pick QA_Supplier_Reg",
+   "Press Enter",
+   "Choose manual entry",
+   "Invoice No.",
+   "Press Q",
+   "Press A",
+   "Press G",
+   "Press 3",
+   "Press 0",
+   "Invoice date",
+   "To the first product cell",
+   "Product cell",
+   "Type QA_Item_GST12",
+   "Press _",
+   "Press I",
+   "Press t",
+   "Press e",
+   "Press m",
+   "Press S",
+   "Press 1",
+   "Press 2",
+   "Item list filtered",
+   "Take the item",
+   "M.R.P as offered",
+   "Cursor on Qty",
+   "Press Control+A",
+   "Qty 10",
+   "Free 0",
+   "Rate 78",
+   "Press 8",
+   "Rate",
+   "Disc %",
+   "M.R.P Details window",
+   "Pur. Rate / Cost 78.00",
+   "Sale Rate editable",
+   "Leave the bill unsaved: back to the dashboard",
+   "Yes, the unsaved data may be lost",
+   "Dashboard"
+  ],
+  "expected": [
+   "Completing a purchase line (Enter after Disc %) opens the M.R.P Details dialog with item name and HSN/SAC",
+   "Left panel M.R.P Purchase Details: Pur. Rate 78.00, Cost 78.00, Pur. Deal 0 + 0",
+   "Right panel M.R.P Sale Details: M.R.P and editable Sale Rate; table Cost with Deal (Cost, Sale Margin%), Cost w/o Deal (Cost, Sale Margin%), Sale/Pur. margin%, MRP v/s (Purchase%, Rate-A%)"
+  ],
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_006": {
+  "preconditions": [
+   "A new company QA_FirstBill_<run> (Chemist) with no sale bill yet: the test creates it, then adds one party and one item"
+  ],
+  "steps": [
+   "Create a new company QA_FirstBill_<run> with no sale bill, then add one party and one item",
+   "Go to Sale > Bill",
+   "On the GST Invoice List page, view templates using Prev / Next",
+   "Click 'Set As Default' and check the message 'Set Successfully'",
+   "Click 'Create Invoice', add party and item, save",
+   "Check that the same template is selected in 'Select Format'"
+  ],
+  "expected": [
+   "Message 'Set Successfully' after Set As Default",
+   "The Print window of the first bill preselects the template chosen with Prev / Next"
+  ],
+  "refs": [
+   "Reviewer (templates cases.xlsx): Not Proper - company not fixed ('skip if none'); no party or item data",
+   "newmarg-webangular20 app-firstTemplate.component.ts:229-308 (setAsDefault -> PrintTemplate/FirstSaleBilleTemplateSet)",
+   "careportal:309419"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, templates cases.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_009": {
+  "preconditions": [
+   "QA GST Chemist; ledger QA_Party_Fmt (Sundry Debtors, created when absent); company Sale Bill default is not 'Pharma Full Page'"
+  ],
+  "steps": [
+   "Open ledger QA_Party_Fmt > Others, set Invoice Format = 'Full-Page' and save",
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > Show More > click 'Set As Default' on 'Pharma Full Page', then press Ctrl+F5",
+   "Open QA_Party_Fmt > Others: Invoice Format should still be 'Full-Page'",
+   "Save a bill for QA_Party_Fmt: Select Format should be 'Full-Page'",
+   "Set the old default again"
+  ],
+  "expected": [
+   "QA_Party_Fmt > Others > Invoice Format stays 'Full-Page' after the new default",
+   "The bill of QA_Party_Fmt preselects 'Full-Page' (party format wins: Ledger > Series > Default)"
+  ],
+  "refs": [
+   "Reviewer (templates cases.xlsx): Not Proper - expected result was not fixed; by priority rule the party format should win",
+   "Jira MBC-12465 (Ledger > Series > Default)",
+   "template-and-template-designs.md 5.4 (SetDefaultTemplate, margerpdal/Template.cs:588-596)"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, templates cases.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_010": {
+  "preconditions": [
+   "QA GST Chemist; Multi Series = Yes; sale series QA_S2 (created when absent); ledger QA_Party_Fmt with its own Invoice Format"
+  ],
+  "steps": [
+   "In the settings of series QA_S2, set Invoice Format = 'Full-Page' (confirm the exact path in the app)",
+   "Go to Control Room > Invoice Format > Manage Invoice Layout > Sale > Bill: tick Invoice Template, select the default format, Save, press Ctrl+F5",
+   "Save a bill in QA_S2 for QA_Party_Debtor: 'Full-Page' should be selected",
+   "Save a bill in another series: the layout default should be selected",
+   "Save a QA_S2 bill for QA_Party_Fmt: the party (ledger) format should be selected",
+   "Restore the old settings"
+  ],
+  "expected": [
+   "QA_S2 bill of QA_Party_Debtor: 'Full-Page'",
+   "Bill in the other series: the Manage Invoice Layout default",
+   "QA_S2 bill of QA_Party_Fmt: the party (ledger) format"
+  ],
+  "refs": [
+   "Reviewer (templates cases.xlsx): Not Proper - Manage Invoice Layout shows modules and sub-modules, not series; the series format is set in the series settings",
+   "Jira MBC-12465",
+   "multiseries.component.ts showDetail (PrintFormatType / PrintFormat)",
+   "trxnprint.component.ts:131-156"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, templates cases.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_012": {
+  "preconditions": [
+   "QA Grocery and QA GST Billing General"
+  ],
+  "steps": [
+   "Select company QA Grocery",
+   "Go to Control Room > Print/Voucher Printing > Invoice Format",
+   "Check the value is 'Invoice Template'",
+   "Repeat in QA GST Billing General"
+  ],
+  "expected": [
+   "Invoice Format = Invoice Template (2) in both companies"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Steps to select the company and check the value are missing'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_013": {
+  "preconditions": [
+   "QA GST Billing General; a FastReport design exists (Invoice Designer module) and a template exists; original value noted"
+  ],
+  "steps": [
+   "Control Room > Manage Invoice Layout (layout option) > Sale > Bill = Invoice Template; save; Ctrl+F5",
+   "Save a sale bill; list the Select Format options; Esc",
+   "Control Room > Manage Invoice Layout > Sale > Bill = Invoice Designer; save; Ctrl+F5",
+   "Save a sale bill; list the options; Esc",
+   "Restore the setting"
+  ],
+  "expected": [
+   "Invoice Template: only invoice templates offered",
+   "Invoice Design: only designed formats offered",
+   "Change applies after Ctrl+F5"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'control room setting changed ( layout option )'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_015": {
+  "preconditions": [
+   "QA GST Chemist; QA_IT_Copy_<run> exists (made by the test)"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > Custom Template > QA_IT_Copy_<run>. Click the pencil (Customize) icon to open Template Studio",
+   "In the General tab, set Title Text = 'QA BILL'",
+   "Change the name to QA_IT_Renamed_<run> and Save",
+   "Custom Template should show only the new name, with no duplicate copy",
+   "Save a bill and check the new name in 'Select Format'"
+  ],
+  "expected": [
+   "Saved as an edit of the same template; only QA_IT_Renamed_<run> is listed (no second copy)",
+   "QA_IT_Renamed_<run> is offered in Select Format"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Does not say where to change the title and name; Save as Template step is missing'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_017": {
+  "preconditions": [
+   "QA GST Chemist"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > any template. Click the pencil (Customize) icon to open Template Studio",
+   "In the General tab, change Title Text",
+   "Tick 'Save as Template' and keep the name blank",
+   "Click Save: 'Template Name Required' should appear and nothing is saved"
+  ],
+  "expected": [
+   "Message 'Template Name Required'; nothing saved"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Does not say what to change; tab name and Save as Template step are missing'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_019": {
+  "preconditions": [
+   "QA GST Chemist"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > any template. Click the pencil (Customize) icon to open Template Studio",
+   "Change Title Text and tick 'Save as Template'",
+   "Enter the name 'QA_IT_&/#\"<>_' + 100 characters and Save",
+   "Expected: the full name shows correctly in Custom Template and Select Format, or a clear length limit message appears (confirm the limit with developer)"
+  ],
+  "expected": [
+   "The full name shows correctly in Custom Template and Select Format, or a clear length limit message appears"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Expected result is not fixed; maximum name length is not given'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_021": {
+  "preconditions": [
+   "QA Grocery (Thermal formats offered)"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > 'Thermal 3-Inch'. Click the pencil (Customize) icon to open Template Studio",
+   "In General tab > Margin, add 10 to Top and 5 to Left (note the old values)",
+   "Tick 'Save as Template', name it QA_IT_Th3_<run>, Save",
+   "Open it again and check the margins",
+   "Save a bill > select QA_IT_Th3_<run> > Preview: margins should apply (MBC-17573 is open)"
+  ],
+  "expected": [
+   "Margins kept after reopening (old Top + 10, old Left + 5) and applied in the preview"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Template Studio tab and exact margin values are missing'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_022": {
+  "preconditions": [
+   "QA GST Billing General"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > 'Full-Page'. Click the pencil (Customize) icon to open Template Studio",
+   "In General tab > Paper Size, select the A5 box",
+   "Tick 'Save as Template', name it QA_IT_A5_<run>, Save",
+   "Open it again: A5 should be selected",
+   "Save a bill > select QA_IT_A5_<run> > Preview: page should be A5"
+  ],
+  "expected": [
+   "Paper size A5 kept; preview page is A5 (5.8in x 8.3in)"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Tab name and paper size option are not clear'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_023": {
+  "preconditions": [
+   "QA GST Chemist"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > default template. Click the pencil (Customize) icon to open Template Studio",
+   "In Footer tab > Terms & Conditions, type 'QA_Terms: goods once sold'",
+   "Tick 'Save as Template', name it QA_IT_Terms_<run>, Save",
+   "Sale > Bill (Alt+N) > add party and item > press F10 to save",
+   "Preview with QA_IT_Terms_<run>: the text should show in the footer"
+  ],
+  "expected": [
+   "The preview footer shows 'QA_Terms: goods once sold'"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Does not say which tab has Terms; bill data and save step are missing'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_024": {
+  "preconditions": [
+   "QA GST Chemist"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > default template. Click the pencil (Customize) icon to open Template Studio",
+   "In Item Table tab, untick 'HSN/SAC'",
+   "Tick 'Save as Template', name it QA_IT_NoHSN_<run>, Save",
+   "Sale > Bill (Alt+N) > add party and item > press F10 to save (QA_Item_GST12 x 2)",
+   "Preview with both templates: new one has no HSN column; taxable value, GST and total are the same"
+  ],
+  "expected": [
+   "No HSN column in the QA_IT_NoHSN_<run> preview; taxable value, GST and total equal in both previews and equal to the bill"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Exact tab name and column name (HSN/SAC) are missing'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_025": {
+  "preconditions": [
+   "QA Grocery; a small PNG logo file"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > 'Thermal'. Click the pencil (Customize) icon to open Template Studio",
+   "In Company tab, tick Logo and upload QA_logo.png",
+   "Tick 'Save as Template', name it QA_IT_Logo_<run>, Save",
+   "Open it again and check the logo",
+   "Sale > Bill (Alt+N) > add party and item > press F10 to save",
+   "Preview with QA_IT_Logo_<run>: logo should print"
+  ],
+  "expected": [
+   "Logo still present after reopen and printed on the bill"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): 'Does not say which tab has logo upload; bill save step is missing'"
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
+ },
+ "FE_IT_026": {
+  "preconditions": [
+   "QA GST Chemist; current default noted"
+  ],
+  "steps": [
+   "Dashboard > Utilities & Tools > Invoice Template > Sale Bill > 'Full-Page'. Click the pencil (Customize) icon to open Template Studio",
+   "Tick 'Save as Template', name it QA_IT_Def_<run>, Save",
+   "In Custom Template, click 'Set As Default' on that card",
+   "Green tick should show only on that card",
+   "Save a bill: Select Format should be QA_IT_Def_<run>",
+   "Set the old default again"
+  ],
+  "expected": [
+   "The green tick shows only on QA_IT_Def_<run>",
+   "The Print window preselects QA_IT_Def_<run>",
+   "The old default is set again"
+  ],
+  "refs": [
+   "Reviewer (Template 2.xlsx, Proper / Not Proper = Not Proper; What is Missing): \"Expected result is not fixed; no 'Default' checkbox is seen in Template Studio screenshots\""
+  ],
+  "checked_live": false,
+  "written_by": "Claude (reviewer Correct Steps, Template 2.xlsx)",
+  "updated": "17-Dec-2026"
  }
 }

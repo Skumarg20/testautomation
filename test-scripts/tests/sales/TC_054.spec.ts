@@ -1,4 +1,5 @@
 // TC_054: Near-Expiry Batch → Open Sale Bill → Fill Header → Select Item with Near-Expiry Batch → Select Near-Expiry Batch
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Near-expiry batch QA_B_3M was identified as NE and allowed for billing.
 // Source YAML: test-cases/saved/TC_054.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:creation.spec.ts, priority-medium

@@ -28,6 +28,16 @@ test('Modify adjusted sale return changes the bill balance → new debtor → Sa
     await app.click('xpath=(//div[@row-index="0"]//div[@col-id="quantity"])[1]', { note: 'Qty cell of line 1' });
     await app.sleep(1);
     await os.setQty(app, amount);
+    // Live 22-Dec-2026 (login 2, run 1): after the qty change the focus stayed in the grid (Disc 1 cell) with the
+    // 'Item Details' panel open, and the Tab presses only walked the grid cells - no save, no Bill Adjustment. As after
+    // opening the return (where Tab-save works), the Tabs start from the header: the panel is closed (its x) and the
+    // Cr. Note No. box gets the focus first.
+    // Run 2: the panel's x was not found and the Tabs again stayed in the grid. The Tab walk ends in the document's
+    // save; here that save is pressed directly (the 'F10 / End Save' button), then the same prompts are answered as in a
+    // Tab save (Allow Without Bill No. -> Yes, Bill Adjustment).
+    await app.click('xpath=//*[normalize-space(text())="×"][ancestor::*[contains(normalize-space(.),"Item Details")]]', { optional: true, timeoutMs: 3000, note: 'Close the Item Details panel' });
+    await app.click('xpath=//button[contains(normalize-space(.),"Save") and contains(normalize-space(.),"F10")]', { note: "Save (the 'F10 / End Save' button)" });
+    await app.sleep(3);
     const said = await os.tabSave(app);
     await app.screenshot(`FE_OS_016_modify_${amount}`);
     expect(await os.seen(app, 'Bill Adjustment'), `Bill Adjustment opens after modifying the return to ${amount}. App said: ${said}`).toBe(true);

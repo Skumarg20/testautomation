@@ -1,53 +1,156 @@
-// TC_CHEM_065: Ask patient start and save = Start: patient window opens before item entry
-// Source YAML: test-cases/trades/trade_chemist_pharma.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: sales   Priority: p2
-// Tags: trade:chemist, patient, settings, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Settings: Sale Bill > Ask patient start and save ? (CR 2371, key Askpatientstartandsave) = Start (crawl value is Save)
-//   - Manual steps: Sale > Bill -> Create -> Cash
-//   - KB: 02-frontend-architecture.md 2.6 (4154 / 2371 / 4590 / 4028 form validators :1604-1607); ContRoomSettingSaleBill form field Askpatientstartandsave
-// Expected:
-//   - Patient / doctor entry is asked at the start of the bill, before the item grid
-// Destructive: yes
-// spec-hash: 6e0a85ed8355c2e0
+// TC_CHEM_065: Ask patient start and save = Start: patient window opens before item entry   (P2)
+// Source: test-cases/trades/trade_chemist_pharma.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Replaces the old AI script (never run).
+// Test data: none is made (the bill is left without saving).
+// Expected (sheet): right after the cash party the cursor goes to the patient mobile / patient entry (patient and doctor
+// asked at the start), before the item grid; the item grid is reached only after the patient part.
+// Code (sheet refs): Askpatientstartandsave == '0' -> focus #txtptmobile<tabId>; UNVERIFIED which option label stores '0'
+// (see QUESTION).
+// Setting: 'Ask patient start and save ?' = Start (QA Chemist baseline Save); step 6 sets Save back and the fixture also
+// puts the original back (pass or fail). The company is opened first: its setting is changed inside it.
+// Party: the Cash ledger (QA Chemist opens the bill on it: 'Ask Party in Retail Billing' = Don't Ask).
+// Destructive: changes a Control Room setting of QA Chemist and puts it back; no data is saved.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
 
-test('Ask patient start and save = Start: patient window opens before item entry → in QA Chemist → Patient / doctor entry is asked at the start of the bill, before the…', { tag: ['@TC_CHEM_065', '@p2', '@sales'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CHEM_065', createsData: false });
-  await app.useCompany('QA Chemist', { preconds: ['key Askpatientstartandsave) = Start'] });
-  // Precondition: key Askpatientstartandsave) = Start
-  await app.ensureSetting('key Askpatientstartandsave) = Start', { optionalEnv: true });
-  // Runner restores after the run
-  await app.setSetting('Ask patient start and save ? = Start');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.openScreen('sale_bill');
-  await app.click('xpath=//input[contains(@class,"mydate")]');
-  // Date; Cash party
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'Cash Account');
-  // Enter after the cash party
-  await app.press('Enter');
-  await app.sleep(2);
-  // Patient entry asked before the grid
-  await app.assertVisible('ngb-modal-window:has-text("PATIENT LIST"), [formcontrolname="PatientName"]:focus, [formcontrolname*="obile"]:focus');
-  // Grid not reached yet
-  await app.assertNotVisible('#txt-tmp_barcode-0:focus');
-  await app.screenshot('TC_CHEM_065');
-  await app.cleanup(async () => {
-    // Close any popup
-    await app.press('Escape', { optional: true });
-    await app.sleep(1);
-    // Esc Close an open bill
-    await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
+const CHEMIST = 'QA Chemist';
+const SETTING = 'Ask patient start and save ?';
+const PARTY_BOX = '[formcontrolname="ledgerName"]';
+const PATIENT = '[formcontrolname="PatientName"]';
+const MOBILE = '[formcontrolname="patientMobileNo"]';
+const MOP = 'This is the total amount you need to collect';
+
+test('Ask patient start and save = Start: patient window opens before item entry',
+  { tag: ['@TC_CHEM_065', '@p2', '@sales', '@patient'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CHEM_065', createsData: true });
+
+  await test.step("1. Change the setting: Control Room: Dashboard > Settings icon > Control Room > Configure, type the setting name in the search box, set the value, press Esc and answer 'Yes' to Save Changes", async () => {
+    await app.useCompany(CHEMIST);
+    // QUESTION: the code tests Askpatientstartandsave == '0'; the sheet marks UNVERIFIED whether 'Start' stores '0'
+    await app.setSetting(`${SETTING} = Start`);
+    await app.assertSetting(`${SETTING} = Start`);
+  });
+
+  await test.step('2. Log in and open company QA Chemist', async () => {
+    await app.useCompany(CHEMIST);
+  });
+
+  await test.step('3. Open Sale > Bill and click Create (a new sale bill opens)', async () => {
+    await newBill(app);
+  });
+
+  await test.step('4. Pick the Cash ledger as party and press Enter', async () => {
+    await cashParty(app);
+    await app.press('Enter', { target: PARTY_BOX, note: 'Enter on the Cash party' });
     await app.sleep(2);
-    // Exit without saving: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1);
+    if (await os.seen(app, 'Select Party')) {
+      // Enter on the party box opened the party list: the Cash ledger is taken there (Enter), as a user goes on
+      await cashParty(app);
+      await app.sleep(2);
+    }
+  });
+
+  await test.step('5. Look where the cursor goes next', async () => {
+    const f = await app.page.evaluate(() => {
+      const e = document.activeElement as HTMLElement | null;
+      const modal = [...document.querySelectorAll('ngb-modal-window')].filter((m) => m.getClientRects().length)
+        .map((m) => ((m as HTMLElement).innerText || '').replace(/\s+/g, ' ').slice(0, 80)).join(' | ');
+      return { id: e?.id || '', fcn: e?.getAttribute('formcontrolname') || '', inGrid: !!e?.closest('.ag-root, ag-grid-angular'), modal };
+    });
+    await app.note(`Cursor after the cash party: id=${f.id} formcontrolname=${f.fcn} window=${f.modal || '(none)'}`);
+    await app.screenshot('TC_CHEM_065_cursor');
+    expect(`${f.id} ${f.fcn} ${f.modal}`, 'the cursor goes to the patient mobile / patient entry right after the cash party')
+      .toMatch(/ptmobile|patientMobileNo|ptname|PatientName|patient/i);
+    expect(f.inGrid, 'the item grid is not reached before the patient part').toBe(false);
+  });
+
+  await test.step('6. Press Esc and discard; restore the setting', async () => {
+    await os.home(app);
+    await app.setSetting(`${SETTING} = Save`);
   });
 });
+
+// ------------------------------------------------------------------------------------------------ local steps
+
+/** Sale > Bill > Create (Alt+N): the new bill is open. */
+async function newBill(app: App): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+n', { note: 'Sale > Bill > Create (Alt+N)' });
+  await app.waitText('Party Name');
+  await app.sleep(3);
+}
+
+/** The Cash ledger as party: QA Chemist starts the bill on it ('Ask Party in Retail Billing' = Don't Ask); otherwise
+ *  Enter on Date / Space on the Party box opens 'Select Party', where the Cash ledger is searched and taken. */
+async function cashParty(app: App): Promise<string> {
+  const party = async () => (await app.page.locator(`${PARTY_BOX}:visible`).first().inputValue().catch(() => '')).trim();
+  if (!(await party()) && !(await os.seen(app, 'Select Party'))) {
+    await app.press('Enter', { note: 'Enter on Date' });
+    await app.sleep(2.5);
+  }
+  if (!(await party()) && !(await os.seen(app, 'Select Party'))) {
+    await app.click(PARTY_BOX, { note: 'Party box' });
+    await app.press('Space', { target: PARTY_BOX, note: 'Open Select Party' });
+    await app.waitText('Select Party');
+  }
+  if (await os.seen(app, 'Select Party')) {
+    await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'Cash', { insideModal: true, note: 'Search Cash' });
+    await app.sleep(2.5);
+    await app.click('xpath=(//ngb-modal-window//div[@role="gridcell"][starts-with(normalize-space(),"Cash")])[1]', { insideModal: true, note: 'The Cash ledger' });
+    await app.press('Enter', { note: 'Take the Cash ledger' });
+    await app.sleep(2.5);
+  }
+  const p = await app.readValue(PARTY_BOX, 'party', { note: 'Party' });
+  expect(p, 'the party is the Cash ledger').toMatch(/cash/i);
+  return p;
+}
+
+/** Line `row`: Product -> Select Item -> the item -> batch window -> the batch -> Qty, Enter. */
+async function itemLine(app: App, row: number, item: string, batch: string, qty: number): Promise<void> {
+  await app.click(`xpath=(//div[@row-index="${row}"]//div[@col-id="itemLinkID"])[1]`, { note: `Product cell of row ${row + 1}` });
+  await app.press('Space', { target: `#txt-itemLinkID-${row}`, optional: true, unlessText: 'Select Item', note: 'Open Select Item' });
+  await app.waitText('Select Item');
+  await app.sleep(1.5);
+  await app.fill('input#searchItems', item, { insideModal: true, note: `Search ${item}` });
+  await app.sleep(3);
+  await app.click(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${item}"]`, { insideModal: true, note: `Row ${item}` });
+  await app.press('Enter', { note: `Take ${item}` });
+  await app.waitText('Closing Qty.', { note: 'Batch window' });
+  await app.sleep(1.5);
+  await app.click(`xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="batchName"][normalize-space()="${batch}"]`, { insideModal: true, note: `Batch ${batch}` });
+  await app.sleep(1);
+  await app.press('Enter', { note: `Take batch ${batch}` });
+  await app.sleep(1.5);
+  await app.assertVisible(`xpath=(//div[@row-index="${row}"]//div[@col-id="batchLinkID" and contains(.,"${batch}")])[1]`, { note: `Line ${row + 1} is batch ${batch}` });
+  const box = (await app.page.locator(`#txt-unitToEnteredValue-${row}:visible`).count()) ? `#txt-unitToEnteredValue-${row}` : `#txt-quantity-${row}`;
+  await app.press('Control+a', { target: box });
+  await app.fill(box, qty, { note: `Qty ${qty}` });
+  await app.press('Enter', { target: box });
+  await app.sleep(1.5);
+  await app.press('Enter', { target: `#txt-salePurchaseRate-${row}`, optional: true, note: 'Keep the rate' });
+  await app.sleep(1);
+  await app.click('xpath=//ngb-modal-window//button[starts-with(normalize-space(),"Don")]', { optional: true, insideModal: true, note: "'Update Change Rate': Don't Store (when asked)" });
+}
+
+/** Patient mobile box: a new number -> 'Create Patient' -> Name -> F10 (as the Create Customer window of TC_GRBI_046);
+ *  the bill then shows the new patient. */
+async function newPatient(app: App, mobile: string, name: string): Promise<void> {
+  await app.click(MOBILE, { note: 'Patient mobile' });
+  await app.fill(MOBILE, mobile, { note: `Mobile ${mobile}` });
+  await app.press('Enter', { target: MOBILE });
+  await app.waitText('Create Patient');
+  await app.sleep(1.5);
+  await app.fill('#txtName', name, { insideModal: true, note: `Patient Name ${name}` });
+  await app.press('F10', { target: '#txtName', note: 'Save the patient' });
+  await app.sleep(3);
+  await app.assertValue(PATIENT, name, { note: `Patient ${name} is on the bill` });
+}
+
+/** F10 (Bill Details / Patient / Bill Discount windows first) until Mode Of Payment; SAVE; the app says it is saved. */
+async function saveBill(app: App): Promise<void> {
+  await app.pressUntil('F10', MOP, { note: 'F10 Save' });
+  await app.clickText('SAVE', { insideModal: true, note: 'Mode Of Payment: SAVE' });
+  await app.waitText('Sale Bill saved successfully');
+}

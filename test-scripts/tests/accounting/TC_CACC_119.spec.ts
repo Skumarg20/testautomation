@@ -1,78 +1,183 @@
-// TC_CACC_119: Cheque instrument in a bank receipt needs a cheque number of at least 6 characters
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p1
-// Tags: trade:all, accounting, banking, boundary, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Manual steps: Receipt -> bank mode -> Instrument Type Cheque -> Instrument No. '12345' -> Save; then '123456'
-//   - KB: reviewer-notes-voucher-web.md (cheque lines instype 2 in Receipt/Payment/Contra need a cheque no of 6+ characters, India only)
-// Expected:
-//   - 5 characters is refused; 6 characters saves
-// Destructive: yes
-// spec-hash: 870cd7d12db7404b
+// TC_CACC_119: Cheque instrument in a bank receipt needs a cheque number of at least 6 characters   (P1)
+// Source: test-cases/trades/common_accounts_gst_reports.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Replaces the old AI script (never run), whose selectors it reuses
+// (Receipt Mode Space -> Ledger Master, #txt-instype-0 select 'Cheque', #txt-insno-0); receipt and Bill Adjustment steps
+// from lib/outstandingSteps.ts (seen live).
+// Company: QA Billing General (the sheet's and the YAML's company; country India).
+// Test data the script makes itself: a NEW Bank Accounts ledger (QA_Bank_CACC_119_<time>, Account No 1234567890, as the
+// live-run DATA_ACC_contra_ledgers) for QA_Bank_1 and a NEW Bill-By-Bill debtor (QA_Party_CACC_119_<time>, made from an
+// unsaved sale bill) for QA_Party_Debtor.
+// QUESTION: the exact short-cheque warning text is not documented (sheet: UNVERIFIED); it is checked as a message about
+// the cheque, and the focus on Inst. No.
+// Destructive: creates two ledgers and a receipt of 100; the receipt is deleted at the end.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as om from '../../lib/outstandingMoreSteps';
 
-test('Cheque instrument in a bank receipt needs a cheque number of at least 6 charact… → in QA Billing General → pick QA_Bank_1 → pick QA_Party_Debtor → save → 5 characters is refused; 6 characters saves', { tag: ['@TC_CACC_119', '@p1', '@accounting'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CACC_119', createsData: true });
-  await app.useCompany('QA Billing General');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+r');
-  await app.waitText('Receipt Voucher');
-  await app.sleep(4);
-  // Receipt Mode list
-  await app.press('Space');
+async function newLedger(app: App, name: string, groupTyped: string, groupLabel: string): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+l', { note: 'Ledger Master list (Alt+L)' });
   await app.waitText('Ledger Master');
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Bank_1', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Bank_1
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Bank_1"]', { insideModal: true, note: 'Pick QA_Bank_1' });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Space', { target: '#txt-ledgerLinkID-0' });
-  await app.waitText('Ledger Master');
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Party_Debtor', { insideModal: true });
-  await app.sleep(2.5);
-  // Pick QA_Party_Debtor
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
   await app.sleep(3);
-  await app.press('Control+A', { target: '#txt-drAmount-0' });
-  await app.press('1', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('Enter', { target: '#txt-drAmount-0' });
+  await app.press('F2', { note: 'Create (F2)' });
+  await app.waitText('Create Party');
   await app.sleep(2);
-  await app.press('Enter', { target: '#txt-crAmount-0', optional: true });
-  await app.sleep(1.5);
-  // Bill Adjustment: on account
-  await app.press('F10', { optional: true });
-  await app.sleep(1.5);
-  // Inst. Type Cheque
-  await app.select('#txt-instype-0', 'Cheque');
-  // 5 characters
-  await app.fill('#txt-insno-0', '12345');
-  await app.press('F10');
+  await app.fill('#txtlegername', name, { note: `Ledger Name ${name}` });
+  await app.click('#drpAccountGroup');
+  await app.press('Control+a', { target: '#drpAccountGroup' });
+  await app.fill('#drpAccountGroup', groupTyped, { note: `Account Group ${groupLabel}` });
   await app.sleep(2);
-  // Refused with 12345
-  await app.assertNoText('Receipt Voucher Saved Successfully');
-  await app.fill('#txt-insno-0', '123456');
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="No"]', { optional: true, insideModal: true });
-  await app.press('F10');
-  // Create cheque book? No
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="No"]', { optional: true, insideModal: true });
-  await app.waitText('Receipt Voucher Saved Successfully');
-  await app.screenshot('TC_CACC_119');
-  await app.cleanup(async () => {
-    await app.press('Alt+H');
-    await app.sleep(2);
-    // Transaction data will be loss? Yes (only when a new empty form is open)
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.sleep(2);
+  await app.click(`xpath=//*[self::li or self::button or self::a][normalize-space()="${groupLabel}"]`, { note: groupLabel });
+  await app.sleep(2);
+  await app.assertValue('#drpAccountGroup', groupLabel);
+  if (await app.page.locator('#ddlstation').isVisible().catch(() => false)) {
+    await app.click('#ddlstation');
+    await app.press('O');
+    await app.press('t');
+    await app.sleep(1.5);
+    await app.click('xpath=//ngb-typeahead-window//button[normalize-space()="Others"]', { note: 'Station Others' });
+  }
+  if (await app.page.locator('#txtMobile').isVisible().catch(() => false)) await app.fill('#txtMobile', '{{mobile}}');
+  if (groupLabel === 'Bank Accounts') {
+    // 'Account No' in Bank Detail is mandatory (seen live 11-Dec-2026, DATA_ACC_contra_ledgers)
+    const acc = (await app.page.locator('#txtAccountNo').isVisible().catch(() => false))
+      ? '#txtAccountNo' : 'xpath=(//*[normalize-space(text())="Account No"]/following::input[1])[1]';
+    await app.fill(acc, '1234567890', { note: 'Account No' });
+  }
+  await app.press('F10', { note: 'Save the ledger' });
+  await app.waitText('Record Saved Successfully');
+  await app.sleep(2);
+  await os.home(app);
+}
+
+async function digits(app: App, sel: string, amount: number): Promise<void> {
+  await app.press('Control+A', { target: sel });
+  for (const ch of String(amount)) { await app.press(ch, { target: sel, note: `Amount ${amount}` }); await app.page.waitForTimeout(250); }
+}
+
+async function pickLedger(app: App, name: string): Promise<void> {
+  await app.waitText('Ledger Master');
+  await app.sleep(1);
+  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', name, { insideModal: true, note: `Search ${name}` });
+  await app.sleep(2.5);
+  await app.click(`xpath=(//ngb-modal-window)[last()]//div[@role="gridcell"][normalize-space()="${name}"]`, { insideModal: true, note: `Ledger ${name}` });
+  await app.press('Enter');
+  await app.sleep(2.5);
+}
+
+async function f10(app: App): Promise<string> {
+  const toasts = os.watchToasts(app);
+  await app.press('F10', { note: 'F10 / End: save' });
+  for (let t = 0; t < 16 && !(await toasts()); t++) await app.sleep(0.5);
+  await app.sleep(1);
+  return `${await toasts()} ${await om.windowsText(app)}`.replace(/\s+/g, ' ').trim();
+}
+
+async function setInsNo(app: App, no: string): Promise<void> {
+  if (!(await app.page.locator('#txt-insno-0:visible').count())) {
+    await app.click('xpath=(//div[@row-index="0"]//div[@col-id="insno"])[1]', { note: 'Inst. No. cell' });
+    await app.sleep(1);
+  }
+  await app.press('Control+a', { target: '#txt-insno-0' });
+  await app.fill('#txt-insno-0', no, { note: `Inst. No. ${no}` });
+}
+
+test('Cheque instrument in a bank receipt needs a cheque number of at least 6 characters',
+  { tag: ['@TC_CACC_119', '@p1', '@accounting', '@voucher'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CACC_119', createsData: true });
+  const bank = os.freshName('QA_Bank_CACC_119');
+  const party = os.freshName('QA_Party_CACC_119');
+
+  await test.step('1. Log in and open the company QA Billing General', async () => {
+    await app.useCompany('QA Billing General');
+    await newLedger(app, bank, 'Bank', 'Bank Accounts');
+    await om.newParty(app, party);
   });
+
+  await test.step('2. Open Accounting Trans. > Receipt and press F2 (Create)', async () => {
+    await os.home(app);
+    await app.openScreen('receipt', { note: 'Accounting Trans. > Receipt' });
+    await app.waitText('Receipt Voucher List');
+    await app.sleep(3);
+    await app.press('F2', { note: 'Create (F2)' });
+    await app.sleep(3);
+    await app.waitText('Receipt Voucher');
+  });
+
+  await test.step(`3. Receipt Mode: press Space, pick ${bank}, Enter`, async () => {
+    await app.press('Space', { note: 'Receipt Mode: open the list' });
+    await pickLedger(app, bank);
+  });
+
+  await test.step(`4. Account: pick ${party}, Amount 100, Enter (if the Bill Adjustment window opens choose Reference Type Advance and press F10)`, async () => {
+    await app.press('Space', { target: '#txt-ledgerLinkID-0', optional: true, unlessText: 'Ledger Master', note: 'Open the ledger list' });
+    await pickLedger(app, party);
+    await digits(app, '#txt-drAmount-0', 100);
+    await app.press('Enter', { target: '#txt-drAmount-0', note: 'Amount 100' });
+    await app.sleep(1.5);
+    await app.press('Enter', { target: '#txt-crAmount-0', optional: true, note: 'Short amount 0' });
+    await app.sleep(3);
+    if (await os.seen(app, 'Bill Adjustment')) {
+      await app.select('#drpRefType', 'Advance', { insideModal: true, optional: true, note: "Reference Type 'Advance'" });
+      await app.sleep(1);
+      await os.adjSave(app, 'Yes');
+    }
+  });
+
+  await test.step('5. Inst. Type: Cheque', async () => {
+    if (!(await app.page.locator('#txt-instype-0:visible').count())) {
+      await app.click('xpath=(//div[@row-index="0"]//div[@col-id="instype"])[1]', { note: 'Inst. Type cell' });
+      await app.sleep(1);
+    }
+    await app.select('#txt-instype-0', 'Cheque', { note: 'Inst. Type Cheque' });
+    await app.sleep(1);
+  });
+
+  await test.step('6. Inst. No.: type 12345 (5 characters)', async () => {
+    await setInsNo(app, '12345');
+  });
+
+  await test.step('7. Press F10 / End and read the message', async () => {
+    const said = await f10(app);
+    await app.note(`Save with cheque no 12345: ${said || '(no message)'}`);
+    await app.screenshot('TC_CACC_119_12345');
+    expect(said, 'nothing is saved').not.toMatch(/Saved Successfully/i);
+    expect(said, 'the save is refused with a cheque-number warning').toMatch(/cheque|ch(q|eq)\.?\s*no|instrument/i);
+    await app.click('ngb-modal-window #btnYes >> visible=true', { optional: true, insideModal: true, note: 'OK on the warning' });
+    await app.sleep(1);
+    const focus = await app.page.evaluate(() => (document.activeElement && document.activeElement.id) || '');
+    expect(focus, 'focus goes to Inst. No.').toMatch(/insno/i);
+  });
+
+  await test.step('8. Change Inst. No. to 123456 (6 characters); answer No if asked to create a cheque book', async () => {
+    await setInsNo(app, '123456');
+    await app.press('Enter', { target: '#txt-insno-0' });
+    await app.sleep(1.5);
+    await app.click('xpath=//ngb-modal-window//button[normalize-space()="No"]', { optional: true, insideModal: true, ifText: 'heque', note: 'Create a cheque book? No' });
+  });
+
+  await test.step('9. Press F10 / End', async () => {
+    const toasts = os.watchToasts(app);
+    await app.press('F10', { note: 'F10 / End: save' });
+    await app.sleep(2);
+    await app.click('xpath=//ngb-modal-window//button[normalize-space()="No"]', { optional: true, insideModal: true, ifText: 'heque book', note: 'Create a cheque book? No' });
+    for (let t = 0; t < 16 && !/Saved Successfully/i.test(await toasts()); t++) await app.sleep(0.5);
+    expect(await toasts(), "the receipt saves ('Receipt Voucher Saved Successfully')").toMatch(/Receipt Voucher Saved Successfully/i);
+    await os.home(app);
+    await app.openScreen('receipt');
+    await app.waitText('Receipt Voucher List');
+    await app.sleep(3);
+    const row = app.page.locator(`xpath=(//div[@role="row"][.//div[@col-id="tmp_ledgername" and normalize-space(.)="${party}"]])[1]`);
+    expect(await row.count(), 'the receipt is in the Receipt Voucher List').toBe(1);
+    const text = (await row.innerText()).replace(/\s+/g, ' ');
+    expect(text, 'the list shows Inst. Type Cheque').toMatch(/Cheque/i);
+    expect(text, 'the list shows Inst. No. 123456').toContain('123456');
+  });
+
+  await test.step('(clean-up) Delete the test receipt', async () => {
+    await os.deleteReceipt(app, party);
+  });
+
+  await os.home(app);
 });

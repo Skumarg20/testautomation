@@ -8,11 +8,12 @@
  * pinning). The converter ran it when it wrote the spec. Only the date move by days since verification runs at
  * run time (render.rebaseDates).
  */
+import { perLogin } from './loginFiles';
 import * as fs from 'node:fs';
 import { PW_DIR } from './config';
 import * as path from 'node:path';
 import type { Page } from '@playwright/test';
-import { ROOT } from './config';
+import { ROOT, settings } from './config';
 import * as cr from './controlRoom';
 import type { Row } from './controlRoom';
 import { EnvironmentNotReady } from './errors';
@@ -54,7 +55,8 @@ export const STUCK = loadStuck();
 /** STUCK is kept on disk (test-scripts/.auth/stuck-settings.json): a run that starts again would try them once more, ~25 s of
  *  Control Room screen for nothing (11-Dec-2026). Delete the file to try them again (e.g. after the app is fixed). */
 function stuckFile(): string {
-  return path.join(PW_DIR, '.auth', 'stuck-settings.json');
+  // every login but the default one keeps its own list (lib/loginFiles.ts, as undoJournal.journalName)
+  return path.join(PW_DIR, '.auth', perLogin('stuck-settings.json'));
 }
 function loadStuck(): Set<string> {
   try {

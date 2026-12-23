@@ -1,101 +1,58 @@
-// TC_CPUR_087: 'Configure Purchase Bill List' = Yes lets the user choose list columns (Invoice No. / Entry No.)
-// Source YAML: test-cases/trades/common_purchase_stock.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p3
-// Tags: trade:all, settings, list, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Settings: Control Room > Configure Purchase Bill List = Yes (4593, default No); Display Invoice No (4595, default Yes); Display Entry No (4594, default No)
-//   - Manual steps: set Display Entry No = Yes -> Purchase > Bill
-//   - Answered from KB: jira:MBC-14348 (Done) - the 'Configure Purchase Bill List' Control Room setting has a Configure button showing two Yes/No options 'Display entry no' and 'Display bill no'; the default is Bill No / Invoice No.
-//   - KB: registry settings 4593, 4594, 4595; jira:MBC-14411; crawl settings 'Configure Purchase Bill List = Yes'; jira:MBC-14348 (Done: configure purchase bill list options)
-// Expected:
-//   - Entry No. column appears in the purchase list; with Display Invoice No = No the Invoice No. column is hidden
-// Destructive: yes
-// spec-hash: 6f64407ecf9eed13
+// TC_CPUR_087: 'Configure Purchase Bill List' = Yes lets the user choose list columns (Invoice No. / Entry No.)   (P3)
+// Source: test-cases/trades/common_purchase_stock.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 from the sheet steps; NOT run yet. The old AI script (never run) is replaced.
+// Settings: Control Room 'Configure Purchase Bill List' (4593) = Yes, and on its Configure card 'Display entry no'
+// (4594) / 'Display bill no' (4595, the Invoice No.), set with app.setSetting ('Control Room > <row> (Configure) >
+// <field>' is the Configure-card path of lib/controlRoom.ts); the fixture puts every one of them back after the test.
+// List columns: header cells of the Purchase Bill List (ag-header-cell), as purchase/TC_CPUR_081 (passed).
+// Test data: none (no data is made; the columns show on the list page itself).
+// Data notes: company QA GST Billing General (os.COMPANY). The sheet's field names 'Display entry no' / 'Display bill
+// no' (jira:MBC-14348) are used; the precondition calls them Display Entry No / Display Invoice No.
+// Destructive: changes three Control Room settings, all put back by the fixture.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as pur from '../../lib/purchaseSteps';
 
-test('\'Configure Purchase Bill List\' = Yes lets the user choose list columns (Invoice… → in QA Billing General → Entry No. column appears in the purchase list; with Display Invoice N…', { tag: ['@TC_CPUR_087', '@p3', '@purchase'] }, async ({ app }) => {
+const CARD = 'Control Room > Configure Purchase Bill List (Configure)';
+
+/** Header titles of the open list. */
+async function headers(app: App): Promise<string[]> {
+  return app.page.evaluate(() => [...document.querySelectorAll('.ag-header-cell')].filter((h) => !h.closest('ngb-modal-window'))
+    .map((h) => ((h as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+}
+
+test("'Configure Purchase Bill List' = Yes lets the user choose list columns (Invoice No. / Entry No.) → Configure Purchase Bill List = Yes → Display entry no = Yes → list shows Entry No. → Display bill no = No → Invoice No. column hidden",
+  { tag: ['@TC_CPUR_087', '@p3', '@purchase', '@settings'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_087', createsData: false });
-  await app.useCompany('QA Billing General', { preconds: ['Configure Purchase Bill List = Yes'] });
-  // Precondition: Configure Purchase Bill List = Yes
-  await app.ensureSetting('Configure Purchase Bill List = Yes', { optionalEnv: true });
-  await app.setSetting('Configure Purchase Bill List = Yes');
-  // Sub-window field (4594)
-  await app.setSetting('Display Entry No = Yes');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: fold the other group
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // Entry No. column appears
-  await app.assertVisible('xpath=//div[contains(@class,"ag-header-cell")][contains(normalize-space(.),"Entry No")]');
-  await app.screenshot('TC_CPUR_087_entry');
-  // Sub-window field (4595)
-  await app.setSetting('Display Invoice No = No');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Leave the unsaved form: Yes
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: fold the other group
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // Invoice No. column hidden
-  await app.assertNotVisible('xpath=//div[contains(@class,"ag-header-cell")][contains(normalize-space(.),"Invoice No")]');
-  await app.screenshot('TC_CPUR_087_noinv');
-  await app.cleanup(async () => {
-    // Esc: close the open form
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Exit without saving: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Close a party list, if open
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Close button of the form
-    await app.click('button[id^=btnEsc][title=Close] >> visible=true', { optional: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(3);
-    // Leave the unsaved form: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.press('Alt+H', { optional: true });
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
+  await app.useCompany(os.COMPANY);
+
+  await test.step("1-2. Open Control Room > Configure and search 'Configure Purchase Bill List'; set Yes and click Configure", async () => {
+    await app.setSetting('Configure Purchase Bill List = Yes', { note: 'Configure Purchase Bill List = Yes (put back after the test)' });
   });
+
+  await test.step("3. Set 'Display entry no' = Yes; Esc, Save, OK to refresh", async () => {
+    await app.setSetting(`${CARD} > Display entry no = Yes`, { note: 'Configure card: Display entry no = Yes' });
+  });
+
+  await test.step('4. Open Purchase > Bill and look at the columns', async () => {
+    await pur.purchaseBillList(app);
+    const h = await headers(app);
+    await app.note(`Columns: ${h.join(' | ')}`);
+    await app.screenshot('TC_CPUR_087_entry_no');
+    expect(h.some((x) => /^Entry No\.?$/i.test(x)), 'Entry No. column appears in the purchase list').toBe(true);
+  });
+
+  await test.step("5. Set 'Display bill no' = No, refresh and open the list again", async () => {
+    await app.setSetting(`${CARD} > Display bill no = No`, { note: 'Configure card: Display bill no = No' });
+    await app.reload();
+    await pur.purchaseBillList(app);
+    const h = await headers(app);
+    await app.note(`Columns: ${h.join(' | ')}`);
+    await app.screenshot('TC_CPUR_087_no_invoice_no');
+    expect(h.some((x) => /^Invoice No\.?$/i.test(x)), 'with Display bill / Invoice no = No, the Invoice No. column is hidden').toBe(false);
+    expect(h.some((x) => /^Entry No\.?$/i.test(x)), 'the Entry No. column is still shown').toBe(true);
+  });
+
+  await os.home(app);
 });

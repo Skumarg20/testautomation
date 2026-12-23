@@ -13,11 +13,25 @@
 // Notes: the sheet allows Purchase > Challan or Purchase > Bill; Purchase > Bill is used. The old script ran in
 //   QA Computer Hardware; the sheet's company QA Billing General is used now (no GST amount is checked).
 //   Invoice No. QA-CPUR-048-<run>; the bill is deleted in clean-up. JIRA MBC-1379 (same item error with merge off).
-import { test } from '../../lib/fixtures';
+import { test, expect } from '../../lib/fixtures';
 import * as pur from '../../lib/purchaseSteps';
 
+
+/** rerun 15-Dec: the xpath on the row cells did not match; read every cell text of the row (pinned and centre parts)
+ *  from the page, log it, and check that the quantity is one of them. */
+async function checkQty(app: import('../../lib/app').App, row: number, q: number, note: string): Promise<void> {
+  const cells = await app.page.evaluate((r) => ([...document.querySelectorAll(`.ag-row[row-index="${r}"] .ag-cell`)] as HTMLElement[])
+    .filter((e) => !e.closest('ngb-modal-window') || true).map((e) => `${e.getAttribute('col-id')}=${(e.innerText || '').trim()}`), row);
+  await app.note(`${note}: row ${row + 1} cells: ${cells.join(', ')}`);
+  expect(cells.some((c) => /^(unitToEnteredValue|quantity|unitFromEnteredValue|DisplayunitToEnteredValue)[^=]*=/i.test(c) && Number(c.split('=')[1].replace(/,/g, '')) === q)
+    || cells.some((c) => /=\s*/.test(c) && /unit|quant/i.test(c.split('=')[0]) && Number(c.split('=')[1].replace(/,/g, '')) === q), note).toBeTruthy();
+}
+
 const qtyAt = (row: number, q: number) =>
-  `xpath=//div[@row-index="${row}"][contains(.,"QA_Item_GST12")]//div[@col-id="quantity"][normalize-space(.)="${q}" or normalize-space(.)="${q}.00"]`;
+  // Live 15-Dec-2026: the quantity of this two-unit item shows in 'Unit-1', and the Product column sits in a pinned
+  // part of the grid (a separate row div with the same row-index), so the row is not required to hold the item name
+  // here; the item of each line is checked by its own step (pickItemAt: 'Line n is QA_Item_GST12').
+  `xpath=//div[@row-index="${row}"]//div[contains(@class,"ag-cell")][normalize-space(.)="${q}" or normalize-space(.)="${q}.00"]`;
 
 test('Item merge in purchase = No keeps the same item twice → QA Billing General → Item merge in purchase = No → Purchase > Bill → Create (F2) → QA_Supplier_Reg → Invoice No. QA-CPUR-048 → line 1 QA_Item_GST12 Qty 5 Rate 50 → line 2 QA_Item_GST12 Qty 3 Rate 50 → no "same item exists" error → F10 / End → saved → re-open from the list → two rows (5 and 3)', { tag: ['@TC_CPUR_048', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_048', createsData: true });
@@ -38,8 +52,8 @@ test('Item merge in purchase = No keeps the same item twice → QA Billing Gener
   // Expected 1: no 'same item exists' error on line 2
   await app.assertNoText('already exist', { note: "No 'same item exists' error on line 2" });
   await app.assertNoText('Same Item', { note: "No 'same item' alert" });
-  await app.assertVisible(qtyAt(0, 5), { note: 'Line 1: QA_Item_GST12 x 5' });
-  await app.assertVisible(qtyAt(1, 3), { note: 'Line 2: QA_Item_GST12 x 3' });
+  await checkQty(app, 0, 5, 'Line 1: QA_Item_GST12 x 5');
+  await checkQty(app, 1, 3, 'Line 2: QA_Item_GST12 x 3');
   await app.screenshot('TC_CPUR_048_lines');
   // Step 6: F10 / End; Save in a confirmation window
   await pur.savePurchaseBill(app);
@@ -50,8 +64,8 @@ test('Item merge in purchase = No keeps the same item twice → QA Billing Gener
   await pur.findBill(app, 'QA-CPUR-048-{now}');
   await pur.openBill(app, 'QA-CPUR-048-{now}');
   // Expected 2: two separate rows (5 and 3)
-  await app.assertVisible(qtyAt(0, 5), { note: 'Saved bill row 1: 5' });
-  await app.assertVisible(qtyAt(1, 3), { note: 'Saved bill row 2: 3' });
+  await checkQty(app, 0, 5, 'Saved bill row 1: 5');
+  await checkQty(app, 1, 3, 'Saved bill row 2: 3');
   await app.screenshot('TC_CPUR_048');
 
   await app.cleanup(async () => {

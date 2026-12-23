@@ -1,254 +1,90 @@
-// TC_ACC_085: Sale Return After Full Receipt
-// Source YAML: test-cases/library/accounting.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: accounting   Priority: p2
-// Tags: imported, trade:all, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Source: ai-projects e2e/scenarios/outstanding-advance.md OA-019
-//   - Scenario: Bill Amount = ₹1,000 / Receipt = ₹1,000 / Sale Return = ₹400
-// Expected:
-//   - Outstanding: 0
-//   - Advance: 400
-// Destructive: yes
-// spec-hash: c2dc897f6b0d00c1
+// TC_ACC_085: Sale Return After Full Receipt   (P2; scenario OA-019, Bill ₹1,000 / Receipt ₹1,000 / Sale Return ₹400)
+// Source: test-cases/library/accounting.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 from the sheet steps on the proven Outstanding steps (lib/outstandingSteps.ts, the flow of
+// FE_OS_014: with no open bill the return stays unadjusted); NOT run yet. The old AI script (never run) used shared data.
+// Test data the script makes itself: a NEW Bill-By-Bill debtor per run (QA_Party_ACC_085_<time>).
+// QUESTION: the sheet's steps stop after the receipt and never make the ₹400 sale return the title and scenario
+// OA-019 name (the expected -400 needs it). Step '12a' adds it from the scenario: Sale Return ₹400, saved unadjusted.
+// QUESTION: the sheet marks the advance read-out as UNVERIFIED (credit shown as a negative Outstanding row); checked
+// as the sheet expects (row -400, Grand Total -400).
+// Destructive: creates a sale bill, a receipt and a sale return, only in the QA company.
+// Data found live (FE_OS_004, 11-Dec-2026): the sheet's company QA Garment has no 0% item and a rate above M.R.P. is
+// refused, so the company is QA GST Billing General and each amount is made with the quantity of QA_Item_Exempt
+// (0% GST) at its rate 50 (e.g. ₹1,000 = 20 x 50) instead of 'Qty 1, Rate N'.
+// Mode Of Payment: SAVE with nothing typed = Cash Account 0 = credit bill (os.saveBill, verified live by FE_OS_004/020).
+// Not checked: "Nothing outside the test customer's ledger changes" (no single screen shows it; every document is the
+// new customer's own).
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
 
-test('Sale Return After Full Receipt → in QA Billing General → pick QA_OA085_ → save → pick QA_Item_GST12 → Outstanding: 0', { tag: ['@TC_ACC_085', '@p2', '@accounting'] }, async ({ app }) => {
+/** Outstanding (sum of the positive rows), Advance (the negative rows, as an amount) and the Grand Total. */
+function totals(r: os.OsReport): { open: number; advance: number; grand: number } {
+  const open = r.rows.filter((x) => x.Outstanding > 0).reduce((s, x) => s + x.Outstanding, 0);
+  const advance = -r.rows.filter((x) => x.Outstanding < 0).reduce((s, x) => s + x.Outstanding, 0);
+  // the Grand Total row; a party left out of the list has nothing outstanding; else its '₹ Balance' (Cr = minus)
+  const grand = r.total ? r.total.Outstanding : r.listed ? os.num(r.balance) * (/Cr/i.test(r.balance) ? -1 : 1) : 0;
+  return { open, advance, grand };
+}
+
+/** In the open Bill Adjustment window: Bill `bill` ticked with Adjusted Amt. = `amount` (typed when another value is filled). */
+async function adjustTo(app: App, bill: string, amount: number): Promise<void> {
+  let row = (await os.adjRows(app)).find((x) => x.ref === bill);
+  if (!row || row.adjusted === 0) {
+    await os.adjTick(app, bill);
+    row = (await os.adjRows(app)).find((x) => x.ref === bill);
+  }
+  if (!row || row.adjusted !== amount) await os.adjType(app, bill, amount);
+}
+
+test('Sale Return After Full Receipt → new Bill-By-Bill customer → Sale Bill ₹1,000 → Receipt ₹1,000 Agst Bill A → Sale Return ₹400 (no open bill) → Outstanding 0, Advance 400, Grand Total -400',
+  { tag: ['@TC_ACC_085', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'TC_ACC_085', createsData: true });
-  await app.useCompany('QA Billing General');
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New sale bill
-  await app.press('Alt+n');
-  await app.waitText('Invoice Value');
-  await app.sleep(4);
-  // Bill No. of Bill A
-  await app.readValue('[formcontrolname="entryNo"]', 'A');
-  await app.click('[formcontrolname="ledgerName"]');
-  // Open Select Party
-  await app.press('Space', { target: '[formcontrolname="ledgerName"]', note: 'Open Select Party' });
-  await app.waitText('Select Party');
-  await app.sleep(1);
-  // Create/F2 in the Select Party window
-  await app.press('F2', { target: 'input#SearchBox', note: 'Create/F2 in the Select Party window' });
-  await app.waitText('Create Ledger');
-  await app.sleep(2);
-  // New Bill-By-Bill customer for this case
-  await app.fill('#txtlegername', 'QA_OA085_{today}', { insideModal: true });
-  await app.assertValue('#drpAccountGroup', 'Sundry Debtors');
-  await app.click('#ddlstation', { insideModal: true });
-  await app.fill('#ddlstation', 'Oth', { insideModal: true });
-  await app.sleep(2);
-  // Station Others
-  await app.click('xpath=//*[self::li or self::button or self::a][normalize-space()="Others"]', { insideModal: true });
-  // Mobile (mandatory)
-  await app.fill('#txtMobile', '{{mobile}}', { insideModal: true });
-  // Save
-  await app.press('F10', { target: '#txtMobile' });
-  await app.waitText('Record Saved Successfully');
-  await app.sleep(2);
-  // Close the (cleared) Create Ledger window
-  await app.press('Escape');
-  await app.waitText('Are you sure you want to close?');
-  await app.click('#btnYes', { insideModal: true });
-  await app.sleep(2);
-  await app.fill('input#SearchBox', 'QA_OA085_{today}', { insideModal: true });
-  await app.sleep(2);
-  // Select the new party
-  await app.press('Enter', { target: 'input#SearchBox', note: 'Select the new party' });
-  await app.sleep(3);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_OA085_{today}');
-  await app.sleep(2);
-  // Product cell
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]');
-  // Open Select Item
-  await app.press('Space', { target: '#txt-itemLinkID-0', note: 'Open Select Item' });
-  await app.waitText('Total no of items');
-  await app.sleep(1.5);
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_Item_GST12"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.press('Control+A', { target: '#txt-quantity-0' });
-  await app.press('1', { target: '#txt-quantity-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-quantity-0' });
-  await app.sleep(0.3);
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1);
-  await app.press('Control+A', { target: '#txt-salePurchaseRate-0' });
-  await app.press('1', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(0.3);
-  // Rate 100 (non-GST company: bill = qty x 100)
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1);
-  await app.press('Enter', { target: '#txt-discount1-0' });
-  await app.sleep(1.5);
-  // Bill A = 1000
-  await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][(contains(.,"1,000.00") or contains(.,"1000.00"))]');
-  await app.clickText('Bill No.');
-  await app.press('F10');
-  await app.sleep(2);
-  await app.press('F10', { optional: true });
-  // Credit bill saved
-  await app.waitText('Select Format');
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { insideModal: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // New receipt
-  await app.press('Alt+r');
-  await app.waitText('Receipt Voucher');
-  await app.sleep(4);
-  // Receipt Mode Cash Account
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Open the ledger list
-  await app.press('Space', { target: '#txt-ledgerLinkID-0', note: 'Open the ledger list' });
-  await app.waitText('Ledger Master');
-  await app.sleep(1);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_OA085_{today}', { insideModal: true });
-  await app.sleep(2.5);
-  // Party QA_OA085_{today}
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_OA085_{today}"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.press('Control+A', { target: '#txt-drAmount-0' });
-  await app.press('1', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  await app.press('0', { target: '#txt-drAmount-0' });
-  await app.sleep(0.3);
-  // Amount 1000
-  await app.press('Enter', { target: '#txt-drAmount-0' });
-  await app.sleep(2);
-  // Short amount 0
-  await app.press('Enter', { target: '#txt-crAmount-0' });
-  await app.waitText('Bill Adjustment');
-  await app.sleep(1.5);
-  // Tick / untick Bill A
-  await app.click('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="cus_invoiceNo" and normalize-space()="{ctx.A}"]]//span[contains(@class,"checkbox")]', { insideModal: true });
-  await app.sleep(1);
-  // Adjusted Amount 1000
-  await app.assertVisible('xpath=//ngb-modal-window//*[normalize-space(text())="Adjusted Amount"]/following::*[contains(normalize-space(),"1,000.00") or contains(normalize-space(),"1000.00")][1]');
-  // Save the adjustment
-  await app.press('F10');
-  await app.sleep(2);
-  // Amount will be transfered into Advance. Want to proceed ? -> Yes
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes" or normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Save the receipt
-  await app.press('F10');
-  await app.waitText('Receipt Voucher Saved Successfully');
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Mouse over the side menu
-  await app.hover('#lft-dropdown');
-  await app.sleep(1);
-  // Menu search: Return
-  await app.fill('input[placeholder="Type to search"]', 'Return', { insideModal: true });
-  await app.sleep(2);
-  // Open Sale / Return
-  await app.click('xpath=//p[normalize-space()="Sale / Return"]', { insideModal: true });
-  await app.waitText('Create/F2');
-  await app.sleep(2);
-  // F2: new Sale Return Credit Note
-  await app.press('F2');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_OA085_{today}', { insideModal: true });
-  await app.sleep(2.5);
-  // Party QA_OA085_{today}
-  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="QA_OA085_{today}"]', { insideModal: true });
-  await app.press('Enter');
-  // Bill Details: Single, the party's latest bill
-  await app.waitText('Returns of Bills');
-  await app.sleep(1);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Ok"]', { insideModal: true });
-  await app.waitText('Loading Bills');
-  await app.sleep(2);
-  // Tick the item
-  await app.click('xpath=//ngb-modal-window//div[@role="row"][.//span[@ref="eValue"][normalize-space()="QA_Item_GST12"]]//span[contains(@class,"ag-icon-checkbox-unchecked")][not(contains(@class,"ag-hidden"))]', { optional: true, insideModal: true });
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Ok"]', { insideModal: true });
-  await app.sleep(4);
-  // Qty cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="quantity"]');
-  await app.sleep(1);
-  await app.press('Control+a');
-  await app.press('4');
-  // Return qty 4
-  await app.press('Enter');
-  await app.sleep(2);
-  // Return value 400
-  await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")][(contains(.,"400.00") or contains(.,"400.00"))] | //div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[(contains(.,"400.00") or contains(.,"400.00"))]');
-  // F10 saves the credit note
-  await app.press('F10');
-  await app.sleep(2);
-  // Mode Of Payment (if shown): refund 0, SAVE
-  await app.click('role=button:SAVE', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Bill Adjustment (if shown): save as proposed
-  await app.press('F10', { optional: true });
-  await app.sleep(2);
-  // Amount will be transfered into Advance. Want to proceed ? -> Yes
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes" or normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  // Sale Return saved
-  await app.waitText('Select Format');
-  // Close the print window
-  await app.press('Escape');
-  await app.sleep(4);
-  // Close the party list of the next note
-  await app.press('Escape');
-  await app.sleep(1);
-  // Esc Close the empty note
-  await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.sleep(2);
-  // Transaction data will be loss? Yes (only when a new empty form is open)
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Party Wise Outstanding (Alt+O)
-  await app.press('Alt+o');
-  await app.sleep(4);
-  await app.waitText('QA_OA085_{today}');
-  await app.sleep(2);
-  await app.click('xpath=//div[@role="row"]//div[@col-id="LedgerName" and normalize-space(.)="QA_OA085_{today}"]');
-  await app.sleep(1);
-  // Bill-wise outstanding of the party
-  await app.press('Enter');
-  await app.waitText('Due Date');
-  await app.sleep(3);
-  // Bill A fully settled: row dropped
-  await app.assertNotVisible('xpath=//div[@role="row"][.//div[@col-id="BillNo" and normalize-space(.)="{ctx.A}"]]');
-  // Advance credit row -400
-  await app.assertVisible('xpath=//div[@role="row"]//div[@col-id="Outstanding" and starts-with(normalize-space(.),"-400")]');
-  await app.screenshot('TC_ACC_085');
-  await app.cleanup(async () => {
-    await app.press('Escape');
-    await app.sleep(1.5);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    // Transaction data will be loss? Yes (only when a new empty form is open)
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.sleep(2);
+  const party = os.freshName('QA_Party_ACC_085');
+  let bill = '';
+
+  await test.step('1. Log in, open company QA Garment and create the new Bill-By-Bill customer for this case', async () => {
+    await app.useCompany(os.COMPANY);
   });
+
+  await test.step('2-6. Sale > Bill, Create; pick the test customer; 0% GST item for ₹1,000; save; Mode Of Payment Cash 0 (credit); Bill Adjustment as proposed; Print Close; note Bill A', async () => {
+    bill = await os.saleBill(app, party, 1000, { create: true });
+    expect(bill, 'the saved bill has a number (Bill A)').toBeTruthy();
+  });
+
+  await test.step('7-9. Accounting Trans. > Receipt, Create/F2; mode Cash Account, the test customer, today; Amount 1000, Enter; Short Amount Enter: the Bill Adjustment window opens', async () => {
+    await os.receiptTo(app, party, 1000);
+  });
+
+  await test.step('10. In the Bill Adjustment window click Bill A and press Space to tick it; Adjusted Amt. = 1000 (type 1000 in the Adjusted Amt. cell if a different value is filled)', async () => {
+    await adjustTo(app, bill, 1000);
+  });
+
+  await test.step('11. Footer shows Adjusted Amount 1000 and Pending Amount 0; click Save (F10) to close the Bill Adjustment window', async () => {
+    const f = await os.adjFooter(app);
+    expect(f.adjusted, 'Adjusted Amount 1000').toBe(1000);
+    expect(f.pending, 'Pending Amount 0').toBe(0);
+    await os.adjSave(app);
+  });
+
+  await test.step('12. Press End to save the receipt: toast "Receipt Voucher Saved Successfully !" and an empty receipt opens; note the voucher number as Receipt R1', async () => {
+    await os.saveReceipt(app);
+  });
+
+  await test.step('12a. (scenario OA-019, not in the sheet steps) Sale > Return ₹400 for the test customer, saved (no open bill to adjust)', async () => {
+    const cn = await os.saleReturn(app, party, 400);
+    expect(cn, 'the return has a Cr. Note No.').toBeTruthy();
+  });
+
+  await test.step('13-14. Outstanding of the test customer (Receivable > Ledger Wise, F7 Show All Ledger): read every row and the Grand Total', async () => {
+    const r = await os.outstanding(app, party, 'TC_ACC_085', { showAll: true });
+    const t = totals(r);
+    const row = r.rows.find((x) => x.BillNo === bill);
+    expect(row ? row.Outstanding : 0, 'no open row for Bill A').toBe(0);
+    expect(t.open, 'Outstanding (sum of the positive Outstanding rows) = 0').toBe(0);
+    expect(t.advance, 'Advance = 400: a row with Outstanding -400').toBe(400);
+    expect(t.grand, 'Grand Total of the Outstanding column = -400').toBe(-400);
+  });
+
+  await os.home(app);
 });

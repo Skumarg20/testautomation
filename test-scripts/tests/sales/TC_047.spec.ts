@@ -1,4 +1,5 @@
 // TC_047: Modify Sale Bill By Changing Rate → Open And Create Bill → Open Saved Bill → Change Rate Of An Existing Item → Save
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Modified bill retained the configured Rate 110 and the expected invoice calculation.
 // Source YAML: test-cases/saved/TC_047.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:modification.spec.ts, priority-medium

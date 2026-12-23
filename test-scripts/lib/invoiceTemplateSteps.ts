@@ -103,34 +103,43 @@ export async function putBackDefault(page: Page, docType: string, was: { area: A
     console.log(`  [put back] ${docType}: no default was marked before the test - nothing to put back (check by hand)`);
     return;
   }
-  try {
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(600); }
-    await page.locator('#btnYes').click({ timeout: 1000 }).catch(() => undefined);
-    await page.goto(`${settings.BASE_URL}/print-template`, { waitUntil: 'domcontentloaded' });
-    await page.locator(`xpath=(//*[normalize-space(text())="${docType}"])[1]`).click({ timeout: 30000 });
-    await page.waitForTimeout(4000);
-    if (was.area === 'predef') await page.getByText(/^\s*Show More\s*$/i).first().click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(1500);
-    const c = card(page, was.area, was.name).first();
-    await c.hover().catch(() => undefined);
-    await c.getByRole('button', { name: /Set as\s+Default/i }).click({ timeout: 15000 });
-    await page.locator(`${M} #btnYes`).click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(3000);
-    console.log(`  [put back] ${docType} default = ${was.name}`);
-    for (const n of junk) {
-      for (let k = 0; k < 4; k++) {
-        const j = card(page, 'custom', n).filter({ hasNot: page.locator('.checkmark') }).first();
-        if (!(await j.count())) break;
-        await j.hover().catch(() => undefined);
-        await j.locator('button[title="Delete"]').click({ force: true, timeout: 5000 });
-        await page.locator(`${M} #btnYes`).last().click({ timeout: 5000 });
-        await page.waitForTimeout(3500);
-        console.log(`  [put back] deleted junk custom copy '${n}'`);
+  // two tries: live 17-Dec-2026 (r5) one try failed with a 5 s click timeout after a failed bill (a window still open)
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(600);
+        await page.locator(`${M} #btnYes`).last().click({ timeout: 800 }).catch(() => undefined);
       }
+      await page.goto(`${settings.BASE_URL}/print-template`, { waitUntil: 'domcontentloaded' });
+      if (attempt > 1) await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      await page.locator(`xpath=(//*[normalize-space(text())="${docType}"])[1]`).click({ timeout: 30000 });
+      await page.waitForTimeout(4000);
+      if (was.area === 'predef') await page.getByText(/^\s*Show More\s*$/i).first().click({ timeout: 3000 }).catch(() => undefined);
+      await page.waitForTimeout(1500);
+      const c = card(page, was.area, was.name).first();
+      await c.hover().catch(() => undefined);
+      await c.getByRole('button', { name: /Set as\s+Default/i }).click({ timeout: 15000 });
+      await page.locator(`${M} #btnYes`).click({ timeout: 3000 }).catch(() => undefined);
+      await page.waitForTimeout(3000);
+      console.log(`  [put back] ${docType} default = ${was.name}`);
+      for (const n of junk) {
+        for (let k = 0; k < 4; k++) {
+          const j = card(page, 'custom', n).filter({ hasNot: page.locator('.checkmark') }).first();
+          if (!(await j.count())) break;
+          await j.hover().catch(() => undefined);
+          await j.locator('button[title="Delete"]').click({ force: true, timeout: 5000 });
+          await page.locator(`${M} #btnYes`).last().click({ timeout: 5000 });
+          await page.waitForTimeout(3500);
+          console.log(`  [put back] deleted junk custom copy '${n}'`);
+        }
+      }
+      return;
+    } catch (e) {
+      console.log(`  [put back] ${docType} default try ${attempt} failed: ${String(e).slice(0, 160)}`);
     }
-  } catch (e) {
-    console.log(`  [put back] FAILED: set '${was.name}' as the ${docType} default by hand (Invoice Template > ${docType}). ${String(e).slice(0, 160)}`);
   }
+  console.log(`  [put back] FAILED: set '${was.name}' as the ${docType} default by hand (Invoice Template > ${docType}).`);
 }
 
 /** Delete every custom card with this name (a RegExp matches the card name): raw Playwright, never throws. */
@@ -203,10 +212,21 @@ export const watchMessages = (app: App) => os.watchToasts(app);
  * QA GST Chemist: save one sale bill (lib/invoiceDesign.saveSaleBill: party, Sample Patient, 1 x QA_Item_GST12, F10,
  * Mode Of Payment SAVE) and wait for the Print window.
  */
+export let lastBillNo = '';
+
+/** Bill No. of the bill form behind the Print window (the bill just saved); '' when not readable. */
+export async function savedBillNo(app: App): Promise<string> {
+  const v = await app.page.locator('[formcontrolname="entryNo"]').first().inputValue({ timeout: 3000 }).catch(() => '');
+  lastBillNo = v.trim();
+  await app.note(`Saved bill no. = ${lastBillNo || '(not read)'}`);
+  return lastBillNo;
+}
+
 export async function chemistBill(app: App, party = PARTY, opts: { qty?: string } = {}): Promise<void> {
   await id.saveSaleBill(app, party, undefined, opts);
   await app.waitText('Select Format');
   await app.sleep(2);
+  await savedBillNo(app);
 }
 
 /**
@@ -220,6 +240,20 @@ export async function chemistDoc(app: App, opts: { key?: string; party?: string;
   await app.sleep(2);
   await app.ensureSetting('M.R Required In Sale? = No');
   await app.press(opts.key ?? 'Alt+n', { note: `New document (${opts.key ?? 'Alt+N'})` });
+  // Multi Series = Yes with more than one series: a 'Select Series' window comes first (TC_CSAL_012, live)
+  for (let i = 0; i < 20; i++) {
+    if (await app.page.getByText('Select Series').first().isVisible().catch(() => false)) break;
+    if (await app.page.getByText('Select Party').first().isVisible().catch(() => false)) break;
+    await app.sleep(0.5);
+  }
+  if (await app.page.getByText('Select Series').first().isVisible().catch(() => false)) {
+    const want = opts.series ?? 'Default';
+    await app.click(`xpath=//ngb-modal-window//div[@role="row"]//div[@col-id="Name" and normalize-space()="${want}"]`, { insideModal: true, note: `Series ${want}` });
+    await app.press('Enter', { note: 'Take the series' });
+    await app.sleep(2);
+  } else if (opts.series) {
+    throw new Error(`No 'Select Series' window on a new document: series ${opts.series} cannot be chosen`);
+  }
   await app.waitText('Select Party');
   await app.sleep(2);
   await app.fill('input#SearchBox >> visible=true', party, { insideModal: true, note: `Search ${party}` });
@@ -227,16 +261,24 @@ export async function chemistDoc(app: App, opts: { key?: string; party?: string;
   await app.click(`xpath=//ngb-modal-window//div[@col-id][normalize-space()="${party}"]`, { insideModal: true, note: `Pick ${party}` });
   await app.press('Enter');
   await app.sleep(3);
-  if (opts.series) {
-    // TODO live: series drop-down of the bill header (MultiSeries); label of the series option
-    await app.select('xpath=(//select[contains(translate(@formcontrolname,"SERIES","series"),"series")])[1]', opts.series, { note: `Series ${opts.series}` });
-    await app.sleep(1.5);
-  }
   await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Select Item"]]//*[normalize-space()="×"]', { optional: true, insideModal: true });
   await app.click('[formcontrolname="PatientName"]', { optional: true });
   await app.press('Space', { optional: true, note: 'Open the patient list' });
   await app.clickText('Sample Patient', { insideModal: true, optional: true });
   await app.sleep(2);
+  // live 17-Dec-2026 (Sale Challan): picking the patient puts the party back to 'Sample Ledger' - pick the party again,
+  // as invoiceDesign.saveSaleBill (TC_038) does
+  if ((await app.page.locator('[formcontrolname="ledgerName"]').inputValue().catch(() => '')).trim() !== party) {
+    await app.click('[formcontrolname="ledgerName"]');
+    await app.press('Space');
+    await app.waitText('Select Party');
+    await app.sleep(2);
+    await app.fill('input#SearchBox >> visible=true', party, { insideModal: true, note: `Search ${party}` });
+    await app.sleep(2.5);
+    await app.click(`xpath=//ngb-modal-window//div[@col-id][normalize-space()="${party}"]`, { insideModal: true, note: `Pick ${party} again` });
+    await app.press('Enter');
+    await app.sleep(3);
+  }
   await app.assertValue('[formcontrolname="ledgerName"]', party);
   await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]');
   await app.press('Space', { target: '#txt-itemLinkID-0', note: 'Open Select Item' });
@@ -299,6 +341,9 @@ export async function billingBill(app: App, amount = 1000, partyPrefix = 'QA_Par
  */
 export async function groceryBill(app: App, opts: { qty?: number; billDiscount?: number; item?: string; lines?: { item: string; qty: number; rate?: number }[] } = {}): Promise<number> {
   const lines = opts.lines ?? [{ item: opts.item ?? ITEM, qty: opts.qty ?? 1 }];
+  // 17-Dec-2026 (FE_IT_021 r4): QA Grocery's new bill opened on Cash Account with no 'Select Party' window; this helper picks
+  // the party there, so make sure 'Ask Party in Retail Billing' = Ask (as invoiceDesign.saveSaleBill; put back by the fixture)
+  await app.ensureSetting('Ask Party in Retail Billing #1 = Ask', { optionalEnv: true });
   await app.press('Alt+H');
   await app.click(`${M} #btnYes`, { optional: true, insideModal: true });
   await app.sleep(2);
@@ -317,9 +362,17 @@ export async function groceryBill(app: App, opts: { qty?: number; billDiscount?:
     await app.sleep(2);
     await app.press('Enter', { note: 'Take the M.R.P lot' });
     await app.sleep(2);
-    await app.press('Control+A', { target: `#txt-quantity-${i}` });
-    await app.fill(`#txt-quantity-${i}`, String(ln.qty), { note: `Qty ${ln.qty}` });
-    await app.press('Enter', { target: `#txt-quantity-${i}` });
+    if (await app.page.locator(`#txt-quantity-${i}`).isVisible().catch(() => false)) {
+      await app.press('Control+A', { target: `#txt-quantity-${i}` });
+      await app.fill(`#txt-quantity-${i}`, String(ln.qty), { note: `Qty ${ln.qty}` });
+      await app.press('Enter', { target: `#txt-quantity-${i}` });
+    } else {
+      // 17-Dec-2026 (FE_IT_025 r4): QA Grocery is multi-unit - the qty column is 'PCS' (Unit-1) and after the lot it has the
+      // focus without an open box: typing the digits opens it (grid keyboard entry), Enter takes them
+      for (const ch of String(ln.qty)) await app.press(ch, { note: `Qty ${ln.qty} (focused qty cell)` });
+      await app.sleep(0.5);
+      await app.press('Enter', { note: 'Qty: next column' });
+    }
     await app.sleep(1);
     if (ln.rate !== undefined) {
       await app.press('Control+A', { target: `#txt-salePurchaseRate-${i}` });
@@ -381,14 +434,29 @@ export const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
 export interface ListBill { no: string; text: string; amount: number }
 
 /** Sale Bill list (Alt+M): the newest row of `party` (or the first row). TODO live: the list is newest first. */
-export async function latestBill(app: App, party?: string): Promise<ListBill> {
+export async function latestBill(app: App, party?: string, billNo?: string): Promise<ListBill> {
   await id.leaveSaleBill(app);
   await app.press('Alt+m', { note: 'Sale Bill list (Alt+M)' });
   await app.waitText('Bill No.');
   await app.sleep(4);
   const rows = app.page.locator('div[role="row"][row-index]').filter({ has: app.page.locator('[col-id="entryNo"]') });
-  const row = (party ? rows.filter({ hasText: party }) : rows).first();
-  await expect(row, `a bill${party ? ` of ${party}` : ''} in the Sale Bill list`).toBeVisible({ timeout: 20000 });
+  const mine = party ? rows.filter({ hasText: party }) : rows;
+  // live r6 17-Dec-2026 (FE_IT_008): the list is oldest first and ag-grid draws only the rows in view - a new bill at the
+  // bottom of a long day was not in the DOM. When the row is not drawn, type the bill no. (else the party) in the list's
+  // own Search box, the way a user finds it.
+  const wanted = billNo ? mine.filter({ has: app.page.locator('[col-id="entryNo"]', { hasText: new RegExp(`^\\s*${billNo}\\s*$`) }) }) : mine;
+  if (!(await wanted.first().isVisible().catch(() => false)) && (billNo || party)) {
+    const box = app.page.locator('main input#SearchBox >> visible=true').first();
+    await box.click().catch(() => undefined);
+    await box.fill(billNo || party!);
+    await app.note(`Sale Bill list: row not drawn - searched "${billNo || party}" in the list Search box`);
+    await app.sleep(3);
+  }
+  await expect(mine.first(), `a bill${party ? ` of ${party}` : ''} in the Sale Bill list`).toBeVisible({ timeout: 20000 });
+  // live 17-Dec-2026: the list is OLDEST first (Today filter) - the newest bill is the one with the highest Bill No.
+  const nos = (await mine.locator('[col-id="entryNo"]').allInnerTexts()).map((t) => t.trim());
+  const newest = billNo && nos.includes(billNo) ? billNo : nos.reduce((a, b) => (Number(b.replace(/\D/g, '')) > Number(a.replace(/\D/g, '')) ? b : a), nos[0]);
+  const row = mine.filter({ has: app.page.locator(`[col-id="entryNo"]`, { hasText: new RegExp(`^\\s*${newest}\\s*$`) }) }).first();
   const no = (await row.locator('[col-id="entryNo"]').innerText()).trim();
   const text = flat(await row.innerText());
   const amounts = text.match(/\d[\d,]*\.\d{2}/g) ?? [];
@@ -401,14 +469,38 @@ export async function latestBill(app: App, party?: string): Promise<ListBill> {
 export async function printFromList(app: App, no: string): Promise<void> {
   await app.click(`xpath=(//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="${no}"]])[1]//div[@col-id="entryNo"]`, { note: `Select bill ${no}` });
   await app.sleep(1.5);
-  // FE_ID_013 prints from the list with #btn-Print; the sheet says 'press P / Print'
-  await app.click('#btn-Print', { optional: true, note: 'Print (#btn-Print)' });
-  if (!(await app.page.locator(`${M} select#format`).isVisible().catch(() => false))) await app.press('p', { optional: true, note: 'P Print' });
+  // live 17-Dec-2026: the top 'Print' (#btn-Print) printed the ticked bill straight away (Printout 'Print: 1', no Select
+  // Format window), so the row's own print icon (Action column) is used first; #btn-Print / P only when there is none
+  const fmt = app.page.locator(`${M} select#format`);
+  // the Action column is a pinned ag-grid part: its row is a separate div with the same row-index (button.mksBtn.print)
+  const rowIndex = await app.page.locator(`xpath=(//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="${no}"]])[1]`).getAttribute('row-index');
+  await app.click(`div[role="row"][row-index="${rowIndex}"] button.mksBtn.print >> visible=true`, { optional: true, note: `Print icon of bill ${no} (Action column)` });
+  await fmt.waitFor({ state: 'visible', timeout: 8000 }).catch(() => undefined);
+  if (!(await fmt.isVisible().catch(() => false))) await app.click('#btn-Print', { optional: true, note: 'Print (#btn-Print)' });
+  await fmt.waitFor({ state: 'visible', timeout: 8000 }).catch(() => undefined);
+  if (!(await fmt.isVisible().catch(() => false))) await app.press('p', { optional: true, note: 'P Print' });
   await app.waitText('Select Format');
   await app.sleep(3);
 }
 
 // ------------------------------------------------------------------ ledger Invoice Format (Others sub window)
+
+/**
+ * Ledger form: tab 'Others' (bottom tab bar), then its 'Others: + Add Details' button (#btnOthers, live 17-Dec-2026) - the
+ * sub window with the Invoice Format. The window's controls are written to the step log (its ids were not read yet).
+ */
+export async function openLedgerOthers(app: App): Promise<void> {
+  await app.click('xpath=(//*[self::a or self::li or self::button or self::span][normalize-space()="Others"][not(ancestor::ngb-modal-window)][not(@id="btnOthers")])[last()]', { note: "Tab 'Others'" });
+  await app.sleep(1);
+  await app.click('#btnOthers >> visible=true', { note: "Others: '+ Add Details' (#btnOthers)" });
+  await app.sleep(2.5);
+  const ctrls = await app.page.locator(M).last().evaluate((w) => [...w.querySelectorAll('select, input, button')].map((e) => {
+    const el = e as HTMLSelectElement;
+    const opts = el.tagName === 'SELECT' ? `[${[...el.options].map((o) => o.text.trim()).slice(0, 15).join('|')}]` : '';
+    return `${el.tagName}#${el.id}.${el.getAttribute('formcontrolname') ?? ''}=${(el.value ?? '').slice(0, 20)}${opts}${el.tagName === 'BUTTON' ? `'${el.innerText.trim()}'` : ''}`;
+  }).join(' ; ')).catch((e) => `not read: ${String(e).slice(0, 80)}`);
+  await app.note(`Ledger Others window controls: ${ctrls}`);
+}
 
 /**
  * Ledger master > <party> > Others (sub window) > Invoice Format: 'Select' + the template `format` (or 'Default').
@@ -427,53 +519,82 @@ export async function setPartyFormat(app: App, party: string, format: string | n
     await app.click('xpath=//*[self::li or self::button or self::a][normalize-space()="Others"]', { note: 'Station Others' });
     await app.fill('#txtMobile', `9${String(Date.now()).slice(-9)}`, { note: 'Mobile' });
   } else {
-    await app.openScreen('party');
-    await app.sleep(3);
-    await app.fill('input#SearchBox >> visible=true', party, { note: `Search ${party}` });
-    await app.sleep(2.5);
-    await app.click(`xpath=(//div[@role="row"]//div[@col-id][normalize-space()="${party}"])[1]`, { note: `Ledger ${party}` });
-    await app.press('Enter', { note: 'Open the ledger' });
-    await app.sleep(4);
-    await app.click('role=button:F3 Modify', { optional: true, note: 'F3 Modify' });
-    await app.sleep(2);
+    await openLedgerForm(app, party);
   }
-  // TODO live: the 'Others' sub window button of the ledger form
-  await app.click('xpath=//*[self::button or self::a][contains(normalize-space(.),"Others")][not(ancestor::ngb-modal-window)]', { note: 'Others (sub window)' });
+  await openLedgerOthers(app);
   await app.sleep(2);
   const f1 = `${M} [formcontrolname="InvoiceFormat1"]`;
   if (format === null) {
-    await app.select(f1, 'Default', { insideModal: true, note: 'Invoice Format: Default' }); // TODO live: option label of value 1
+    await app.select(f1, 'Default', { insideModal: true, note: 'Invoice Format: Default' });
   } else {
     await app.select(f1, 'Select', { insideModal: true, note: 'Invoice Format: Select' });
-    await app.select(`${M} [formcontrolname="InvoiceFormat2"]`, 'Invoice Template', { insideModal: true, optional: true, note: 'Template (not designer)' }); // TODO live: label
+    await app.select(`${M} [formcontrolname="InvoiceFormat2"]`, 'Invoice Template', { insideModal: true, optional: true, note: 'Template (not designer)' });
     await app.sleep(1);
     await app.select(`${M} [formcontrolname="templateLinkId"]`, format, { insideModal: true, note: `Invoice Format ${format}` });
   }
   await app.sleep(1);
-  await app.click(`xpath=//ngb-modal-window//button[contains(normalize-space(.),"Save") or contains(normalize-space(.),"Ok") or contains(normalize-space(.),"OK")]`, { insideModal: true, note: 'Close Others (Save/OK)' });
+  // live 17-Dec-2026: the 'Other Info' window's own button is #btn-Save ('F10 Save' on a new ledger, 'F10 Update' on a saved one); 'ngb-modal-window #btn-Save' first
+  // resolved to a hidden one (r5), so the one inside the Other Info window is taken
+  await app.click('xpath=(//ngb-modal-window[.//*[normalize-space()="Other Info"]]//button[contains(normalize-space(),"Save") or contains(normalize-space(),"Update")])[last()]', { insideModal: true, note: "Other Info: 'F10 Save'" });
   await app.sleep(1.5);
+  const read = watchMessages(app);
   await app.press('F10', { note: 'Save the ledger' });
   await app.waitText('Successfully');
+  await app.note(`Ledger save answered: ${await read()}`);
   await app.sleep(2);
   await app.goto('/dashboard');
 }
 
-/** The ledger's Invoice Format shown in Others (templateLinkId). TODO live: as setPartyFormat. */
-export async function readPartyFormat(app: App, party: string): Promise<string> {
+/**
+ * Ledger master list (Master > Ledger, /party): search `party` and open its FORM with the row's edit button. Live
+ * 17-Dec-2026: Enter on the row opens the ledger REPORT, not the form; the edit button (button[id^="Grideditbtn"]) sits
+ * in the pinned Action part of the row (a separate div with the same row-index).
+ */
+export async function openLedgerForm(app: App, party: string): Promise<void> {
   await app.openScreen('party');
   await app.sleep(3);
   await app.fill('input#SearchBox >> visible=true', party, { note: `Search ${party}` });
-  await app.sleep(2.5);
-  await app.click(`xpath=(//div[@role="row"]//div[@col-id][normalize-space()="${party}"])[1]`, { note: `Ledger ${party}` });
-  await app.press('Enter', { note: 'Open the ledger' });
+  const cell = app.page.locator(`xpath=(//div[@role="row"]//div[@col-id][normalize-space()="${party}"])[1]`);
+  await cell.waitFor({ state: 'visible', timeout: 15000 });
+  const n = await app.page.locator(`xpath=//div[@role="row"]//div[@col-id][normalize-space()="${party}"]`).count();
+  if (n > 1) await app.note(`NOTE: ${n} ledgers named ${party} in the list - the first is used`);
+  const rowIndex = await cell.locator('xpath=ancestor::div[@role="row"][1]').getAttribute('row-index');
+  await app.click(`div[role="row"][row-index="${rowIndex}"] button[id^="Grideditbtn"] >> visible=true`, { note: `Edit ledger ${party}` });
   await app.sleep(4);
-  await app.click('xpath=//*[self::button or self::a][contains(normalize-space(.),"Others")][not(ancestor::ngb-modal-window)]', { note: 'Others (sub window)' });
-  await app.sleep(2);
-  const sel = app.page.locator(`${M} [formcontrolname="templateLinkId"]`).last();
-  const v = ((await sel.evaluate((e) => (e as HTMLSelectElement).selectedOptions?.[0]?.text ?? (e as HTMLInputElement).value ?? '').catch(() => '')) || '').trim();
-  await app.note(`Ledger ${party} > Others > Invoice Format = '${v}'`);
-  await app.press('Escape');
+}
+
+/** True when a ledger named `party` is in the Ledger master list (search box). */
+export async function partyExists(app: App, party: string): Promise<boolean> {
+  await app.openScreen('party');
+  await app.sleep(3);
+  await app.fill('input#SearchBox >> visible=true', party, { note: `Search ${party}` });
+  const hit = await app.page.locator(`xpath=(//div[@role="row"]//div[@col-id][normalize-space()="${party}"])[1]`)
+    .waitFor({ state: 'visible', timeout: 12000 }).then(() => true, () => false);
+  await app.note(`Ledger ${party} ${hit ? 'exists' : 'is missing'}`);
+  await app.goto('/dashboard');
+  return hit;
+}
+
+/** Ensure step: the ledger `party` (Sundry Debtors) exists with Others > Invoice Format = `format` (created when absent). */
+export async function ensurePartyFormat(app: App, party: string, format: string): Promise<void> {
+  await setPartyFormat(app, party, format, !(await partyExists(app, party)));
+  expect(await readPartyFormat(app, party), `ledger ${party} > Other Info > Invoice Format is saved as ${format}`).toBe(format);
+}
+
+/** The ledger's Invoice Format shown in Other Info (templateLinkId, '' when Invoice Format = Default). Closes without saving. */
+export async function readPartyFormat(app: App, party: string): Promise<string> {
+  await openLedgerForm(app, party);
+  await openLedgerOthers(app);
   await app.sleep(1);
+  const kind = ((await app.page.locator(`${M} [formcontrolname="InvoiceFormat1"]`).last().evaluate((e) => (e as HTMLSelectElement).selectedOptions?.[0]?.text ?? '').catch(() => '')) || '').trim();
+  const sel = app.page.locator(`${M} [formcontrolname="templateLinkId"]`).last();
+  const v = kind === 'Default' ? '' : ((await sel.evaluate((e) => (e as HTMLSelectElement).selectedOptions?.[0]?.text ?? '').catch(() => '')) || '').trim();
+  await app.note(`Ledger ${party} > Other Info > Invoice Format = ${kind} '${v}'`);
+  for (let i = 0; i < 3; i++) {
+    await app.press('Escape', { optional: true });
+    await app.sleep(1);
+    await app.click(`${M} #btnYes`, { optional: true, insideModal: true, note: 'Close without saving: Yes' });
+  }
   await app.goto('/dashboard');
   return v;
 }
@@ -522,6 +643,13 @@ export async function previewPdfInfo(page: Page): Promise<{ widthIn: number; hei
   const blobs = new Set<string>(page.frames().map((f) => f.url()).filter((u) => u.startsWith('blob:')));
   for (const u of await page.locator('iframe, embed, object').evaluateAll((es) => es.map((e) => (e as HTMLIFrameElement).src || (e as HTMLObjectElement).data || ''))) {
     if (u.startsWith('blob:')) blobs.add(u);
+  }
+  // 17-Dec-2026 (FE_IT_016/025): the Preview opens the PDF in a new tab: its blob URL (or a frame of it) counts too;
+  // the newest tab first
+  for (const p of [...page.context().pages()].reverse()) {
+    if (p === page) continue;
+    if (p.url().startsWith('blob:')) blobs.add(p.url());
+    for (const f of p.frames()) if (f.url().startsWith('blob:')) blobs.add(f.url());
   }
   for (const u of blobs) {
     const b64 = await page.evaluate(async (url) => {
@@ -602,4 +730,209 @@ export async function garmentBill(app: App, barcodes: string[] = ['11110005']): 
   const value = await invoiceValue(app);
   await app.note(`Grid line 1: ${JSON.stringify(line)}; Invoice Value ${value}; bill ${billNo}`);
   return { billNo, line, value };
+}
+
+// ------------------------------------------------------------------ printed PDFs (blob frames) - FE_IT_004, 17-Dec-2026
+
+const STUB_PRINT = `(() => { try { const w = window; const top = w.top || w; if (!w.__mbOrigPrint) w.__mbOrigPrint = w.print; w.print = () => { top.__mbPrints = (top.__mbPrints || 0) + 1; }; } catch (e) {} })()`;
+const UNSTUB_PRINT = `(() => { try { if (window.__mbOrigPrint) { window.print = window.__mbOrigPrint; delete window.__mbOrigPrint; } } catch (e) {} })()`;
+
+/** The blob: URLs of the PDFs the page holds now (frames, iframes, embeds). */
+export async function blobUrls(page: Page): Promise<Set<string>> {
+  const s = new Set<string>(page.frames().map((f) => f.url()).filter((u) => u.startsWith('blob:')));
+  for (const u of await page.locator('iframe, embed, object').evaluateAll((es) => es.map((e) => (e as HTMLIFrameElement).src || (e as HTMLObjectElement).data || '')).catch(() => [] as string[])) {
+    if (u.startsWith('blob:')) s.add(u);
+  }
+  return s;
+}
+
+/** Text of the PDF at a blob: URL ('' when it is not a PDF). */
+export async function pdfText(page: Page, url: string): Promise<string> {
+  const { execFileSync } = await import('node:child_process');
+  const fs = await import('node:fs');
+  const nodeOs = await import('node:os');
+  const path = await import('node:path');
+  const b64 = await page.evaluate(async (u) => {
+    const buf = new Uint8Array(await (await fetch(u)).arrayBuffer());
+    let s = '';
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return btoa(s);
+  }, url).catch(() => '');
+  if (!b64) return '';
+  const file = path.join(nodeOs.tmpdir(), `mb_it_${Date.now()}.pdf`);
+  fs.writeFileSync(file, Buffer.from(b64, 'base64'));
+  try {
+    return execFileSync('python', ['-I', '-c', 'import sys,pypdf\nr=pypdf.PdfReader(sys.argv[1])\nprint("\\n".join((p.extract_text() or "") for p in r.pages))', file], { encoding: 'utf-8' });
+  } catch {
+    return '';
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+}
+
+/** What is on the page now that can hold a print: the frames and the PDF blob URLs. */
+export interface PrintMark { frames: Set<import('@playwright/test').Frame>; blobs: Set<string>; pages?: Set<Page> }
+export async function printMark(page: Page): Promise<PrintMark> {
+  return { frames: new Set(page.frames()), blobs: await blobUrls(page), pages: new Set(page.context().pages()) };
+}
+
+/**
+ * Wait (up to `secs`) for print content that was not there at `before`: the text of a new PDF blob, or of a new frame
+ * (live 17-Dec-2026 the after-save Preview gave no PDF blob: the print is drawn in a frame). '' when nothing came.
+ */
+export async function newPrintText(page: Page, before: PrintMark, secs = 30): Promise<string> {
+  // the longest new content, once it stops growing (live r6: the first frame text read was a 174-char shell of the preview)
+  let last = -1;
+  let best = '';
+  for (let i = 0; i < secs; i++) {
+    const texts: string[] = [];
+    for (const u of await blobUrls(page)) if (!before.blobs.has(u)) texts.push(await pdfText(page, u));
+    for (const f of page.frames()) {
+      if (before.frames.has(f) || f === page.mainFrame() || /chatbot|google|youtube|vimeo/i.test(f.url())) continue;
+      texts.push(await f.locator('body').innerText({ timeout: 2000 }).catch(() => ''));
+    }
+    // 17-Dec-2026 (FE_IT_016 r11): the after-save Preview showed nothing in the page; it can open the print in a new tab
+    // (a blob PDF or an HTML page): read new tabs too
+    if (before.pages) {
+      for (const p of page.context().pages()) {
+        if (before.pages.has(p) || p === page) continue;
+        const u = p.url();
+        if (u.startsWith('blob:')) texts.push(await pdfText(page, u));
+        else texts.push(await p.locator('body').innerText({ timeout: 2000 }).catch(() => ''));
+      }
+    }
+    best = texts.reduce((x, y) => (y.trim().length > x.trim().length ? y : x), '');
+    const n = best.trim().length;
+    if (n > 300 && n === last) return best;
+    last = n;
+    await page.waitForTimeout(1500);
+  }
+  return best;
+}
+
+/** Print window after a save: Preview of the selected format; returns the text of what it shows (PDF or frame). */
+export async function previewPdf(app: App): Promise<string> {
+  const before = await printMark(app.page);
+  await app.page.locator(`${M} button[title="Preview"], ${M} button[id^="preview"]`).first().click();
+  const t = await newPrintText(app.page, before);
+  if (t.trim()) return t;
+  // fall back: everything the preview shows (window text, frames, PDF) - invoiceDesign.previewText
+  return id.previewText(app.page);
+}
+
+/**
+ * Print window: choose `format` in Select Format, then Preview and wait for the new print content (previewPdf). Added
+ * 17-Dec-2026: invoiceDesign.previewWith reads after a fixed 10 s and returned only the Print window text (FE_IT_016/023 r4).
+ */
+export async function previewFormat(app: App, format: string): Promise<string> {
+  const offered = await id.printFormats(app.page);
+  if (!offered.includes(format)) throw new Error(`Select Format does not offer "${format}". Offered: ${offered.join(', ') || '(nothing)'}`);
+  await app.page.locator(`${M} select#format`).selectOption({ label: format });
+  await app.sleep(1);
+  const text = await previewPdf(app);
+  await app.note(`Preview of ${format}: ${flat(text).slice(0, 300)}`);
+  return text;
+}
+
+/**
+ * Sale Bill list (open): print bill `no` with its row print icon (Action column). Live 17-Dec-2026 in QA GST Chemist the list
+ * print does NOT open the 'Select Format' window: it prints straight away (window.print, counted as 'Print: 1'). Returns the
+ * format preselected when a Select Format window does come, else null, and the text of the PDF that was printed.
+ * window.print is replaced by a counter meanwhile (no OS print dialog).
+ */
+export async function listPrint(app: App, no: string): Promise<{ format: string | null; text: string }> {
+  const page = app.page;
+  await app.click(`xpath=(//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="${no}"]])[1]//div[@col-id="entryNo"]`, { note: `Select bill ${no}` });
+  await app.sleep(1.5);
+  const stub = (f: import('@playwright/test').Frame) => { f.evaluate(STUB_PRINT).catch(() => undefined); };
+  page.on('frameattached', stub);
+  page.on('framenavigated', stub);
+  for (const f of page.frames()) stub(f);
+  try {
+    const before = await printMark(page);
+    const rowIndex = await page.locator(`xpath=(//div[@role="row"][.//div[@col-id="entryNo" and normalize-space()="${no}"]])[1]`).getAttribute('row-index');
+    await app.click(`div[role="row"][row-index="${rowIndex}"] button.mksBtn.print >> visible=true`, { note: `Print icon of bill ${no} (Action column)` });
+    const fmt = page.locator(`${M} select#format`);
+    for (let i = 0; i < 30; i++) {
+      if (await fmt.isVisible().catch(() => false)) return { format: await selectedFormat(page), text: '' };
+      if ((await blobUrls(page)).size > before.blobs.size || page.frames().length > before.frames.size) break;
+      await app.sleep(1);
+    }
+    const text = await newPrintText(page, before, 15);
+    const prints = await page.evaluate(() => (window as unknown as { __mbPrints?: number }).__mbPrints ?? 0).catch(() => 0);
+    await app.note(`List print of bill ${no}: no Select Format window; printed PDF ${text.length} chars, window.print called ${prints}x`);
+    return { format: null, text };
+  } finally {
+    page.off('frameattached', stub);
+    page.off('framenavigated', stub);
+    await page.evaluate(UNSTUB_PRINT).catch(() => undefined);
+  }
+}
+
+/**
+ * Ensure step (live 17-Dec-2026): the ledger Others > Invoice Format list offers only the company's own (Custom Template)
+ * Sale Bill templates. A company copy of the predefined `name` is made when absent the way the app makes one - Set as
+ * Default on the predefined card - and the default noted before is set again at once (the copy stays, not default).
+ */
+export async function ensureCustomTemplate(app: App, docType: string, name: string): Promise<boolean> {
+  await openTemplates(app, docType);
+  if ((await names(app.page, 'custom')).some((n) => nameRe(name).test(n))) {
+    await app.note(`TEST DATA: ${docType} company template '${name}' is there`);
+    return false;
+  }
+  const was = await defaultCard(app.page);
+  await app.note(`TEST DATA: ${docType} company template '${name}' is missing - making it (Set as Default on the predefined card, then '${was?.name}' default again)`);
+  await showMore(app);
+  await setAsDefault(app, 'predef', name);
+  await putBackDefault(app.page, docType, was, []);
+  await openTemplates(app, docType);
+  expect(await names(app.page, 'custom'), `company template '${name}' now exists`).toContain(name);
+  // 17-Dec-2026 (FE_IT_013, QA GST Billing General): when no default was marked before, the new copy stays default and
+  // cannot be un-marked; the caller deletes the copy at the end (returns true = made here)
+  if (was) expect((await defaultCard(app.page))?.name, 'the default is as before').toBe(was.name);
+  else await app.note(`TEST DATA: no ${docType} default was marked before; the new copy '${name}' is default until it is deleted`);
+  return true;
+}
+
+// ------------------------------------------------------------------ Template Studio tabs / 'Save as Template' (added 17-Dec-2026)
+// Reviewer of 'Template 2.xlsx' (FE_IT_015-026, 'Correct Steps'): the editor is 'Template Studio' (pencil = Customize); its tabs
+// General / Company / Party / Item Table / Footer (anchors #general, #company, #patient, #itemtable, #footer - read live in
+// FE_ID_017/018); a new copy is saved by ticking 'Save as Template' (#savetemplate), typing the name and clicking Save.
+
+export type StudioTab = 'general' | 'company' | 'patient' | 'itemtable' | 'footer';
+
+/** Template Studio: open a tab by its anchor (#general, #company, #patient, #itemtable, #footer). */
+export async function studioTab(app: App, tab: StudioTab): Promise<void> {
+  await app.page.locator(`${M} a[href="#${tab}"]`).first().click({ timeout: 30000 });
+  await app.sleep(1);
+}
+
+/** Template Studio: tick 'Save as Template' (#savetemplate) when it is not ticked; fails when it stays unticked. */
+export async function tickSaveAsTemplate(app: App): Promise<void> {
+  const tick = app.page.locator(`${M} #savetemplate`);
+  if (!(await tick.isChecked().catch(() => false))) {
+    await app.page.locator(M).getByText('Save as Template', { exact: true }).click().catch(async () => { await tick.check({ force: true }); });
+    await app.sleep(1);
+  }
+  await expect(tick, "'Save as Template' is ticked").toBeChecked();
+}
+
+/** Template Studio: tick 'Save as Template', type `name`, Save; waits for 'Template Saved Successfully' and the editor to close. */
+export async function saveAsTemplate(app: App, name: string): Promise<void> {
+  await tickSaveAsTemplate(app);
+  await saveAs(app, name);
+}
+
+/**
+ * The card to customise for 'the default template' without touching a shared company template: the default card itself when
+ * it is predefined; when the default is a company (custom) card, the predefined card of the same name when there is one, else
+ * `fallback`. Saving a custom card under a new name renames it (FE_IT_015), which would rename the company default.
+ */
+export async function defaultSource(app: App, fallback: string): Promise<{ area: Area; name: string; default: string }> {
+  const def = await defaultCard(app.page);
+  if (def?.area === 'predef') return { area: 'predef', name: def.name, default: def.name };
+  const want = def?.name ?? fallback;
+  if (!(await card(app.page, 'predef', want).count())) await showMore(app);
+  if (await card(app.page, 'predef', want).count()) return { area: 'predef', name: want, default: def?.name ?? '' };
+  return { area: 'predef', name: fallback, default: def?.name ?? '' };
 }

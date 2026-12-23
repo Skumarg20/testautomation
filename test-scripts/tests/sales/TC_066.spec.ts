@@ -1,4 +1,5 @@
 // TC_066: Rate B Validation → Open Item Master → Change Rate-B → Open Bill → Set Setting Rate to Rate-B → Add Item → Validate Rate
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Rate-B was applied correctly and the item amount matched the expected value.
 // Source YAML: test-cases/saved/TC_066.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:rate-validation.spec.ts, priority-medium

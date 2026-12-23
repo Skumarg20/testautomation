@@ -1,76 +1,96 @@
-// TC_GARM_126: Barcode Required = Master wise in a garment company - scanning the item barcode ignores variants
-// Source YAML: test-cases/trades/trade_garment.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: sales   Priority: p2
-// Tags: trade:garment, sales, barcode, settings, unverified, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Settings: Barcode Required = Master wise (backup/restore)
-//   - Data: QA_Shirt with master barcode M1 and variants
-//   - Open question: does scanning M1 open the variant window or add the line without a variant (then blocked at save by TC_GARM_066)? Re-check 2026-11-17: no KB source found (jira:MBC-15446 'barcode scanning in master and batch wise' is a bare subtask)
-//   - KB: 09 section 4 point 1 (mode by CR 103; master-wise falls back to the item-code procedure); spec live: master barcode 11110023 loaded 'Barcdoe'
-// Expected:
-//   - Record: item loads from M1; variant must still be chosen before save
-// Destructive: yes
-// spec-hash: f659fb41c4e269ca
+// TC_GARM_126: Barcode Required = Master wise in a garment company - scanning the item barcode ignores variants   (P2)
+// Source: test-cases/trades/trade_garment.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026: the old AI script (never run) used a fixed barcode for M1.
+// Test data: QA_Shirt's master barcode M1 is READ from the Item List's 'Barcode' column (lib/barcodeSteps.itemListValue,
+// TODO live: the column was never read on screen). QUESTION: when QA_Shirt has no master barcode the precondition check
+// fails - Item Master > Barcode was never recorded, so the script cannot add one.
+// Settings: Control Room 'Barcode Required' = Master wise for the case; the sheet's last step sets it back to
+// 'Parameter wise' (and the fixture puts back the original value in any case).
+// Scan as in the passing sales/TC_GARM_086 (Barcode cell -> #txt-tmp_barcode-0 -> Enter).
+// QUESTION: the sheet's expected is a record ('either the variant window opens, or save is refused for the line with no
+// variant'): the spec asserts that one of the two happens.
+// Not destructive: nothing is saved (Esc + Yes); the setting is restored.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as id from '../../lib/invoiceDesign';
+import * as bs from '../../lib/barcodeSteps';
 
-test('Barcode Required = Master wise in a garment company - scanning the item barcode… → in QA Garment → Record: item loads from M1; variant must still be chosen before save', { tag: ['@TC_GARM_126', '@p2', '@sales'] }, async ({ app }) => {
+const CO = 'QA Garment';
+const SHIRT = 'QA_Shirt';
+
+async function windows(app: App): Promise<string> {
+  return (await app.page.locator('ngb-modal-window:visible').allInnerTexts().catch(() => [] as string[])).join(' | ').replace(/\s+/g, ' ');
+}
+
+test('Barcode Required = Master wise in a garment company → QA Garment → Control Room Barcode Required = Master wise → new Sale Bill (Cash Account) → scan QA_Shirt master barcode M1 → QA_Shirt loads → a variant must still be chosen (variant window, or save refused) → Esc, nothing saved → Barcode Required back to Parameter wise',
+  { tag: ['@TC_GARM_126', '@p2', '@sales', '@garment', '@barcode'] }, async ({ app }) => {
   app.meta({ id: 'TC_GARM_126', createsData: false });
-  await app.useCompany('QA Garment', { preconds: ['Barcode Required = Master wise'] });
-  // Precondition: Barcode Required = Master wise
-  await app.ensureSetting('Barcode Required = Master wise', { optionalEnv: true });
-  // runner restores Parameter wise
-  await app.setSetting('Barcode Required = Master wise');
-  await app.openScreen('dashboard');
-  await app.waitText('Net Sale');
-  // Item list
-  await app.press('Alt+i');
-  await app.waitText('QA_Shirt');
-  await app.sleep(2);
-  await app.click('xpath=//div[contains(concat(" ",@class," ")," ag-row ") and .//*[normalize-space(text())="QA_Shirt"]]//div[@col-id][1]');
-  // Edit QA_Shirt
-  await app.click('xpath=//div[contains(concat(" ",@class," ")," ag-row ") and .//*[normalize-space(text())="QA_Shirt"]]//button[contains(@class,"edit")]');
-  await app.waitText('Modify Item');
-  await app.sleep(2);
-  // Master barcode M1
-  await app.readValue('#txtBarcode', 'm1');
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.openScreen('sale_bill');
-  await app.waitText('Invoice Value');
-  await app.sleep(4);
-  // First Barcode cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]');
-  // Scan M1
-  await app.fill('#txt-tmp_barcode-0', '{ctx.m1}');
-  await app.press('Enter');
-  await app.sleep(3);
-  // Master barcode found
-  await app.assertNoText('Barcode Not Available');
-  // QA_Shirt loads (row or variant window)
-  await app.assertText('QA_Shirt', { note: 'QA_Shirt loads (row or variant window)' });
-  await app.screenshot('TC_GARM_126');
-  await app.cleanup(async () => {
-    // Leave the bill / popup
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Exit without saving, when asked
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Escape', { optional: true });
-    await app.sleep(1.5);
-    // Close button of the bill, if still open
-    await app.click('xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-  });
+  let m1 = '';
+  let since = 0;
+  let variantWindow = false;
+
+  await app.useCompany(CO);
+  m1 = (await bs.itemListValue(app, SHIRT, 'Barcode')).trim();
+  if (!app.failed) expect(m1, `precondition: ${SHIRT} has a master barcode M1 (Item List 'Barcode')`).not.toBe('');
+
+  try {
+    await test.step("1. Click the gear icon (Control Room) > Configure, type 'Barcode Required' in the Search box; set it to 'Master wise'; Save and answer Yes to the confirmation pop-ups", async () => {
+      await app.setSetting('Barcode Required = Master wise');
+    });
+
+    await test.step('2. Press Alt+N (or Sale > Bill) for a new sale bill; click the bill Date and press Enter (Cash Account fills in)', async () => {
+      await os.home(app);
+      await app.openScreen('sale_bill', { note: 'Sale > Bill, Alt+N' });
+      await app.waitText('Invoice Value');
+      await app.sleep(3);
+      await app.click('xpath=//input[contains(@class,"mydate")]', { note: 'Bill Date' });
+      await app.press('Enter');
+      await app.sleep(2);
+      await app.press('Escape', { optional: true, ifText: 'Select Party', note: 'Cash Account: close the party list when it opened' });
+    });
+
+    await test.step('3. Click the first Barcode cell of the item grid; type M1 and press Enter', async () => {
+      since = await bs.mark(app);
+      await app.click('xpath=//div[@row-index="0"]//div[@col-id="tmp_barcode"]', { note: 'Barcode cell of line 1' });
+      await app.fill('#txt-tmp_barcode-0', m1, { note: `Master barcode M1 = ${m1}` });
+      await app.press('Enter');
+      await app.sleep(3);
+    });
+
+    await test.step('4. Look at row 1 and whether a variant window opens', async () => {
+      await app.screenshot('TC_GARM_126_scan');
+      if (app.failed) return;
+      const win = await windows(app);
+      variantWindow = /Show All Parameter|Selected Product/i.test(win);
+      const item = (await app.page.locator('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]').innerText().catch(() => '')).trim();
+      await app.note(`After M1: row 1 item "${item}", windows: ${win.slice(0, 300) || '(none)'}; app said: ${await bs.said(app, since)}`);
+      expect(item === SHIRT || (variantWindow && win.includes(SHIRT)), 'QA_Shirt loads from M1 (master barcode found)').toBe(true);
+    });
+
+    await test.step('5. If no variant was chosen, press F10/End to try saving', async () => {
+      if (app.failed || variantWindow) return;
+      const before = await bs.mark(app);
+      await app.press('F10', { note: 'F10: try to save a line with no variant' });
+      await app.sleep(3);
+      const said = await bs.said(app, before);
+      await app.note(`F10 with no variant: ${said || '(nothing shown)'}`);
+      await app.screenshot('TC_GARM_126_save_try');
+      expect(said, 'A variant must still be chosen: save is refused for the line with no variant').not.toMatch(/Saved Successfully/i);
+      expect(said.trim(), 'the refusal says why').not.toBe('');
+    });
+
+    await test.step('6. Press Esc and answer Yes to close the bill without saving', async () => {
+      await id.leaveSaleBill(app);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await test.step("7. Click the gear icon (Control Room) > Configure, type 'Barcode Required' in the Search box; set it back to 'Parameter wise'; Save, Yes", async () => {
+        await id.leaveSaleBill(app);
+        await app.setSetting('Barcode Required = Parameter wise');
+        await os.home(app);
+      });
+    });
+  }
 });

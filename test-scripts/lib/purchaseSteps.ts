@@ -6,7 +6,9 @@
  * Selectors come from specs of the same screens (purchase/TC_CPUR_075, TC_CPUR_088, TC_CHEM_052, TC_GRBI_031)
  * and backend/knowledge/purchase.yaml.
  */
+import { render } from './render';
 import type { App } from './app';
+import { home as osHome, watchToasts } from './outstandingSteps';
 
 const UP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const LOW = 'abcdefghijklmnopqrstuvwxyz';
@@ -22,7 +24,10 @@ export async function home(app: App): Promise<void> {
   await app.press('Alt+H', { optional: true });
   await app.sleep(1.5);
   await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
+  // live 18-Dec-2026 (TC_CPUR_041 clean-up, fail_step_268): after deleting a bill from the list, Alt+H raised
+  // "Transaction data will be loss, Are you sure you want to close?" whose Yes the optional #btnYes click above missed,
+  // so the dashboard never came. outstandingSteps.home answers that confirmation / closes open windows, then waits Net Sale.
+  await osHome(app);
   await app.sleep(2);
 }
 
@@ -135,6 +140,8 @@ export async function expiry(app: App, mmyy: string, leaveKey: 'Tab' | 'Enter'):
 
 /** One number cell of row 1 (quantity / free / salePurchaseRate): select all, type, Enter. */
 export async function cell(app: App, col: 'quantity' | 'free' | 'salePurchaseRate', value: string | number): Promise<void> {
+  // the 'no Qty cell' case (two-unit item: Unit-2 / Unit-1 columns) is handled in cellAt
+  if (col === 'quantity') return cellAt(app, 0, col, value);
   await app.press('Control+a', { target: `#txt-${col}-0` });
   await app.fill(`#txt-${col}-0`, value, { insideModal: true, note: `${col} = ${value}` });
   await app.press('Enter', { target: `#txt-${col}-0` });
@@ -147,10 +154,25 @@ export async function cell(app: App, col: 'quantity' | 'free' | 'salePurchaseRat
  * saves. After a save a new bill opens with its 'Select Party' list, so the button is clicked until that list (or a
  * save window) is there, at most 4 times.
  */
+/** 'GST Summary' window (shown at save for a registered supplier, live 15-Dec-2026): its own Save. */
+export const GST_SUMMARY_SAVE = 'xpath=//ngb-modal-window[contains(.,"GST Summary")]//button[contains(normalize-space(),"Save")]';
+export async function gstSummarySave(app: App): Promise<void> {
+  await app.click(GST_SUMMARY_SAVE, { optional: true, insideModal: true, ifText: 'GST Summary', note: 'GST Summary: Save (when shown)' });
+}
+
+/** Cursor on the Bill Value box (after F10 walks Bill Discount -> Bill Value, or after GST Summary Save): Enter there
+ *  goes on with the save (live 15-Dec-2026: the Save button and the F10 key did nothing on that box). */
+export async function enterOnBillValue(app: App): Promise<void> {
+  const on = await app.page.evaluate(() => /billValue/i.test((document.activeElement as HTMLElement | null)?.id || '')).catch(() => false);
+  if (on && !(await app.page.locator('ngb-modal-window').count())) await app.press('Enter', { note: 'Enter on Bill Value (goes on with the save)' });
+}
+
 export async function savePurchaseBill(app: App): Promise<void> {
   await app.click('button[id^="btnSave"] >> visible=true', { note: 'F10 / End Save' });
   await app.sleep(2.5);
   for (let i = 0; i < 3; i++) {
+    await gstSummarySave(app);
+    await enterOnBillValue(app);
     await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true, unlessText: 'Select Party', note: 'New Ref: Proceed (when asked)' });
     await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true, unlessText: 'Select Party', note: 'Bill Adjustment: Save (when shown)' });
     await app.click('xpath=//ngb-modal-window//button[normalize-space()="Save" or normalize-space()="SAVE"]', { optional: true, insideModal: true, unlessText: 'Select Party', note: 'Save window: Save (when shown)' });
@@ -200,7 +222,9 @@ export async function assertItemStock(app: App, item: string, base: string, delt
 }
 
 /** XPath of the list row that has a cell with exactly the number `no` (Invoice No. / Bill No.; `col` narrows it to one column). */
-export const listRow = (no: string, col = '') => `(//div[@role="row"][.//div[@col-id${col ? `="${col}"` : ''}][normalize-space(.)="${no}"]])[1]`;
+// rerun 15-Dec-2026: the Invoice No. box keeps 16 characters, so 'QA-CPUR-061-15174914' is saved as 'QA-CPUR-061-1517':
+// a row matches when its cell is the number itself or its first 16 characters (at least 12 long)
+export const listRow = (no: string, col = '') => `(//div[@role="row"][.//div[@col-id${col ? `="${col}"` : ''}][normalize-space(.)="${no}" or (string-length(normalize-space(.)) >= 12 and normalize-space(.)=substring("${no}", 1, 16))]])[1]`;
 
 /** In an open purchase list: three dots of the row -> Delete -> Yes (every step optional: used for clean-up). */
 export async function deleteListRow(app: App, no: string, col = ''): Promise<void> {
@@ -234,7 +258,26 @@ export async function cellAt(app: App, row: number, col: string, value: string |
   // quantity goes into the focused cell (its id is logged).
   if (col === 'quantity' && !app.pendingFailure
     && !(await app.page.locator(`#txt-quantity-${row}`).first().waitFor({ state: 'visible', timeout: 2500 }).then(() => true, () => false))) {
-    const id = await app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || '');
+    let id = await app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || '');
+    // rerun 4, 15-Dec (TC_CPUR_019): the 'Select Item' window was still open with the item found and highlighted
+    // (focus on #mrgSearchBox): the first Enter came before the list loaded. Press Enter again to take the item.
+    for (let k = 0; k < 2 && /search/i.test(id) && await app.page.locator('ngb-modal-window:has-text("Select Item")').count(); k++) {
+      await app.press('Enter', { note: `Line ${row + 1}: Select Item still open: Enter takes the highlighted item` });
+      await app.sleep(2);
+      id = await app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || '');
+    }
+    if (col === 'quantity' && await app.page.locator(`#txt-quantity-${row}`).first().isVisible().catch(() => false)) {
+      await app.fill(`#txt-quantity-${row}`, String(value), { note: `Line ${row + 1}: Qty ${value}` });
+      await app.press('Enter', { target: `#txt-quantity-${row}` });
+      return;
+    }
+    // rerun 15-Dec (QA Chemist): focus was still on #txt-expiryDate-0 and the quantity went into the expiry. Only a
+    // unit / quantity cell takes it: otherwise click the line's Unit-1 cell (col-id unitToEnteredValue) first.
+    if (!/unit|quantity/i.test(id)) {
+      await app.click(`xpath=(//div[@row-index="${row}"]//div[@col-id="unitToEnteredValue"])[1]`, { note: `Line ${row + 1}: Unit-1 cell (focus was on ${id ? '#' + id : 'nothing'})` });
+      await app.sleep(1);
+      id = await app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.id || '');
+    }
     await app.note(`Line ${row + 1}: no Qty cell; quantity typed in the focused cell ${id ? '#' + id : '(no id)'}`);
     const tgt = id ? `#${id}` : undefined;
     await app.press('Control+a', tgt ? { target: tgt } : {});
@@ -324,8 +367,22 @@ export async function findBill(app: App, inv: string): Promise<void> {
   await app.sleep(1.5);
   await app.click('xpath=//ngb-modal-window//button[normalize-space()="Apply" or normalize-space()="Ok" or normalize-space()="OK"]', { optional: true, insideModal: true, ifText: 'Date Filter', note: 'Date Filter: Apply (today is in the range)' });
   await app.sleep(3);
-  // TODO live: the list search box placeholder (Item / Ledger lists use 'Search here..')
-  await app.fill('xpath=(//input[@id="SearchBox" or @placeholder="Search here.." or contains(@placeholder,"Search")])[1]', inv, { optional: true, note: `Search ${inv}` });
+  // live 15-Dec-2026 (TC_CPUR_061): the search box could not be typed in after the Date Filter: a window was still
+  // open over the list. Log what is open, close it with Escape, then type in the first visible search box of the page.
+  const open = await app.page.evaluate(() => ([...document.querySelectorAll('ngb-modal-window, .modal.show, .dropdown-menu.show, .ngb-dp, bs-daterangepicker-container, .daterangepicker')] as HTMLElement[])
+    .filter((e) => e.getClientRects().length).map((e) => `${e.tagName}.${String(e.className).slice(0, 30)}: ${(e.innerText || '').replace(/\s+/g, ' ').slice(0, 120)}`).join(' || '));
+  if (open) {
+    await app.note(`Purchase Bill List: still open after the Date Filter: ${open}`);
+    await app.press('Escape', { optional: true, note: 'Close it' });
+    await app.sleep(1.5);
+  }
+  const boxes = await app.page.evaluate(() => ([...document.querySelectorAll('input')] as HTMLInputElement[])
+    .filter((e) => e.getClientRects().length && !e.closest('ngb-modal-window') && /search/i.test(`${e.id} ${e.placeholder} ${e.name}`))
+    .map((e) => `#${e.id}[${e.placeholder}]`).join(', '));
+  await app.note(`Purchase Bill List search boxes: ${boxes || '(none)'}`);
+  // rerun 15-Dec: the list's own box is #SearchBox; '(..)[1]' had picked the hidden #controlRoomSearchField first
+  const short = String(render(inv, app.vars)).slice(0, 16);
+  await app.fill('#SearchBox >> visible=true', short, { optional: true, note: `Search ${short}` });
   await app.sleep(2.5);
   await app.assertVisible(billRow(inv), { note: `Bill ${inv} is in the list` });
 }
@@ -339,6 +396,10 @@ export async function openBill(app: App, inv: string): Promise<void> {
   await app.click(`xpath=${listRow(inv, 'partyBillNo')}//button[contains(@class,"edit")]`, { optional: true, unlessText: 'Invoice Value', note: 'Pencil (when Enter did not open it)' });
   await app.sleep(4);
   await app.assertValue('input[id^="txtentryNo"]', inv, { note: `Bill ${inv} is open` });
+  // live 19-Dec-2026 (TC_CHEM_151 / TC_CPUR_014 / TC_CPUR_021): Enter opens the saved bill in VIEW mode (buttons F3 Modify,
+  // Print, Delete ...; cells and dates not editable). This step promises "opens for modify": click F3 Modify when shown.
+  await app.click('xpath=//button[contains(normalize-space(),"Modify")] >> visible=true', { optional: true, note: 'F3 Modify (the bill opened in view mode)' });
+  await app.sleep(2);
 }
 
 /** Clean-up: Purchase > Bill list -> row of `inv` -> three dots -> Delete -> Yes (every step optional). */
@@ -360,4 +421,56 @@ export async function openLedgerList(app: App, search: string): Promise<void> {
   await app.sleep(2);
   await app.fill('input[placeholder="Search here.."]', search);
   await app.sleep(2.5);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Added 19-Dec-2026 for "Ashutosh Solanki Test Cases.xlsx", tab "18-12-2026" (TC_PUR_067 / TC_PUR_068). New function
+// only; savePurchaseBill above is unchanged.
+
+const BA_SAVE = 'xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]';
+
+/** Text of every open window, last (top-most) first. */
+async function openWindowsText(app: App): Promise<string> {
+  const ms = app.page.locator('ngb-modal-window:visible');
+  const out: string[] = [];
+  for (let i = (await ms.count()) - 1; i >= 0; i--) out.push((await ms.nth(i).innerText().catch(() => '')) || '');
+  return out.join('\n');
+}
+
+/**
+ * With the purchase 'Bill Adjustment' window open: its Save, then answer whatever comes until the save toast
+ * ("Purchase Bill Saved Successfully!", seen live in TC_PUR_004 19-Dec-2026). Returns the toasts seen.
+ *  - "<amount> Amount will be transfered into New Ref. Want to proceed?" -> Proceed. code-kb: newmarg-webangular20
+ *    bill.adjustment.new.component.ts saveOutstandingBalance asks it only for referenceType 1 with a pending amount;
+ *    otherwise the window closes and the bill saves at once (TC_PUR_067 run 1, 19-Dec-2026: no Proceed, bill saved).
+ *  - a 'Mode Of Payment' window -> close its account list ('Select Party' with 'Total No of Ledgers') with Esc, then
+ *    SAVE (TC_PUR_041 mopSave, live 19-Dec-2026).
+ *  - the 'Bill Adjustment' window still open -> Save again (a click while a grid cell is in edit only ends the edit).
+ * The save is proven by the toast only: after a save the next bill's 'Select Party' list opens, and the same list
+ * also opens over Mode Of Payment, so 'Select Party' on the screen proves nothing.
+ */
+export async function saveFromBillAdjustment(app: App, timeoutS = 40): Promise<string> {
+  const toasts = watchToasts(app);
+  await toasts(); // the toast watcher is armed before the click
+  await app.click(BA_SAVE, { insideModal: true, note: 'Bill Adjustment: Save' });
+  const end = Date.now() + timeoutS * 1000;
+  let acted = Date.now();
+  while (Date.now() < end) {
+    await app.sleep(0.5);
+    const said = await toasts();
+    if (/saved successfully/i.test(said)) return said;
+    if (Date.now() - acted < 3000) continue; // give the app time to answer the last action
+    const open = await openWindowsText(app);
+    if (/Want to proceed|transfer+ed into/i.test(open)) {
+      await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"] >> visible=true', { optional: true, insideModal: true, note: 'New Ref: Proceed' });
+    } else if (/Mode Of Payment/i.test(open)) {
+      await app.press('Escape', { ifText: 'Total No of Ledgers', note: "Close the 'Select Party' list over Mode Of Payment" });
+      await app.sleep(1);
+      await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"] >> visible=true', { optional: true, insideModal: true, note: "'Mode Of Payment': SAVE" });
+    } else if (/Bill Adjustment/i.test(open)) {
+      await app.click(BA_SAVE, { optional: true, insideModal: true, note: 'Bill Adjustment: Save again' });
+    }
+    acted = Date.now();
+  }
+  return toasts();
 }

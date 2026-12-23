@@ -1,200 +1,131 @@
-// TC_CPUR_014: Edit a saved purchase and move its date earlier while back-date billing is No
-// Source YAML: test-cases/trades/common_purchase_stock.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: trade:all, settings, negative, edit, unverified, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Settings: Purchase BackDate BIlling = No
-//   - Data: purchase bill saved today
-//   - Manual steps: open the bill (F3/Edit) -> change date to yesterday -> Save
-//   - Open question: re-checked KB - sales-purchase/13 2.2 states the edit rule (cannot move earlier than the original date) for sale only; nothing for purchase in docs or code.
-//   - KB: codekb md sales-purchase/13 section 2.2; registry setting 4201 'Purchase BackDate BIlling' (re-checked)
-// Expected:
-//   - Alert 'Back Date Billing Not Allowed'; the original date stays
-// Destructive: yes
-// spec-hash: 59c2e19a7ffa2400
+// TC_CPUR_014: Edit a saved purchase and move its date earlier while back-date billing is No   (P2)
+// Source: test-cases/trades/common_purchase_stock.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. The old AI script (never run) is replaced.
+// Selectors: purchase bill, list find / open for modify (pur.findBill / pur.openBill) from lib/purchaseSteps.ts
+// (TC_CPUR_061 / TC_CPUR_014 pencil, live 15-Dec-2026); Entry Date input[id^="txtbillDate"] (backend/knowledge/purchase.yaml).
+// Setting: Control Room 'Purchase BackDate BIlling' (CR 4201) = No (put back by the fixture).
+// Company: QA GST Billing General (os.COMPANY) - the sheet's QA Billing General has no GST and no live purchase data.
+// Test data the script makes itself: a NEW registered supplier (QA_Supp_CPUR_014_<time>, test GSTIN) and its purchase
+// bill QA014_<time> saved today (QA_Item_GST12 10 x 100) - the sheet's QA-CPUR-014.
+// Destructive: saves and modifies a purchase bill, deleted at the end (QA company only).
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import { render } from '../../lib/render';
+import * as os from '../../lib/outstandingSteps';
+import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
 
-test('Edit a saved purchase and move its date earlier while back-date billing is No → in QA GST Billing General → Alert \'Back Date Billing Not Allowed\'; the original date stays', { tag: ['@TC_CPUR_014', '@p2', '@purchase'] }, async ({ app }) => {
+const ITEM = 'QA_Item_GST12';
+const ENTRY = 'input[id^="txtbillDate"]';
+const BACK = /Back Date Billing Not Allowed/i;
+
+/** A NEW registered supplier: created from Select Party of a purchase bill left unsaved, then given a test GSTIN. */
+async function newRegisteredSupplier(app: App, name: string): Promise<void> {
+  await pur.newPurchaseBill(app);
+  await td.pickOrCreateSupplier(app, name);
+  await pur.leaveBill(app);
+  await td.ensureSupplierGstin(app, name, '', `AAACQ${String(Date.now()).slice(-4)}R`);
+}
+
+/** Text of the open windows now. */
+async function windows(app: App): Promise<string> {
+  const w = app.page.locator('ngb-modal-window:visible');
+  return (await w.count()) ? (await w.last().innerText().catch(() => '')).replace(/\s+/g, ' ') : '';
+}
+
+test('Edit a saved purchase and move its date earlier while back-date billing is No → Purchase BackDate BIlling = No → saved bill of today → Edit → Entry Date yesterday → F10 → "Back Date Billing Not Allowed" → the list and the re-opened bill still show today → keeping today the bill saves normally',
+  { tag: ['@TC_CPUR_014', '@p2', '@purchase', '@settings'] }, async ({ app }) => {
   app.meta({ id: 'TC_CPUR_014', createsData: true });
-  await app.useCompany('QA GST Billing General', { preconds: ['Purchase BackDate BIlling = No'] });
-  // Precondition: Purchase BackDate BIlling = No
-  await app.ensureSetting('Purchase BackDate BIlling = No', { optionalEnv: true });
-  // Precondition (already No in QA companies)
-  await app.ensureSetting('Purchase BackDate BIlling = No');
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+p');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier');
-  // Invoice No. QA-CP014
-  await app.fill('input[id^="txtentryNo"]', 'QA-CP014');
-  await app.press('Enter');
-  await app.sleep(1);
-  // Invoice date: today
-  await app.press('Enter');
-  await app.sleep(2);
-  // Store: Main Store
-  await app.press('Enter', { target: 'input[id^="txtStore"]', optional: true });
-  await app.sleep(1.5);
-  // Item list
-  await app.press('Space', { target: '#txt-itemLinkID-0' });
-  await app.waitText('Select Item');
-  await app.fill('input#searchItems', 'QA_Item_GST12', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  await app.assertVisible('xpath=//div[@row-index="0"]//div[contains(.,"QA_Item_GST12")]');
-  await app.press('Control+a', { target: '#txt-quantity-0' });
-  await app.fill('#txt-quantity-0', '10', { insideModal: true });
-  await app.assertValue('#txt-quantity-0', '10');
-  await app.press('Enter', { target: '#txt-quantity-0' });
-  await app.sleep(1.5);
-  await app.press('Enter', { target: '#txt-free-0' });
-  await app.sleep(1.5);
-  await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  await app.fill('#txt-salePurchaseRate-0', '100', { insideModal: true });
-  await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(2);
-  // Save
-  await app.press('F10');
-  await app.sleep(2);
-  // Second F10 (first stops on Bill Value)
-  await app.press('F10');
-  await app.sleep(3);
-  // Bill Adjustment: Save (when shown)
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  // Saved; a new purchase bill opens
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  // Close the supplier list of the new bill
-  await app.press('Escape');
-  await app.sleep(2);
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Sale (folds Purchase)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-0-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // Bill listed
-  await app.waitText('QA-CP014');
-  // Modify (pencil)
-  await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP014"]])[1]//button[contains(@class,"edit")]');
-  await app.sleep(5);
-  // The bill is open for modify
-  await app.assertValue('input[id^="txtentryNo"]', 'QA-CP014');
-  await app.press('Control+a', { target: 'input[id^="txtbillDate"]' });
-  // Entry date yesterday
-  await app.fill('input[id^="txtbillDate"]', '{today-1}', { insideModal: true });
-  await app.press('Enter', { target: 'input[id^="txtbillDate"]' });
-  // Alert for a back date
-  await app.waitText('Back Date Billing Not Allowed');
-  await app.screenshot('TC_CPUR_014_back');
-  await app.sleep(1.5);
-  // Leave the bill
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.click('role=button:Close', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Escape');
-  await app.sleep(1.5);
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // Side menu: Sale (folds Purchase)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-  await app.sleep(2);
-  // Side menu: Purchase
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Purchase > Bill list
-  await app.click('xpath=//a[starts-with(@id,"menu-3-0-") and @title="Bill"]');
-  await app.waitText('Purchase Bill List');
-  await app.sleep(3);
-  // List still shows today's date
-  await app.assertVisible('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP014"]])[1]//div[@col-id][normalize-space()="{today}"]');
-  // Bill listed
-  await app.waitText('QA-CP014');
-  // Modify (pencil)
-  await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP014"]])[1]//button[contains(@class,"edit")]');
-  await app.sleep(5);
-  // The bill is open for modify
-  await app.assertValue('input[id^="txtentryNo"]', 'QA-CP014');
-  // Re-opened bill still dated today
-  await app.assertValue('input[id^="txtbillDate"]', '{today}');
-  await app.cleanup(async () => {
-    // Leave the bill
-    await app.press('Escape');
-    await app.sleep(1.5);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    await app.click('role=button:Close', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    await app.press('Escape');
-    await app.sleep(1.5);
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
-    // Side menu: Sale (folds Purchase)
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]');
-    await app.sleep(2);
-    // Side menu: Purchase
-    await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-    await app.sleep(2);
-    // Purchase > Bill list
-    await app.click('xpath=//a[starts-with(@id,"menu-3-0-") and @title="Bill"]');
-    await app.waitText('Purchase Bill List');
-    await app.sleep(3);
-    // Focus the test row
-    await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP014"]])[1]//div[@col-id="tmp_LedgerName"]');
-    await app.sleep(1);
-    // Focused row is the test bill
-    await app.assertVisible('xpath=//div[@role="row" and contains(@class,"ag-row-focus")]//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP014"]');
-    // Row menu
-    await app.click('xpath=(//div[@role="row"][.//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP014"]])[1]//button[contains(@class,"mksBtn") and not(contains(@class,"edit")) and not(contains(@class,"print"))]');
-    await app.sleep(2);
-    // Delete the test bill
-    await app.click('xpath=//*[contains(@class,"dropdown-menu") and contains(@class,"show")]//a[normalize-space()="Delete"]', { insideModal: true });
-    await app.sleep(2);
-    await app.waitText('Do you want to delete this Bill No.- QA-CP014');
-    await app.clickText('Yes', { insideModal: true });
-    await app.sleep(4);
-    // Test bill gone
-    await app.assertNotVisible('xpath=//div[@role="row"]//div[@col-id="partyBillNo" and normalize-space(.)="QA-CP014"]');
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-    await app.sleep(2);
-  });
+  const supplier = os.freshName('QA_Supp_CPUR_014');
+  const inv = os.freshName('QA014');
+  const today = String(render('{today}', app.vars));
+  const yesterday = String(render('{today-1}', app.vars));
+  let said = '';
+
+  try {
+    await test.step('1. Log in and open company QA Billing General', async () => {
+      await app.useCompany(os.COMPANY);   // see the company note at the top
+      await app.ensureSetting('Purchase BackDate BIlling = No');
+      await td.ensureItem(app, ITEM);
+      await newRegisteredSupplier(app, supplier);
+      // precondition: the purchase bill saved today
+      await pur.newPurchaseBill(app);
+      await pur.pickParty(app, supplier);
+      await pur.billHeader(app, inv);
+      await pur.itemLine(app, 0, ITEM, 10, 0, 100);
+      const toasts = os.watchToasts(app);
+      await pur.savePurchaseBill(app);
+      for (let t = 0; t < 20 && !/Purchase Bill saved successfully/i.test(await toasts()); t++) await app.sleep(0.5);
+      expect(await toasts(), `precondition bill ${inv} is saved today`).toMatch(/Purchase Bill saved successfully/i);
+      await pur.leaveBill(app);
+    });
+
+    await test.step('2. Open Purchase > Bill; set the filter to Today and search QA-CPUR-014', async () => {
+      await pur.findBill(app, inv);
+    });
+
+    await test.step('3. Select the row and click the Edit icon (or press Enter) to open it for modify', async () => {
+      await pur.openBill(app, inv);
+      // live 19-Dec-2026 (run 1): opened from the list the bill can be in VIEW mode (TC_CHEM_151: F3 Modify button showing,
+      // cells not editable) and Entry Date was read-only, so the earlier date was never typed. Put it in Modify first.
+      await app.click('xpath=//button[contains(normalize-space(),"Modify")] >> visible=true', { optional: true, note: 'F3 Modify (when the bill opened in view mode)' });
+      await app.sleep(2);
+      const editable = await app.page.locator(`${ENTRY} >> visible=true`).first().isEditable().catch(() => false);
+      await app.note(`Entry Date box editable in Modify: ${editable}`);
+      await app.assertValue(ENTRY, today, { note: 'Entry Date is today' });
+    });
+
+    await test.step("4. Click in Entry Date and type yesterday's date, press Enter", async () => {
+      const toasts = os.watchToasts(app);
+      await app.click(ENTRY, { note: 'Entry Date' });
+      await app.press('Control+a', { target: ENTRY });
+      await app.fill(ENTRY, yesterday, { note: `Entry Date ${yesterday}` });
+      await app.press('Enter', { target: ENTRY });
+      await app.sleep(2);
+      said = `${await toasts()} ${await windows(app)}`;
+      await app.note(`After the earlier date: ${said.trim() || '(no message)'}`);
+      await app.click('xpath=(//ngb-modal-window)[last()]//button[normalize-space()="OK" or normalize-space()="Ok" or @id="btnOk"]', { optional: true, insideModal: true });
+    });
+
+    await test.step('5. Press F10 / End to save', async () => {
+      const toasts = os.watchToasts(app);
+      await app.press('F10', { note: 'F10 / End' });
+      await app.sleep(2.5);
+      await app.press('F10', { optional: true, unlessText: 'Back Date', note: 'F10 again (Bill Discount / Bill Value)' });
+      await app.sleep(2.5);
+      said = `${said} ${await toasts()} ${await windows(app)}`;
+    });
+
+    await test.step('6. Note the message; if the bill stays open press Esc and answer Yes', async () => {
+      await app.note(`Messages: ${said.trim() || '(none)'}`);
+      await app.screenshot('TC_CPUR_014_message');
+      expect(said, "alert 'Back Date Billing Not Allowed' when the earlier date is typed or saved").toMatch(BACK);
+      expect(said, 'the bill is not saved with the earlier date').not.toMatch(/Purchase Bill (Updated|saved) successfully/i);
+      await app.click('xpath=(//ngb-modal-window)[last()]//button[normalize-space()="OK" or normalize-space()="Ok" or @id="btnOk"]', { optional: true, insideModal: true });
+      await pur.leaveBill(app);
+    });
+
+    await test.step('7. Re-open the bill from the list and read Entry Date', async () => {
+      await pur.findBill(app, inv);
+      // live 20-Dec-2026 (run 2, fail_step_357): the list shows the date as '20 Dec 2026', not '20-12-2026'
+      const [dd, mm, yy] = today.split('-');
+      const listDate = `${dd} ${new Date(Number(yy), Number(mm) - 1, 1).toLocaleString('en-US', { month: 'short' })} ${yy}`;
+      await app.assertVisible(`${pur.billRow(inv)}[contains(.,"${listDate}") or contains(.,"${today}")]`, { note: `The list still shows today's date (${listDate})` });
+      await pur.openBill(app, inv);
+      await app.assertValue(ENTRY, today, { note: 'The re-opened bill still shows today' });
+    });
+
+    await test.step("Expected 3: keeping today's date the bill saves normally", async () => {
+      const toasts = os.watchToasts(app);
+      await pur.savePurchaseBill(app);
+      for (let t = 0; t < 20 && !/Purchase Bill (Updated|saved) successfully/i.test(await toasts()); t++) await app.sleep(0.5);
+      expect(await toasts(), 'with today kept the bill saves').toMatch(/Purchase Bill (Updated|saved) successfully/i);
+      expect(await toasts()).not.toMatch(BACK);
+      await pur.leaveBill(app);
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await pur.deleteBill(app, inv);
+    });
+  }
 });

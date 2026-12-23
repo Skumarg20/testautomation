@@ -1,230 +1,392 @@
-// TC_SALE_032: Store-wise stock deduction
-// Source YAML: test-cases/library/sales.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: sales   Priority: p2
-// Tags: imported, trade:all, ai-script, not-run-yet, conf:medium
-// Preconditions:
-//   - Source: ai-projects e2e/scenarios/manual-sale-purchase.md AJ-125 (Ajay row 125)
-//   - Group: Stock effect
-//   - Manual steps: Create bill from Store A
-//   - Needs: any trade
-// Expected:
-//   - Only Store A stock should reduce
-// Destructive: yes
-// spec-hash: fdfd3c1cac5b3e41
+// TC_SALE_032: Store-wise stock deduction   (P2; scenario AJ-125 of manual-sale-purchase.md)
+// Source: test-cases/library/sales.yaml (old robot steps: store field and Select Item 'Opening' column only) +
+// backend/config/case_details.json (the sheet steps below, word for word).
+// Rewritten 16-Dec-2026 over the old AI script (never run): it used the shared QA_Item_GST12 / QA_Party_Debtor, whose stock
+// other runs move, and typed the item name key by key.
+// Test data the script makes itself (fresh names per run): item QA_Item_SALE_032_<time> bought 10 into Main Store and 5 into
+// QA_Store_2 (two purchase bills from QA_SUPPLIER), and the debtor QA_Party_SALE_032_<time> (os.createParty).
+// Data notes: company QA Computer Hardware (the sheet; Multi Store = Yes, QA_Store_2, store picker verified by
+// sales/TC_CMAS_119). The YAML used 'QA GST Computer Hardware'; the sheet's company is kept.
+// Destructive: creates an item, a party, two purchase bills and one sale bill; the sale bill is deleted at the end.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as td from '../../lib/testData';
+import * as pur from '../../lib/purchaseSteps';
 
-test('Store-wise stock deduction → in QA GST Computer Hardware → set Multi Store = Yes → save → Only Store A stock should reduce', { tag: ['@TC_SALE_032', '@p2', '@sales'] }, async ({ app }) => {
-  app.meta({ id: 'TC_SALE_032', createsData: true });
-  await app.useCompany('QA GST Computer Hardware');
-  await app.ensureSetting('Multi Store = Yes');
-  // Dashboard
-  await app.press('Alt+H');
+// ---------------------------------------------------------------- local sale-bill helpers (no lib helper reads the bill grid by its headers)
+// Selectors: lib/outstandingSteps.ts (Alt+N, Select Party, Select Item, F10, home), gst/TC_GST_026 (passed: Tax Info
+// 'CGST' + next div, 'Invoice Value : 112.00', batch window 'Closing Qty.'), sales/TC_CHEM_061 (chemist bill: date, Cash
+// Account, Barcode cell, #txt-unitToEnteredValue-0), masters/TC_CMAS_063 + lib/testData.ts (Create Item).
+const ROWCELL = (r: number, col: string) => `xpath=(//div[@row-index="${r}"][not(ancestor::ngb-modal-window)]//div[@col-id="${col}"])[1]`;
+
+/** Header text -> cell text of row `r` of a grid (the bill grid, or the top open window's grid when `inModal`). */
+async function gridRow(app: App, r: number, inModal = false): Promise<Record<string, string>> {
+  return app.page.evaluate(({ r, inModal }) => {
+    const root = inModal
+      ? [...document.querySelectorAll('ngb-modal-window')].filter((m) => (m as HTMLElement).getClientRects().length).pop()
+      : document.body;
+    if (!root) return {};
+    const head: Record<string, string> = {};
+    root.querySelectorAll('.ag-header-cell[col-id]').forEach((h) => {
+      if (!inModal && h.closest('ngb-modal-window')) return;
+      const t = ((h as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
+      if (t) head[h.getAttribute('col-id')!] = t;
+    });
+    const out: Record<string, string> = {};
+    root.querySelectorAll(`[role=row][row-index="${r}"]`).forEach((row) => {
+      if (!inModal && row.closest('ngb-modal-window')) return;
+      row.querySelectorAll('[col-id]').forEach((c) => {
+        const id = c.getAttribute('col-id')!;
+        const inp = c.querySelector('input') as HTMLInputElement | null;
+        const v = ((inp ? inp.value : '') || (c as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
+        out[head[id] || id] = v;
+        out['#' + id] = v;
+      });
+    });
+    return out;
+  }, { r, inModal });
+}
+
+/** Every row of the top open window's grid (header text -> cell text). */
+async function modalRows(app: App): Promise<Record<string, string>[]> {
+  const out: Record<string, string>[] = [];
+  for (let r = 0; r < 30; r++) {
+    const row = await gridRow(app, r, true);
+    if (!Object.keys(row).length) break;
+    out.push(row);
+  }
+  return out;
+}
+
+/** The value of the first header matching `re` ('' when there is none). */
+function col(row: Record<string, string>, re: RegExp): string {
+  const k = Object.keys(row).find((h) => re.test(h));
+  return k ? row[k] : '';
+}
+
+/** Invoice Value of the open bill (footer 'Invoice Value : 1,120.00'). */
+async function invoiceValue(app: App): Promise<number> {
+  const t = await app.page.locator('xpath=(//div[contains(@class,"bill-value-text")])[1]').innerText().catch(() => '');
+  return os.num(t.replace(/^[^:]*:/, ''));
+}
+
+/** A figure of the Tax Info / Discount Info panels: the div after the div whose text is `label` (as TC_GST_026);
+ *  null when the label is not on the screen. */
+async function infoValue(app: App, label: string): Promise<number | null> {
+  const loc = app.page.locator(`xpath=(//div[normalize-space()="${label}"]/following-sibling::div[1])[1]`);
+  if (!(await loc.count().catch(() => 0))) return null;
+  return os.num(await loc.innerText().catch(() => ''));
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Quantity box of row `r`: chemist / batch grids use 'unitToEnteredValue', the others 'quantity'. */
+async function qtyBox(app: App, r: number): Promise<string> {
+  for (const id of [`#txt-unitToEnteredValue-${r}`, `#txt-quantity-${r}`]) {
+    if (await app.page.locator(`${id}:visible`).count().catch(() => 0)) return id;
+  }
+  return `#txt-quantity-${r}`;
+}
+
+/** Row `r`: open Select Item, search `item`, take it; the batch window (when it opens) takes the row `batch` (or the first). */
+async function pickItemRow(app: App, r: number, item: string, batch?: string): Promise<void> {
+  if (!(await app.page.locator(`#txt-itemLinkID-${r}:visible`).count().catch(() => 0))) {
+    await app.click(ROWCELL(r, 'itemLinkID'), { optional: true, unlessText: 'Select Item', note: `Product cell of row ${r + 1}` });
+    await app.sleep(1);
+  }
+  await app.press('Space', { target: `#txt-itemLinkID-${r}`, optional: true, unlessText: 'Select Item', note: `Open Select Item on row ${r + 1}` });
+  await app.waitText('Select Item');
+  await app.sleep(1.5);
+  await app.fill('input#searchItems', item, { insideModal: true, note: `Search ${item}` });
   await app.sleep(3);
-  // Shortcut: new Sale Bill
-  await app.press('Alt+N');
-  await app.waitText('Party Name');
-  await app.sleep(4);
-  // Date -> party list
-  await app.press('Enter');
-  await app.waitText('Select Party');
-  // Party QA_Party_Debtor
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
+  await app.click(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${item}"]`, { insideModal: true, note: `Row ${item}` });
+  await app.press('Enter', { note: `Take ${item}` });
   await app.sleep(3);
-  // Bill in Main Store
-  await app.assertValue('[formcontrolname="tmp_StoreName"]', 'Main Store');
-  // Product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  // Type the item
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2.5);
-  await app.readValue('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="Product" and normalize-space()="QA_Item_GST12"]]//div[@col-id="Opening"]', 'main0');
-  // Close the item list
-  await app.press('Escape');
+  if (await os.seen(app, 'Closing Qty.')) {
+    if (batch) {
+      await app.click(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${batch}"]`, { insideModal: true, note: `Batch ${batch}` });
+    }
+    await app.press('Enter', { note: batch ? `Take batch ${batch}` : 'Batch window: take the highlighted batch' });
+    await app.sleep(2);
+  }
+  await app.assertVisible(`xpath=//div[@row-index="${r}"]//div[@col-id="itemLinkID"][contains(.,"${item}")]`, { note: `Row ${r + 1} is ${item}` });
+}
+
+/** Row `r`: quantity `qty` (Enter); `rate`: the Rate typed over (Enter), else kept (Enter). */
+async function qtyRate(app: App, r: number, qty: number, rate?: number): Promise<void> {
+  const q = await qtyBox(app, r);
+  if (!(await app.page.locator(`${q}:visible`).count().catch(() => 0))) {
+    await app.click(ROWCELL(r, q.includes('unitTo') ? 'unitToEnteredValue' : 'quantity'), { note: `Qty cell of row ${r + 1}` });
+    await app.sleep(1);
+  }
+  await app.press('Control+a', { target: q });
+  await app.fill(q, qty, { note: `Qty ${qty}` });
+  await app.press('Enter', { target: q });
+  await app.sleep(1.5);
+  // a stock alert on a new item (no stock in this company) is answered and the line goes on
+  await app.click('#btnYes', { optional: true, insideModal: true, ifText: 'tock', note: 'Stock alert (when shown): Yes' });
+  if (await app.page.locator(`#txt-free-${r}:focus`).count().catch(() => 0)) {
+    await app.press('Enter', { target: `#txt-free-${r}`, note: 'Free: as the app filled it' });
+    await app.sleep(1.5);
+  }
+  if (rate !== undefined) {
+    await app.press('Control+a', { target: `#txt-salePurchaseRate-${r}` });
+    await app.fill(`#txt-salePurchaseRate-${r}`, rate, { note: `Rate ${rate}` });
+  }
+  await app.press('Enter', { target: `#txt-salePurchaseRate-${r}`, optional: true, note: rate !== undefined ? `Rate ${rate}` : 'Rate as offered' });
+  await app.sleep(1.5);
+}
+
+/** Leave the line (the next row's Product cell) so the totals are worked out. */
+async function leaveLine(app: App, next: number): Promise<void> {
+  await app.click(ROWCELL(next, 'itemLinkID'), { optional: true, note: `Row ${next + 1}: totals are worked out` });
+  await app.sleep(2);
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list of the empty row' });
   await app.sleep(1);
-  // Store field
-  await app.click('[formcontrolname="tmp_StoreName"]');
-  // Space opens Select Store
-  await app.press('Space', { note: 'Space opens Select Store' });
+}
+
+/** New sale bill (Alt+N) for `party` (picked in Select Party; Cash Account: the date is accepted with Enter). */
+async function openBill(app: App, party: string): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+n', { note: 'New Sale Bill (Alt+N)' });
+  await app.sleep(4);
+  if (party === 'Cash Account' && !(await os.seen(app, 'Select Party'))) {
+    await app.click('xpath=//input[contains(@class,"mydate")]', { optional: true, note: 'Bill date (closes the preferences popup)' });
+    await app.press('Enter', { note: 'Accept today; Cash Account fills in' });
+    await app.sleep(2);
+  } else {
+    await app.waitText('Select Party');
+    await os.pickParty(app, party);
+  }
+  await app.assertValue('[formcontrolname="ledgerName"]', party, { note: `Party is ${party}` });
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list if it opened by itself' });
+  await app.sleep(1);
+}
+
+/** In an open Select Party window: create the debtor `party` (Create/F2) and take it (os.createParty), or take it. */
+async function openBillNewParty(app: App, party: string): Promise<void> {
+  await os.newSaleBill(app);
+  await os.createParty(app, party);
+  await app.assertValue('[formcontrolname="ledgerName"]', party, { note: `Party is ${party}` });
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list if it opened by itself' });
+  await app.sleep(1);
+}
+
+/**
+ * Master > Item (Alt+I) > Create/F2: a NEW item `name` (Unit PCS, the first HSN, a tax category matching `tax`, Company
+ * Others, no opening stock), with M.R.P. / Sale Rate / deal typed when given. Steps of lib/testData.ensureItem.
+ * Returns the tax category the form shows.
+ */
+async function createItem(app: App, name: string, o: { tax?: RegExp; mrp?: number; rate?: number; deal?: [number, number]; barcode?: string; unit2?: [string, number] } = {}): Promise<string> {
+  await os.home(app);
+  await app.press('Alt+i', { note: 'Item List' });
+  await app.waitText('Item List');
+  await app.sleep(2);
+  await app.press('F2', { note: 'Create Item' });
+  await app.waitText('Create Item');
+  await app.sleep(3);
+  const code = app.page.locator('#txtItemCode');
+  if ((await code.isVisible().catch(() => false)) && !(await code.inputValue().catch(() => ''))) {
+    await app.fill('#txtItemCode', name.slice(0, 20), { note: 'Item Code' });
+  }
+  await app.fill('#txtProduct', name, { note: `Product ${name}` });
+  await app.click('#unit', { note: 'Unit 1st' });
+  await app.sleep(1);
+  for (const k of 'PCS') await app.press(k);
+  await app.sleep(2);
+  await app.press('Enter');
+  await app.sleep(1);
+  if (o.unit2) {
+    // Unit-2 and its conversion (1 Unit-2 = n PCS), as purchase/TC_CPUR_050 (verified 19-Nov-2026)
+    await app.click('#secUnit', { note: 'Unit-2' });
+    await app.fill('#secUnit', o.unit2[0], { note: `Unit-2 ${o.unit2[0]}` });
+    await app.press('Enter');
+    await app.click('#txtunitConversion', { note: 'Conversion' });
+    await app.press('Control+a');
+    await app.fill('#txtunitConversion', o.unit2[1], { note: `1 ${o.unit2[0]} = ${o.unit2[1]} PCS` });
+    await app.assertValue('#txtunitConversion', o.unit2[1]);
+  }
+  await app.click('#hsn', { note: 'HSN/SAC' });
+  await app.sleep(1);
+  await app.press('Space', { note: 'HSN list' });
+  await app.sleep(2);
+  await app.press('Enter', { note: 'Take the first HSN' });
+  await app.sleep(1.5);
+  await app.press('Space', { note: 'Tax Category list' });
+  await app.sleep(2);
+  if (o.tax) {
+    // the row of the wanted rate (typing the name key by key picked another category live, TC_CMAS_063)
+    const src = o.tax.source.replace(/\\/g, '');
+    await app.click(`xpath=(//ngb-modal-window//div[@role="gridcell"][contains(normalize-space(),"${src}")])[1]`, { insideModal: true, optional: true, note: `Tax category with ${src}` });
+  }
+  await app.press('Enter', { note: 'Take the tax category' });
+  await app.sleep(1.5);
+  const tax = await app.readValue('#taxxCategory', 'taxCategory', { note: 'Tax category chosen' });
+  await app.click('#txtcompName', { note: 'Company' });
+  await app.press('Space');
+  await app.waitText('Select Agency');
+  await app.sleep(1.5);
+  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox" or contains(@placeholder,"Search")]', 'Others', { insideModal: true, optional: true });
+  await app.sleep(2);
+  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Others"]', { insideModal: true, optional: true });
+  await app.press('Enter');
+  await app.sleep(1.5);
+  if (o.mrp !== undefined) await app.fill('#txtmrp', o.mrp, { note: `M.R.P. ${o.mrp}` });
+  if (o.rate !== undefined) await app.fill('#txtratea', o.rate, { note: `Sale Rate ${o.rate}` });
+  if (o.deal) {
+    // deal boxes of the item form as the old AI script of TC_SALE_100 named them (#txtFree = deal qty, #txtScheme = free)
+    await app.fill('#txtFree', o.deal[0], { note: `Deal ${o.deal[0]}` });
+    await app.fill('#txtScheme', o.deal[1], { note: `+ ${o.deal[1]} free` });
+  }
+  if (o.barcode) {
+    // Barcode box of the item form (Barcode Management = Yes; sales/TC_074)
+    await app.fill('#txtBarcode', o.barcode, { note: `Barcode ${o.barcode}` });
+    await app.press('Tab', { target: '#txtBarcode' });
+    await app.sleep(1);
+  }
+  await app.click('xpath=//button[contains(normalize-space(.),"Save")]', { note: 'Save the item' });
+  await app.waitText('Do you want to add item Opening', { note: 'Item saved: opening stock question' });
+  await app.click('#btnNo', { insideModal: true, note: 'No opening stock' });
+  await app.sleep(3);
+  await os.home(app);
+  return tax;
+}
+
+/** Master > Item (Alt+I): search `name` and open its Edit (pencil): 'Modify Item' (steps of sales/TC_074). */
+async function editItem(app: App, name: string): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+i', { note: 'Item List' });
+  await app.waitText('Item List');
+  await app.sleep(2);
+  await app.fill('input#searchItems', name, { note: `Search ${name}` });
+  await app.sleep(3);
+  const cellX = `//div[@role="row"]//div[@col-id="Product" and normalize-space()="${name}"]`;
+  await app.click(`xpath=${cellX}`, { note: `Select the ${name} row` });
+  await app.click(`xpath=//div[@role="row"][@row-index=${cellX}/ancestor::div[@role="row"][1]/@row-index]//button[starts-with(@id,"Grideditbtn")]`, { note: `Edit ${name}` });
+  await app.waitText('Modify Item');
+  await app.sleep(2);
+  await app.assertValue('#txtProduct', name, { note: `The form is ${name}` });
+}
+
+/** F10 Update of the open Modify Item form; returns the toasts seen. */
+async function saveItem(app: App): Promise<string> {
+  const toasts = os.watchToasts(app);
+  await app.click('#btnSave', { note: 'F10 Update' });
+  await app.sleep(2);
+  await app.click('#btnYes', { optional: true, insideModal: true, note: 'Confirmation (when asked): Yes' });
+  await app.sleep(2);
+  const said = await toasts();
+  await app.note(`Item save said: ${said || '(no toast read)'}`);
+  await os.home(app);
+  return said;
+}
+// ---------------------------------------------------------------- end of the local helpers
+
+const COMPANY = 'QA Computer Hardware';
+const STORE_A = 'Main Store';
+const STORE_B = 'QA_Store_2';
+
+async function chooseStore(app: App, store: string): Promise<void> {
+  await app.click('input[id^="txtStore"]', { note: 'Store field' });
+  await app.press('Space', { note: 'Open the store picker' });
   await app.waitText('Select Store');
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Store_2"]', { insideModal: true });
-  await app.press('Enter');
-  await app.waitText('Are you sure you want to change Store');
-  await app.click('#btnYes', { insideModal: true });
-  await app.sleep(2);
-  await app.assertValue('[formcontrolname="tmp_StoreName"]', 'QA_Store_2');
-  // Product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  // Type the item
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2.5);
-  await app.readValue('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="Product" and normalize-space()="QA_Item_GST12"]]//div[@col-id="Opening"]', 's20');
-  // Close the item list
-  await app.press('Escape');
   await app.sleep(1);
-  // Close the bill
-  await app.click('xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]', { insideModal: true });
-  await app.sleep(1.5);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-  await app.sleep(3);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(3);
-  // Shortcut: new Sale Bill
-  await app.press('Alt+N');
-  await app.waitText('Party Name');
-  await app.sleep(4);
-  // Date -> party list
-  await app.press('Enter');
-  await app.waitText('Select Party');
-  // Party QA_Party_Debtor
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  // Store = Main Store
-  await app.assertValue('[formcontrolname="tmp_StoreName"]', 'Main Store');
-  // Product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  // Type the item
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2.5);
-  // Take the item
-  await app.press('Enter');
-  await app.sleep(2);
-  // Take the first batch if a batch window opened
-  await app.press('Enter', { ifText: 'Closing Qty.', note: 'Take the first batch if a batch window opened' });
-  await app.sleep(1.5);
-  // Cursor on Qty
-  await app.assertVisible('#txt-quantity-0:focus');
-  await app.press('Control+A');
-  // Qty 2
-  await app.press('2');
-  await app.press('Enter');
-  await app.sleep(1);
-  // Rate
-  await app.press('Enter');
-  await app.sleep(1);
-  // Disc %: next line
+  await app.click(`xpath=//ngb-modal-window//div[@col-id][normalize-space()="${store}"]`, { insideModal: true, note: `Store ${store}` });
   await app.press('Enter');
   await app.sleep(1.5);
-  // Save
-  await app.press('F10');
+  await app.click('#btnYes', { optional: true, insideModal: true, ifText: 'change Store', note: "'Are you sure you want to change Store ?' Yes" });
   await app.sleep(2);
-  // Mode Of Payment SAVE, if it shows
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="SAVE"]', { optional: true, insideModal: true });
-  // Saved: print window
-  await app.waitText('Select Format');
-  // Close print popup
-  await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { insideModal: true });
-  await app.sleep(4);
-  // Next bill opens
-  await app.waitText('Select Party');
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  // Product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  // Type the item
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2.5);
-  // Main Store stock reduced by 2
-  await app.assertValue('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="Product" and normalize-space()="QA_Item_GST12"]]//div[@col-id="Opening"]', '{ctx.main0-2}', { note: 'Main Store stock reduced by 2' });
-  await app.press('Escape');
-  await app.sleep(1);
-  // Store field
-  await app.click('[formcontrolname="tmp_StoreName"]');
-  // Space opens Select Store
-  await app.press('Space', { note: 'Space opens Select Store' });
-  await app.waitText('Select Store');
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Store_2"]', { insideModal: true });
-  await app.press('Enter');
-  await app.waitText('Are you sure you want to change Store');
-  await app.click('#btnYes', { insideModal: true });
-  await app.sleep(2);
-  await app.assertValue('[formcontrolname="tmp_StoreName"]', 'QA_Store_2');
-  // Product cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"]');
-  // Type the item
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2.5);
-  // QA_Store_2 stock unchanged
-  await app.assertValue('xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id="Product" and normalize-space()="QA_Item_GST12"]]//div[@col-id="Opening"]', '{ctx.s20}', { note: 'QA_Store_2 stock unchanged' });
-  await app.screenshot('TC_SALE_032');
-  await app.cleanup(async () => {
-    // Leave the bill (Esc)
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Exit without saving, when asked
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2.5);
-    // Close the party list of the next bill, if one opened
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Close button of the bill, if still open
-    await app.click('xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]', { optional: true, insideModal: true });
-    await app.sleep(1.5);
-    // Exit without saving, when asked
-    await app.click('#btnYes', { optional: true, insideModal: true });
+  await app.assertValue('input[id^="txtStore"]', store, { note: `Store is ${store}` });
+}
+
+async function buyIntoStore(app: App, item: string, store: string, qty: number, inv: string): Promise<void> {
+  await pur.newPurchaseBill(app);
+  await td.pickOrCreateSupplier(app, 'QA_SUPPLIER');
+  await pur.billHeader(app, inv);
+  if (store !== STORE_A) await chooseStore(app, store);
+  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1]', { optional: true, note: 'Line 1: Product cell' });
+  await pur.itemLine(app, 0, item, qty, 0, 50, 80);
+  await pur.savePurchaseBill(app);
+  await pur.leaveBill(app);
+}
+
+/**
+ * Stock of `item` in each store. QUESTION: the store-wise stock report's name and filter are UNVERIFIED in the sheet (the Report
+ * menu children are not mapped); the stock is read where the app shows it per store: the Stock (Opening) column of Select
+ * Item in a sale bill set to that store. The bill is left unsaved.
+ */
+async function storeStock(app: App, party: string, item: string): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const store of [STORE_A, STORE_B]) {
+    await openBill(app, party);
+    const now = await app.page.locator('input[id^="txtStore"]').first().inputValue().catch(() => '');
+    if (now.trim() !== store) await chooseStore(app, store);
+    await app.click(ROWCELL(0, 'itemLinkID'), { optional: true, unlessText: 'Select Item', note: 'Product cell' });
+    await app.press('Space', { target: '#txt-itemLinkID-0', optional: true, unlessText: 'Select Item', note: 'Open Select Item' });
+    await app.waitText('Select Item');
+    await app.fill('input#searchItems', item, { insideModal: true, note: `Search ${item}` });
     await app.sleep(3);
+    const v = await app.page.locator(`xpath=//ngb-modal-window//div[@role="row"][.//div[@col-id][normalize-space()="${item}"]]//div[@col-id="Opening"]`)
+      .first().innerText().catch(() => '');
+    out[store] = os.num(v);
+    await os.home(app);
+  }
+  await app.note(`Stock of ${item}: ${JSON.stringify(out)}`);
+  return out;
+}
+
+test('Store-wise stock deduction → item stocked in Main Store (10) and QA_Store_2 (5) → sale of 2 from Main Store → Main 8, QA_Store_2 5, total down by 2',
+  { tag: ['@TC_SALE_032', '@p2', '@sales', '@multistore'] }, async ({ app }) => {
+  app.meta({ id: 'TC_SALE_032', createsData: true });
+  const item = os.freshName('QA_Item_SALE_032');
+  const party = os.freshName('QA_Party_SALE_032');
+  let before: Record<string, number> = {};
+  let bill = '';
+
+  await test.step('1. Open the stock report (Report > Stock) for the item store-wise and note the stock of Main Store and QA_Store_2', async () => {
+    await app.useCompany(COMPANY);
+    await app.assertSetting('Multi Store = Yes');
+    await td.ensureItem(app, item);
+    await buyIntoStore(app, item, STORE_A, 10, os.freshName('QA-S032A').slice(0, 16));
+    await buyIntoStore(app, item, STORE_B, 5, os.freshName('QA-S032B').slice(0, 16));
+    // the party is made once (Create/F2), the stock bills then pick it
+    await openBillNewParty(app, party);
+    await os.home(app);
+    before = await storeStock(app, party, item);
+    expect(before[STORE_A], 'Main Store stock bought by the script').toBe(10);
+    expect(before[STORE_B], 'QA_Store_2 stock bought by the script').toBe(5);
+  });
+
+  await test.step('2-3. Open Sale > Bill > Create (Alt+N), pick the test party; make sure Store = Main Store', async () => {
+    await openBill(app, party);
+    const now = await app.page.locator('input[id^="txtStore"]').first().inputValue().catch(() => '');
+    if (now.trim() !== STORE_A) await chooseStore(app, STORE_A);
+    await app.assertValue('input[id^="txtStore"]', STORE_A);
+  });
+
+  await test.step('4. Add the item, Qty 2, press Enter', async () => {
+    await pickItemRow(app, 0, item);
+    await qtyRate(app, 0, 2);
+  });
+
+  await test.step('5. Press F10 (or End) to save and note the bill no.', async () => {
+    bill = await app.readValue('[formcontrolname="entryNo"]', 'billNo', { note: 'Bill No.' });
+    await app.assertValue('input[id^="txtStore"]', STORE_A, { note: 'expected 1: the bill is saved with Store = Main Store' });
+    await os.saveBill(app);
+    expect(bill, 'the saved bill has a number').toBeTruthy();
+  });
+
+  await test.step('6-7. Open the stock report again, store-wise, for the item; read the stock of Main Store and of QA_Store_2', async () => {
+    const after = await storeStock(app, party, item);
+    expect.soft(after[STORE_A], 'Main Store stock is reduced by exactly 2 (10 -> 8)').toBe(before[STORE_A] - 2);
+    expect.soft(after[STORE_B], 'QA_Store_2 stock is unchanged (5)').toBe(before[STORE_B]);
+    expect.soft(after[STORE_A] + after[STORE_B], 'total stock of the item is reduced by 2').toBe(before[STORE_A] + before[STORE_B] - 2);
+  });
+
+  await app.cleanup(async () => {
+    if (bill) await os.deleteBill(app, bill);
+    await os.home(app);
   });
 });

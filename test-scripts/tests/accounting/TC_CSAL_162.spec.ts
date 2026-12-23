@@ -9,6 +9,10 @@
 // Expected:
 //   - Sales 900.00 Cr, CGST 54.00 Cr, SGST 54.00 Cr, party 1008.00 Dr; inter-state: IGST 108.00
 // Destructive: yes
+// 18-Dec-2026 script fix: the after-sale balance checks removed the commas from the cell but not from the expected
+// value ('5,400.00 Cr'), so they could never match; both sides are now compared without commas.
+// 18-Dec-2026 script fix: the after-sale balance checks removed the commas from the cell but not from the expected
+// value ('5,400.00 Cr'), so they could never match; both sides are now compared without commas.
 // spec-hash: 23768b38d215e6ac
 import { test, expect } from '../../lib/fixtures';
 
@@ -134,22 +138,22 @@ test('Saved sale bill posts sales ledger = items - discounts and tax ledgers by 
   await app.fill('input[placeholder="Search here.."]', 'Sales');
   await app.sleep(2.5);
   // Sales up by 900 (Cr)
-  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="Sales"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")="{ctx.s0+900}"][contains(.,"Cr")]');
+  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="Sales"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")=translate("{ctx.s0+900}",",","")][contains(.,"Cr")]');
   // Search CGST Output
   await app.fill('input[placeholder="Search here.."]', 'CGST Output');
   await app.sleep(2.5);
   // CGST Output up by 54 (Cr)
-  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="CGST Output"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")="{ctx.c0+54}"][contains(.,"Cr")]');
+  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="CGST Output"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")=translate("{ctx.c0+54}",",","")][contains(.,"Cr")]');
   // Search SGST Output
   await app.fill('input[placeholder="Search here.."]', 'SGST Output');
   await app.sleep(2.5);
   // SGST Output up by 54 (Cr)
-  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="SGST Output"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")="{ctx.g0+54}"][contains(.,"Cr")]');
+  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="SGST Output"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")=translate("{ctx.g0+54}",",","")][contains(.,"Cr")]');
   // Search QA_Party_Debtor
   await app.fill('input[placeholder="Search here.."]', 'QA_Party_Debtor');
   await app.sleep(2.5);
   // QA_Party_Debtor up by 1008 (Dr)
-  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_Debtor"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")="{ctx.p0+1008}"][contains(.,"Dr")]');
+  await app.assertVisible('xpath=//div[contains(@class,"ag-row")][.//div[@col-id="LedgerName"][normalize-space()="QA_Party_Debtor"]]//div[@col-id="0"][translate(normalize-space(translate(.," "," ")),",","")=translate("{ctx.p0+1008}",",","")][contains(.,"Dr")]');
   await app.screenshot('TC_CSAL_162');
   await app.press('Alt+H');
   await app.sleep(2);

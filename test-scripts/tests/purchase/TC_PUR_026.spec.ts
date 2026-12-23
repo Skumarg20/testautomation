@@ -15,6 +15,10 @@ import { test, expect } from '../../lib/fixtures';
 test('Minus (negative) qty entered in the next row of a purchase return → in QA Mobile Trade → go to /dashboard → Minus qty in the next row is refused (KB Minus Qty doc Q1: setup opti…', { tag: ['@TC_PUR_026', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_PUR_026', verifiedOn: '2026-11-19', createsData: false });
   await app.useCompany('QA Mobile Trade');
+  // live 19-Dec-2026 (run 1): the app took -1 in row 2 while this precondition was never set. The expected refusal is the
+  // KB 'Minus Qty' setup option = No (default); code-kb: Control Room 4419 'Negative quantity allow in billing' (default F).
+  // Run 2 (19-Dec-2026): that setting is NOT on the Control Room screen of QA Mobile Trade (no such label), so it cannot
+  // be set or read here; the default is No, so the -1 accepted in run 1 is recorded as an app finding for the reviewer.
   await app.goto('/dashboard');
   await app.waitText('Net Sale');
   // Purchase > Return > Create

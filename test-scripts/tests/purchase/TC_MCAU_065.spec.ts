@@ -12,6 +12,7 @@
 //   specs copied: test-scripts/tests/sales/TC_MCAU_070 / TC_MCAU_085 (verified 2026-11-20: purchase serial window 'Generate Auto Items Serial Numbers', #paramPredefineConfigLinkid1text-N, Bill Adjustment save, sale serial window 'Avl. Serial No', ticks), test-scripts/tests/purchase/TC_CPUR_075 (Purchase Bill list row menu > Delete); backend/knowledge/trades.yaml (Purchase Serial / Parameter windows, Sale Serial Number window)
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
+import * as osSale from '../../lib/outstandingSteps';
 
 async function home(app: App) {
   await app.press('Alt+H');
@@ -190,11 +191,10 @@ test('Delete a purchase whose serial is sold → QA Mobile Trade → purchase QA
   await app.fill('#txt-salePurchaseRate-0', '10061', { insideModal: true });
   await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
   await app.sleep(2);
-  await app.press('F10');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Select Format');
-  await app.press('Escape');
-  await app.sleep(2);
+  // live 19-Dec-2026 (run 1, fail_step_96): one F10 left the focus on Bill Discount and the sale unsaved, and the print
+  // window may not come (4.3.617.b). The shared sale save (outstandingSteps.saveBill, live-proven in FE_OS / TC_CSAL specs)
+  // walks F10 to the save, answers Mode Of Payment, waits for 'Sale Bill Saved Successfully' and goes to the dashboard.
+  await osSale.saveBill(app);
   await closeAll(app);
   // Try to delete the purchase
   await askDeletePurchase(app, 'QA065-{now}');

@@ -4,12 +4,13 @@
 // Tags: imported, positive, trade:all, passed
 // Preconditions:
 //   - Source: ai-projects e2e/scenarios/purchase.md PU-03 (UNVERIFIED (needs saved bill; GSTR-3B grid not seen))
-//   - GSTR-3B month in the steps = the current month (Nov)
+//   - GSTR-3B month in the steps = the current month (computed at run time)
 // Expected:
 //   - GSTR-3B 4(A)(5) All other ITC for the month rises by the purchase CGST and SGST (48.00 each); IGST unchanged
 // Destructive: yes
 // spec-hash: 21ccac394616fcb9
 import { test, expect } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
 
 test('Save purchase, then GSTR-2 / 3B ITC for the month rises by the CGST+SGST (or IG… → in QA GST Pharma Distribution → save → GSTR-3B 4(A)(5) All other ITC for the month rises by the purchase CGS…', { tag: ['@TC_PUR_067', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_PUR_067', verifiedOn: '2026-11-19', createsData: true });
@@ -25,8 +26,9 @@ test('Save purchase, then GSTR-2 / 3B ITC for the month rises by the CGST+SGST (
   await app.clickText('GSTR-3B', { exact: true });
   // 'GST Return 3B' window
   await app.waitText('GST RETURN 3B');
-  // Month Nov
-  await app.select('#filterType', 'Nov', { insideModal: true });
+  // Month: the current month
+  // live 19-Dec-2026 (run 2): the month was fixed to 'Nov' (written in November); the bill is dated today, so use the current month
+  await app.select('#filterType', new Date().toLocaleString('en-US', { month: 'short' }), { insideModal: true });
   // OK
   await app.click('#btn-OK', { insideModal: true });
   await app.waitText('Eligible ITC');
@@ -142,13 +144,12 @@ test('Save purchase, then GSTR-2 / 3B ITC for the month rises by the CGST+SGST (
   // Save
   await app.press('Enter');
   await app.waitText('Bill Adjustment');
-  // Save the bill adjustment
-  await app.press('F10');
-  // Amount goes to a New Ref: Proceed
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { insideModal: true });
-  await app.sleep(1.5);
-  // Save again
-  await app.press('F10');
+  // live 19-Dec-2026 (run 1, fail_step_96): F10 on Bill Adjustment saved the bill at once (no New Ref Proceed), and the
+  // next bill's 'Select Party' list opened, so the 'Proceed' click went into its search box. Bill Adjustment: Save, then
+  // Proceed / Mode Of Payment only when asked; the save is proven by its toast, not by a 'Select Party' list.
+  const said = await pur.saveFromBillAdjustment(app);
+  await app.note(`Save: ${said || '(no toast)'}`);
+  expect(said, 'the purchase bill is saved').toMatch(/Purchase Bill Saved Successfully/i);
   // Saved: a new purchase bill opens
   await app.waitText('Select Party');
   // Close the party list of the new bill
@@ -170,8 +171,9 @@ test('Save purchase, then GSTR-2 / 3B ITC for the month rises by the CGST+SGST (
   await app.clickText('GSTR-3B', { exact: true });
   // 'GST Return 3B' window
   await app.waitText('GST RETURN 3B');
-  // Month Nov
-  await app.select('#filterType', 'Nov', { insideModal: true });
+  // Month: the current month
+  // live 19-Dec-2026 (run 2): the month was fixed to 'Nov' (written in November); the bill is dated today, so use the current month
+  await app.select('#filterType', new Date().toLocaleString('en-US', { month: 'short' }), { insideModal: true });
   // OK
   await app.click('#btn-OK', { insideModal: true });
   await app.waitText('Eligible ITC');

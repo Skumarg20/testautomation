@@ -1,66 +1,87 @@
-// TC_CPUR_115: 'Purchase Challan' = No hides Purchase > Challan; Yes shows it
-// Source YAML: test-cases/trades/common_purchase_stock.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p2
-// Tags: trade:all, settings, menu, ai-script, not-run-yet, conf:high
-// Preconditions:
-//   - Settings: Control Room > Purchase Challan = No, then Yes
-//   - KB: onedrive MB_Menu.xlsx (Action = No -> menu Hidden), crawl settings 'Purchase Challan = Yes'
-// Expected:
-//   - No: Challan is missing from the Purchase menu; Yes: Purchase > Challan is shown
-// Destructive: yes
-// spec-hash: 2542cff3ee89e82f
+// TC_CPUR_115: 'Purchase Challan' = No hides Purchase > Challan; Yes shows it   (P2)
+// Source: test-cases/trades/common_purchase_stock.yaml (old AI robot steps, never run: read for the menu path only) +
+//   backend/config/case_details.json (the sheet steps below, word for word, and the expected results).
+// Rewritten 16-Dec-2026 on the Control Room screen steps of lib/crUi.ts (live 14-Dec-2026: gear > Control Room >
+//   Configure, search, Esc > 'Save Changes ?' Save > refresh alert OK) and the side menu of purchase/TC_PUR_027 (live).
+// Test data: none. Setting 'Purchase Challan' (Yes is the QA baseline, backend/knowledge/control_room.yaml) is
+//   ensured first, changed on the screen (crUi.changedInUi tells the App) and put back by the test teardown.
+// Data notes: company QA GST Billing General (os.COMPANY). The row's dropdown is found by the row text 'Purchase Challan'.
+// Destructive: changes a Control Room setting of the QA company and puts it back; no documents.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as crUi from '../../lib/crUi';
 
-test('\'Purchase Challan\' = No hides Purchase > Challan; Yes shows it → in QA GST Billing General → set Purchase Challan = No → No: Challan is missing from the Purchase menu; Yes: Purchase > Challa…', { tag: ['@TC_CPUR_115', '@p2', '@purchase'] }, async ({ app }) => {
-  app.meta({ id: 'TC_CPUR_115', createsData: true });
-  await app.useCompany('QA GST Billing General', { preconds: ['Purchase Challan = No'] });
-  // Precondition: Purchase Challan = No
-  await app.ensureSetting('Purchase Challan = No', { optionalEnv: true });
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  // Save and refresh (runner accepts the refresh alert)
-  await app.setSetting('Purchase Challan = No');
-  await app.press('Alt+h');
-  await app.sleep(3);
-  // Side menu: fold the other group
-  await app.click('xpath=//ul[@id="ul_id"]/li/a[starts-with(@href,"#menu-2-")]');
+// ---------------------------------------------------------------- local helpers
+/** The Control Room row's dropdown, found by the row's own text (as app.formSetting / crUi.readFormSetting do). */
+const rowSelect = (label: string) => `xpath=(//*[normalize-space(text())="${label}"]/ancestor::*[.//select][1]//select)[1]`;
+
+/** Control Room screen (crUi, live 14-Dec-2026): search `find`, set `label` = `value`, Esc > 'Save Changes ?' Save;
+ *  returns the text of the alert that follows (then OK: the page refreshes). Told to the App for the put-back. */
+async function crScreenSet(app: App, find: string, label: string, value: string): Promise<string> {
+  await crUi.openControlRoom(app);
+  if (!app.failed) await crUi.search(app, find);
+  await app.select(rowSelect(label), value, { note: `${label} = ${value}` });
   await app.sleep(1);
-  // Side menu: open group
-  await app.click('xpath=//ul[@id="ul_id"]/li/a[starts-with(@href,"#menu-3-")]');
+  if (!app.failed) crUi.changedInUi(app, label, value);
+  await app.press('Escape', { note: 'Esc' });
+  await app.waitText('Save Changes ?');
+  await app.click(crUi.SAVE_BTN, { insideModal: true, note: 'Save' });
+  const box = app.page.locator('ngb-modal-window').filter({ hasText: /refresh/i }).last();
+  await box.waitFor({ state: 'visible', timeout: 30000 }).catch(() => undefined);
+  const said = ((await box.innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  await app.note(`Alert after Save: ${said || '(none read)'}`);
+  await app.click(crUi.OK_BTN, { insideModal: true, note: 'Accept the alert: OK (the page refreshes)' });
+  await app.sleep(8);
+  return said;
+}
+
+/** Dashboard; the left side menu's Purchase group opened (Bill shown proves the group is open). */
+async function openPurchaseGroup(app: App): Promise<void> {
+  await os.home(app);
+  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-2-")]', { note: 'Side menu: fold the other group' });
   await app.sleep(2);
-  // Purchase menu is open (Bill shown)
-  await app.assertVisible('xpath=//a[@title="Bill" and starts-with(@id,"menu-3-")]');
-  // Purchase > Challan not in the menu
-  await app.assertNotVisible('xpath=//a[@title="Challan" and starts-with(@id,"menu-3-")]');
-  await app.screenshot('TC_CPUR_115_no');
-  // Back to Yes
-  await app.setSetting('Purchase Challan = Yes');
-  await app.press('Alt+h');
-  await app.sleep(3);
-  // Side menu: fold the other group
-  await app.click('xpath=//ul[@id="ul_id"]/li/a[starts-with(@href,"#menu-2-")]');
-  await app.sleep(1);
-  // Side menu: open group
-  await app.click('xpath=//ul[@id="ul_id"]/li/a[starts-with(@href,"#menu-3-")]');
+  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]', { note: 'Side menu: Purchase' });
   await app.sleep(2);
-  // Purchase menu is open (Bill shown)
-  await app.assertVisible('xpath=//a[@title="Bill" and starts-with(@id,"menu-3-")]');
-  // Purchase > Challan shown
-  await app.assertVisible('xpath=//a[@title="Challan" and starts-with(@id,"menu-3-")]');
-  // Open Purchase > Challan
-  await app.click('xpath=//a[@title="Challan" and starts-with(@id,"menu-3-")]');
-  await app.sleep(4);
-  // Its list opens
-  await app.waitText('Purchase Challan');
-  await app.screenshot('TC_CPUR_115_yes');
-  await app.cleanup(async () => {
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
+  await app.assertVisible('xpath=//a[starts-with(@id,"menu-3-") and @title="Bill"]', { note: 'The Purchase menu is open (Bill shown)' });
+}
+const entry = (title: string) => `xpath=//a[starts-with(@id,"menu-3-") and @title="${title}"]`;
+// ---------------------------------------------------------------- end of local helpers
+
+test("'Purchase Challan' = No hides Purchase > Challan; Yes shows it → No: no Challan in the Purchase menu → Yes: Purchase > Challan shown and opens its list",
+  { tag: ['@TC_CPUR_115', '@p2', '@purchase', '@settings'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CPUR_115', createsData: false });
+  await app.useCompany(os.COMPANY);
+  await app.ensureSetting('Purchase Challan = Yes');
+
+  await test.step('1-3. Dashboard > Settings icon > Control Room > Configure; type \'Purchase Challan\' in the search box; set \'Purchase Challan\' = No, press Esc and click Save', async () => {
+    await crScreenSet(app, 'Purchase Challan', 'Purchase Challan', 'No');
   });
+
+  await test.step("4. Accept the alert 'Changes in Control Room Setting, Page Needs to be Refresh' and refresh the page", async () => {
+    await app.reload();
+    await os.home(app);
+  });
+
+  await test.step("5. Open the Purchase menu in the left side menu and look for 'Challan'", async () => {
+    await openPurchaseGroup(app);
+    await app.screenshot('TC_CPUR_115_no');
+    await app.assertNotVisible(entry('Challan'), { note: "No: 'Challan' is not in the Purchase menu" });
+  });
+
+  await test.step("6. Set 'Purchase Challan' = Yes, Save, refresh", async () => {
+    await crScreenSet(app, 'Purchase Challan', 'Purchase Challan', 'Yes');
+    await app.reload();
+  });
+
+  await test.step('7. Open the Purchase menu again', async () => {
+    await openPurchaseGroup(app);
+    await app.assertVisible(entry('Challan'), { note: 'Yes: Purchase > Challan is shown' });
+    await app.click(entry('Challan'), { note: 'Purchase > Challan' });
+    await app.waitText('Purchase Challan List', { note: 'Yes: it opens its list' });
+    await app.screenshot('TC_CPUR_115_yes');
+    await os.home(app);
+  });
+  void expect;
 });

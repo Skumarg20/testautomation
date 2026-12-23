@@ -1,4 +1,5 @@
 // TC_062: Party Special Discount 2 Validation → Open Ledger Master → Change Special Discount 2 → Open Bill → Select Same Party → Add Item with Changed Discount → Validate Discount 2
+// Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Party Special Discount 2 matched the configured test value.
 // Source YAML: test-cases/saved/TC_062.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
 // Tags: studio, babu, from:special-discount.spec.ts, priority-medium

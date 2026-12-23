@@ -12,7 +12,8 @@ test('Edit Outstanding hidden when off â†’ Control Room Edit Outstanding = No â†
   { tag: ['@FE_OS_056', '@p3', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'FE_OS_056', createsData: false });
   await app.useCompany(os.COMPANY);
-  await app.ensureSetting('Edit Outstanding = No');
+  // live 18-Dec-2026: the Control Room shows this row with no readable label (a number), so it is named by its control id
+  await app.ensureSetting('ddl4448 = No');   // 'Edit Outstanding' (4448)
   const shown = await rs.utilityEntryShown(app, 'Edit Outstanding');
   await app.screenshot('FE_OS_056');
   expect(shown, 'Edit Outstanding is not offered').toBe(false);

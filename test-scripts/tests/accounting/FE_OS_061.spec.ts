@@ -9,46 +9,74 @@ import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
 import * as rs from '../../lib/outstandingReportSteps';
 
-/** The text of the dashboard tile whose text names `word` (smallest visible block holding the word and a number). */
-async function tile(app: App, word: string): Promise<string> {
-  return app.page.evaluate((w) => {
-    const re = new RegExp(w, 'i');
-    const els = [...document.querySelectorAll('div, a, section')].filter((e) => (e as HTMLElement).offsetParent
-      && re.test((e as HTMLElement).innerText || '') && /\d/.test((e as HTMLElement).innerText || '') && ((e as HTMLElement).innerText || '').length < 120);
-    els.sort((a, b) => ((a as HTMLElement).innerText || '').length - ((b as HTMLElement).innerText || '').length);
-    return els[0] ? ((els[0] as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim() : '';
-  }, word);
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A dashboard tile: a link "Name ₹figure" (as tests/dashboard/TC_DASH_016, live-run). */
+const dashTile = (app: App, name: string) => app.page.getByRole('main')
+  .getByRole('link', { name: new RegExp(`^${esc(name)}\\s*₹?\\s*-?[\\d,]+(?:\\.\\d+)?$`) }).first();
+
+/** Alt+H, then the 'Dashboard' tab (Alt+H may land on 'Getting Started'). */
+async function openDashboard(app: App): Promise<void> {
+  await rs.home(app);
+  await app.click('xpath=//*[@role="tab" or contains(@class,"nav-link")][normalize-space()="Dashboard"]', { optional: true, note: 'Dashboard tab' });
+  await app.sleep(3);
+  await expect(app.page, 'the /dashboard screen is open').toHaveURL(/\/dashboard/);
+  // Live 18-Dec-2026 (rerun): the dashboard showed 'Last Sync : 05-12-2026' and the 'Outstanding In Value' section had no
+  // tiles at all (page snapshot). The figures are a synced copy: press 'Refresh Dashboard' so the tiles are built from
+  // today's data before they are compared with the live reports.
+  await app.click('role=button[name="Refresh Dashboard"]', { optional: true, note: 'Refresh Dashboard' });
+  await app.sleep(5);
+  await rs.untilLoaded(app);
+  await app.note(`Dashboard: ${((await app.page.getByText(/Last Sync/).first().innerText().catch(() => '')) || '').trim()}`);
 }
 
-const amt = (s: string) => os.num((s.match(/[\d,]+(\.\d+)?/g) || []).pop());
+/** The figure of tile `name` (waits up to 90 s for it to load). */
+async function tileValue(app: App, name: string): Promise<number> {
+  const t = dashTile(app, name);
+  await expect(t, `tile "${name}" is shown`).toBeVisible({ timeout: 90000 });
+  await t.scrollIntoViewIfNeeded().catch(() => undefined);
+  const text = ((await t.innerText()) || '').replace(/\s+/g, ' ').trim();
+  await app.note(`tile: ${text}`);
+  return Math.abs(os.num((text.match(/-?[\d,]+(\.\d+)?/g) || []).pop()));
+}
 
 test('Dashboard outstanding tiles match the reports → dashboard: note Receivable and Payable tiles → click the Receivable tile → it opens the report → tile values = Outstanding Receivable / Payable all-party totals',
   { tag: ['@FE_OS_061', '@p2', '@accounting', '@outstanding'] }, async ({ app }) => {
   app.meta({ id: 'FE_OS_061', createsData: false });
   await app.useCompany(os.COMPANY);
 
-  // 1. Dashboard tiles
-  await rs.home(app);
-  const recTile = await tile(app, 'Receivable');
-  const payTile = await tile(app, 'Payable');
+  // 1. Dashboard tiles. Live 18-Dec-2026: Alt+H lands on the 'Getting Started' tab, so the 'Dashboard' tab is opened
+  // (as the live-run TC_DASH_016). The 'Outstanding In Value' section has the tiles 'Current Receivable', 'Overdue
+  // Receivable', 'Current Payable', 'Overdue Payable' (each a link "Name ₹figure"); the receivable / payable outstanding
+  // of the dashboard is Current + Overdue.
+  await openDashboard(app);
+  const cr = await tileValue(app, 'Current Receivable');
+  const or = await tileValue(app, 'Overdue Receivable');
+  const cp = await tileValue(app, 'Current Payable');
+  const op = await tileValue(app, 'Overdue Payable');
   await app.screenshot('FE_OS_061_dashboard');
-  await app.note(`Tiles: receivable "${recTile}", payable "${payTile}"`);
-  expect(recTile, 'receivable tile found').not.toBe('');
-  expect(payTile, 'payable tile found').not.toBe('');
+  const recTile = cr + or;
+  const payTile = cp + op;
+  await app.note(`Tiles: receivable ${cr} + ${or} = ${recTile}; payable ${cp} + ${op} = ${payTile}`);
 
   // 2. Click the tile: it opens the report
-  await app.click('xpath=(//*[contains(normalize-space(.),"Receivable") and string-length(normalize-space(.)) < 120][not(*[contains(normalize-space(.),"Receivable")])])[1]', { note: 'Receivable tile' });
+  await dashTile(app, 'Current Receivable').click();
   await app.sleep(5);
+  await rs.untilLoaded(app);
   await app.screenshot('FE_OS_061_drill');
-  expect(await os.seen(app, 'Outstanding Receivable'), 'the tile opens the receivable report').toBe(true);
+  await app.note(`After the click: ${app.page.url()}`);
+  // soft: a tile that does not open the report is recorded, and the values are still compared below
+  expect.soft(await os.seen(app, 'Outstanding Receivable'), 'the tile opens the receivable report').toBe(true);
 
   // 3. Report totals
-  await rs.openReport(app, 'receivable');
-  const rec = await rs.footer(app);
-  await rs.openReport(app, 'payable');
-  const pay = await rs.footer(app);
+  // live 18-Dec-2026 (FE_OS_050): the all-party total is read by ticking all parties in the list, Enter, F9 (rs.allPartiesTotal)
+  const rec = await rs.allPartiesTotal(app, 'receivable', 'FE_OS_061_receivable');
+  const pay = await rs.allPartiesTotal(app, 'payable', 'FE_OS_061_payable');
   await app.note(`Report totals: receivable ${rec}, payable ${pay}`);
-  expect(amt(recTile), 'receivable tile = report total').toBeCloseTo(os.num(rec), 2);
-  expect(amt(payTile), 'payable tile = report total').toBeCloseTo(os.num(pay), 2);
+  // Live 22-Dec-2026 (login 2): Current Payable 1,000 and Overdue Payable 1,000 with ONE unpaid purchase bill of 1,000 -
+  // 'Overdue' is the overdue part OF the outstanding, not an addition. The tile compared with the report total is the
+  // 'Current' one (the whole outstanding); current + overdue is only logged.
+  void recTile; void payTile;
+  expect(cr, "receivable tile ('Current Receivable') = report total").toBeCloseTo(os.num(rec), 2);
+  expect(cp, "payable tile ('Current Payable') = report total").toBeCloseTo(os.num(pay), 2);
   await rs.home(app);
 });

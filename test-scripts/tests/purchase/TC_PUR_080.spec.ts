@@ -9,6 +9,7 @@
 //   - Draft not in GSTR-2
 // spec-hash: 4c9ce5742b1c363d
 import { test, expect } from '../../lib/fixtures';
+import * as pur from '../../lib/purchaseSteps';
 
 test('Save As Draft (#btnDraft80) then purchase draft menu → in QA GST Chemist → open Report → Draft not in GSTR-2', { tag: ['@TC_PUR_080', '@p2', '@purchase'] }, async ({ app }) => {
   app.meta({ id: 'TC_PUR_080', verifiedOn: '2026-11-18', createsData: true });
@@ -65,10 +66,10 @@ test('Save As Draft (#btnDraft80) then purchase draft menu → in QA GST Chemist
   await app.press('8');
   await app.press('Enter');
   await app.sleep(1);
-  await app.assertVisible('#txt-quantity-0');
-  // Qty 3
-  await app.press('3');
-  await app.press('Enter');
+  // Qty 3. Live 19-Dec-2026 (run 1, fail_step_46): QA GST Chemist's grid has Unit-2 | PCS columns and no Qty
+  // (#txt-quantity-0 absent); the cursor stands in the PCS cell. lib/purchaseSteps.cellAt types the quantity into
+  // #txt-quantity-0 when it is there, else into the focused unit/PCS cell (same grid as TC_CPUR_048 / TC_CACC_156).
+  await pur.cellAt(app, 0, 'quantity', 3);
   await app.sleep(1);
   // Free: none
   await app.press('Enter');

@@ -18,6 +18,7 @@
  *    their text in the Data tree, ignoring case, spaces and '_' (TODO live: the real field names).
  *  - Report Type values come from CustomSeries (not in the KB): the type is chosen by its shown text.
  */
+import { perLogin } from './loginFiles';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect } from '@playwright/test';
@@ -52,7 +53,7 @@ export const DATA_BAND = 'Data1';
 export const SUMMARY_BAND = 'ReportSummary1';
 
 /** Exported file kept between FE_RD_025 and FE_RD_026/028/029 (git-ignored test-scripts/.auth). */
-export const EXPORT_FILE = '.auth/QA_RD_SaleDaily_export.mrg';
+export const EXPORT_FILE = perLogin('.auth/QA_RD_SaleDaily_export.mrg'); // one per login; exported again when missing
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

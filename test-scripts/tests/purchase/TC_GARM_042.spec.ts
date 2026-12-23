@@ -1,105 +1,107 @@
-// TC_GARM_042: Cancel / Esc on the purchase variant window adds no line
-// Source YAML: test-cases/trades/trade_garment.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: purchase   Priority: p3
-// Tags: trade:garment, purchase, negative, ai-script, not-run-yet, conf:low
-// Preconditions:
-//   - Manual steps: variant window -> fill S/Black qty 2 -> Cancel (Esc)
-//   - KB: onedrive Parrameter_Wise_Inventory_v1.0.docx#2 (popup has Cancel and OK)
-// Expected:
-//   - No QA_Shirt line in the bill; bill total unchanged
-// Destructive: yes
-// spec-hash: 4b4f8cbdd5a2d245
+// TC_GARM_042: Cancel / Esc on the purchase variant window adds no line   (P3)
+// Source: test-cases/trades/trade_garment.yaml + backend/config/case_details.json (the sheet steps below, word for word).
+// Written 16-Dec-2026 from the sheet steps; NOT run yet. Replaces the old AI script (never run).
+// Company: QA Garment ('Parameters wise Inventory' = Yes in this company; not touched).
+// Test data the script makes itself: a NEW supplier (QA_Supp_GARM_042_<time>, in place of QA_Supplier_Reg) and Invoice No.
+// QA-GARM-042-<time>. The item is QA_Shirt of group QA_Garment.
+// Step 6 ('before the variant window') is done before step 5 opens it: the footer is read while the bill is empty.
+// Selectors: the 'Selected Product' window was never recorded on the purchase side (Size / Color selects and Qty as
+// lib/barcodeSteps.garmentPurchase; Cancel by caption). Footer 'Total : n Product' and the bill total: TODO live (read by
+// caption: the text after 'Total :' and the box after 'Bill Amount' / 'Net Amount').
+// Destructive: no (nothing is saved; checked in the Purchase Bill List).
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as pur from '../../lib/purchaseSteps';
+import * as td from '../../lib/testData';
+import * as vs from '../../lib/variantSteps';
 
-test('Cancel / Esc on the purchase variant window adds no line → in QA Garment → pick QA_Supplier_Reg → pick QA_Shirt → No QA_Shirt line in the bill; bill total unchanged', { tag: ['@TC_GARM_042', '@p3', '@purchase'] }, async ({ app }) => {
+const SHIRT = 'QA_Shirt';
+// live 21-Dec-2026 (run 2): the variant window is titled with the item name (a grid: Barcode, Design, Color, Size, Qty ...),
+// not 'Selected Product' - lib/variantSteps (live-proven in TC_GARM_044/048) is used.
+const WIN = vs.VWIN;
+const R0 = `${WIN}//div[@row-index="0"]`;
+
+/** Footer: 'Total : n Product' and the bill total (TODO live: captions). */
+const footer = (app: App) => app.page.evaluate(() => {
+  const txt = document.body.innerText.replace(/\s+/g, ' ');
+  const products = (txt.match(/Total\s*:\s*(\d+)\s*Product/i) || [])[1] ?? null;
+  // live 19-Dec-2026 (run 1): this build labels the footer total 'Bill Value \u20b9 0.00' - read that first
+  const total = (txt.match(/(?:Bill Value|Bill Amount|Net Amount|Bill Total)\s*:?\s*\u20b9?\s*([\d,]+\.\d{2})/i) || [])[1] ?? null;
+  return { products, total };
+});
+
+test('Cancel / Esc on the purchase variant window adds no line',
+  { tag: ['@TC_GARM_042', '@p3', '@purchase', '@garment'] }, async ({ app }) => {
   app.meta({ id: 'TC_GARM_042', createsData: false });
-  await app.useCompany('QA Garment');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  await app.press('Alt+H', { optional: true });
-  await app.sleep(1.5);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  await app.sleep(2);
-  // New Purchase Bill (Alt+P)
-  await app.press('Alt+p');
-  await app.waitText('Select Party');
-  await app.sleep(1.5);
-  // Search QA_Supplier_Reg
-  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox"]', 'QA_Supplier_Reg', { insideModal: true });
-  await app.sleep(2.5);
-  // QA_Supplier_Reg
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Supplier_Reg"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(3);
-  // How would you like to create your purchase bill? -> Enter Manually
-  await app.clickText('Start Manual Entry', { optional: true, insideModal: true });
-  await app.sleep(1.5);
-  // Party selected
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Supplier_Reg');
-  // Supplier invoice no. (new each run)
-  await app.fill('input[id^="txtentryNo"]', 'QA{now}');
-  // Remember this run's invoice no.
-  await app.readValue('input[id^="txtentryNo"]', 'inv');
-  await app.press('Enter');
-  await app.sleep(1.5);
-  // Invoice date: today
-  await app.press('Enter');
-  await app.sleep(2);
-  // Open the item list on line 1 (it may already be open)
-  await app.press('Space', { target: '#txt-itemLinkID-0', optional: true, note: 'Open the item list on line 1 (it may already be open)' });
-  await app.waitText('Select Item');
-  await app.sleep(1);
-  // Search QA_Shirt
-  await app.fill('input#searchItems', 'QA_Shirt', { insideModal: true });
-  await app.sleep(3);
-  await app.press('Enter', { target: 'input#searchItems' });
-  await app.sleep(3);
-  // Variant window
-  await app.waitText('Selected Product', { note: 'Variant window' });
-  await app.assertText('Size');
-  await app.assertText('Color');
-  // Size S
-  await app.select('xpath=(//ngb-modal-window//div[@row-index="0"]//select)[1]', 'S');
-  // Color Black
-  await app.select('xpath=(//ngb-modal-window//div[@row-index="0"]//select)[2]', 'Black');
-  // Qty 2
-  await app.fill('xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"qty") or contains(@id,"quantity")]', '2', { insideModal: true });
-  // P.Rate 200
-  await app.fill('xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(@id,"urchase") or contains(@id,"pRate")]', '200', { optional: true, insideModal: true });
-  // MRP 350
-  await app.fill('xpath=//ngb-modal-window//div[@row-index="0"]//input[contains(translate(@id,"MRP","mrp"),"mrp")]', '350', { optional: true, insideModal: true });
-  // Cancel / Esc on the variant window
-  await app.press('Escape', { note: 'Cancel / Esc on the variant window' });
-  await app.sleep(2);
-  // Variant window closed
-  await app.assertNotVisible('xpath=//ngb-modal-window[contains(.,"Selected Product")]', { note: 'Variant window closed' });
-  // No QA_Shirt line added
-  await app.assertNotVisible('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID" and contains(.,"QA_Shirt")]');
-  // Bill total unchanged
-  await app.assertNotVisible('xpath=//div[contains(@class,"bill-value-text")][contains(.,"Invoice Value")]/../following-sibling::div[contains(@class,"bill-value-text")][contains(.,"400")]');
-  await app.screenshot('TC_GARM_042');
-  await app.cleanup(async () => {
-    // Esc: close any open window
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Exit without saving: Yes
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Close the bill without saving
-    await app.closeForm({ optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2);
-    // Close the party list of a new blank form
-    await app.press('Escape');
-    await app.sleep(1.5);
-    // Dashboard
-    await app.press('Alt+H');
-    await app.sleep(2);
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.waitText('Net Sale');
-  });
+  const supplier = os.freshName('QA_Supp_GARM_042');
+  const inv = os.freshName('QA-GARM-042').replace('_', '-').slice(0, 16);
+  let before = { products: null as string | null, total: null as string | null };
+
+  try {
+    await test.step('1. Log in and open company QA Garment', async () => {
+      await app.useCompany('QA Garment');
+    });
+
+    await test.step("2. Open Purchase > Bill and press Create (F2) - 'Purchase Bill' window opens", async () => {
+      await pur.newPurchaseBill(app);
+    });
+
+    await test.step("3. Party Name: press Enter, pick QA_Supplier_Reg in 'Select Party', Enter", async () => {
+      await td.pickOrCreateSupplier(app, supplier);
+    });
+
+    await test.step("4. Type Invoice No. (e.g. QA-GARM-<case no>) and keep today's Invoice Date", async () => {
+      await pur.billHeader(app, inv);
+    });
+
+    await test.step("6. Before the variant window, note the footer ('Total : n Product' and bill total)", async () => {
+      before = await footer(app);
+      await app.note(`Footer before: ${JSON.stringify(before)}`);
+      expect(before.products, "the footer shows 'Total : n Product'").not.toBeNull();
+      expect(before.total, 'the footer shows the bill total').not.toBeNull();
+    });
+
+    await test.step("5. In the Product cell press Enter - 'Select Items' opens; pick QA_Shirt and press Enter - the 'Selected Product' variant window opens", async () => {
+      await app.press('Space', { target: '#txt-itemLinkID-0', optional: true, unlessText: 'Select Item', note: 'Open the item list on line 1' });
+      await app.waitText('Select Item');
+      await app.fill('input#searchItems', SHIRT, { insideModal: true });
+      await app.sleep(2.5);
+      await app.press('Enter', { target: 'input#searchItems' });
+      await vs.waitVariantWindow(app, 'QA_Shirt');
+      await app.sleep(1.5);
+    });
+
+    await test.step('7. In the variant window fill Size S, Color Black, Qty 2', async () => {
+      await vs.variantRows(app, [{ size: 'S', color: 'Black', qty: 2 }]);
+    });
+
+    await test.step('8. Press Cancel (or Esc) on the variant window', async () => {
+      // the window's cancel is the 'Esc Close' button
+      await app.click(`xpath=(${WIN}//button[contains(normalize-space(),"Close") or contains(normalize-space(),"Cancel")])[last()]`, { insideModal: true, note: 'Close (Esc) - cancel the variant window' });
+      await app.sleep(2);
+      await app.assertNotVisible(`xpath=${WIN}`, { note: 'The variant window closes' });
+    });
+
+    await test.step('9. Look at the bill grid and footer', async () => {
+      await app.screenshot('TC_GARM_042_after_cancel');
+      expect(await app.page.locator('.ag-row .ag-cell[col-id="itemLinkID"]', { hasText: SHIRT }).count(), 'No QA_Shirt line is added to the bill grid').toBe(0);
+      const after = await footer(app);
+      await app.note(`Footer after: ${JSON.stringify(after)}`);
+      expect(after, 'Footer product count and bill total are unchanged').toEqual(before);
+    });
+
+    await test.step('10. Close the bill with Esc without saving', async () => {
+      await pur.leaveBill(app);
+      await pur.purchaseBillList(app);
+      await app.fill('#SearchBox >> visible=true', inv, { note: `Search ${inv}` });
+      await app.sleep(2.5);
+      await app.assertNotVisible(pur.billRow(inv), { note: 'Nothing is saved' });
+    });
+  } finally {
+    await app.cleanup(async () => {
+      await pur.leaveBill(app);
+      await os.home(app);
+    });
+  }
 });

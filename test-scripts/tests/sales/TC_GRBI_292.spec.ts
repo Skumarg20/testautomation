@@ -1,49 +1,271 @@
-// TC_GRBI_292: Sale Bill Free column hidden when both Free Quantity Required in Sale and Sales Promotions are No
-// Source YAML: test-cases/trades/trade_grocery_billing.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
-// Module: sales   Priority: p2
-// Tags: trade:grocery, trade:billing, settings, schemes, ai-script, not-run-yet, conf:high
-// Preconditions:
-//   - Settings: Control Room > Free Quantity Required in Sale (CR 188) = No; Sales Promotions (CR 4161) = No
-//   - Manual steps: Open Sale > Bill -> Create -> look at the item grid columns
-//   - KB: business-config-integration.md CFG-01
-// Expected:
-//   - The Free column is not shown in the sale item grid
-// Destructive: yes
-// spec-hash: 8c5cc4636529425b
+// TC_GRBI_292: Sale Bill Free column hidden when both Free Quantity Required in Sale and Sales Promotions are No   (P2)
+// Source: test-cases/trades/trade_grocery_billing.yaml (title, priority, company QA Billing General) + backend/config/case_details.json
+// (the sheet steps below, word for word). Overwrites the old AI script (never run).
+// Test data the script makes itself: debtor QA_Party_GRBI_292_<time> (Create/F2 in Select Party) in place of QA_Party_Debtor.
+// Settings (put back by the fixture): Control Room > Free Quantity Required in Sale (CR 188) = No; Sales Promotions (CR 4161) = No; Ask Party in Retail Billing (sale) = Ask (the party is chosen in Select Party).
+// Data notes: business-config-integration.md CFG-01. Columns are read from the item grid headers (col-id and header text).
+// Destructive: changes Control Room settings (put back) and creates one debtor; the bill is NOT saved.
+// Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
 
-test('Sale Bill Free column hidden when both Free Quantity Required in Sale and Sales… → in QA Billing General → set Free Quantity Required in Sale = No → The Free column is not shown in the sale item grid', { tag: ['@TC_GRBI_292', '@p2', '@sales'] }, async ({ app }) => {
-  app.meta({ id: 'TC_GRBI_292', createsData: false });
-  await app.useCompany('QA Billing General', { preconds: ['Free Quantity Required in Sale = No', 'Sales Promotions = No'] });
-  // Precondition: Free Quantity Required in Sale = No
-  await app.ensureSetting('Free Quantity Required in Sale = No', { optionalEnv: true });
-  // Precondition: Sales Promotions = No
-  await app.ensureSetting('Sales Promotions = No', { optionalEnv: true });
-  // CR 188 = No
-  await app.setSetting('Free Quantity Required in Sale = No');
-  // CR 4161 = No
-  await app.setSetting('Sales Promotions = No');
-  await app.press('Alt+H');
+// ---------------------------------------------------------------- no real messages from a test
+// A test never sends a real WhatsApp / SMS / e-mail / OTP: such requests are answered inside the browser and never
+// leave it (registered once per page; it stays for the rest of the run, which is what every test wants).
+const MESSAGE_URL = /whatsapp|send[-_]?sms|\/sms\/|(send|check|verify|generate|resend)[-_]?otp|otp[-_/]?(send|verify)|send[-_]?e?mail|\/email\//i;
+async function blockMessages(app: App): Promise<void> {
+  const p = app.page as unknown as { __qaNoMessages?: boolean };
+  if (p.__qaNoMessages) return;
+  p.__qaNoMessages = true;
+  await app.page.route(MESSAGE_URL, async (route) => {
+    console.log(`  [no-message guard] BLOCKED ${route.request().method()} ${route.request().url().split('?')[0].slice(0, 120)}`);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"blocked_by":"qa-no-message-guard"}' });
+  });
+}
+// ---------------------------------------------------------------- local sale-bill helpers
+// Selectors: lib/outstandingSteps.ts (Alt+N, Select Party, Create/F2 party, Select Item, F10 + Mode Of Payment, home:
+// live-verified), sales/TC_SALE_030 (grid read by headers, item creation, qty / rate cells), the grocery AI scripts of
+// this trade (M.R.P cell #txt-batchLinkID-<r> and Qty #txt-unitToEnteredValue-<r> on a lot-less item).
+const ROWCELL = (r: number, col: string) => `xpath=(//div[@row-index="${r}"][not(ancestor::ngb-modal-window)]//div[@col-id="${col}"])[1]`;
+
+/** Header text -> cell text of row `r` of the bill grid (also '#<col-id>' -> text). */
+async function gridRow(app: App, r: number): Promise<Record<string, string>> {
+  return app.page.evaluate((r) => {
+    const head: Record<string, string> = {};
+    document.querySelectorAll('.ag-header-cell[col-id]').forEach((h) => {
+      if (h.closest('ngb-modal-window')) return;
+      const t = ((h as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
+      if (t) head[h.getAttribute('col-id')!] = t;
+    });
+    const out: Record<string, string> = {};
+    document.querySelectorAll(`[role=row][row-index="${r}"]`).forEach((row) => {
+      if (row.closest('ngb-modal-window')) return;
+      row.querySelectorAll('[col-id]').forEach((c) => {
+        const id = c.getAttribute('col-id')!;
+        const inp = c.querySelector('input') as HTMLInputElement | null;
+        const v = ((inp ? inp.value : '') || (c as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
+        if (head[id]) out[head[id]] = v;
+        out['#' + id] = v;
+      });
+    });
+    return out;
+  }, r);
+}
+
+/** Header texts of the bill's item grid (outside any window). */
+async function gridHeaders(app: App): Promise<{ id: string; text: string }[]> {
+  return app.page.evaluate(() => [...document.querySelectorAll('.ag-header-cell[col-id]')]
+    .filter((h) => !h.closest('ngb-modal-window') && (h as HTMLElement).getClientRects().length > 0)
+    .map((h) => ({ id: h.getAttribute('col-id') || '', text: ((h as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim() })));
+}
+
+/** Number of the first cell whose '#col-id' is one of `ids`, else whose header matches `re` (null when none). */
+function cellNum(row: Record<string, string>, ids: string[], re: RegExp): number | null {
+  for (const id of ids) if (row['#' + id] !== undefined && row['#' + id] !== '') return os.num(row['#' + id]);
+  const k = Object.keys(row).find((h) => !h.startsWith('#') && re.test(h));
+  return k ? os.num(row[k]) : null;
+}
+
+/** Invoice Value of the open bill (footer 'Invoice Value : 1,120.00'). */
+async function invoiceValue(app: App): Promise<number> {
+  const t = await app.page.locator('xpath=(//div[contains(@class,"bill-value-text")])[1]').innerText().catch(() => '');
+  return os.num(t.replace(/^[^:]*:/, ''));
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+/** 1170 -> '1,170.00' (the app's money format). */
+const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Quantity box of row `r`: lot / batch grids use 'unitToEnteredValue', the others 'quantity'. */
+async function qtyBox(app: App, r: number): Promise<string> {
+  for (const id of [`#txt-unitToEnteredValue-${r}`, `#txt-quantity-${r}`]) {
+    if (await app.page.locator(`${id}:visible`).count().catch(() => 0)) return id;
+  }
+  return `#txt-quantity-${r}`;
+}
+
+/** Row `r`: open Select Item, search `item`, take it; a lot window ('Closing Qty.') takes the highlighted lot, an
+ *  empty M.R.P cell (an item with no lot yet) is accepted with Enter. */
+async function pickItemRow(app: App, r: number, item: string): Promise<void> {
+  if (!(await app.page.locator(`#txt-itemLinkID-${r}:visible`).count().catch(() => 0))) {
+    await app.click(ROWCELL(r, 'itemLinkID'), { optional: true, unlessText: 'Select Item', note: `Product cell of row ${r + 1}` });
+    await app.sleep(1);
+  }
+  await app.press('Space', { target: `#txt-itemLinkID-${r}`, optional: true, unlessText: 'Select Item', note: `Open Select Item on row ${r + 1}` });
+  await app.waitText('Select Item');
+  await app.sleep(1.5);
+  await app.fill('input#searchItems', item, { insideModal: true, note: `Search ${item}` });
+  await app.sleep(3);
+  await app.click(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${item}"]`, { insideModal: true, note: `Row ${item}` });
+  await app.press('Enter', { note: `Take ${item}` });
+  await app.sleep(3);
+  if (await os.seen(app, 'Closing Qty.')) {
+    await app.press('Enter', { note: 'Lot window: take the highlighted lot' });
+    await app.sleep(2);
+  }
+  if (await app.page.locator(`#txt-batchLinkID-${r}:focus`).count().catch(() => 0)) {
+    await app.press('Enter', { target: `#txt-batchLinkID-${r}`, note: 'M.R.P cell (no lot yet): as offered' });
+    await app.sleep(1.5);
+  }
+  await app.assertVisible(`xpath=//div[@row-index="${r}"]//div[@col-id="itemLinkID"][contains(.,"${item}")]`, { note: `Row ${r + 1} is ${item}` });
+}
+
+/** Row `r`: quantity `qty` (Enter); `rate`: the Rate typed over (Enter), else kept (Enter). Free: as the app filled it. */
+async function qtyRate(app: App, r: number, qty: number, rate?: number): Promise<void> {
+  const q = await qtyBox(app, r);
+  if (!(await app.page.locator(`${q}:visible`).count().catch(() => 0))) {
+    await app.click(ROWCELL(r, q.includes('unitTo') ? 'unitToEnteredValue' : 'quantity'), { note: `Qty cell of row ${r + 1}` });
+    await app.sleep(1);
+  }
+  await app.press('Control+a', { target: q });
+  await app.fill(q, qty, { note: `Qty ${qty}` });
+  await app.press('Enter', { target: q });
+  await app.sleep(1.5);
+  // a stock alert on a new item (no stock in this company) is answered and the line goes on
+  await app.click('#btnYes', { optional: true, insideModal: true, ifText: 'tock', note: 'Stock alert (when shown): Yes' });
+  if (await app.page.locator(`#txt-free-${r}:focus`).count().catch(() => 0)) {
+    await app.press('Enter', { target: `#txt-free-${r}`, note: 'Free: as the app filled it' });
+    await app.sleep(1.5);
+  }
+  if (rate !== undefined) {
+    await app.press('Control+a', { target: `#txt-salePurchaseRate-${r}` });
+    await app.fill(`#txt-salePurchaseRate-${r}`, rate, { note: `Rate ${rate}` });
+  }
+  await app.press('Enter', { target: `#txt-salePurchaseRate-${r}`, optional: true, note: rate !== undefined ? `Rate ${rate}` : 'Rate as offered' });
+  await app.sleep(1.5);
+}
+
+/** Leave the line (the next row's Product cell) so the line and the totals are worked out. */
+async function leaveLine(app: App, next: number): Promise<void> {
+  await app.click(ROWCELL(next, 'itemLinkID'), { optional: true, note: `Row ${next + 1}: totals are worked out` });
   await app.sleep(2);
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  // New sale bill
-  await app.press('Alt+n');
-  await app.waitText('Invoice Value');
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list of the empty row' });
+  await app.sleep(1);
+}
+
+/** Back to the Qty cell of row `r` and change it to `qty` (Enter through the line; rate kept). */
+async function changeQty(app: App, r: number, qty: number): Promise<void> {
+  await app.click(ROWCELL(r, (await qtyBox(app, r)).includes('unitTo') ? 'unitToEnteredValue' : 'quantity'), { note: `Back to Qty of row ${r + 1}` });
+  await app.sleep(1);
+  await qtyRate(app, r, qty);
+}
+
+/** New sale bill (Alt+N) with 'Ask Party in Retail Billing = Ask': the party is created (Create/F2) or picked. */
+async function newBillFor(app: App, party: string, opts: { create?: boolean } = {}): Promise<void> {
+  await os.newSaleBill(app);
+  if (opts.create) await os.createParty(app, party); else await os.pickParty(app, party);
+  await app.assertValue('[formcontrolname="ledgerName"]', party, { note: `Party is ${party}` });
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list if it opened by itself' });
+  await app.sleep(1);
+}
+
+/** New sale bill on Cash: 'Cash Account' taken in Select Party (Ask) or the bill date accepted (Don't Ask). */
+async function newCashBill(app: App): Promise<void> {
+  await os.home(app);
+  await app.press('Alt+n', { note: 'New Sale Bill (Alt+N)' });
   await app.sleep(4);
-  // Free column hidden (both No)
-  await app.assertNotVisible('xpath=//div[contains(@class,"ag-header-cell")][@col-id="free"]');
-  await app.screenshot('TC_GRBI_292');
-  await app.cleanup(async () => {
-    // Close any open list
-    await app.press('Escape', { optional: true });
-    await app.sleep(1, { optional: true });
-    // Esc Close the bill
-    await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-    // Exit without saving: Yes
-    await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true });
-    await app.sleep(2, { optional: true });
-    await app.press('Alt+H', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.sleep(2, { optional: true });
+  if (await os.seen(app, 'Select Party')) {
+    await os.pickParty(app, 'Cash Account');
+  } else {
+    await app.click('xpath=//input[contains(@class,"mydate")]', { optional: true, note: 'Bill date (closes the preferences popup)' });
+    await app.press('Enter', { note: 'Accept today; Cash Account fills in' });
+    await app.sleep(2);
+  }
+  await app.assertValue('[formcontrolname="ledgerName"]', 'Cash Account', { note: 'Party is Cash Account' });
+  await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list if it opened by itself' });
+  await app.sleep(1);
+}
+
+/** Bill No. of the open bill. */
+async function billNo(app: App): Promise<string> {
+  return app.readValue('[formcontrolname="entryNo"]', 'billNo', { note: 'Bill No.' });
+}
+
+/**
+ * Master > Item (Alt+I) > Create/F2: a NEW item `name` (Unit PCS, the first HSN, a tax category matching `tax` when
+ * given, Company Others, no opening stock), M.R.P. / Sale Rate typed when given (steps of lib/testData.ensureItem and
+ * sales/TC_SALE_030). Returns the tax category the form shows.
+ */
+async function createItem(app: App, name: string, o: { tax?: string; mrp?: number; rate?: number } = {}): Promise<string> {
+  await os.home(app);
+  await app.press('Alt+i', { note: 'Item List' });
+  await app.waitText('Item List');
+  await app.sleep(2);
+  await app.press('F2', { note: 'Create Item' });
+  await app.waitText('Create Item');
+  await app.sleep(3);
+  const code = app.page.locator('#txtItemCode');
+  if ((await code.isVisible().catch(() => false)) && !(await code.inputValue().catch(() => ''))) {
+    await app.fill('#txtItemCode', name.slice(0, 20), { note: 'Item Code' });
+  }
+  await app.fill('#txtProduct', name, { note: `Product ${name}` });
+  await app.click('#unit', { note: 'Unit 1st' });
+  await app.sleep(1);
+  for (const k of 'PCS') await app.press(k);
+  await app.sleep(2);
+  await app.press('Enter');
+  await app.sleep(1);
+  await app.click('#hsn', { note: 'HSN/SAC' });
+  await app.sleep(1);
+  await app.press('Space', { note: 'HSN list' });
+  await app.sleep(2);
+  await app.press('Enter', { note: 'Take the first HSN' });
+  await app.sleep(1.5);
+  await app.press('Space', { note: 'Tax Category list' });
+  await app.sleep(2);
+  if (o.tax) {
+    await app.click(`xpath=(//ngb-modal-window//div[@role="gridcell"][contains(normalize-space(),"${o.tax}")])[1]`, { insideModal: true, note: `Tax category with ${o.tax}` });
+  }
+  await app.press('Enter', { note: 'Take the tax category' });
+  await app.sleep(1.5);
+  const tax = await app.readValue('#taxxCategory', 'taxCategory', { note: 'Tax category chosen' });
+  await app.click('#txtcompName', { note: 'Company' });
+  await app.press('Space');
+  await app.waitText('Select Agency');
+  await app.sleep(1.5);
+  await app.fill('xpath=//ngb-modal-window//input[@id="SearchBox" or contains(@placeholder,"Search")]', 'Others', { insideModal: true, optional: true });
+  await app.sleep(2);
+  await app.click('xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="Others"]', { insideModal: true, optional: true });
+  await app.press('Enter');
+  await app.sleep(1.5);
+  if (o.mrp !== undefined) await app.fill('#txtmrp', o.mrp, { note: `M.R.P. ${o.mrp}` });
+  if (o.rate !== undefined) await app.fill('#txtratea', o.rate, { note: `Sale Rate ${o.rate}` });
+  await app.click('xpath=//button[contains(normalize-space(.),"Save")]', { note: 'Save the item' });
+  await app.waitText('Do you want to add item Opening', { note: 'Item saved: opening stock question' });
+  await app.click('#btnNo', { insideModal: true, note: 'No opening stock' });
+  await app.sleep(3);
+  await os.home(app);
+  return tax;
+}
+// ---------------------------------------------------------------- end of the local helpers
+
+const COMPANY = 'QA Billing General';
+
+test('Sale Bill Free column hidden when both Free Quantity Required in Sale and Sales Promotions are No',
+  { tag: ['@TC_GRBI_292', '@p2', '@sales', '@schemes'] }, async ({ app }) => {
+  app.meta({ id: 'TC_GRBI_292', createsData: true });
+  const party = os.freshName('QA_Party_GRBI_292');
+
+  await app.useCompany(COMPANY);
+  await blockMessages(app);
+  await app.setSetting('Free Quantity Required in Sale = No');
+  await app.setSetting('Sales Promotions = No');
+  await app.setSetting('Ask Party in Retail Billing #1 = Ask');
+
+  await test.step('1-2. Open Sale > Bill and press Alt+N; Party Name: QA_Party_Debtor', async () => {
+    await newBillFor(app, party, { create: true });
+  });
+
+  await test.step('3. Look at the column headers of the item grid (Free)', async () => {
+    const heads = await gridHeaders(app);
+    await app.note(`Item grid columns: ${heads.map((h) => `${h.text} [${h.id}]`).join(', ')}`);
+    await app.screenshot('TC_GRBI_292_columns');
+    expect(heads.length, 'the item grid headers were read').toBeGreaterThan(0);
+    expect(heads.some((h) => h.id === 'free' || /^free\b/i.test(h.text)), 'The Free column is not shown in the sale item grid').toBe(false);
+  });
+
+  await test.step('4. Press Esc and close without saving', async () => {
+    await os.home(app);
   });
 });

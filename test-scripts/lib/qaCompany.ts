@@ -60,9 +60,33 @@ export function idFileCompanies(): string[] {
   }
 }
 
-/** Every company a test may write in. */
+/**
+ * $COMPANY_MAP: run the specs in other companies without editing them, for a second login that does not have the QA
+ * companies (21-Dec-2026). "QA Mobile Trade=Mobile Trader;QA GST Billing General=Head Office": a spec's useCompany /
+ * switchCompany of the left name opens the right one, and the right names are test companies for this run only.
+ * Unset (the normal runs): an empty map, nothing changes.
+ */
+export function companyMap(): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const part of String(process.env.COMPANY_MAP ?? '').split(';')) {
+    const i = part.indexOf('=');
+    if (i <= 0) continue;
+    const from = part.slice(0, i).trim();
+    const to = part.slice(i + 1).trim();
+    if (from && to) m.set(from, to);
+  }
+  return m;
+}
+
+/** The company to open for `name`: its $COMPANY_MAP target, else `name` itself. */
+export function mapCompany(name: string): string {
+  const n = String(name ?? '').trim();
+  return companyMap().get(n) ?? n;
+}
+
+/** Every company a test may write in (with $COMPANY_MAP set, also its targets). */
 export function allTestCompanies(): Set<string> {
-  return new Set([...testCompanies(), ...idFileCompanies(), ...extraCompanies()].map((n) => n.trim()));
+  return new Set([...testCompanies(), ...idFileCompanies(), ...extraCompanies(), ...companyMap().values()].map((n) => n.trim()));
 }
 
 export function isTestCompany(name: string): boolean {
@@ -106,12 +130,15 @@ const norm = (t: string) => String(t ?? '').split(/\s+/).filter(Boolean).join(' 
 /** qa_company.switch: open `name` (or the company of a trade word) from the company list; a no-op when it is
  *  already open (no navigation, no reload). force: open it again anyway. One retry on a wrong company. */
 export async function switchCompany(page: Page, name: string, force = false): Promise<void> {
-  name = byTrade()[name.trim().toLowerCase()] ?? name.trim();
+  name = mapCompany(byTrade()[name.trim().toLowerCase()] ?? name.trim());
   if ((await current(page)) === name && !force) return;
   try {
     await openFromList(page, name);
   } catch (e) {
-    if (!(e instanceof WrongCompanyOpened)) throw e;
+    // $COMPANY_MAP runs (second login, 21-Dec-2026): TC_MCAU_055 run 1 failed at 'locator.elementHandle: Timeout 3000ms'
+    // with the company typed in the search box and its row listed: the list is opened, searched and clicked once more
+    if (!(e instanceof WrongCompanyOpened) && !companyMap().size) throw e;
+    if (!(e instanceof WrongCompanyOpened)) console.log(`  [company] opening ${JSON.stringify(name)} failed (${String((e as Error)?.message ?? e).split('\n')[0].slice(0, 120)}): trying once more`);
     await openFromList(page, name);
   }
 }
@@ -196,7 +223,8 @@ async function openFromList(page: Page, name: string): Promise<void> {
     hits = texts.flatMap((t, k) => (t === name ? [k] : []));
     if (hits.length > 1) throw new Error(`${hits.length} companies named exactly ${JSON.stringify(name)}`);
     if (hits.length) {
-      const h = await cells.nth(hits[0]).elementHandle({ timeout: 3000 });
+      // the row can re-render between the read and the handle: a timeout here is one more turn of the loop
+      const h = await cells.nth(hits[0]).elementHandle({ timeout: 3000 }).catch(() => null);
       if (h && norm(await h.innerText()) === name) {
         await h.dblclick();
         clicked = true;

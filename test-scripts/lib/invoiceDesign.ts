@@ -11,6 +11,7 @@
  *    (.../WebReportDesigner/index.html): ribbon tabs a.d-tab[data-tab], Report > Save = a.menu-save, right side
  *    panel buttons a.cstn-control.data / .properties, Data tree .fr-tree-view__node__content, bands are SVG <text>.
  */
+import { perLogin } from './loginFiles';
 import type { Frame, Page } from '@playwright/test';
 import type { App } from './app';
 import * as qa from './qaCompany';
@@ -563,7 +564,7 @@ export async function useBillLayout(app: App, engine: 'designer' | 'template', f
   return before;
 }
 
-const PUTBACK = '.auth/invoice-layout-putback.json';
+const PUTBACK = perLogin('.auth/invoice-layout-putback.json'); // one per login (lib/loginFiles.ts)
 
 /** Put the Bill row back as it was before the test (runs after a failed step too: raw Playwright, no step log). */
 export async function putBackBillLayout(app: App): Promise<void> {
@@ -591,7 +592,7 @@ export async function putBackBillLayout(app: App): Promise<void> {
 
 // ------------------------------------------------------------------ Export / Import / delete (FE_ID_010-013)
 
-export const EXPORT_FILE = '.auth/QA_ID_Export_01.mrg';
+export const EXPORT_FILE = perLogin('.auth/QA_ID_Export_01.mrg'); // one per login; FE_ID_011 exports it again when missing
 
 /** Import (icon next to Home, input#fileType accepts .mrg): returns the message shown. */
 export async function importDesign(app: App, file: string): Promise<string> {
