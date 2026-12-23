@@ -6,10 +6,13 @@
 On the server (Docker):  docker exec teststudio python -m tools.rename_author --from Babu --to anuj.r@margbooks.net [--apply]
 Matches the tests.author / runs.author / runs.run_by values equal to the name (any case) or to the username of a user whose
 name is that name. The user accounts themselves are not changed or deleted.
+It also changes the "Created by <name> | <date>" line of the cases in test-cases/saved (the team's own saved tests, which a
+deploy never touches), so the Studio shows them as the new user's.
 """
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sqlite3
 import sys
@@ -51,6 +54,10 @@ def main() -> int:
                 n = c.execute(q, sorted(olds)).fetchone()[0]
                 plan.append((t, col, n))
                 print(f"  {t}.{col}: {n} row(s)")
+    saved = Path(state.ROOT) / "test-cases" / "saved"
+    line = re.compile(r"^(\s*- ['\"]?Created by )(" + "|".join(re.escape(o) for o in sorted(olds)) + r")(\s*\|)", re.I | re.M)
+    files = [f for f in sorted(saved.glob("*.yaml")) if line.search(f.read_text(encoding="utf-8"))]
+    print(f"  test-cases/saved: {len(files)} case file(s) with 'Created by {a.old}'")
     if not a.apply:
         print("nothing changed (add --apply to change)")
         return 0
@@ -62,6 +69,8 @@ def main() -> int:
             if n:
                 c.execute(f"UPDATE {t} SET {col}=? WHERE lower(trim({col})) IN ({','.join('?' * len(olds))})", [a.new, *sorted(olds)])
         c.commit()
+    for f in files:
+        f.write_text(line.sub(lambda m: m.group(1) + a.new + m.group(3), f.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
     print("done")
     return 0
 
