@@ -136,7 +136,7 @@ export default function Cases() {
   })
   const nAuto = inMod.filter((t) => !isDraft(t)).length
   const nScr = inMod.filter((t) => t.scripts).length
-  const nNone = inMod.filter((t) => isDraft(t) && !t.scripts).length
+  const nNone = inMod.filter((t) => isDraft(t) && !t.scripts && !t.ver?.usable).length   // a passed Playwright script is automated
   const catName = (c: string) => { const x = CATEGORIES.find((k) => k[0] === c); return x ? (c ? `${c} · ${x[1]}` : x[1]) : c }
   const where = byCat ? (cat === '*' ? 'All categories' : catName(cat)) : mod === '*' ? 'All modules' : mod
 
@@ -356,12 +356,18 @@ export default function Cases() {
                         <span className="tag t-mute" title={byCat && t.catPri ? 'Priority from the test value audit' : undefined}>{byCat && t.catPri ? t.catPri : String(t.priority || 'p2').toUpperCase()}</span>
                         {!isDraft(t) ? <span className="tag t-ok">{`${t.steps} steps`}</span> : null}
                         {t.scripts ? <span className="tag t-ok">Python script</span> : null}
-                        {isDraft(t) && !t.scripts ? <span className="tag t-warn">not automated</span> : null}
+                        {isDraft(t) && !t.scripts && t.ver?.usable ? <span className="tag t-ok" title="Runs its Playwright script, which passed in the app">Playwright script</span> : null}
+                        {isDraft(t) && !t.scripts && !t.ver?.usable ? <span className="tag t-warn">not automated</span> : null}
                         {t.needsFix ? <span className="tag t-bad">Needs fix</span> : null}
                         <KnownTag id={t.id} />
                         {(t.tags || []).includes('unverified') && !t.ver ? <span className="tag t-mute">unverified</span> : null}
                         <VerTag v={t.ver} />
                       </span>
+                      {/* one case on its own: straight to Run (Studio steps, or a ready-to-use Playwright script) */}
+                      {(!isDraft(t) && !t.bad) || t.ver?.usable ? (
+                        <button className="btn g sm cs-run1" data-csrun1={t.id} title="Run this test case on its own"
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); act.runCase(t.id) }}>▶ Run</button>
+                      ) : null}
                     </summary>
                     {b?.d ? (
                       <div className="cs-body">
