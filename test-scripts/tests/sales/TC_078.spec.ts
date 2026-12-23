@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Batch-wise barcode added the correct item, batch QA_B1 and quantity.
 // Source YAML: test-cases/saved/TC_078.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-09 11:48
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-09 11:48
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: batch QAB1 of QA_Item_GST12 gets barcode 9912000013 for the test; it is removed at the end
 // Expected:
 //   - Batch barcode 9912000013 adds QA_Item_GST12, batch QAB1, qty 2
@@ -125,7 +125,7 @@ test('Add Items by Batch Barcode → Open Control Room → Set Barcode to Batch 
   await app.sleep(2);
   // Amount 240.00
   await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="DisplayAmount"][contains(translate(normalize-space(.),",",""),"240.00")]');
-  await app.screenshot('BABU_BC_BATCH_BATCHWISE');
+  await app.screenshot('ANUJ_BC_BATCH_BATCHWISE');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

@@ -174,6 +174,32 @@ def categories() -> dict:
     return _CATS["map"]
 
 
+# Reviewer of a case = a Studio user, linked by email (test-cases/reviewer_links.json, backend/tools/link_reviewers.py).
+# Shown as "Name <email>": the name from the users table, else from reviewer_links.json; any other text as it is.
+REVIEWER_FILE = Path(state.ROOT) / "test-cases" / "reviewer_links.json"
+_REV: dict = {"at": 0.0, "names": {}}
+
+
+def reviewer_label(who: str) -> str:
+    who = (who or "").strip()
+    if "@" not in who or " " in who:
+        return who
+    if time.time() - _REV["at"] > 60:
+        names: dict = {}
+        try:
+            names.update({k.lower(): v for k, v in json.loads(REVIEWER_FILE.read_text(encoding="utf-8")).get("reviewers", {}).items()})
+        except (OSError, ValueError):
+            pass
+        try:
+            with state.db() as c:
+                names.update({str(u[0]).lower(): u[1] for u in c.execute("SELECT username, name FROM users") if u[1]})
+        except Exception:      # noqa: BLE001  no users table (local mode): the file's names
+            pass
+        _REV.update(at=time.time(), names=names)
+    name = _REV["names"].get(who.lower())
+    return f"{name} <{who}>" if name else who
+
+
 def ver_summary(c) -> dict | None:
     v = c.verification or {}
     if not v.get("status"):
@@ -190,7 +216,7 @@ def ver_summary(c) -> dict | None:
             "ready": ok and bool(c.steps),
             # Reviewed by a QA (reviewed_by in the case's verification block) and a passing script to run it with:
             # Studio steps or a Playwright spec that passed in the live app (playwright.result)
-            "reviewedBy": reviewer,
+            "reviewedBy": reviewer_label(reviewer), "reviewerEmail": reviewer if "@" in reviewer else "",
             "pw": spec, "pwResult": str(pw.get("result") or ""), "pwDate": str(pw.get("date") or ""),
             "usable": ok and bool(reviewer) and (bool(c.steps) or (bool(spec) and pw.get("result") == "passed"))}
 

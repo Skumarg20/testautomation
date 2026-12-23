@@ -1,10 +1,10 @@
 // TC_042: Create Sale Bill with Multiple Items by Description → Open Sale Bill → Fill Header → Add Multiple Items → Save Bill
 // Source YAML: test-cases/saved/TC_042.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 12:59
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 12:59
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: Data: QA_Item_GST12 (MRP 120, 12%), QA_Item_GST5 (MRP 60, 5%); party QA_Party_Debtor
 //   - Note: Items added by description (QA GST Chemist items have no barcode / item code)
 // Expected:
@@ -124,7 +124,7 @@ test('Create Sale Bill with Multiple Items by Description → Open Sale Bill →
   await app.assertVisible('xpath=//*[contains(normalize-space(),"Total : 2 Product")]');
   // Invoice Value 331.80 (240 + 12% and 60 + 5%)
   await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"331.80")]');
-  // Bill No. (Babu: entryNo)
+  // Bill No. (ANUJ RAGHAV: entryNo)
   await app.readValue('input[formcontrolname="entryNo"]', 'bno');
   // F10 Save
   // F10 until the Mode Of Payment window (Bill Details / Patient / Bill Discount may come first)
@@ -132,12 +132,12 @@ test('Create Sale Bill with Multiple Items by Description → Open Sale Bill →
   // SAVE (unpaid: party balance)
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
   // Print window = bill saved
-  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); Babu's test only closes it when it comes
+  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); ANUJ RAGHAV's test only closes it when it comes
   await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
   // Close the print window
   await app.press('Escape');
   await app.sleep(4);
-  await app.screenshot('BABU_CR_MULTI');
+  await app.screenshot('ANUJ_CR_MULTI');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

@@ -1,10 +1,10 @@
 // TC_033: Inclusive GST → Enable Inclusive GST →Add Taxable Item →Validate Invoice Amount
 // Source YAML: test-cases/saved/TC_033.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:gst.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:gst.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 12:42
-//   - Source: Babu's gst.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 12:42
+//   - Source: ANUJ RAGHAV's gst.spec.ts (Playwright), converted to Studio steps
 //   - Note: Settings: Calculation Type in Sale = Inclusive (set by the test, put back after it)
 //   - Note: Settings: discount columns Disc 1/2, Vol. Disc1/2 turned on by the test in Sale Bill Setting and put back
 //   - Note: Data: QA_Item_GST12 (MRP 120, GST 12%) qty 2, Disc 3/4 %, Vol. Disc 5/6 %; party QA_Party_Debtor
@@ -140,7 +140,7 @@ test('Inclusive GST → Enable Inclusive GST →Add Taxable Item →Validate Inv
   await app.assertVisible('xpath=//*[normalize-space()="SGST"]/following::*[contains(translate(normalize-space(.),",",""),"10.66")][1]');
   // Invoice Value 198.90 (Inclusive; taxable 177.59)
   await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"198.90")]');
-  await app.screenshot('BABU_GST_INC');
+  await app.screenshot('ANUJ_GST_INC');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

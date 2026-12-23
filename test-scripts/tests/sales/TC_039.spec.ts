@@ -1,10 +1,10 @@
 // TC_039: Modify Sale Bill By Changing Quantity → Open And Create Bill → Open Saved Bill → Change Quantity Of An Existing Item → Save
 // Source YAML: test-cases/saved/TC_039.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:modification.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:modification.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 12:42
-//   - Source: Babu's modification.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 12:42
+//   - Source: ANUJ RAGHAV's modification.spec.ts (Playwright), converted to Studio steps
 //   - Note: Settings: Calculation Type in Sale = Exclusive (set by the test, put back after it)
 //   - Note: Patient & Doctor Name Must = Yes in QA GST Chemist: the bill gets Sample Patient so it can be saved
 //   - Note: Data: QA_Item_GST12 (MRP 120, 12%) qty 2; QA_Item_GST5 (MRP 60, 5%) qty 1; party QA_Party_Debtor
@@ -93,7 +93,7 @@ test('Modify Sale Bill By Changing Quantity → Open And Create Bill → Open Sa
   await app.sleep(2);
   // Invoice Value 268.80 (2 x 120 + 12%)
   await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"268.80")]');
-  // Bill No. (Babu: entryNo)
+  // Bill No. (ANUJ RAGHAV: entryNo)
   await app.readValue('input[formcontrolname="entryNo"]', 'bno');
   // F10 Save
   // F10 until the Mode Of Payment window (Bill Details / Patient / Bill Discount may come first)
@@ -101,7 +101,7 @@ test('Modify Sale Bill By Changing Quantity → Open And Create Bill → Open Sa
   // SAVE (unpaid: party balance)
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
   // Print window = bill saved
-  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); Babu's test only closes it when it comes
+  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); ANUJ RAGHAV's test only closes it when it comes
   await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
   // Close the print window
   await app.press('Escape');
@@ -159,12 +159,12 @@ test('Modify Sale Bill By Changing Quantity → Open And Create Bill → Open Sa
   // SAVE (unpaid: party balance)
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
   // Print window = bill saved
-  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); Babu's test only closes it when it comes
+  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); ANUJ RAGHAV's test only closes it when it comes
   await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
   // Close the print window
   await app.press('Escape');
   await app.sleep(4);
-  await app.screenshot('BABU_MOD_2');
+  await app.screenshot('ANUJ_MOD_2');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

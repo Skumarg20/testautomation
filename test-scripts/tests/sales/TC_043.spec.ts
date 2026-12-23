@@ -1,10 +1,10 @@
 // TC_043: Future Date Not Allowed → Open Control Room → Disable Future-Date Billing → Open Sale Bill → Enter Future Date
 // Source YAML: test-cases/saved/TC_043.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 12:59
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 12:59
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: Settings: Sale Future Date Billing = No (set by the test, put back after it)
 // Expected:
 //   - Alert 'Future Date Billing Not Allowed'
@@ -37,7 +37,7 @@ test('Future Date Not Allowed → Open Control Room → Disable Future-Date Bill
   await app.waitText('Future Date Billing Not Allowed');
   await app.sleep(1.5);
   await app.assertNotVisible('xpath=//input[contains(@class,"mydate")][@value="{today+1}"]', { optional: true });
-  await app.screenshot('BABU_CR_FUTURE_NO');
+  await app.screenshot('ANUJ_CR_FUTURE_NO');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

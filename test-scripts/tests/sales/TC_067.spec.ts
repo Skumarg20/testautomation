@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Rate-A was applied correctly and the item amount matched the expected value.
 // Source YAML: test-cases/saved/TC_067.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:rate-validation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:rate-validation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-09 11:12
-//   - Source: Babu's rate-validation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-09 11:12
+//   - Source: ANUJ RAGHAV's rate-validation.spec.ts (Playwright), converted to Studio steps
 //   - Note: QA_Item_GST12 Rate-A is set to 95 for the test and put back to 100 at the end
 // Expected:
 //   - Bill for QA_Party_Debtor, QA_Item_GST12 qty 2: Rate = 95.00 (Rate-A), Amount = 190.00

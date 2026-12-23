@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Item code successfully added the mapped item and the bill was saved with the expected invoice value.
 // Source YAML: test-cases/saved/TC_076.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-09 11:29
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-09 11:29
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: Data: QA_Item_GST12 has item code 44645465 (given by the app)
 //   - Note: Patient & Doctor Name Must = Yes: Sample Patient is picked
 // Expected:
@@ -105,7 +105,7 @@ test('Create Sale Bill by Item Code → Open Sale Bill → Fill Header → Add I
   await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"][contains(translate(normalize-space(.),",",""),"QA_Item_GST12")]');
   // Invoice Value 268.80
   await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"268.80")]');
-  // Bill No. (Babu: entryNo)
+  // Bill No. (ANUJ RAGHAV: entryNo)
   await app.readValue('input[formcontrolname="entryNo"]', 'bno');
   // F10 Save
   // F10 until the Mode Of Payment window (Bill Details / Patient / Bill Discount may come first)
@@ -113,12 +113,12 @@ test('Create Sale Bill by Item Code → Open Sale Bill → Fill Header → Add I
   // SAVE (unpaid: party balance)
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
   // Print window = bill saved
-  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); Babu's test only closes it when it comes
+  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); ANUJ RAGHAV's test only closes it when it comes
   await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
   // Close the print window
   await app.press('Escape');
   await app.sleep(4);
-  await app.screenshot('BABU_IC_SAVE');
+  await app.screenshot('ANUJ_IC_SAVE');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

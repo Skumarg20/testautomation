@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Batch barcode was correctly rejected in Master-wise mode; no item was added.
 // Source YAML: test-cases/saved/TC_077.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-09 11:48
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-09 11:48
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: batch QAB1 of QA_Item_GST12 gets barcode 9912000013 for the test; it is removed at the end
 // Expected:
 //   - Batch barcode 9912000013 with Master wise: alert 'Barcode Not Available', no item added
@@ -89,7 +89,7 @@ test('Add Items by Batch Barcode → Open Control Room → Set Barcode to Master
   await app.press('Alt+h');
   await app.click('#btnYes', { optional: true, insideModal: true });
   await app.sleep(2);
-  // Control Room: Barcode Required = Master wise for this test (put back after it); Babu: Set Barcode to Master Wise
+  // Control Room: Barcode Required = Master wise for this test (put back after it); ANUJ RAGHAV: Set Barcode to Master Wise
   await app.ensureSetting('Barcode Required = Master wise');
   // Alt+N: new Sale Bill
   await app.press('Alt+n');
@@ -112,14 +112,14 @@ test('Add Items by Batch Barcode → Open Control Room → Set Barcode to Master
   // Scan 9912000013
   await app.fill('#txt-tmp_barcode-0', '9912000013');
   await app.press('Enter', { target: '#txt-tmp_barcode-0' });
-  // Master wise: the batch barcode is not found (Babu: 'Batch barcode not working')
-  await app.waitText('Barcode Not Available', { note: 'Master wise: the batch barcode is not found (Babu: \'Batch barcode not working\')' });
+  // Master wise: the batch barcode is not found (ANUJ RAGHAV: 'Batch barcode not working')
+  await app.waitText('Barcode Not Available', { note: 'Master wise: the batch barcode is not found (ANUJ RAGHAV: \'Batch barcode not working\')' });
   // OK
   await app.click('xpath=//ngb-modal-window[contains(.,"Barcode Not Available")]//button[normalize-space()="OK"]', { insideModal: true });
   await app.sleep(1);
   // No item was added (Product empty)
   await app.assertVisible('xpath=(//div[@row-index="0"]//div[@col-id="itemLinkID"])[1][normalize-space(.)=""]');
-  await app.screenshot('BABU_BC_BATCH_MASTERWISE');
+  await app.screenshot('ANUJ_BC_BATCH_MASTERWISE');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

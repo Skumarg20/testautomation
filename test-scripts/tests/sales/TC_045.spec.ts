@@ -1,10 +1,10 @@
 // TC_045: Create Sale Bill with Back Date → Open Control Room → Enable Back-Date Billing → Open Sale Bill → Enter Back Date → Fill Header → Add Item → Save Bill
 // Source YAML: test-cases/saved/TC_045.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 13:08
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 13:08
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: Settings: Sale BackDate Billing = Yes (set by the test, put back after it)
 // Expected:
 //   - Bill saved with the back date
@@ -96,7 +96,7 @@ test('Create Sale Bill with Back Date → Open Control Room → Enable Back-Date
   await app.sleep(2);
   // Invoice Value 134.40
   await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"134.40")]');
-  // Bill No. (Babu: entryNo)
+  // Bill No. (ANUJ RAGHAV: entryNo)
   await app.readValue('input[formcontrolname="entryNo"]', 'bno');
   // F10 Save
   // F10 until the Mode Of Payment window (Bill Details / Patient / Bill Discount may come first)
@@ -104,12 +104,12 @@ test('Create Sale Bill with Back Date → Open Control Room → Enable Back-Date
   // SAVE (unpaid: party balance)
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
   // Print window = bill saved
-  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); Babu's test only closes it when it comes
+  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); ANUJ RAGHAV's test only closes it when it comes
   await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
   // Close the print window
   await app.press('Escape');
   await app.sleep(4);
-  await app.screenshot('BABU_CR_BACK_OK');
+  await app.screenshot('ANUJ_CR_BACK_OK');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

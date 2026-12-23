@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Batch selection displayed the available batches and accepted QA_B_OK.
 // Source YAML: test-cases/saved/TC_053.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 15:22
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 15:22
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: Company: QA Pharma Distribution (QA GST Chemist has no item with several batches)
 //   - Note: Data: QA_BATCH_ITEM batches QA_B_OK (12-2028), QA_B_3M (02-2027), QA_B_3M (02-2027, near expiry; QA_B_NE 12-2026 now counts as expired), QA_B_EXP (10-2026, expired)
 // Expected:
@@ -90,7 +90,7 @@ test('Validate Batch Window → Open Sale Bill → Fill Header → Add Multi-Bat
   await app.sleep(2);
   // 'Update Change Rate', if shown: Don't Store
   await app.click('xpath=//ngb-modal-window//button[starts-with(normalize-space(),"Don")]', { optional: true, insideModal: true });
-  await app.screenshot('BABU_BATCH_WIN');
+  await app.screenshot('ANUJ_BATCH_WIN');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

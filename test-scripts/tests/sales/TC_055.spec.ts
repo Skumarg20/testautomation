@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Modified bill saved successfully with batch QA_B_3M.
 // Source YAML: test-cases/saved/TC_055.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:modification.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:modification.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 15:37
-//   - Source: Babu's modification.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 15:37
+//   - Source: ANUJ RAGHAV's modification.spec.ts (Playwright), converted to Studio steps
 //   - Note: Company: QA Pharma Distribution (QA GST Chemist has no item with several batches)
 //   - Note: Data: QA_BATCH_ITEM batches QA_B_OK (12-2028), QA_B_3M (02-2027), QA_B_3M (02-2027, near expiry; QA_B_NE 12-2026 now counts as expired), QA_B_EXP (10-2026, expired)
 // Expected:
@@ -148,7 +148,7 @@ test('Modify Sale Bill By Changing Item By Batch → Open And Create Bill → Op
   // Close the print window
   await app.click('xpath=//ngb-modal-window//button[contains(normalize-space(),"Close")]', { optional: true, insideModal: true });
   await app.sleep(4);
-  await app.screenshot('BABU_MOD_5');
+  await app.screenshot('ANUJ_MOD_5');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

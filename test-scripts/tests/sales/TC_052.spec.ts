@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Expired batch QA_B_EXP was blocked and not added to the bill.
 // Source YAML: test-cases/saved/TC_052.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 15:02
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 15:02
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: Company: QA Pharma Distribution (QA GST Chemist has no item with several batches)
 //   - Note: Data: QA_BATCH_ITEM batches QA_B_OK (12-2028), QA_B_3M (02-2027), QA_B_NE (12-2026, near expiry), QA_B_EXP (10-2026, expired)
 //   - Note: Expired items setting at its default (Indicate)
@@ -71,7 +71,7 @@ test('Expiry Batch → Open Sale Bill → Fill Header → Select Item with Expir
   await app.waitText('QA_B_EXP Expired!');
   // The expired batch is not put on the line
   await app.assertNotVisible('xpath=(//div[@row-index="0"]//div[@col-id="batchLinkID" and contains(.,"QA_B_EXP")])[1]', { note: 'The expired batch is not put on the line' });
-  await app.screenshot('BABU_BATCH_EXP');
+  await app.screenshot('ANUJ_BATCH_EXP');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

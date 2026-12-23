@@ -2,12 +2,12 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Multiple barcode mode added the mapped item with the expected quantity.
 // Source YAML: test-cases/saved/TC_079.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:creation.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:creation.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-09 11:48
-//   - Source: Babu's creation.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-09 11:48
+//   - Source: ANUJ RAGHAV's creation.spec.ts (Playwright), converted to Studio steps
 //   - Note: QA_Item_GST12 gets barcode 9912000014 for the test; it is removed at the end
-//   - Note: test.skip in Babu's spec; it runs here
+//   - Note: test.skip in ANUJ RAGHAV's spec; it runs here
 // Expected:
 //   - Barcode 9912000014 (Multiple) adds QA_Item_GST12, qty 2
 // Destructive: yes
@@ -25,7 +25,7 @@ test('Add Multiple Barcode Items → Open Control Room → Set Barcode to Multip
   await app.sleep(2);
   // Control Room: Barcode Management = Yes for this test (put back after it); shows Barcode Required and the bill's Barcode column
   await app.ensureSetting('Barcode Management = Yes');
-  // Control Room: Barcode Required = Multiple for this test (put back after it); Babu: Set Barcode to Multiple
+  // Control Room: Barcode Required = Multiple for this test (put back after it); ANUJ RAGHAV: Set Barcode to Multiple
   await app.ensureSetting('Barcode Required = Multiple');
   // Dashboard first (no bill left open)
   await app.goto('/dashboard');
@@ -101,7 +101,7 @@ test('Add Multiple Barcode Items → Open Control Room → Set Barcode to Multip
   await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="itemLinkID"][contains(translate(normalize-space(.),",",""),"QA_Item_GST12")]');
   // Amount 240.00
   await app.assertVisible('xpath=//div[@row-index="0"]//div[@col-id="DisplayAmount"][contains(translate(normalize-space(.),",",""),"240.00")]');
-  await app.screenshot('BABU_BC_MULTIPLE');
+  await app.screenshot('ANUJ_BC_MULTIPLE');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

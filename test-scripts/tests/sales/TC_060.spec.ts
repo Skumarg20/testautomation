@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Ledger-level Discount 1 and Discount 2 matched the configured test values.
 // Source YAML: test-cases/saved/TC_060.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:master-discount.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:master-discount.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-08 18:00
-//   - Source: Babu's master-discount.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-08 18:00
+//   - Source: ANUJ RAGHAV's master-discount.spec.ts (Playwright), converted to Studio steps
 //   - Note: Party Wise Agency Discount = Yes to set Item Discount2 on the ledger, No for the bill (with it on the agency row wins); put back after the test
 //   - Note: QA_Party_Debtor Item Discount / Item Discount2 are put back to 0 at the end
 // Expected:

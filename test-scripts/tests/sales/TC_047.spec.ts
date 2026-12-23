@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Modified bill retained the configured Rate 110 and the expected invoice calculation.
 // Source YAML: test-cases/saved/TC_047.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:modification.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:modification.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 13:12
-//   - Source: Babu's modification.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 13:12
+//   - Source: ANUJ RAGHAV's modification.spec.ts (Playwright), converted to Studio steps
 //   - Note: Settings: Calculation Type in Sale = Exclusive (set by the test, put back after it)
 //   - Note: Patient & Doctor Name Must = Yes in QA GST Chemist: the bill gets Sample Patient so it can be saved
 //   - Note: Data: QA_Item_GST12 (MRP 120, 12%) qty 2; QA_Item_GST5 (MRP 60, 5%) qty 1; party QA_Party_Debtor
@@ -97,7 +97,7 @@ test('Modify Sale Bill By Changing Rate → Open And Create Bill → Open Saved 
   await app.sleep(2);
   // Invoice Value 268.80 (2 x 120 + 12%)
   await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"268.80")]');
-  // Bill No. (Babu: entryNo)
+  // Bill No. (ANUJ RAGHAV: entryNo)
   await app.readValue('input[formcontrolname="entryNo"]', 'bno');
   // F10 Save
   // F10 until the Mode Of Payment window (Bill Details / Patient / Bill Discount may come first)
@@ -105,7 +105,7 @@ test('Modify Sale Bill By Changing Rate → Open And Create Bill → Open Saved 
   // SAVE (unpaid: party balance)
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
   // Print window = bill saved
-  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); Babu's test only closes it when it comes
+  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); ANUJ RAGHAV's test only closes it when it comes
   await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
   // Close the print window
   await app.press('Escape');
@@ -139,11 +139,11 @@ test('Modify Sale Bill By Changing Rate → Open And Create Bill → Open Saved 
   await expect(app.page.locator('input[formcontrolname="entryNo"]')).toHaveValue(/.+/, { timeout: 30_000 });
   // The saved bill is open for modification
   await app.assertValue('input[formcontrolname="entryNo"]', '{ctx.bno}');
-  // Rate -> 110 (Babu: 1000; QA_Item_GST12 MRP is 120 and a rate above MRP is not taken): click the cell
+  // Rate -> 110 (ANUJ RAGHAV: 1000; QA_Item_GST12 MRP is 120 and a rate above MRP is not taken): click the cell
   await app.click('xpath=//div[@row-index="0"]//div[@col-id="salePurchaseRate"]');
   await app.sleep(1);
   await app.press('Control+a', { target: '#txt-salePurchaseRate-0' });
-  // Rate -> 110 (Babu: 1000; QA_Item_GST12 MRP is 120 and a rate above MRP is not taken)
+  // Rate -> 110 (ANUJ RAGHAV: 1000; QA_Item_GST12 MRP is 120 and a rate above MRP is not taken)
   await app.fill('#txt-salePurchaseRate-0', '110');
   await app.press('Enter', { target: '#txt-salePurchaseRate-0' });
   await app.sleep(1.2);
@@ -163,12 +163,12 @@ test('Modify Sale Bill By Changing Rate → Open And Create Bill → Open Saved 
   // SAVE (unpaid: party balance)
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
   // Print window = bill saved
-  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); Babu's test only closes it when it comes
+  // App 4.3.617.b shows no Print window after this save (the saved bill stays open); ANUJ RAGHAV's test only closes it when it comes
   await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
   // Close the print window
   await app.press('Escape');
   await app.sleep(4);
-  await app.screenshot('BABU_MOD_3');
+  await app.screenshot('ANUJ_MOD_3');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);

@@ -2,10 +2,10 @@
 // Reviewer final remark (Babu_Sale_TestCases_TC032-TC079_Final_Remarks.xlsx, 17-Dec-2026): Passed – Exclusive calculation matched the expected invoice value and CGST/SGST amounts.
 // Source YAML: test-cases/saved/TC_048.yaml (converted by backend/tools/yaml_to_spec.py; this spec is now the source, edit it here)
 // Module: sales   Priority: p2
-// Tags: studio, babu, from:bill-discount.spec.ts, priority-medium
+// Tags: studio, anuj-raghav, from:bill-discount.spec.ts, priority-medium
 // Preconditions:
-//   - Created by Babu | 2026-12-07 14:36
-//   - Source: Babu's bill-discount.spec.ts (Playwright), converted to Studio steps
+//   - Created by anuj.r@margbooks.net | 2026-12-07 14:36
+//   - Source: ANUJ RAGHAV's bill-discount.spec.ts (Playwright), converted to Studio steps
 //   - Note: Settings: Calculation Type in Sale = Exclusive (set by the test, put back after it)
 //   - Note: Settings: discount columns + Bill Discount2 + Ask Bill Discount in Amount turned on by the test in Sale Bill Setting and put back
 //   - Note: Data: QA_Item_GST12 qty 2, Disc 3/4 %, Vol. Disc 5/6 %; Bill Disc amount 10
@@ -147,7 +147,7 @@ test('Bill Discount Amount Validation In Exclusive GST → Enable Exclusive GST 
   await app.assertVisible('xpath=//*[normalize-space()="SGST"]/following::*[contains(translate(normalize-space(.),",",""),"11.33")][1]');
   // Invoice Value 211.56 (Exclusive; taxable 188.90)
   await app.assertVisible('xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"211.56")]');
-  await app.screenshot('BABU_BD_7');
+  await app.screenshot('ANUJ_BD_7');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });
     await app.sleep(1);
