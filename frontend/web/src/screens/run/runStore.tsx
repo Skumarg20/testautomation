@@ -47,6 +47,7 @@ type State = {
   view: RunView
   // the Run list: what the QA picked, kept across pages and visits
   sel: Set<string>; mod: string | null; filt: 'ready' | 'todo' | 'all'; page: number; key: string
+  rev: string   // Reviewed by: only that reviewer's cases ('' = anyone)
   opts: RunOpts
 }
 
@@ -56,7 +57,7 @@ const VIEW0: RunView = {
 }
 let S: State = {
   running: false, rid: '', view: VIEW0,
-  sel: new Set(), mod: null, filt: 'ready', page: 1, key: '',
+  sel: new Set(), mod: null, filt: 'ready', page: 1, key: '', rev: '',
   opts: { video: true, shots: true, bugpack: true, stop_first: false },
 }
 const subs = new Set<() => void>()
