@@ -267,9 +267,11 @@ export function CaseBody({ d, act, ws, wsBusy, out }: { d: CaseData; act: Action
           ) : null}
         </div>
         <div className="row cs-write">
-          {d.steps.length ? (
+          {d.steps.length || d.verification?.usable ? (
             <>
-              <span className="hint">{`Already automated (${d.steps.length} steps): it runs as it is, no need to write it again.`}</span>
+              <span className="hint">{d.steps.length
+                ? `Already automated (${d.steps.length} steps): it runs as it is, no need to write it again.`
+                : 'Ready to use: reviewed, and its Playwright script passed in the app. Run plays that script.'}</span>
               <button className="btn g sm" data-csrun={d.id} onClick={() => act.runCase(d.id)}>▶ Run</button>
             </>
           ) : (
