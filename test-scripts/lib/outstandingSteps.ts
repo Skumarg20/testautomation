@@ -22,6 +22,8 @@ import { spinnerVisible } from './settle';
 
 export const COMPANY = 'QA GST Billing General';
 export const ITEM = 'QA_Item_Exempt';
+/** The Tax Category of the 0% item (MargBooks' list, live 23-Dec-2026). */
+export const EXEMPT_TAX = 'GST Sale-Exempt';
 export const RATE = 50;
 
 const MODAL = 'ngb-modal-window';
@@ -133,7 +135,11 @@ export async function newSaleBill(app: App): Promise<void> {
   if (!itemEnsured) {
     itemEnsured = true;
     const td = await import('./testData');
-    await td.ensureItem(app, ITEM, 'Others', { mrp: 60, rateA: RATE });
+    // live 23-Dec-2026 (books1, new QA GST Billing General): a new item takes the first Tax Category (GST Sale - 12%),
+    // and the bill came to 1,120 for 1,000; the 0% item is set to 'GST Sale-Exempt' when the script made it now
+    if (await td.ensureItem(app, ITEM, 'Others', { mrp: 60, rateA: RATE }) || process.env.QA_FIX_EXEMPT === '1') {
+      await td.ensureItemTax(app, ITEM, EXEMPT_TAX);
+    }
   }
   await home(app);
   await app.press('Alt+n', { note: 'New Sale Bill (Alt+N)' });
@@ -244,10 +250,13 @@ export async function fillNameBoxes(app: App): Promise<number> {
 
 /** F10 until the document is saved or asks something (at most 3 presses, never into an open window). */
 async function f10(app: App): Promise<void> {
+  // live 23-Dec-2026 (books1, a new QA GST Billing General with no Mode Of Payment / print window): F10 saved at once and
+  // no window came, so a second F10 saved the bill again (two bills for one party) - the toast stops the F10 keys too
+  const savedNow = async () => /(Saved|Updated) Successfully/i.test((await app.page.locator('#toast-container, .toast-message, .swal2-popup').allInnerTexts().catch(() => [] as string[])).join(' '));
   for (let i = 0; i < 3; i++) {
-    if (await modalOpen(app)) break;
+    if ((await modalOpen(app)) || (await savedNow())) break;
     await app.press('F10', { note: 'F10 Save' });
-    await until(app, () => modalOpen(app), 3000);
+    await until(app, async () => (await modalOpen(app)) || (await savedNow()), 3000);
   }
   // live 22-Dec-2026 (TC_GRBI_168 cash sale, FE_CR_019 chemist sale): the focus jumps to an empty 'Customer Name' /
   // 'Patient Name' box ('Press SpaceBar') and the bill does not save without one - Space opens its list, Enter takes the
@@ -846,7 +855,42 @@ export async function outstanding(app: App, party: string, shot?: string, opts: 
     if (shot) await app.screenshot(shot);
     return { listed: false, balance: '', rows: [] };
   }
-  const balance = (await app.page.locator(`xpath=//div[@role="row"][.//div[@col-id="LedgerName" and normalize-space(.)="${party}"]]//div[@col-id="0"]`).first().innerText().catch(() => '')).trim();
+  // the '₹ Balance' cell of the party's line (the 'Balance' column on the same row-index, else at the same height).
+  // Live 23-Dec-2026 (books1, a new QA GST Billing General): the balances are filled a moment after the names, and it
+  // was read empty - it is read again for up to 15 s
+  const readBalance = () => app.page.evaluate((p) => {
+    const norm = (t: string) => (t || '').replace(/\s+/g, ' ').trim();
+    const head = Array.from(document.querySelectorAll('.ag-header-cell[col-id]')).find((h) => /^\W*balance$/i.test(norm((h as HTMLElement).innerText)));
+    const col = head?.getAttribute('col-id') || '0';
+    const name = Array.from(document.querySelectorAll('[role=row] [col-id="LedgerName"]')).find((c) => norm((c as HTMLElement).innerText) === p) as HTMLElement | undefined;
+    if (!name) return '';
+    const row = name.closest('[role=row]') as HTMLElement | null;
+    const idx = row?.getAttribute('row-index');
+    const cells = Array.from(document.querySelectorAll(`[role=row]${idx !== null && idx !== undefined ? `[row-index="${idx}"]` : ''} [col-id="${col}"]`)) as HTMLElement[];
+    const top = name.getBoundingClientRect().top;
+    const hit = cells.find((c) => Math.abs(c.getBoundingClientRect().top - top) < 6 && norm(c.innerText)) || (idx != null ? cells.find((c) => norm(c.innerText)) : undefined);
+    return hit ? norm(hit.innerText) : '';
+  }, party).catch(() => '');
+  let balance = await readBalance();
+  for (let w = 0; !balance && w < 15000; w += 500) {
+    await app.page.waitForTimeout(500);
+    balance = await readBalance();
+  }
+  if (!balance) {
+    // the party made a moment ago is listed without its balance until the list is loaded again (live 23-Dec-2026,
+    // books1; read again later it showed '1,000.00 Dr'): the report's Refresh, the search again, and read once more
+    await app.click('xpath=//*[(@title="Refresh" or @ngbtooltip="Refresh" or @mattooltip="Refresh" or contains(@class,"refresh")) and not(ancestor::ngb-modal-window)]',
+      { optional: true, timeoutMs: 3000, note: 'Refresh the list (the balance was not shown yet)' });
+    await app.sleep(3);
+    await loaded();
+    await app.fill('input#SearchBox >> visible=true', party, { optional: true, note: `Search ${party}` });
+    await app.sleep(2.5);
+    await loaded();
+    for (let w = 0; !balance && w < 15000; w += 500) {
+      balance = await readBalance();
+      if (!balance) await app.page.waitForTimeout(500);
+    }
+  }
   await app.click(cell, { note: `Party ${party}` });
   await app.sleep(1);
   // Live 14-Dec-2026 (FE_OS_027): a plain Enter opened another ledger ('General Ledger- Outstanding') because the grid's

@@ -143,7 +143,7 @@ export async function switchCompany(page: Page, name: string, force = false): Pr
   }
 }
 
-async function openFromList(page: Page, name: string): Promise<void> {
+async function openFromList(page: Page, name: string, created = false): Promise<void> {
   const before = await current(page);
   await page.goto(settings.BASE_URL + '/user-company', { waitUntil: 'domcontentloaded' });
   const cells = page.locator('[role=row] [col-id="compname"]');
@@ -214,6 +214,15 @@ async function openFromList(page: Page, name: string): Promise<void> {
       await page.mouse.wheel(0, 250);
     }
     await safeWait(page, 350);
+  }
+  if (!hits.length && !created && !companyMap().size) {
+    // a new login or URL without this QA company (23-Dec-2026, test-scripts/lib/qa_world.json): it is created like the main
+    // QA login's, then opened; a name outside the catalogue, or a login with no room for it, still stops here
+    const cc = await import('./companyCreate');
+    if (cc.catalogue(name) && cc.autoCreateOn()) {
+      await cc.createQaCompany(page, name);
+      return openFromList(page, name, true);
+    }
   }
   if (hits.length !== 1) throw new Error(`${hits.length} companies named exactly ${JSON.stringify(name)}`);
   // click the very cell that shows the name, checked again right before the double click
