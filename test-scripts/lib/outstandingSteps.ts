@@ -83,6 +83,7 @@ const hasYes = async (app: App) => (await app.page.locator(YES).count()) > 0;
 export async function home(app: App): Promise<void> {
   const page = app.page;
   const onDash = () => new URL(page.url()).pathname.startsWith('/dashboard');
+  let storeTakes = 0;
   for (let i = 0; i < 12; i++) {
     // the print window ('Select Format') carries a hidden-ish #btnYes of its own: close it with Esc, never 'Yes' (FE_OS_013/018)
     if (/Select Format/.test(await topModalText(app))) {
@@ -109,6 +110,16 @@ export async function home(app: App): Promise<void> {
     if (/^\s*(Select Store|Customer List|Patient List|Doctor List)/.test(await topModalText(app))) {
       await app.press('Enter', { note: "'Select Store' / 'Customer List' on the next bill: take the highlighted row" });
       await wait(app, 1500);
+      // live 23-Dec-2026 (TC_CHEM_024, Sale Return in QA Pharma Distribution): Alt+H on the next empty document brings
+      // 'Select Store' back again and again - after the second time the document is left by its own 'Esc Close' button
+      if (++storeTakes >= 2) {
+        const close = page.locator('xpath=//button[contains(normalize-space(),"Close")][not(ancestor::ngb-modal-window)]').filter({ visible: true }).last();
+        if (await close.count()) {
+          await close.click({ timeout: 3000 }).catch(() => undefined);
+          await app.note("The empty document is left by its 'Close' button (Alt+H kept bringing 'Select Store' back)");
+          await wait(app, 1500);
+        }
+      }
       continue;
     }
     if (await modalOpen(app)) {
@@ -216,11 +227,48 @@ export async function setQty(app: App, amount: number): Promise<void> {
   await app.sleep(1.5);
   await app.press('Enter', { target: '#txt-salePurchaseRate-0', note: `Rate stays ${RATE}` });
   await app.sleep(1.5);
+  await clearDisc1(app);
   await app.press('Enter', { target: '#txt-discount1-0', optional: true, note: 'Disc 1 % empty' });
   await app.sleep(1.5);
+  await ackLossWarning(app);
   await app.assertVisible(
     `xpath=//div[contains(@class,"bill-value-text")][contains(translate(normalize-space(.),",",""),"${amount.toFixed(2)}")]`,
     { note: `Invoice Value ${amount.toFixed(2)}` });
+}
+
+/**
+ * The app's loss indication ('Net Loss' / 'Margin Loss' ... 'Loss Amt', a Yes / No window) after a line sold below its
+ * cost: answered Yes so the bill goes on - the cases using this line are not about the margin (FE_OS_001 live
+ * 23-Dec-2026, login 1: the window stayed open, so f10() saw an open window and sent no F10). Nothing when none shows.
+ */
+export async function ackLossWarning(app: App): Promise<void> {
+  const win = app.page.locator(`${MODAL}:visible`).filter({ hasText: /loss amt/i }).last();
+  if (!(await win.waitFor({ state: 'visible', timeout: 2500 }).then(() => true, () => false))) return;
+  const txt = ((await win.innerText().catch(() => '')) || '').replace(/\s+/g, ' ').slice(0, 120);
+  await win.locator('#btnYes').first().click({ timeout: 5000 }).catch(() => undefined);
+  await app.note(`Loss indication answered Yes: "${txt}"`);
+  await until(app, async () => !(await win.isVisible().catch(() => false)), 4000);
+}
+
+/**
+ * The steps leave Disc 1 of line `row` empty, but items can come with a saved item discount (5 % in QA GST Billing
+ * General, live 23-Dec-2026: QA_Item_Exempt 1,000 -> Invoice Value 997.50, QA_Item_GST12 1,120 -> 1,064): set it to 0
+ * so the line is the plain qty x rate the case means. Nothing is done when Disc 1 is empty or 0.
+ */
+export async function clearDisc1(app: App, row = 0): Promise<void> {
+  const id = `#txt-discount1-${row}`;
+  const disc = app.page.locator(`${id}:visible`);
+  // the box is there only while the cell is edited (FE_OS_001 live 23-Dec-2026: the cell still showed 5 but had no box
+  // yet, so the check passed it by): read the box, else the cell text
+  const cell = app.page.locator(`xpath=(//div[@row-index="${row}"]//div[@col-id="discount1"])[1]`);
+  const shown = (await disc.count())
+    ? await disc.inputValue().catch(() => '')
+    : ((await cell.innerText({ timeout: 3000 }).catch(() => '')) || '').trim();
+  if (Number(shown.replace(/,/g, '') || 0) !== 0) {
+    await app.note(`Disc 1 came prefilled with ${shown} %: set to 0 (the steps leave it empty)`);
+    await app.press('Control+a', { target: id });   // opens the cell's box when it is not open yet
+    await app.fill(id, 0, { note: 'Disc 1 % = 0' });
+  }
 }
 
 /**

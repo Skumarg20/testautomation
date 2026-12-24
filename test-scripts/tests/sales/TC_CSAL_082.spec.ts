@@ -16,5 +16,5 @@ test('Operator cannot create a negative-stock bill when negative stock is not al
   app.meta({ id: 'TC_CSAL_082', verifiedOn: '2026-11-18', createsData: false });
   await app.useCompany('QA Billing General', { preconds: ['Negative stock allowed = No'] });
   // Precondition: Negative stock allowed = No
-  await app.ensureSetting('Negative stock allowed = No', { optionalEnv: true, note: 'Precondition: Negative stock allowed = No' });
+  await app.ensureSetting('Stock Negative allowed = No', { optionalEnv: true, note: 'Precondition: Negative stock allowed = No' });
 });
