@@ -26,8 +26,8 @@ test('Studio tool: prepare this login for the QA scripts', async ({ app }) => {
   // branches: made as branches of `parent` (the plan's organisation limit), limit: MargBooks' words for it, trial: its
   // banner when the plan or trial is over (the Studio shows all of it before a run: companies.readiness)
   const res: { companies: string[]; have: string[]; created: string[]; failed: Record<string, string>; blocked: string; url: string;
-    branches: string[]; parent: string; limit: string; trial: string; want: string[] } =
-    { companies: [], have: [], created: [], failed: {}, blocked: '', url: settings.BASE_URL, branches: [], parent: '', limit: '', trial: '', want };
+    branches: string[]; parent: string; limit: string; trial: string; want: string[]; stopped: string } =
+    { companies: [], have: [], created: [], failed: {}, blocked: '', url: settings.BASE_URL, branches: [], parent: '', limit: '', trial: '', want, stopped: '' };
   const save = () => fs.writeFileSync(path.join(out, 'prepare.json'), JSON.stringify(res), 'utf-8');
 
   res.companies = await listCompanies(page);
@@ -44,10 +44,21 @@ test('Studio tool: prepare this login for the QA scripts', async ({ app }) => {
   save();
   const missing = want.filter((n) => !res.companies.includes(n));
   console.log(`  [prepare] ${res.have.length} of ${want.length} QA companies are in this login; ${missing.length} to create`);
+  // 24-Dec-2026 (production, books1): every company save went unanswered for 2 minutes and the job held the login (the
+  // QA's run waited) for 40+ minutes. After 2 failures in a row the rest would fail the same way: stop and say so.
+  let inARow = 0;
   for (const name of missing) {
+    if (inARow >= 2) {
+      res.stopped = `stopped after ${inARow} companies in a row could not be created (last: ${Object.values(res.failed).slice(-1)[0] || '?'}); ` +
+        `not tried: ${missing.filter((n) => !res.created.includes(n) && !(n in res.failed)).join(', ')}`;
+      save();
+      console.log(`  [prepare] ${res.stopped}`);
+      break;
+    }
     try {
       const made = await createQaCompany(page, name, (m) => console.log(m));
       res.created.push(name);
+      inARow = 0;
       if (made.asBranch) {
         res.branches.push(name);
         res.parent = made.parent;
@@ -62,6 +73,7 @@ test('Studio tool: prepare this login for the QA scripts', async ({ app }) => {
         break;
       }
       res.failed[name] = why;
+      inARow += 1;
       console.log(`  [prepare] ${name} could not be created: ${why}`);
     }
     save();

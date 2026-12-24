@@ -12,6 +12,8 @@ import { DataPlanBox, IssueList, dataPlan, readiness, readinessLine } from '../r
 export type RunStatus = {
   state?: string; title?: string; total?: number; done?: number; seconds?: number; waited?: number; waiting?: string
   phase?: string; note?: string; stopping?: boolean; log?: string; shot_n?: number
+  // what a waiting run waits for (another job with the same MargBooks login / company) and what stopping that does
+  blocker?: Blocker | null
   current?: { id: string; name: string } | null
   steps?: { text: string; status?: string; secs?: number | string | null; why?: string }[]
   results?: RunResult[]
@@ -19,6 +21,7 @@ export type RunStatus = {
   // test data checked / created before the first test (backend testdata.py)
   data?: { company: string; want: string[]; have: string[]; created: string[]; failed: Record<string, string>; state: string }[]
 }
+export type Blocker = { id: string; kind: string; tool?: string; what: string; stop: string; mine: boolean; since?: number }
 export type ScriptStatus = {
   state?: string; steps?: { text: string; status?: string; secs?: number | string | null; error?: string }[]; shot?: string; waiting?: string
   elapsed?: number; secs?: number; summary?: string; run_id?: string; explain?: Explain; hint?: string; log?: string
@@ -42,6 +45,7 @@ export type RunView = {
   steps: StepLine[]; stepsScroll: boolean
   settingsLive: SettingEvent[] | null
   fail: FailBox | null
+  blocker?: Blocker | null
 }
 export type RunOpts = { video: boolean; shots: boolean; bugpack: boolean; stop_first: boolean }
 type State = {
@@ -107,6 +111,7 @@ function renderRun(d: RunStatus, withVideo: boolean) {
         : 'All steps are done. Saving the video and the bug pack (trace)… this can take a minute on a busy server.')
         : note
     : null
+  p.blocker = waiting && live && d.blocker ? d.blocker : null
   p.time = waiting && !((d.seconds || 0) > 0) ? '' : d.seconds != null ? Number(d.seconds).toFixed(1) + ' s' + ((d.waited || 0) >= 1 ? ` (waited ${Math.round(d.waited || 0)} s)` : '') : ''
   p.stopShown = live
   p.stopDisabled = !!d.stopping
@@ -213,6 +218,31 @@ export async function runTests(ids: string[], who: string, sure = false, ready =
     return
   }
   return followRun(r.run_id, body.video)
+}
+
+/** Run screen, a waiting run: stop the job it waits for (the QA's own other run, or Prepare login). */
+export async function stopBlocker(): Promise<void> {
+  const b = S.view.blocker
+  if (!S.rid || !b) return
+  modal({
+    title: 'Stop it and start my run?',
+    body: (
+      <div id="stopBlockerBox">
+        <p style={{ marginTop: 0 }}><b>Running now:</b> {b.what}</p>
+        <p><b>What stopping it does:</b> {b.stop}</p>
+      </div>
+    ),
+    buttons: [{ label: 'Cancel' }, {
+      label: 'Stop it', cls: 'r', fn: async () => {
+        try {
+          const r = await api<{ stopped: string; note: string }>('api/run/stop-blocker', { id: S.rid })
+          toast(r.stopped ? `Stopped: ${r.stopped} Your run starts as soon as it has ended.` : r.note)
+        } catch (e) {
+          toast((e as Error).message)
+        }
+      },
+    }],
+  })
 }
 
 export function followRun(rid: string, video: boolean): Promise<void> {

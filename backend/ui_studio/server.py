@@ -497,6 +497,18 @@ def stop_run(b: dict) -> dict:
     return executor.stop_run(rid, (me() or {}).get("username", ""))
 
 
+def stop_blocker(b: dict) -> dict:
+    """Run screen, a run waiting for the QA's own MargBooks login: stop the job it waits for (their own other run, or
+    the Prepare login that started by itself). Another user's job only by an admin."""
+    rid = _str(b, "id")
+    _mine(rid)
+    u = me() or {}
+    try:
+        return executor.stop_blocker(rid, u.get("username", ""), admin=u.get("role") == "admin")
+    except PermissionError as e:
+        raise Denied(str(e))
+
+
 def admin_test_login(b=None) -> dict:
     """Settings > Test login with the shared environment login: waits, like a run, while a run uses the same
     MargBooks user (a second login of one user logs the first one out)."""
@@ -979,6 +991,7 @@ POST = {
         "stop_first": b.get("stop_first", False)}, _author(b, "who"), owner=_owner())},
     "/api/run/stop": stop_run,
     "/api/run/data-plan": run_data_plan,
+    "/api/run/stop-blocker": stop_blocker,
     # accounts
     "/api/me/margbooks": my_margbooks,
     "/api/auth/invite": lambda b: {"email": accounts.invite_user(_str(b, "token")) or ""},

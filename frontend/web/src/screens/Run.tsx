@@ -12,7 +12,7 @@ import { openRun } from './run/openRun'
 import { PAGE_SIZES, Pager, pageOf, pageSize, setPageSize } from './run/pager'
 import { KnownTag, loadKnown, SettingsBox } from './run/parts'
 import { reviewerOf, reviewers } from './cases/util'
-import { followScript, getRun, resumeRun, runTests, setRun, stopRunNow, useRunStore, type RunOpts } from './run/runStore'
+import { followScript, getRun, resumeRun, runTests, setRun, stopBlocker, stopRunNow, useRunStore, type RunOpts } from './run/runStore'
 
 // only: Run these from Test cases: exactly these ticked (earlier ticks cleared), all modules; rev: its Reviewed by filter
 type RunPayload = { select?: string[]; only?: boolean; rev?: string; run?: string[]; script?: { job: string; node: string } } | null
@@ -241,6 +241,15 @@ export default function Run() {
             <button className="btn sm" id="btnStopRun" hidden={!v.stopShown} disabled={v.stopDisabled} onClick={stopRun}>■ Stop run</button>
           </div>
           <p className="hint" id="runWait" hidden={v.wait == null} style={{ margin: '6px 0 0', color: 'var(--warn)' }}>{v.wait || ''}</p>
+          {v.blocker ? (
+            <div id="runBlocker" className="hint" style={{ margin: '6px 0 0', padding: 8, border: '1px solid var(--warn)', borderRadius: 6 }}>
+              <div><b>It waits for:</b> {v.blocker.what}{v.blocker.since ? ` (running ${Math.max(1, Math.round(v.blocker.since / 60))} min)` : ''}</div>
+              <div style={{ marginTop: 4 }}><b>If you stop it:</b> {v.blocker.stop}</div>
+              {v.blocker.mine
+                ? <button className="btn sm r" id="btnStopBlocker" style={{ marginTop: 6 }} onClick={() => void stopBlocker()}>■ Stop it and start my run</button>
+                : <div style={{ marginTop: 4 }}>It belongs to another Studio user: they (or an admin) can stop it.</div>}
+            </div>
+          ) : null}
           <div className="prog" style={{ marginTop: 8 }}><i id="prog" style={{ width: v.prog + '%', background: v.progBad ? 'var(--bad, #c0392b)' : undefined }}></i></div>
           <div className="screen">
             <div className="bar"><i></i><i></i><i></i><span id="scrUrl">{String(st.env?.app_url || '').replace(/^https?:\/\//, '') || '—'}</span></div>
