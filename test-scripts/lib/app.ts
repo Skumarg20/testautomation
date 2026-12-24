@@ -168,6 +168,13 @@ export class App {
     return this.failure;
   }
 
+  /** Studio tools only (prepareData): one record could not be made, go on with the next one. Never in a test case. */
+  forgetFailure(): void {
+    this.failure = null;
+    this.raised = false;
+    this.cleanupStopped = false;
+  }
+
   private say(line: string): void {
     this.log.push(line);
     console.log(line);

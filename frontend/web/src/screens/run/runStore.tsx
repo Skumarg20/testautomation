@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
 import { api, enc, poller, url } from '../../lib/api'
 import { modal, toast } from '../../lib/ui'
 import type { RunResult, SettingEvent, Explain } from './parts'
-import { IssueList, readiness, readinessLine } from '../readiness'
+import { DataPlanBox, IssueList, dataPlan, readiness, readinessLine } from '../readiness'
 
 export type RunStatus = {
   state?: string; title?: string; total?: number; done?: number; seconds?: number; waited?: number; waiting?: string
@@ -16,6 +16,8 @@ export type RunStatus = {
   steps?: { text: string; status?: string; secs?: number | string | null; why?: string }[]
   results?: RunResult[]
   settings_live?: SettingEvent[]
+  // test data checked / created before the first test (backend testdata.py)
+  data?: { company: string; want: string[]; have: string[]; created: string[]; failed: Record<string, string>; state: string }[]
 }
 export type ScriptStatus = {
   state?: string; steps?: { text: string; status?: string; secs?: number | string | null; error?: string }[]; shot?: string; waiting?: string
@@ -76,6 +78,7 @@ let stopPoll: (() => void) | null = null
 let lastLog: string | null = null
 let lastShot = 0
 let seenSettings = 0
+let seenData = new Set<string>()
 
 /* the run's own log: every line the runner writes */
 function logOf(text: string | undefined): RunView['log'] | null {
@@ -132,6 +135,11 @@ function renderRun(d: RunStatus, withVideo: boolean) {
   ev.slice(seenSettings).forEach((e) => toast(`⚙ Setting changed in ${e.company || 'the company'}: ${e.label}: ${e.from || '—'} → ${e.to || '—'} (checked on the server)`))
   seenSettings = ev.length
   p.settingsLive = ev
+  // test data made before the tests: a toast for each record created, or that could not be created
+  for (const e of d.data || []) {
+    for (const n of e.created || []) if (!seenData.has('c' + e.company + n)) { seenData.add('c' + e.company + n); toast(`🧪 Test data created in ${e.company}: ${n}`) }
+    for (const [n, why] of Object.entries(e.failed || {})) if (!seenData.has('f' + e.company + n)) { seenData.add('f' + e.company + n); toast(`⚠ Test data ${n} could not be created in ${e.company}: ${why}. Tests that use it may fail.`) }
+  }
   setRun({ view: { ...v, ...p } })
 }
 
@@ -143,9 +151,11 @@ const seenReady = new Set<string>()
  *  MargBooks login and what would stop the tests (readiness.tsx); `ready`: that question was answered. */
 export async function runTests(ids: string[], who: string, sure = false, ready = false): Promise<void> {
   if (!ready && ids.length && !S.running) {
-    const r = await readiness()
+    const [r, dp] = await Promise.all([readiness(), dataPlan(ids)])
     const key = `${r.state}|${r.at || ''}`
-    if (r.state !== 'ready' && !((r.state === 'attention' || r.state === 'not_checked') && seenReady.has(key))) {
+    const tell = r.state !== 'ready' && !((r.state === 'attention' || r.state === 'not_checked') && seenReady.has(key))
+    // test data still to check or create is always said first (it is listed only until it is confirmed for the login)
+    if (tell || dp.records) {
       seenReady.add(key)
       const go = () => runTests(ids, who, sure, true)
       const prepFirst = async () => {
@@ -168,6 +178,7 @@ export async function runTests(ids: string[], who: string, sure = false, ready =
           <div id="readyBox" data-state={r.state}>
             <p style={{ marginTop: 0 }}>{readinessLine(r)}</p>
             <IssueList issues={r.issues} />
+            <DataPlanBox d={dp} />
             {r.state === 'blocked' ? <p className="hint">Runs started anyway stop at the first step that needs it (Blocked, not failed).</p> : null}
           </div>
         ),
@@ -209,6 +220,7 @@ export function followRun(rid: string, video: boolean): Promise<void> {
   lastLog = null
   lastShot = 0
   seenSettings = 0
+  seenData = new Set()
   try {
     sessionStorage.setItem('ts.followRun', rid)
   } catch {

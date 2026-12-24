@@ -563,6 +563,22 @@ def my_margbooks_readiness(q=None) -> dict:
     return {**companies.readiness(res, preparing=bool(going)), "job": going, "at": res.get("at")}
 
 
+def run_data_plan(b: dict) -> dict:
+    """Before a run: the QA test data these tests use that is checked, and created when missing, before the first test
+    starts (testdata.py), per company, and about how long it takes. The Run screen tells the tester first."""
+    from ui_studio import testdata, tests
+    try:
+        o = _owner()
+    except Bad:
+        o = None
+    ids = [str(x) for x in (b.get("ids") or [])][:2000]
+    try:
+        cases = tests.load_cases(ids)
+    except Exception:  # noqa: BLE001
+        cases = []
+    return testdata.summary(o, cases)
+
+
 def my_margbooks_reveal(b=None) -> dict:
     """The logged-in person's OWN saved MargBooks password, when they press Show on Settings > My MargBooks login.
     Never anyone else's (no user is named: it is always the session's own), and every look is in the activity log."""
@@ -962,6 +978,7 @@ POST = {
         "video": b.get("video", True), "shots": b.get("shots", True), "bugpack": b.get("bugpack", True),
         "stop_first": b.get("stop_first", False)}, _author(b, "who"), owner=_owner())},
     "/api/run/stop": stop_run,
+    "/api/run/data-plan": run_data_plan,
     # accounts
     "/api/me/margbooks": my_margbooks,
     "/api/auth/invite": lambda b: {"email": accounts.invite_user(_str(b, "token")) or ""},
