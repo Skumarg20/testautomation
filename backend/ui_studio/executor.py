@@ -1915,6 +1915,15 @@ def _run_thread(rid: str, play=None):
                       + ", ".join(c.get("display_id") or c["id"] for c in cases))
         job.update(state="running", total=len(cases))
         shown = {"ci": -1}
+        # the QA data these tests use is checked, and what is missing created, BEFORE the first test (testdata.py)
+        try:
+            from ui_studio import testdata
+            testdata.prepare_for_run(job, cases, lambda m: _run_log(job, m), stop)
+        except Stopped:
+            pass                                  # the loop below sees the stop and ends the run as stopped
+        except Exception as e:  # noqa: BLE001
+            _log(job, f"Test data: the check could not run ({str(e)[:200]}); the tests run with the data that is there")
+            _dev_log(job, traceback.format_exc()[-900:])
 
         def on_step(ci, si, status, secs, shot):
             if shown["ci"] != ci:
@@ -1949,6 +1958,13 @@ def _run_thread(rid: str, play=None):
             saved.add(ci)
             c = cases[ci]
             note_company(job, c, res)
+            if res.get("outcome") == "failed" and job.get("data") is not None:
+                try:
+                    from ui_studio import testdata
+                    testdata.after_failure(job, c, str(res.get("error") or ""))
+                    res["error"] = testdata.explain_failure(job, c, str(res.get("error") or ""))
+                except Exception:  # noqa: BLE001
+                    pass
             n = len(c["steps"])
             if shown["ci"] == ci:
                 for ob in res.get("optional_skipped") or []:         # the live list shows why it was skipped
@@ -2213,6 +2229,8 @@ def run_status(rid: str) -> dict:
     out["stopping"] = bool(j.get("_stop") and j["_stop"].is_set() and j.get("state") in ("queued", "running"))
     out["note"] = j.get("note", "") if j.get("state") == "running" else ""   # what happens while no step runs
     out["settings_live"] = j.get("settings_live", [])     # Control Room settings changed so far (live)
+    out["data"] = [{k: e.get(k) for k in ("company", "want", "have", "created", "failed", "state")}
+                   for e in j.get("data") or []]          # test data checked / created before the tests
     return out
 
 

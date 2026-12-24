@@ -42,3 +42,34 @@ export function readinessLine(r: Readiness): string {
     default: return 'Your MargBooks login is ready.'
   }
 }
+
+/* Test data first (24-Dec-2026): the QA data the chosen tests use (items, parties, suppliers, banks of
+   test-scripts/lib/qa_data.json) that is checked, and created when missing, before the first test starts
+   (backend testdata.py via /api/run/data-plan). Records already confirmed for the login are not listed. */
+export type DataPlan = { plan: Record<string, string[]>; records: number; minutes: number }
+
+export async function dataPlan(ids: string[]): Promise<DataPlan> {
+  try {
+    return await api<DataPlan>('api/run/data-plan', { ids })
+  } catch {
+    return { plan: {}, records: 0, minutes: 0 } // an older server: nothing to say
+  }
+}
+
+export function DataPlanBox({ d }: { d: DataPlan }) {
+  if (!d.records) return null
+  return (
+    <div id="dataPlan" style={{ margin: '8px 0' }}>
+      <b>{`ℹ First, the test data these tests use is checked and created (${d.records} record${d.records === 1 ? '' : 's'})`}</b>
+      <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+        {Object.entries(d.plan).map(([co, names]) => (
+          <li key={co} className="hint"><b>{co}</b>: {names.join(', ')}</li>
+        ))}
+      </ul>
+      <div className="hint">
+        {`What is already there is kept; what is missing is created (QA_ items with their tax and stock, parties, suppliers, banks). ` +
+          `This happens once for your login and takes up to about ${d.minutes} minute${d.minutes === 1 ? '' : 's'}; the Run screen shows each record as it is made, then your tests start.`}
+      </div>
+    </div>
+  )
+}
