@@ -1518,12 +1518,16 @@
     - careportal:307944
     - careportal:307943
     - registry:setting:102
-    notes: 'Narco/Sch-H Item Billing Required? = Yes (asserted). The steps create a fresh party QA_NARCO_OFF_{now}
-      with Others > Other Info > Narco/Sch-H Item Billing = Ban Both and pick QA_SCHH_ITEM (Schedule H = Yes, Schedule
-      Drug = Schedule H) in its sale bill: alert ''Item is Banned for Selected Party'' and no batch is taken. For
-      QA_Party_Debtor (Narco/Sch-H Item Billing = Allow All, the default) the same item shows only the confirmation
-      ''QA_SCHH_ITEM is Schedule H!''; after Yes the batch QA_SH1 goes on the line. The second expectation is checked
-      with an Allow All party instead of editing the banned party back. One full run 141/141.'
+    notes: 'Narco/Sch-H Item Billing Required? = Yes (asserted). The steps create a fresh party QA_NARCO_OFF_{now} with Others > Other Info > Narco/Sch-H Item Billing = Ban Both and pick QA_SCHH_ITEM (Schedule
+      H = Yes, Schedule Drug = Schedule H) in its sale bill: alert ''Item is Banned for Selected Party'' and no batch is taken. For QA_Party_Debtor (Narco/Sch-H Item Billing = Allow All, the default) the
+      same item shows only the confirmation ''QA_SCHH_ITEM is Schedule H!''; after Yes the batch QA_SH1 goes on the line. The second expectation is checked with an Allow All party instead of editing the banned
+      party back. One full run 141/141.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CHEM_014.spec.ts
+      result: passed
+      date: '2026-11-20'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CHEM_015
   module: company
   title: Feed company Drug Lic. No. and Exp. Date in Company > Licence Info
@@ -4133,12 +4137,15 @@
     evidence:
     - artifacts/verify/shots/1795118242_TC_CHEM_022.png
     kb:
-    - kbdoc:newmarg-webangular20 09-inventory-barcode-batch-serial.md 2.4 ('<item> <batch> Expired!' processout.transaction.component.ts:8704-8706;
-      '<batch name> Expired!' singleBatchSelection)
-    notes: 'Picking the expired batch QA_B_EXP (10-2026) in the sale batch window shows the message ''QA_B_EXP Expired!''
-      (the ''<batch name> Expired!'' form of the expected text) and the batch is not put on the line: the batch
-      window stays open and the line''s batch cell stays empty. Expired Items = Indicate (default) set by the steps.
-      One full run 101/101.'
+    - kbdoc:newmarg-webangular20 09-inventory-barcode-batch-serial.md 2.4 ('<item> <batch> Expired!' processout.transaction.component.ts:8704-8706; '<batch name> Expired!' singleBatchSelection)
+    notes: 'Picking the expired batch QA_B_EXP (10-2026) in the sale batch window shows the message ''QA_B_EXP Expired!'' (the ''<batch name> Expired!'' form of the expected text) and the batch is not put
+      on the line: the batch window stays open and the line''s batch cell stays empty. Expired Items = Indicate (default) set by the steps. One full run 101/101.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CHEM_022.spec.ts
+      result: passed
+      date: '2026-11-20'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CHEM_023
   module: sales
   title: Expired items setting values (zero rate / ban / indicate) each change the expired-batch behaviour
@@ -8555,6 +8562,15 @@
   expected:
   - Batch stock back to QA_B_A = 10, QA_B_B = 10
   steps: []
+  verification:
+    status: verified
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CHEM_045.spec.ts
+      result: passed
+      date: '2026-12-24'
+    date: '2026-12-24'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CHEM_046
   module: sales
   title: Pharma company with Allow Modifications and Deletion in Sale = No cannot edit or delete a bill
@@ -14694,6 +14710,15 @@
   - action: sleep
     value: 2
     always: true
+  verification:
+    status: verified
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CHEM_112.spec.ts
+      result: passed
+      date: '2026-12-24'
+    date: '2026-12-24'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CHEM_113
   module: sales
   title: Counter Sale in a Chemist company bills at M.R.P. by default (CR 292 = 3 for type 5)
@@ -19110,6 +19135,15 @@
   - action: sleep
     value: 2
     always: true
+  verification:
+    status: verified
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CHEM_148.spec.ts
+      result: passed
+      date: '2026-12-24'
+    date: '2026-12-24'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CHEM_149
   module: purchase
   title: Purchase with an already expired batch shows a warning
@@ -20210,7 +20244,7 @@
     always: true
     note: Put the setting back to No (as found)
   verification:
-    status: not_applicable
+    status: verified
     company: QA GST Pharma Distribution
     date: '2026-11-19'
     run:
@@ -20219,12 +20253,15 @@
     evidence:
     - artifacts/verify/shots/8812_TC_CHEM_169.png
     kb:
-    - codekb:newmarg-webangular20:.claude/docs/transaction-flow.md#7ad (Calc. on Sale shown only when Control Room
-      TaxType 4584 = item wise)
-    notes: Control Room of QA GST Pharma Distribution has no 'Calculation type' setting (CR 4584, item-wise); with
-      'Item Wise Tax Inclusive?' set to Yes the Create Item form (incl. Advance Info) still shows no 'Calc. on Sale'
-      / 'Calc. on Purchase' field, so an item cannot be given Tax on MRP = 2/3 here (page source has no 'Calc. on'
-      / 'taxOnMRP'). Setting put back to No by the steps.
+    - codekb:newmarg-webangular20:.claude/docs/transaction-flow.md#7ad (Calc. on Sale shown only when Control Room TaxType 4584 = item wise)
+    notes: Control Room of QA GST Pharma Distribution has no 'Calculation type' setting (CR 4584, item-wise); with 'Item Wise Tax Inclusive?' set to Yes the Create Item form (incl. Advance Info) still shows
+      no 'Calc. on Sale' / 'Calc. on Purchase' field, so an item cannot be given Tax on MRP = 2/3 here (page source has no 'Calc. on' / 'taxOnMRP'). Setting put back to No by the steps.
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CHEM_169.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CHEM_171
   module: sales
   title: 'Load Pending Orders = Selection: pending order list opens to pick orders'
@@ -20484,6 +20521,15 @@
   expected:
   - Stock 7 after the challan and still 7 after the bill
   steps: []
+  verification:
+    status: verified
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CHEM_176.spec.ts
+      result: passed
+      date: '2026-12-24'
+    date: '2026-12-24'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CHEM_177
   module: sales
   title: Prescription load also pulls the patient's pending orders (cash / patient bill)

@@ -846,11 +846,15 @@
     - artifacts/verify/shots/1795119514_TC_CPUR_004.png
     kb:
     - jira:MBC-12557
-    notes: 'The steps save a purchase for QA_Supplier with a unique Invoice No., then start a new purchase bill
-      for the same supplier and type the same number: on Enter the app at once shows ''<no.>Already Exists ForPurchaseBill''
-      and the cursor stays on Invoice No., so the duplicate cannot go on (MBC-12557: alert when the number is entered,
-      not only at save). Only the wording differs from the case (''Bill No already exists''), so the expected text
-      is corrected. Each run saves one purchase (1 x QA_Item_GST12).'
+    notes: 'The steps save a purchase for QA_Supplier with a unique Invoice No., then start a new purchase bill for the same supplier and type the same number: on Enter the app at once shows ''<no.>Already
+      Exists ForPurchaseBill'' and the cursor stays on Invoice No., so the duplicate cannot go on (MBC-12557: alert when the number is entered, not only at save). Only the wording differs from the case (''Bill
+      No already exists''), so the expected text is corrected. Each run saves one purchase (1 x QA_Item_GST12).'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_004.spec.ts
+      result: passed
+      date: '2026-11-20'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_005
   module: purchase
   title: Same Invoice No. for a different supplier is accepted
@@ -2108,10 +2112,14 @@
     kb:
     - codekb:registry:setting:4201
     - codekb md sales-purchase/13 section 2.2 (purchase backDate reads 4201 == F; alert Back Date Billing Not Allowed)
-    notes: 'With Purchase BackDate BIlling = No (already No), entering yesterday as the purchase entry date and
-      pressing Enter shows ''Back Date Billing Not Allowed'' and the cursor stays on the date: no supplier can be
-      picked, so nothing can be saved. The app blocks at the date field, not only at Save. Same script also checks
-      the future date (TC_CPUR_011).'
+    notes: 'With Purchase BackDate BIlling = No (already No), entering yesterday as the purchase entry date and pressing Enter shows ''Back Date Billing Not Allowed'' and the cursor stays on the date: no
+      supplier can be picked, so nothing can be saved. The app blocks at the date field, not only at Save. Same script also checks the future date (TC_CPUR_011).'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_008.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_009
   module: purchase
   title: '''Purchase BackDate BIlling'' = Yes allows a back-dated purchase bill'
@@ -2415,10 +2423,15 @@
     - artifacts/verify/shots/1795124036_TC_CPUR_009.png
     kb:
     - careportal:308483#0
-    notes: Steps set Control Room 'Purchase BackDate BIlling' = Yes (it was No), create a QA_Supplier purchase (random
-      QA_B#### invoice, 2 x QA_Item_GST5) with Entry Date = yesterday (field accepts it), save it, and find it in
-      the Purchase Bill List with period 'Yesterday'. With the setting Yes, a new purchase opens with the cursor
-      on Entry Date. Clean-up puts the setting back to No (always step); it was No at the end.
+    notes: Steps set Control Room 'Purchase BackDate BIlling' = Yes (it was No), create a QA_Supplier purchase (random QA_B#### invoice, 2 x QA_Item_GST5) with Entry Date = yesterday (field accepts it), save
+      it, and find it in the Purchase Bill List with period 'Yesterday'. With the setting Yes, a new purchase opens with the cursor on Entry Date. Clean-up puts the setting back to No (always step); it was
+      No at the end.
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_009.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_010
   module: purchase
   title: Purchase BackDate BIlling default is No for every trade except Billing [General]
@@ -2629,9 +2642,14 @@
     kb:
     - codekb:registry:setting:4514
     - codekb md sales-purchase/02 M12 (alert Future Date Billing Not Allowed)
-    notes: 'With Purchase Future Date Billing = No (already No), entering tomorrow as the purchase entry date and
-      pressing Enter shows ''Future Date Billing Not Allowed'' and the cursor stays on the date: no supplier can
-      be picked, so nothing is saved. Same script also checks the back date (TC_CPUR_008).'
+    notes: 'With Purchase Future Date Billing = No (already No), entering tomorrow as the purchase entry date and pressing Enter shows ''Future Date Billing Not Allowed'' and the cursor stays on the date:
+      no supplier can be picked, so nothing is saved. Same script also checks the back date (TC_CPUR_008).'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_011.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_012
   module: purchase
   title: '''Purchase Future Date Billing'' = Yes allows a future-dated purchase bill'
@@ -6211,8 +6229,13 @@
     kb:
     - careportal:296572#0
     - registry:130
-    notes: 'Mobile Trade purchase (default Exclusive) from local registered QA_Supplier_Reg: QA_Item_GST12 qty 1
-      rate 100: Tax Info CGST 6.00 + SGST 6.00, Invoice Value 112.00 (taxable 100). Not saved.'
+    notes: 'Mobile Trade purchase (default Exclusive) from local registered QA_Supplier_Reg: QA_Item_GST12 qty 1 rate 100: Tax Info CGST 6.00 + SGST 6.00, Invoice Value 112.00 (taxable 100). Not saved.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_026.spec.ts
+      result: passed
+      date: '2026-11-18'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_027
   module: purchase
   title: Ctrl+R switches the calculation type (inclusive / exclusive) during purchase billing
@@ -7046,9 +7069,14 @@
     - artifacts/verify/shots/8812_TC_CPUR_029.png
     kb:
     - jira:MBC-18978
-    notes: 'Purchase (QA_Supplier_Reg, exclusive): QA_Item_GST18 100 then QA_Item_GST5 100: Tax Info CGST 11.50
-      + SGST 11.50 (= 9.00 from 18% + 2.50 from 5%; if the first item''s 18% were applied to both it would be 18.00),
-      Invoice Value 223.00. MBC-18978 not reproduced. Not saved.'
+    notes: 'Purchase (QA_Supplier_Reg, exclusive): QA_Item_GST18 100 then QA_Item_GST5 100: Tax Info CGST 11.50 + SGST 11.50 (= 9.00 from 18% + 2.50 from 5%; if the first item''s 18% were applied to both
+      it would be 18.00), Invoice Value 223.00. MBC-18978 not reproduced. Not saved.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_029.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_030
   module: purchase
   title: '''Free Quantity Required in Purchase'' = Yes shows the Free column; No hides it'
@@ -8766,10 +8794,14 @@
     - artifacts/verify/shots/8812_TC_CPUR_037.png
     kb:
     - careportal:296609
-    notes: 'Purchase bill (QA_Supplier_Reg, local, exclusive), QA_Item_GST12 10 x 100 = 1000: CGST 60/SGST 60 before;
-      Bill Discount 5% gives Bill Disc. Amt. 50, Tax Info CGST 57.00 + SGST 57.00 (114 on 950), Invoice Value 1,064.00,
-      Bill Value 1064. Bill not saved. The Bill Discount field is shown on the purchase bill without changing a
-      setting.'
+    notes: 'Purchase bill (QA_Supplier_Reg, local, exclusive), QA_Item_GST12 10 x 100 = 1000: CGST 60/SGST 60 before; Bill Discount 5% gives Bill Disc. Amt. 50, Tax Info CGST 57.00 + SGST 57.00 (114 on 950),
+      Invoice Value 1,064.00, Bill Value 1064. Bill not saved. The Bill Discount field is shown on the purchase bill without changing a setting.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_037.spec.ts
+      result: passed
+      date: '2026-11-18'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_038
   module: purchase
   title: Setting bill discount % back to 0 while modifying a purchase bill clears the discount amount
@@ -12054,11 +12086,15 @@
     kb:
     - careportal:296616#0
     - e2e_scripts/scenarios/purchase.md
-    notes: 'Purchase bill QAF<run> from QA_Supplier_Reg: QA_Item_GST12 10 x 100 = 1000, CGST 60 + SGST 60; in Additional
-      Details an empty line + Spacebar opens ''Select Expense'' (86 ledgers), ''Freight - Inward'' picked, amount
-      100: Invoice Value 1,220.00 (goods 1000 + tax 120 + freight 100; no GST on the freight line). Saved; the Freight
-      - Inward balance in the Ledger list rose by exactly 100 (debit). The Bill Details window after save appears
-      only sometimes, so its Save is optional.'
+    notes: 'Purchase bill QAF<run> from QA_Supplier_Reg: QA_Item_GST12 10 x 100 = 1000, CGST 60 + SGST 60; in Additional Details an empty line + Spacebar opens ''Select Expense'' (86 ledgers), ''Freight -
+      Inward'' picked, amount 100: Invoice Value 1,220.00 (goods 1000 + tax 120 + freight 100; no GST on the freight line). Saved; the Freight - Inward balance in the Ledger list rose by exactly 100 (debit).
+      The Bill Details window after save appears only sometimes, so its Save is optional.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_054.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_055
   module: purchase
   title: Freight entered as 10% in Additional Details is calculated on the bill
@@ -25853,6 +25889,15 @@
   expected:
   - The converted challan is listed neither in the pending window nor in the Pending Challan report
   steps: []
+  verification:
+    status: verified
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/purchase/TC_CPUR_122.spec.ts
+      result: passed
+      date: '2026-12-24'
+    date: '2026-12-24'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CPUR_123
   module: purchase
   title: '''Load Pending Challan'' = Automatic loads all pending challan items without the picker'

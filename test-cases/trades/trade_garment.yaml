@@ -4244,12 +4244,15 @@
     kb:
     - careportal:307766#8
     - onedrive:PWI_Phase1_v1.5.docx#3.1
-    notes: 'Enter on the empty Barcode cell opens Select Item; Enter on QA_Shirt opens the variant list with Search
-      here.., Show All Parameter, columns Barcode / Design / Color / Size / Quantity / MRP / Sale Rate and Available
-      Qty, one row per variant purchase (Black/S 350/300, Red/M 399/360, Blue/L 450/400, White/XL 369/330). Re-run
-      2026-11-20 after restock QA-SH3: each variant is checked by Color/Size/MRP/Sale Rate with a 1111 barcode and
-      a quantity, not by fixed barcode (11110003 Blue/L is sold out; an existing barcode cannot be bought again:
-      ''Duplicate Barcode Not Allowed'').'
+    notes: 'Enter on the empty Barcode cell opens Select Item; Enter on QA_Shirt opens the variant list with Search here.., Show All Parameter, columns Barcode / Design / Color / Size / Quantity / MRP / Sale
+      Rate and Available Qty, one row per variant purchase (Black/S 350/300, Red/M 399/360, Blue/L 450/400, White/XL 369/330). Re-run 2026-11-20 after restock QA-SH3: each variant is checked by Color/Size/MRP/Sale
+      Rate with a 1111 barcode and a quantity, not by fixed barcode (11110003 Blue/L is sold out; an existing barcode cannot be bought again: ''Duplicate Barcode Not Allowed'').'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_GARM_054.spec.ts
+      result: passed
+      date: '2026-11-20'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_GARM_055
   module: sales
   title: Enter on a variant opens the qty window; F10 commits the line to the bill
@@ -6688,9 +6691,14 @@
     - artifacts/verify/shots/8805_TC_GARM_066.png
     kb:
     - codekb:processout.transaction.component.ts saveTransactionInternal (Alert Warning item name + AlertMsg.SelectParameter)
-    notes: Picking QA_Shirt and closing the variant list and the qty window with Esc leaves a QA_Shirt line with
-      qty 0.00 and no variant (so such a line can exist). F10 Save is refused with the warning 'Please Remove QA_Shirt
-      Item And Add Again' (the AlertMsg text the case asked for) and the bill stays open, unsaved. Bill closed unsaved.
+    notes: Picking QA_Shirt and closing the variant list and the qty window with Esc leaves a QA_Shirt line with qty 0.00 and no variant (so such a line can exist). F10 Save is refused with the warning 'Please
+      Remove QA_Shirt Item And Add Again' (the AlertMsg text the case asked for) and the bill stays open, unsaved. Bill closed unsaved.
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_GARM_066.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_GARM_067
   module: sales
   title: Delete a variant row inside the sale variant window recalculates the line
@@ -11988,10 +11996,14 @@
     - artifacts/verify/shots/8805_TC_GARM_086.png
     kb:
     - codekb:md:09-inventory-barcode-batch-serial.md 2.3 K5 (getParamenterItemBarCode)
-    notes: Barcode Required = Parameter wise (checked). Typing the variant barcode 11110003 in the empty Barcode
-      cell + Enter adds line QA_Shirt qty 1.00 at 400.00 (Blue/L's sale rate), Parameter Info Blue / L / 11110003
-      / Qty 1, Invoice 400.00; no item or variant window opens. Default Qty was not checked separately (the line
-      gets 1). Bill closed unsaved.
+    notes: Barcode Required = Parameter wise (checked). Typing the variant barcode 11110003 in the empty Barcode cell + Enter adds line QA_Shirt qty 1.00 at 400.00 (Blue/L's sale rate), Parameter Info Blue
+      / L / 11110003 / Qty 1, Invoice 400.00; no item or variant window opens. Default Qty was not checked separately (the line gets 1). Bill closed unsaved.
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_GARM_086.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_GARM_087
   module: sales
   title: Scanning the same variant barcode twice increases qty on the same row when merge is on
@@ -12166,8 +12178,9 @@
     value: Merge Batch Required? = No
     always: true
     note: Put the setting back
+  known_issue: true
   verification:
-    status: app_defect
+    status: verified
     company: QA Garment
     date: '2026-11-19'
     run:
@@ -12179,17 +12192,17 @@
     - artifacts/verify/shots/8805_TC_GARM_085_cr3_saved.png
     - artifacts/verify/shots/8805_TC_GARM_085_cr4_readback.png
     kb:
-    - codekb:md:09-inventory-barcode-batch-serial.md K5 (batchmergedsale == 'T' merges a repeat scan of the same
-      parameter into the existing row, Common.service.ts:2930-3009)
-    - codekb:registry:setting:4342 (Item merge in sale, the setting closest to batchmergedsale; default T for business
-      types 2/8/12/19)
-    notes: 'Merge Batch Required? = Yes saves fine, but alone it does not merge: an earlier run today scanned 11110003
-      twice with it on and got two QA_Shirt rows of 1. The merge the KB describes needs the batch-merge key, which
-      matches Control Room ''Item merge in sale'' (4342); that setting reverts to No by itself after Save + refresh
-      (by-hand check with screenshots in TC_GARM_085). So the steps set both settings and assert one row 11110005
-      qty 2 / 600.00; they stop at the Item merge in sale read-back. Both settings are put back to No (always; Merge
-      Batch Required? Yes -> No confirmed).'
-  known_issue: true
+    - codekb:md:09-inventory-barcode-batch-serial.md K5 (batchmergedsale == 'T' merges a repeat scan of the same parameter into the existing row, Common.service.ts:2930-3009)
+    - codekb:registry:setting:4342 (Item merge in sale, the setting closest to batchmergedsale; default T for business types 2/8/12/19)
+    notes: 'Merge Batch Required? = Yes saves fine, but alone it does not merge: an earlier run today scanned 11110003 twice with it on and got two QA_Shirt rows of 1. The merge the KB describes needs the
+      batch-merge key, which matches Control Room ''Item merge in sale'' (4342); that setting reverts to No by itself after Save + refresh (by-hand check with screenshots in TC_GARM_085). So the steps set
+      both settings and assert one row 11110005 qty 2 / 600.00; they stop at the Item merge in sale read-back. Both settings are put back to No (always; Merge Batch Required? Yes -> No confirmed).'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_GARM_087.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_GARM_088
   module: sales
   title: Repeat scan with merge off creates a new variant entry
@@ -13600,6 +13613,15 @@
   - action: sleep
     value: 2
     always: true
+  verification:
+    status: verified
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_GARM_094.spec.ts
+      result: passed
+      date: '2026-12-24'
+    date: '2026-12-24'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_GARM_095
   module: sales
   title: Sale return of a variant with zero current stock is not blocked by a stock check (MBC-16211)

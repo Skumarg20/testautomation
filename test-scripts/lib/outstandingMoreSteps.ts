@@ -185,8 +185,16 @@ export async function advanceReceipt(app: App, party: string, amount: number): P
   // TODO live: the sheet says Reference Type 'Advance'; FE_OS_010 (passed) saves an unselected receipt as advance
   // through the prompt. If the window offers Reference Type 'Advance', choosing it is the same result.
   await os.receiptTo(app, party, amount);
-  const prompt = await os.adjSave(app, 'Yes');
+  let prompt = await os.adjSave(app, 'Yes');
   await app.note('Advance prompt: ' + prompt);
+  if (!prompt.trim()) {
+    // live 23-Dec-2026 (TC_CACC_124, QA GST Billing General): no prompt comes; the app keeps the amount as an advance
+    // itself and writes its advance ref into the Narration ('Adv: AD0052,'). That ref is the evidence of the advance.
+    const narr = (await app.page.locator('textarea:visible').first().inputValue().catch(() => '')).trim();
+    const ref = /Adv:\s*(AD\d+)/i.exec(narr)?.[1];
+    await app.note(`No advance prompt; Narration: "${narr}"`);
+    if (ref) prompt = `Advance ref ${ref} made by the app (Narration "${narr}")`;
+  }
   await os.saveReceipt(app);
   return prompt;
 }

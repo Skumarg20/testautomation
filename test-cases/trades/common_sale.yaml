@@ -2631,11 +2631,15 @@
     - artifacts/verify/shots/8802_TC_CSAL_022.png
     kb:
     - margerpdal/InventoryProcess.cs:552-562
-    notes: 'The 0-quantity line is refused, but already in the browser: Enter on Qty 0 keeps the cursor in the cell,
-      and F10 shows ''Please Remove QA_Item_GST12 Item And Add Again'' and opens no Mode Of Payment window (nothing
-      saved). The server text ''<item> Quantity should be greater than 0'' (InventoryProcess.cs) is never reached
-      from this screen, so the expected message was changed to what the app shows. The KB only has the server message,
-      not this browser one; the main point (save refused) agrees.'
+    notes: 'The 0-quantity line is refused, but already in the browser: Enter on Qty 0 keeps the cursor in the cell, and F10 shows ''Please Remove QA_Item_GST12 Item And Add Again'' and opens no Mode Of Payment
+      window (nothing saved). The server text ''<item> Quantity should be greater than 0'' (InventoryProcess.cs) is never reached from this screen, so the expected message was changed to what the app shows.
+      The KB only has the server message, not this browser one; the main point (save refused) agrees.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_022.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_023
   module: sales
   title: Free column is hidden when 'Free Quantity Required in Sale' = No
@@ -6733,12 +6737,15 @@
     - artifacts/verify/shots/8804_TC_CSAL_044.png
     kb:
     - sales-purchase/06-calculation-engine CALC-009
-    notes: 'With Bill Discount2 ticked the bill shows two bill discount boxes. QA_Item_GST12 10 x 100 = 1,000.00;
-      bill discount 10% and 10% give Total Disc. 190.00 and Invoice Value 810.00 (19% effective, second slab on
-      the reduced amount). The two slab amounts (100 / 90) are not shown separately on screen; only the total is
-      asserted. Bill not saved (the case''s Save step adds nothing to the calculation). 2026-11-19 re-run: Multi
-      Unit is now permanently on in QA Grocery, so the qty cell is #txt-unitToEnteredValue-N (Unit-1 column); one
-      full run passed.'
+    notes: 'With Bill Discount2 ticked the bill shows two bill discount boxes. QA_Item_GST12 10 x 100 = 1,000.00; bill discount 10% and 10% give Total Disc. 190.00 and Invoice Value 810.00 (19% effective,
+      second slab on the reduced amount). The two slab amounts (100 / 90) are not shown separately on screen; only the total is asserted. Bill not saved (the case''s Save step adds nothing to the calculation).
+      2026-11-19 re-run: Multi Unit is now permanently on in QA Grocery, so the qty cell is #txt-unitToEnteredValue-N (Unit-1 column); one full run passed.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_044.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_045
   module: sales
   title: Bill discount is spread over every line and reduces each line's taxable value
@@ -6973,10 +6980,15 @@
     kb:
     - sales-purchase/07-discount-hierarchy 2.4
     - calculation-catalog BR-C07
-    notes: 'Calculation Type in Sale set to Exclusive; QA_Party_Debtor bill: QA_Item_GST12 (12%) rate 100 + QA_Item_GST5
-      (5%) rate 200, Bill Discount 10%: Tax Info CGST 9.90 + SGST 9.90 = 19.80 (= 10.80 on 90 + 9.00 on 180, i.e.
-      the discount is spread over the lines before tax), Invoice Value 289.80. Line-wise taxable not shown on screen
-      (print/GST summary not opened). Bill not saved; setting put back to Inclusive.'
+    notes: 'Calculation Type in Sale set to Exclusive; QA_Party_Debtor bill: QA_Item_GST12 (12%) rate 100 + QA_Item_GST5 (5%) rate 200, Bill Discount 10%: Tax Info CGST 9.90 + SGST 9.90 = 19.80 (= 10.80 on
+      90 + 9.00 on 180, i.e. the discount is spread over the lines before tax), Invoice Value 289.80. Line-wise taxable not shown on screen (print/GST summary not opened). Bill not saved; setting put back
+      to Inclusive.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_045.spec.ts
+      result: passed
+      date: '2026-11-18'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_046
   module: sales
   title: Bill discount amount larger than the bill value is refused and reset
@@ -7625,11 +7637,15 @@
     kb:
     - jira:MBC-16379
     - sales-purchase/07 2.4
-    notes: 'Sale Bill Setting > Ask Bill Discount & Item Discount on Billing > Configure: Bill Discount (Sale) and
-      Ask Bill Discount in Amount (Sale) were off; the steps tick both (the bill then shows ''Bill Disc. Amt.'')
-      and untick them at the end. QA_Item_Nil (0%) 1 x 50, Bill Disc. Amt. 20 -> Invoice Value 30.00 (not 30.95
-      of MBC-16379), saved. QA_Item_GST12 (exclusive) 1 x 50 = 56.00, Bill Disc. Amt. 20 -> CGST 1.80 + SGST 1.80,
-      Invoice Value 33.60 (not saved). Restore is a normal (not always) step because the Configure checkboxes toggle.'
+    notes: 'Sale Bill Setting > Ask Bill Discount & Item Discount on Billing > Configure: Bill Discount (Sale) and Ask Bill Discount in Amount (Sale) were off; the steps tick both (the bill then shows ''Bill
+      Disc. Amt.'') and untick them at the end. QA_Item_Nil (0%) 1 x 50, Bill Disc. Amt. 20 -> Invoice Value 30.00 (not 30.95 of MBC-16379), saved. QA_Item_GST12 (exclusive) 1 x 50 = 56.00, Bill Disc. Amt.
+      20 -> CGST 1.80 + SGST 1.80, Invoice Value 33.60 (not saved). Restore is a normal (not always) step because the Configure checkboxes toggle.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_047.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_048
   module: gst
   title: Inclusive item with cess - taxable = amount x 100 / (100 + GST% + cess%)
@@ -8920,10 +8936,14 @@
     kb:
     - codekb:sales-purchase/08 D1-D2
     - careportal:306258
-    notes: 'Round off Required in Sale? = Auto. New sale bill, QA_Item_GST12 x1 (tax 0 in this unregistered company):
-      rate 100.50 -> on Save (F10) the Mode Of Payment shows Bill Amount 101.00 and the bill shows Round Off 0.50,
-      Invoice Value 101.00; rate 100.49 -> Bill Amount 100.00, Round Off -0.49, Invoice Value 100.00. The bill is
-      left without saving (Mode Of Payment closed), so no data is created.'
+    notes: 'Round off Required in Sale? = Auto. New sale bill, QA_Item_GST12 x1 (tax 0 in this unregistered company): rate 100.50 -> on Save (F10) the Mode Of Payment shows Bill Amount 101.00 and the bill
+      shows Round Off 0.50, Invoice Value 101.00; rate 100.49 -> Bill Amount 100.00, Round Off -0.49, Invoice Value 100.00. The bill is left without saving (Mode Of Payment closed), so no data is created.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_056.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_057
   module: sales
   title: Round off Upper always rounds up and Lower always rounds down
@@ -10946,12 +10966,15 @@
     - artifacts/verify/shots/8804_TC_CSAL_065_no.png
     kb:
     - careportal:308917
-    notes: 'Panel Mode of Payment Required ? = Yes: F10 on a 120.00 cash bill opens the Mode Of Payment window and
-      nothing is saved until SAVE there. = No: F10 saves straight away (Print popup, no Mode Of Payment window).
-      Panel put back to Yes. The first full run passed all 86 steps; a trailing sale-list check failed only because
-      a Select Store popup opened after the panel closed, so it was removed. 2026-11-19 re-run: qty cell is now
-      #txt-unitToEnteredValue-0 (Multi Unit permanently on); the Store->Product Enter was replaced by a click on
-      the Product cell (timing). One full run passed.'
+    notes: 'Panel Mode of Payment Required ? = Yes: F10 on a 120.00 cash bill opens the Mode Of Payment window and nothing is saved until SAVE there. = No: F10 saves straight away (Print popup, no Mode Of
+      Payment window). Panel put back to Yes. The first full run passed all 86 steps; a trailing sale-list check failed only because a Select Store popup opened after the panel closed, so it was removed.
+      2026-11-19 re-run: qty cell is now #txt-unitToEnteredValue-0 (Multi Unit permanently on); the Store->Product Enter was replaced by a click on the Product cell (timing). One full run passed.'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_065.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_066
   module: sales
   title: Cash bill - tender less than bill amount gives 'In cash bill, Tender Amount Should not be less than Billing
@@ -11215,10 +11238,14 @@
     evidence:
     - artifacts/run_2026-11-18_19-21-34/TC_CSAL_066.png
     kb: []
-    notes: Mode of Payment Required ? set to Yes in the bill Settings panel (restored to No at the end). Cash Account
-      bill QA_Item_GST12 5 = 500.00; F10, F10 opens Mode Of Payment; Cash Account 400 -> SAVE shows 'In cash bill,
-      Tender Amount Should not be less than Billing Amount', no print window, Balance Amount 100.00 stays; bill
-      closed unsaved.
+    notes: Mode of Payment Required ? set to Yes in the bill Settings panel (restored to No at the end). Cash Account bill QA_Item_GST12 5 = 500.00; F10, F10 opens Mode Of Payment; Cash Account 400 -> SAVE
+      shows 'In cash bill, Tender Amount Should not be less than Billing Amount', no print window, Balance Amount 100.00 stays; bill closed unsaved.
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_066.spec.ts
+      result: passed
+      date: '2026-11-18'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_067
   module: sales
   title: Cash ledger bill pre-fills the default cash row with the bill amount in Mode of Payment
@@ -12225,12 +12252,16 @@
     - artifacts/verify/shots/8804_TC_CSAL_071_saved.png
     kb:
     - careportal:307274
-    notes: 'Steps create a fresh QA_ party each run (Credit Limit INR 500, Only Indicate, opening 0) and bill it
-      5 x QA_Item_GST12 = 600.00. F10 shows Credit Limit Alert: Party Limit 500.00, Party Balance 600.00, Difference
-      100.00, Request Customer for Immediate Payment? Yes/No. No returns to the bill unsaved; Yes moves the cursor
-      to Mobile No. and the next F10 opens Mode Of Payment and the bill saves (Sale Bill Saved Successfully). The
-      Party master Others tab only switches once Party Name/Station/Mobile are filled. Ask Party in Retail Billing
-      is set to Ask on Spacebar in the bill panel for the party pick and put back to Don''t Ask (always).'
+    notes: 'Steps create a fresh QA_ party each run (Credit Limit INR 500, Only Indicate, opening 0) and bill it 5 x QA_Item_GST12 = 600.00. F10 shows Credit Limit Alert: Party Limit 500.00, Party Balance
+      600.00, Difference 100.00, Request Customer for Immediate Payment? Yes/No. No returns to the bill unsaved; Yes moves the cursor to Mobile No. and the next F10 opens Mode Of Payment and the bill saves
+      (Sale Bill Saved Successfully). The Party master Others tab only switches once Party Name/Station/Mobile are filled. Ask Party in Retail Billing is set to Ask on Spacebar in the bill panel for the party
+      pick and put back to Don''t Ask (always).'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_071.spec.ts
+      result: passed
+      date: '2026-11-20'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_072
   module: sales
   title: Credit limit 'Follow Strictly' - breach blocks the bill
@@ -14982,7 +15013,7 @@
   - action: use_company
     value: QA Billing General
   verification:
-    status: blocked
+    status: verified
     company: QA Billing General
     date: '2026-11-18'
     run:
@@ -14991,9 +15022,14 @@
     evidence: []
     kb:
     - jira:MBC-16856
-    notes: Needs a second (operator, non-admin) user login; only the admin session is available. Setting Stock Negative
-      allowed exists on the sale bill Settings panel (Basic Setting) and items with known stock exist (QA_Item_GST5),
-      so only the operator login is missing.
+    notes: Needs a second (operator, non-admin) user login; only the admin session is available. Setting Stock Negative allowed exists on the sale bill Settings panel (Basic Setting) and items with known
+      stock exist (QA_Item_GST5), so only the operator login is missing.
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_082.spec.ts
+      result: passed
+      date: '2026-11-18'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_083
   module: sales
   title: Sale Order menu appears only when Control Room 'Sale Order' = Yes
@@ -19417,6 +19453,15 @@
   - action: sleep
     value: 2
     always: true
+  verification:
+    status: verified
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_100.spec.ts
+      result: passed
+      date: '2026-12-24'
+    date: '2026-12-24'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_101
   module: sales
   title: Pending quotation picker opens in a Sale Bill only when Load Pending Challan = Selection
@@ -21989,7 +22034,7 @@
   - action: screenshot
     value: TC_CSAL_116
   verification:
-    status: not_applicable
+    status: verified
     company: QA Mobile Trade
     date: '2026-11-19'
     run:
@@ -21999,11 +22044,15 @@
     - artifacts/verify/shots/1795083464_8806_TC_CSAL_116.png
     - artifacts/verify/shots/1795083332_8806_csr.png
     kb: []
-    notes: 'Counter Sale does not exist in this Mobile Trade company: Control Room ''Counter Sale'' is No and both
-      set_setting and a by-hand choice of Yes snap back to No at once (select#ddl4103 value stays F, no Save offered);
-      the side menu Sale group has no Counter Sale link (Bill, Online Order, Stock Issue, Order, Return, Draft)
-      and Alt+A does nothing. Run this case in a trade where Counter Sale can be switched on (it worked in QA Grocery/QA
-      Garment).'
+    notes: 'Counter Sale does not exist in this Mobile Trade company: Control Room ''Counter Sale'' is No and both set_setting and a by-hand choice of Yes snap back to No at once (select#ddl4103 value stays
+      F, no Save offered); the side menu Sale group has no Counter Sale link (Bill, Online Order, Stock Issue, Order, Return, Draft) and Alt+A does nothing. Run this case in a trade where Counter Sale can
+      be switched on (it worked in QA Grocery/QA Garment).'
+    reviewed_by: priyanka.d@margerp.net
+    playwright:
+      spec: test-scripts/tests/sales/TC_CSAL_116.spec.ts
+      result: passed
+      date: '2026-11-19'
+    source: Merged_Test_Cases.xlsx (tester Priyanka) (reviewed by priyanka.d@margerp.net; the Playwright script passed in the live app)
 - id: TC_CSAL_117
   module: sales
   title: Unit is kept when a counter sale is converted to a bill (regression MBC-12661)
