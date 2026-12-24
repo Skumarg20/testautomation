@@ -361,3 +361,60 @@ def test_mail_settings_are_admin_only_and_checked(srv):
     assert _call(ad, base, "/api/mail", {"studio_url": "javascript:alert(1)"})[0] == 400
     code, d, _ = _call(ad, base, "/api/mail", {"host": "smtp.qa.test", "sender": "s@qa.test", "studio_url": "http://h:1"})
     assert code == 200 and d["mail"]["ready"]
+
+
+def test_waiting_run_says_what_it_waits_for_and_can_stop_it(monkeypatch, tmp_path):
+    """24-Dec-2026: a run waited 40 minutes behind 'Prepare login' with no way to see or stop it. The Run screen now
+    gets the job it waits for, what stopping it does, and a stop for the QA's own job."""
+    monkeypatch.setattr(mode, "MAX_BROWSERS", 3)
+    stop_prep = threading.Event()
+    prep = {"id": "cX", "kind": "tool", "tool": "prepare", "state": "running", "dir": str(tmp_path),
+            "_owner": {"mb_user": "u1", "username": "qa1"}, "_stop": stop_prep, "created": time.time()}
+    (tmp_path / "prepare.json").write_text('{"created": ["QA Grocery"], "failed": {"QA Chemist": "no answer"}}', encoding="utf-8")
+    run = {"id": "R-x", "kind": "run", "state": "running", "_owner": {"mb_user": "u1", "username": "qa1"},
+           "title": "", "total": 1, "done": 0, "steps": [], "current": None, "results": [], "seconds": 0, "log": ""}
+    other = {"id": "R-y", "kind": "run", "state": "running", "_owner": {"mb_user": "u1", "username": "qa2"}}
+    monkeypatch.setitem(executor.JOBS, "cX", prep)
+    monkeypatch.setitem(executor.JOBS, "R-x", run)
+    monkeypatch.setitem(executor.JOBS, "R-y", other)
+    order = []
+
+    def hold_until_stopped():
+        with executor._slot(prep, {"steps": []}):
+            order.append("prep in")
+            stop_prep.wait(10)
+        order.append("prep out")
+
+    def wait_run(job, tag):
+        with executor._slot(job, {"steps": []}):
+            order.append(tag)
+
+    t1 = threading.Thread(target=hold_until_stopped)
+    t1.start()
+    time.sleep(0.2)
+    t2 = threading.Thread(target=wait_run, args=(run, "run in"))
+    t2.start()
+    time.sleep(0.3)
+    b = run.get("blocker") or {}
+    assert b.get("id") == "cX" and b.get("mine") is True
+    assert "Prepare login" in b["what"] and "1 made, 1 could not be made" in b["what"]
+    assert "companies already made stay" in b["stop"]
+    st = executor.run_status("R-x")
+    assert st["state"] == "queued" and st["blocker"]["id"] == "cX"
+    # another Studio user's run on the same login may not stop it
+    t3 = threading.Thread(target=wait_run, args=(other, "other in"))
+    t3.start()
+    time.sleep(0.3)
+    try:
+        executor.stop_blocker("R-y", "qa2")
+        raise AssertionError("another user stopped it")
+    except PermissionError:
+        pass
+    assert not stop_prep.is_set()
+    r = executor.stop_blocker("R-x", "qa1")
+    assert r["stopped"].startswith("Prepare login") and stop_prep.is_set()
+    for t in (t1, t2, t3):
+        t.join(10)
+    assert order.index("prep out") < order.index("run in")
+    assert "blocker" not in run
+    assert not executor._holders["mb"] and not executor._holders["co"]

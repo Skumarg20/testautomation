@@ -32,6 +32,7 @@ RUNS_DIR = ROOT / "artifacts" / "studio"
 
 _slot_cv = threading.Condition()
 _busy: dict = {"n": 0, "mb": {}, "co": set()}       # mb: MargBooks login -> Studio users running with it
+_holders: dict = {"mb": {}, "co": {}}     # login / company -> the jobs that have a browser with it (what a waiting run waits for)
 
 
 class Stopped(Exception):
@@ -196,6 +197,7 @@ def _slot(job: dict, case: dict):
                     break
                 job["waiting"] = why
                 job["title"] = "Waiting: " + why
+                job["blocker"] = blocker_of(job, mb, co)    # what it waits for, and what stopping that would do
                 if job.get("_max_wait") and time.time() - t_wait > job["_max_wait"]:
                     job.pop("waiting", None)     # a quick check (Test my login) does not wait behind long runs
                     raise Stopped("Busy: " + why)
@@ -206,9 +208,12 @@ def _slot(job: dict, case: dict):
         _busy["n"] += 1
         if mb:
             _busy["mb"].setdefault(mb, []).append(me_)
+            _holders["mb"].setdefault(mb, []).append(job)
         if co:
             _busy["co"].add(co)
+            _holders["co"].setdefault(co, []).append(job)
         job.pop("waiting", None)
+        job.pop("blocker", None)
         # a run that waited, or one that never waited and still shows the "Queued" it was created with, now has a
         # browser: say so (a "Queued" title next to a running timer and REC mixes the two signals)
         if str(job.get("title", "")).startswith(("Waiting", "Queued")):
@@ -229,7 +234,81 @@ def _slot(job: dict, case: dict):
                 if not _busy["mb"][mb]:
                     del _busy["mb"][mb]
             _busy["co"].discard(co)
+            for k, key in (("mb", mb), ("co", co)):
+                if key and job in _holders[k].get(key, []):
+                    _holders[k][key].remove(job)
+                    if not _holders[k][key]:
+                        del _holders[k][key]
             _slot_cv.notify_all()
+
+
+def _job_text(j: dict) -> tuple[str, str]:
+    """(what the job is doing, what stopping it does) in the QA's words."""
+    kind, tool = j.get("kind"), j.get("tool")
+    if kind == "run":
+        cur = j.get("current") or {}
+        return (f"Your run “{str(j.get('title') or '')[:120]}” ({j.get('done', 0)} of {j.get('total', 0)} tests done"
+                + (f", now {cur.get('id')}" if cur.get("id") else "") + ")",
+                "The test running now stops at its next step; its clean-up and the Control Room put-back still run, so "
+                "the company is left as it was. Tests of that run not started yet are not run. Your waiting run then starts.")
+    if kind == "tool" and tool == "prepare":
+        made = failed = 0
+        try:
+            d = json.loads((Path(j["dir"]) / "prepare.json").read_text(encoding="utf-8"))
+            made, failed = len(d.get("created") or []), len(d.get("failed") or {})
+        except (OSError, ValueError, KeyError):
+            pass
+        return (f"Prepare login: creating the QA companies your MargBooks login does not have ({made} made, "
+                f"{failed} could not be made so far). It started by itself when the login was saved.",
+                "The companies already made stay. The ones not made yet are not created now (Settings > My MargBooks "
+                "login > Prepare again, any time later). Nothing else is changed. Your waiting run then starts; a test "
+                "whose company is missing says so.")
+    if kind == "tool" and tool == "list":
+        return ("Reading the company list of your MargBooks login.", "Nothing is lost: the list is read again when needed. Your waiting run then starts.")
+    if kind == "tool" and tool == "create":
+        return (f"The Create Company window for “{j.get('new_name', '')}”.",
+                "The window closes: a company not saved yet is not created. Your waiting run then starts.")
+    return (f"{str(kind or 'A job').capitalize()}: {str(j.get('title') or '')[:120]}",
+            "Its browser closes at its next step. Your waiting run then starts.")
+
+
+def blocker_of(job: dict, mb: str, co: str) -> dict | None:
+    """The job a waiting run waits for (same MargBooks login first, then same company), for the Run screen."""
+    other = next((j for j in _holders["mb"].get(mb, []) if j is not job), None) if mb else None
+    if other is None and co:
+        other = next((j for j in _holders["co"].get(co, []) if j is not job), None)
+    if other is None:
+        return None
+    what, stop = _job_text(other)
+    me_ = str((job.get("_owner") or {}).get("username") or "")
+    his = str((other.get("_owner") or {}).get("username") or "")
+    return {"id": other.get("id", ""), "kind": other.get("kind", ""), "tool": other.get("tool", ""),
+            "what": what, "stop": stop, "mine": (not me_ and not his) or me_ == his,
+            "since": round(time.time() - float(other.get("_t_start") or other.get("created") or time.time()))}
+
+
+def stop_blocker(rid: str, by: str, admin: bool = False) -> dict:
+    """Stop what the run `rid` waits for: only a job of the same Studio user (or by an admin)."""
+    j = JOBS.get(rid)
+    b = (j or {}).get("blocker")
+    if not j or not b:
+        return {"ok": True, "stopped": "", "note": "Nothing to stop: the run is not waiting for another job."}
+    other = JOBS.get(b["id"])
+    if not other or other.get("state") not in ("queued", "running"):
+        return {"ok": True, "stopped": "", "note": "That job has already ended."}
+    if not (b.get("mine") or admin):
+        raise PermissionError("That job belongs to another Studio user: only they (or an admin) can stop it.")
+    if other.get("kind") == "run":
+        stop_run(other["id"], by)
+    else:
+        ev = other.get("_stop")
+        if ev is None:
+            raise PermissionError("That job cannot be stopped from here.")
+        ev.set()
+        other["stopped_by"] = by
+    with _slot_cv:
+        _slot_cv.notify_all()
+    return {"ok": True, "stopped": b["what"], "note": b["stop"]}
 
 
 def run_seconds(job: dict) -> float:
@@ -2220,6 +2299,7 @@ def run_status(rid: str) -> dict:
     out["log"] = clean_log(out["log"])                   # the QA's Run log box: no tracebacks (they stay in the job)
     out["shot_n"] = j.get("shot_n", 0)
     out["waiting"] = j.get("waiting", "")          # why it waits (the Run screen shows it; DEPLOY.md section 5)
+    out["blocker"] = j.get("blocker") if out["waiting"] else None   # what it waits for + what stopping it does
     out["waited"] = j.get("waited", 0)
     out["phase"] = j.get("phase", "") if j.get("state") == "running" else ""    # "saving": after the last step
     if j.get("state") in ("queued", "running"):

@@ -28,6 +28,7 @@ Start from `tools/logins.example.json`:
 | `url` | Optional app URL (`STUDIO_RUN_URL`). The default is the repo's app URL. `loginUrl` defaults to `<url>/login`. |
 | `companyMap` | `{spec company: this login's company}`. It is sent as `COMPANY_MAP`, so the spec opens the mapped company and the safety guard allows it. |
 | `companies` | The companies this login can open, after mapping. If it is missing, a login with a `companyMap` can open only the map targets, and a login with neither can open the QA companies as they are. |
+| `skip` | Optional TC id prefixes this login never runs, for example `["FE_ID_", "FE_RD_"]` when its plan has no designer. |
 | `signinCompany` | Optional company to pick at sign-in (`STUDIO_RUN_COMPANY`). The default is the case's first company. |
 | `maxParallel` | Always 1. One login allows only one browser tab, and a second session logs the first one out. |
 | `legacyLock` | Optional path of an old bash-queue `mkdir` lock (for example `.../scratchpad/pw.lock`). The runner also takes this lock, so it and the old queue take turns on the same login. |

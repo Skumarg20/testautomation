@@ -113,6 +113,15 @@ def readiness(result: dict | None, preparing: bool = False, has_login: bool = Tr
             f"{len(d['branches'])} QA companies were created as branches of “{d.get('parent') or 'your organisation'}”, "
             "because the plan has no room for more organisations"
             + (f" (“{str(d.get('limit'))[:120]}”)" if d.get("limit") else "") + ". The tests run in them as usual.")
+    if d.get("stopped"):
+        add("warn", "Creating the QA companies stopped by itself",
+            f"Prepare {str(d['stopped'])[:400]}. It stopped so your runs do not wait behind it. Tests in a missing "
+            "company say so when they run.",
+            "Create the missing QA companies by hand (Record > Create company), or Prepare again later.")
+    elif d.get("error") and d.get("companies") and not d.get("ok"):
+        add("info", "Prepare login was stopped",
+            "It ended before all QA companies were checked (stopped, or it hit its time limit). The companies already "
+            "made stay.", "Prepare again from Settings when no run is going.")
     for name, why in (d.get("failed") or {}).items():
         add("warn", f"{name} could not be created", str(why)[:300],
             "Prepare again; if it fails again, create it by hand (Record > Create company) or tell the admin.")

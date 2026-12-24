@@ -114,6 +114,8 @@ function loadLogins(file) {
     const url = String(l.url ?? '').trim().replace(/\/+$/, '');
     const companyMap = Object.fromEntries(Object.entries(l.companyMap ?? {}).map(([a, b]) => [String(a).trim(), String(b).trim()]).filter(([a, b]) => a && b));
     const companies = Array.isArray(l.companies) ? l.companies.map((c) => String(c).trim()).filter(Boolean) : null;
+    // "skip": TC id prefixes this login never runs (24-Dec-2026: FE_ID_ / FE_RD_ need the designer, not in login 2's plan)
+    const skip = Array.isArray(l.skip) ? l.skip.map((x) => String(x).trim()).filter(Boolean) : [];
     let maxParallel = Number(l.maxParallel ?? 1);
     if (maxParallel !== 1) maxParallel = 1; // one MargBooks login = one tab; a second session logs the first out
     return {
@@ -121,7 +123,7 @@ function loadLogins(file) {
       appUrl: url || def.appUrl,
       loginUrl: url ? (String(l.loginUrl ?? '').trim() || url + '/login').replace(/\/+$/, '') : def.loginUrl,
       ownUrl: Boolean(url),
-      companyMap, companies, signinCompany: String(l.signinCompany ?? '').trim(),
+      companyMap, companies, skip, signinCompany: String(l.signinCompany ?? '').trim(),
       legacyLock: l.legacyLock ? path.resolve(String(l.legacyLock)) : null,
     };
   });
@@ -373,6 +375,8 @@ function buildCases(items, known) {
 
 /** Can `login` run case `c` (ignoring locks)? Returns {ok, actual[], why}. */
 function eligible(login, c, expired) {
+  const sk = (login.skip || []).find((p) => c.tc.startsWith(p));
+  if (sk) return { ok: false, why: `skip list (${sk})` };
   if (!c.companies.length) {
     // companies unknown: only a login that has the QA companies as they are
     const unrestricted = !login.companies && !Object.keys(login.companyMap).length;

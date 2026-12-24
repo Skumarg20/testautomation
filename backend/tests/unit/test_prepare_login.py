@@ -69,3 +69,11 @@ def test_readiness_trial_banner_branches_and_failures():
 def test_readiness_sign_in_failure_blocks():
     r = companies.readiness({"at": 1, "error": "Login failed: wrong password", "companies": []})
     assert r["state"] == "blocked" and r["issues"][0]["title"] == "Could not sign in to MargBooks"
+
+
+def test_readiness_says_when_prepare_stopped_by_itself():
+    r = companies.readiness({"companies": ["X"], "have": [], "created": [], "failed": {"QA Chemist": "no answer", "QA Grocery": "no answer"},
+                             "stopped": "stopped after 2 companies in a row could not be created (last: no answer); not tried: QA Garment",
+                             "at": 1, "ok": False, "error": ""})
+    assert r["state"] == "attention"
+    assert ("warn", "Creating the QA companies stopped by itself") in _lv(r)
