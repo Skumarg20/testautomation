@@ -104,6 +104,9 @@ export async function current(page: Page): Promise<string> {
     return '';
   }
   const name = String(txt).split(/\s+/).filter(Boolean).join(' ');
+  // while a screen loads the header can show only the code: "(QGBG) Books From ..." - no name yet, not a company
+  // (24-Dec-2026, books1: TC_CACC_145 was refused as 'not a QA test company' at its Alt+H)
+  if (/^\([^()]*\)\s*Books\b/.test(name)) return '';
   const m = /^(.+?)\s*\([^()]*\)\s*Books\b/.exec(name);
   return (m ? m[1] : name).trim();
 }
@@ -114,6 +117,11 @@ export async function requireTestCompany(page: Page, what = 'write'): Promise<st
   for (let i = 0; i < 5 && !name; i++) {
     await safeWait(page, 1500); // the header is briefly empty while a screen loads
     name = await current(page);
+  }
+  // the header changes while a screen loads: read it again a few times before refusing
+  for (let i = 0; i < 3 && name && !isTestCompany(name); i++) {
+    await safeWait(page, 1500);
+    name = (await current(page)) || name;
   }
   if (!isTestCompany(name)) {
     throw new NotATestCompany(

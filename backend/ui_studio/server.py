@@ -880,6 +880,16 @@ def download(kind: str, ident: str) -> tuple[bytes, str, str]:
         return tests.bug_pack(ident), f"{ident}-bugpack.zip", "application/zip"
     if kind == "report":
         return tests.report_html(ident).encode("utf-8"), f"{ident}-report.html", "text/html; charset=utf-8"
+    if kind in ("runreport", "runreport_xlsx"):        # the final report of a whole run (runreport.py)
+        from ui_studio import accounts, runreport
+        u = me() or {}
+        if mode.SERVER and not runreport.can_read(ident, u):
+            raise KeyError("That report belongs to another user's run.")
+        if kind == "runreport_xlsx":
+            return (runreport.xlsx(ident), f"{ident}-report.xlsx",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        base = accounts.mail_settings().get("studio_url") or getattr(_req, "base", "")
+        return runreport.html(ident, base).encode("utf-8"), f"{ident}-report.html", "text/html; charset=utf-8"
     if kind == "trace":                     # scrubbed: a trace never carries a MargBooks password
         return tests.trace_bytes(ident), f"{ident}-trace.zip", "application/zip"
     if kind == "video":
@@ -1241,15 +1251,21 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             conn.sendall(head.encode())
 
+        # what happened to this connection, for logs/studio_access.log when it ends (a QA whose screen keeps dropping:
+        # who closed it, after how long, how much went each way)
+        stat = {"t0": __import__("time").monotonic(), "down": 0, "up": 0, "why": ""}
+
         def pump():                                         # screen -> page
             try:
                 while True:
                     data = up.recv(65536)
                     if not data:
+                        stat["why"] = stat["why"] or "screen-ended"
                         break
+                    stat["down"] += len(data)
                     send(2, data)
             except OSError:
-                pass
+                stat["why"] = stat["why"] or "send-to-page-failed"
             finally:
                 try:
                     conn.shutdown(_socket.SHUT_RDWR)
@@ -1275,6 +1291,7 @@ class Handler(BaseHTTPRequestHandler):
             while True:
                 h = rf.read(2)
                 if len(h) < 2:
+                    stat["why"] = stat["why"] or "page-gone"
                     break
                 op, n = h[0] & 0x0F, h[1] & 0x7F
                 if n == 126:
@@ -1286,14 +1303,17 @@ class Handler(BaseHTTPRequestHandler):
                 if mask:
                     data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
                 if op == 8:
+                    code = int.from_bytes(data[:2], "big") if len(data) >= 2 else 0
+                    stat["why"] = stat["why"] or f"page-closed-{code}"
                     break
                 if op == 9:
                     send(10, data)
                     continue
                 if op in (0, 1, 2):
+                    stat["up"] += len(data)
                     up.sendall(data)
         except OSError:
-            pass
+            stat["why"] = stat["why"] or "read-from-page-failed"
         finally:
             alive["on"] = False
             for x in (up,):
@@ -1301,6 +1321,10 @@ class Handler(BaseHTTPRequestHandler):
                     x.close()
                 except OSError:
                     pass
+            secs = __import__("time").monotonic() - stat["t0"]
+            self.command, self.path = "WS", (f"/api/{'replay' if replay else 'record'}/screen end={stat['why'] or '?'} "
+                                             f"secs={secs:.1f} down={stat['down']} up={stat['up']}")
+            _access_log(self, 101)
 
     def _same_site(self) -> bool:
         """POSTs come only from the Studio page itself (CSRF): its own header, and the same origin."""

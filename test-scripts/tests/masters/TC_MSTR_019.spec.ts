@@ -11,7 +11,7 @@
 // spec-hash: 0ed2e014b1d4a4d8
 import { test, expect } from '../../lib/fixtures';
 
-test('Save with each other mandatory field empty in turn: Unit 1st, HSN/SAC, Tax Cate… → in QA GST Grocery → pick QA_Item_Mand → Each blocks the save. Message text UNVERIFIED. Note HSN/SAC is option…', { tag: ['@TC_MSTR_019', '@p2', '@masters'] }, async ({ app }) => {
+test('Save Item With Mandatory Fields Empty → QA GST Grocery → Create Item → Only Product QA_Item_Mand → Save → Unit Required, Unit 1st, HSN/SAC, Tax Category, Company Flagged → Not Saved', { tag: ['@TC_MSTR_019', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_019', verifiedOn: '2026-11-18', createsData: true });
   await app.useCompany('QA GST Grocery');
   // Item list

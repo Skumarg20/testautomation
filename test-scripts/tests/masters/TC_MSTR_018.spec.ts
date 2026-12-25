@@ -157,9 +157,10 @@ async function windowsText(app: App): Promise<string> {
     .filter((e) => (e as HTMLElement).getClientRects().length).map((e) => ((e as HTMLElement).innerText || '').replace(/\s+/g, ' ')).join(' | '));
 }
 
-test('Save with Product empty', { tag: ['@TC_MSTR_018', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
+test('Save Item With Product Empty → QA GST Billing General → Create Item → F10 On Empty Form → Fill Unit, HSN, Tax Category, Company → F10 → Product Is Required!, Not Saved, No Blank Row', { tag: ['@TC_MSTR_018', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_018', createsData: false});
   let mark = 0;
+  const TMP = os.freshName('QA_Tmp_MSTR018');   // typed in Product only for step 6 and emptied again: never saved
 
   /** Not saved: no success toast, no opening alert; "Product is required!" and Product marked invalid. */
   const notSaved = async (when: string) => {
@@ -187,10 +188,19 @@ test('Save with Product empty', { tag: ['@TC_MSTR_018', '@p2', '@masters', '@ite
     await notSaved('after F10 on the empty form');
   });
   await test.step('6. Fill Unit, HSN/SAC, Tax Category and Company only (Product still empty) and press F10 again', async () => {
+    // live 24-Dec-2026 (books1, Studio run R-61c8fd; reviewer: "Without filling product name user not able to filled any
+    // detail"): while Product is empty the app keeps the cursor in Product, so 'PCS' typed for Unit landed in Product. To
+    // reach the state this step asks for (Unit, HSN/SAC, Tax Category, Company filled; Product empty) a temporary Product
+    // is typed, the four fields are filled, and Product is emptied again before F10
+    await app.fill('#txtProduct', TMP, { note: `temporary Product ${TMP} (the app keeps the cursor in an empty Product)` });
     await unitPcs(app);
     await hsn(app);
     await taxCategory(app);
     await company(app);
+    await app.click('#txtProduct');
+    await app.press('Control+a', { target: '#txtProduct' });
+    await app.press('Backspace', { target: '#txtProduct', note: 'Product emptied again' });
+    await app.sleep(1);
     await app.assertValue('#txtProduct', '');
     await app.press('F10', { note: 'F10 Save, Product empty' });
     await app.sleep(2);
@@ -213,6 +223,7 @@ test('Save with Product empty', { tag: ['@TC_MSTR_018', '@p2', '@masters', '@ite
 
   } finally {
   await app.cleanup(async () => {
+    await removeItem(app, TMP);   // only if the app saved it after all (then step 6 has already failed)
     await os.home(app);
   });
   }

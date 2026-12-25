@@ -159,7 +159,7 @@ async function windowsText(app: App): Promise<string> {
 
 const COMPANY_B = 'QA GST Grocery';
 
-test('Item created in company A must not appear in company B\'s Item List', { tag: ['@TC_MSTR_040', '@p2', '@masters', '@item-master', '@company'] }, async ({ app }) => {
+test('Item Of Company A Not In Company B → Create QA_OnlyA_MSTR040 In QA GST Billing General → Listed In A → Switch To QA GST Grocery → Not In Item List → Not Offered In Sale Bill', { tag: ['@TC_MSTR_040', '@p2', '@masters', '@item-master', '@company'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_040', createsData: true });
   const item = os.freshName('QA_OnlyA_MSTR040');
   const party = os.freshName('QA_Party_MSTR040');

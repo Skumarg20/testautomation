@@ -11,7 +11,7 @@
 // spec-hash: b9ea264398f283ef
 import { test, expect } from '../../lib/fixtures';
 
-test('Create an HSN/SAC code: Master > Inventory Master > HSN / SAC > Create, code +… → in QA GST Mobile Trade → go to /mstr/hsn → save → pick QA_HSN_98 → HSN is created and selectable on an item', { tag: ['@TC_MSTR_098', '@p2', '@masters'] }, async ({ app }) => {
+test('Create HSN/SAC Code → QA GST Mobile Trade → HSN/SAC List → F2 → Code 8517, Name QA_HSN_98 → Save → 8517 Listed → Create Item QA_Tmp_HSN98 → Type 8517 In HSN/SAC → 8517 Offered', { tag: ['@TC_MSTR_098', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_098', verifiedOn: '2026-11-18', createsData: true });
   await app.useCompany('QA GST Mobile Trade');
   // Master > Inventory Master > HSN / SAC

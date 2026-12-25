@@ -11,7 +11,7 @@
 // spec-hash: e3bfd9106a008a33
 import { test, expect } from '../../lib/fixtures';
 
-test('Tax Category pre-filled on a new Create Item form → in QA GST Computer Hardware → Without a Rate wise GST tax setting for the item (or its company/cate…', { tag: ['@TC_MSTR_006', '@p2', '@masters'] }, async ({ app }) => {
+test('Tax Category Not Pre-Filled On New Item → QA GST Computer Hardware → Item List → Create/F2 → Tax Category Empty, Placeholder Select Tax Category → Type GST Sale → GST Sale - 12% Offered', { tag: ['@TC_MSTR_006', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_006', verifiedOn: '2026-11-19', createsData: false });
   await app.useCompany('QA GST Computer Hardware');
   await app.press('Alt+h');

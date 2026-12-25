@@ -94,6 +94,9 @@ def srv(monkeypatch):
     monkeypatch.setattr(mode, "SECURE_COOKIE", False)
     started = []
     monkeypatch.setattr(executor, "start_run", lambda ids, opts, who="", owner=None: started.append((who, owner)) or "R-x")
+    # saving a MargBooks login starts "Prepare login" by itself: here it must not start a real browser job that holds
+    # the login slot for the tests after this one
+    monkeypatch.setattr(server.companies, "start", lambda *a, **k: "c-test")
     s = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     accounts.create_user("boss@qa.test", "password123", "admin", "Boss")

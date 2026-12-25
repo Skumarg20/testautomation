@@ -106,7 +106,7 @@ async function deleteItem(app: App, name: string): Promise<void> {
   await app.sleep(3);
 }
 
-test('Save items marked Narcotic, Schedule H and Schedule H1; flags reload on edit',
+test('Save Items Marked Narcotic, Schedule H And H1 → QA Chemist → Create QA_NARCO_ITEM Narcotic Yes → Create QA_SCHH_ITEM Schedule H → Create QA_SCHH1_ITEM Schedule H1 → Reopen Each → Flags Kept',
   { tag: ['@TC_CHEM_125', '@p2', '@masters', '@chemist'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_125', createsData: true });
   const narco = os.freshName('QA_NARCO_ITEM');

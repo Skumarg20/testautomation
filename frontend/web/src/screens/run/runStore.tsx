@@ -14,6 +14,7 @@ export type RunStatus = {
   phase?: string; note?: string; stopping?: boolean; log?: string; shot_n?: number
   // what a waiting run waits for (another job with the same MargBooks login / company) and what stopping that does
   blocker?: Blocker | null
+  report?: boolean
   current?: { id: string; name: string } | null
   steps?: { text: string; status?: string; secs?: number | string | null; why?: string }[]
   results?: RunResult[]
@@ -46,6 +47,7 @@ export type RunView = {
   settingsLive: SettingEvent[] | null
   fail: FailBox | null
   blocker?: Blocker | null
+  report?: string | null
 }
 export type RunOpts = { video: boolean; shots: boolean; bugpack: boolean; stop_first: boolean }
 type State = {
@@ -112,6 +114,7 @@ function renderRun(d: RunStatus, withVideo: boolean) {
         : note
     : null
   p.blocker = waiting && live && d.blocker ? d.blocker : null
+  p.report = !live && d.report ? S.rid : null     // the run's final report (backend/ui_studio/runreport.py)
   p.time = waiting && !((d.seconds || 0) > 0) ? '' : d.seconds != null ? Number(d.seconds).toFixed(1) + ' s' + ((d.waited || 0) >= 1 ? ` (waited ${Math.round(d.waited || 0)} s)` : '') : ''
   p.stopShown = live
   p.stopDisabled = !!d.stopping

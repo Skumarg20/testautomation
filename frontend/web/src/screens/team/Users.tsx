@@ -15,7 +15,7 @@ type UserRow = {
   mb_user?: string
   last_login?: number | string
 }
-type Mail = { ready?: boolean; host?: string; port?: number | string; security?: string; user?: string; sender?: string; studio_url?: string; password_set?: boolean }
+type Mail = { ready?: boolean; host?: string; port?: number | string; security?: string; user?: string; sender?: string; studio_url?: string; report_cc?: string; password_set?: boolean }
 type Access = { user?: { name?: string; username?: string }; invite_url: string; login_url: string; expires_hours: number | string }
 
 /** Copies text; when the clipboard is blocked (plain http), selects the given box and uses execCommand like the old page. */
@@ -88,7 +88,7 @@ export default function Users({ reload }: { reload: number }) {
   const nuUser = useRef<HTMLInputElement>(null)
   // the mail form: filled once (do not overwrite what the admin is typing), again after Save
   const mailDone = useRef(false)
-  const [mf, setMf] = useState({ host: '', port: '587', security: 'starttls', user: '', password: '', sender: '', studio_url: '' })
+  const [mf, setMf] = useState({ host: '', port: '587', security: 'starttls', user: '', password: '', sender: '', studio_url: '', report_cc: '' })
   const [mailMsg, setMailMsg] = useState<{ text: string; color: string }>({ text: '', color: '' })
 
   const fillMail = useCallback((m: Mail) => {
@@ -103,6 +103,7 @@ export default function Users({ reload }: { reload: number }) {
       password: '',
       sender: m.sender || '',
       studio_url: m.studio_url || location.origin + location.pathname.replace(/\/[^/]*$/, ''),
+      report_cc: m.report_cc || '',
     })
   }, [])
 
@@ -193,7 +194,7 @@ export default function Users({ reload }: { reload: number }) {
   }
   const saveMail = async (): Promise<boolean> => {
     try {
-      const r = await api<{ mail: Mail }>('api/mail', { host: mf.host.trim(), port: mf.port, security: mf.security, user: mf.user.trim(), password: mf.password, sender: mf.sender.trim(), studio_url: mf.studio_url.trim() })
+      const r = await api<{ mail: Mail }>('api/mail', { host: mf.host.trim(), port: mf.port, security: mf.security, user: mf.user.trim(), password: mf.password, sender: mf.sender.trim(), studio_url: mf.studio_url.trim(), report_cc: mf.report_cc.trim() })
       mailDone.current = false
       fillMail(r.mail)
       setMailMsg({ text: 'Saved.', color: 'var(--ok)' })
@@ -259,6 +260,10 @@ export default function Users({ reload }: { reload: number }) {
         <div className="two">
           <div><label className="f" htmlFor="mlFrom">From (e-mail)</label><input id="mlFrom" className="inp" placeholder="studio@margerp.net" {...m('sender')} /></div>
           <div><label className="f" htmlFor="mlUrl">Studio address (in the link)</label><input id="mlUrl" className="inp" placeholder="http://10.0.0.5:8778" {...m('studio_url')} /></div>
+        </div>
+        <div style={{ marginTop: 8 }}>
+          <label className="f" htmlFor="mlCc">Always send run reports to (besides who ran it and the reviewers of its cases)</label>
+          <input id="mlCc" className="inp" placeholder="ajay.aj@margerp.net, sanjeev.k@margerp.net" {...m('report_cc')} />
         </div>
         <div className="row" style={{ marginTop: 10, gap: 6 }}>
           <button className="btn p" id="btnMailSave" type="button" onClick={() => void saveMail()}>Save</button>

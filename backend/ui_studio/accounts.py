@@ -405,7 +405,19 @@ def _drop_ask(c, username: str):
 
 
 # ------------------------------------------------------------------ mail (for "Forgot password?" links)
-_MAIL_KEYS = ("host", "port", "security", "user", "sender", "studio_url")
+_MAIL_KEYS = ("host", "port", "security", "user", "sender", "studio_url", "report_cc")
+# every run's final report also goes to these people, whoever ran it (24-Dec-2026, the team's request); Team > Users >
+# Mail can change the list
+DEFAULT_REPORT_CC = "ajay.aj@margerp.net, sanjeev.k@margerp.net"
+
+
+def report_cc() -> list[str]:
+    """The e-mails that get every run report (Mail settings 'Always send run reports to', else the default)."""
+    with _Con() as c:
+        _mail_table(c)
+        row = c.execute("SELECT v FROM mail_settings WHERE k='report_cc'").fetchone()
+    raw = row["v"] if row else DEFAULT_REPORT_CC
+    return [x.strip().lower() for x in re.split(r"[,;\s]+", raw or "") if EMAIL.match(x.strip().lower())]
 
 
 def _mail_table(c):
@@ -417,6 +429,8 @@ def mail_settings(with_password: bool = False) -> dict:
         _mail_table(c)
         d = {r["k"]: r["v"] for r in c.execute("SELECT k, v FROM mail_settings")}
     out = {k: d.get(k, "") for k in _MAIL_KEYS}
+    if "report_cc" not in d:
+        out["report_cc"] = DEFAULT_REPORT_CC
     out["port"] = int(out["port"] or 587)
     out["security"] = out["security"] or "starttls"
     out["password_set"] = bool(d.get("secret"))
@@ -445,8 +459,12 @@ def set_mail_settings(b: dict) -> dict:
     url = _text(b.get("studio_url", ""), "Studio address").strip().rstrip("/")
     if url and not re.match(r"^https?://[^\s/?#]+(/[^\s?#]*)?$", url):
         raise AuthError("Studio address: the address people open, such as http://10.0.0.5:8778.")
+    cc = [x.strip() for x in re.split(r"[,;\s]+", _text(b.get("report_cc", DEFAULT_REPORT_CC) or "", "Report copies")) if x.strip()]
+    bad = [x for x in cc if not EMAIL.match(x.lower())]
+    if bad:
+        raise AuthError(f"Always send run reports to: “{bad[0]}” is not an e-mail address.")
     vals = {"host": host, "port": str(port), "security": sec, "user": _text(b.get("user", ""), "User").strip(),
-            "sender": sender, "studio_url": url}
+            "sender": sender, "studio_url": url, "report_cc": ", ".join(cc)}
     with _Con() as c:
         _mail_table(c)
         for k, v in vals.items():

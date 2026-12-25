@@ -4,6 +4,7 @@
    Payload (go('run', ...)): {select: [test ids]} pre-ticks them; {run: [test ids]} starts them at once (old
    "Run" on a case / after saving a recording); {script: {job, node}} follows a Python script run. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { download } from '../lib/api'
 import { useStudio, type TestRow } from '../lib/studio'
 import { modal } from '../lib/ui'
 import { BackBar } from './common/returnTo'
@@ -241,6 +242,13 @@ export default function Run() {
             <button className="btn sm" id="btnStopRun" hidden={!v.stopShown} disabled={v.stopDisabled} onClick={stopRun}>■ Stop run</button>
           </div>
           <p className="hint" id="runWait" hidden={v.wait == null} style={{ margin: '6px 0 0', color: 'var(--warn)' }}>{v.wait || ''}</p>
+          {v.report ? (
+            <div id="runReport" className="row" style={{ margin: '8px 0 0', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <b>📄 Final report of this run:</b>
+              <button className="btn sm p" id="btnReportHtml" onClick={() => download('runreport', v.report!)}>Web page (screenshots + video links)</button>
+              <button className="btn sm" id="btnReportXlsx" onClick={() => download('runreport_xlsx', v.report!)}>Excel</button>
+            </div>
+          ) : null}
           {v.blocker ? (
             <div id="runBlocker" className="hint" style={{ margin: '6px 0 0', padding: 8, border: '1px solid var(--warn)', borderRadius: 6 }}>
               <div><b>It waits for:</b> {v.blocker.what}{v.blocker.since ? ` (running ${Math.max(1, Math.round(v.blocker.since / 60))} min)` : ''}</div>

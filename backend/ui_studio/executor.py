@@ -2108,6 +2108,26 @@ def _run_thread(rid: str, play=None):
         _dev_log(job, tb)
     finally:
         job.pop("waiting", None)
+        _final_report(job)
+
+
+def _final_report(job: dict) -> None:
+    """The run's final report (runreport.py): its facts are kept with the run, and in server mode it is mailed to who
+    started it when a mail server is set. Never stops the run's end."""
+    try:
+        from ui_studio import runreport
+        runreport.save_meta(job)
+        if job.get("done"):
+            job["report"] = True
+
+            def go():
+                try:
+                    runreport.send_mail(job)
+                except Exception as e:  # noqa: BLE001
+                    _log(job, f"The final report could not be mailed: {str(e)[:200]}")
+            threading.Thread(target=go, daemon=True).start()
+    except Exception:  # noqa: BLE001
+        _dev_log(job, traceback.format_exc()[-600:])
 
 
 def _run_log(job: dict, m: str):
@@ -2298,6 +2318,7 @@ def run_status(rid: str) -> dict:
     out = {k: j[k] for k in ("state", "title", "total", "done", "steps", "current", "results", "seconds", "log")}
     out["log"] = clean_log(out["log"])                   # the QA's Run log box: no tracebacks (they stay in the job)
     out["shot_n"] = j.get("shot_n", 0)
+    out["report"] = bool(j.get("report"))              # the final report is ready (Run screen buttons)
     out["waiting"] = j.get("waiting", "")          # why it waits (the Run screen shows it; DEPLOY.md section 5)
     out["blocker"] = j.get("blocker") if out["waiting"] else None   # what it waits for + what stopping it does
     out["waited"] = j.get("waited", 0)

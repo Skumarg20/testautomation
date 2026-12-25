@@ -77,7 +77,7 @@ async function menu(app: App, search: string, path: string): Promise<void> {
 /** Master > Inventory Master > Multi Group (list). */
 async function multiGroupList(app: App): Promise<void> {
   await menu(app, 'Multi Group', 'Master / Inventory Master / Multi Group');
-  await app.waitText('Multi Group');
+  await app.waitText('Group Master', { note: "Multi Group list (screen 'Group Master', live 23-Dec-2026)" });
   await app.sleep(1.5);
 }
 
@@ -676,7 +676,7 @@ async function autoGroupForm(app: App, group: string): Promise<void> {
 const COMPANY = 'QA GST Mobile Trade';
 const GROUP = 'Mobile Setup';
 
-test("Create a mobile item linked to the 'Mobile Setup' group with Manual numbering",
+test("Create Mobile Item In Mobile Setup Group With Manual Numbering → QA GST Mobile Trade → Create QA_SamA15_041 → Groups Mobile Setup → Numbering Manual → Save → Reopen Keeps Both → Purchase Opens Serial Window",
   { tag: ['@TC_MCAU_041', '@p1', '@masters', '@multigroup'] }, async ({ app }) => {
   app.meta({ id: 'TC_MCAU_041', createsData: true });
   const item = os.freshName('QA_SamA15_041');

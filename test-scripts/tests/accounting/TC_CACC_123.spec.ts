@@ -64,13 +64,26 @@ test('Advance payment in double entry → QA GST Billing General, Is double entr
   await app.clickText('Proceed', { optional: true, insideModal: true });
   await app.sleep(1.5);
   await app.press('Enter');
-  // Account list for line 2 (Cr): Cash
-  await app.waitText('Ledger Master');
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'Cash', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="Cash"]', { insideModal: true });
-  await app.press('Enter');
-  await app.sleep(2.5);
+  // Account list for line 2 (Cr): Cash. Live 23-Dec-2026 (QA GST Billing General) the app can fill line 2 itself with
+  // Cr Cash Account 3000 and open no list: then that line is kept (it is the Cash line the case means)
+  let cashAuto = false;
+  for (let t = 0; t < 60; t++) {
+    if (await app.page.locator('xpath=//div[@row-index="1"]//div[@col-id][normalize-space()="Cash Account"]').count()) { cashAuto = true; break; }
+    if (await app.page.getByText('Ledger Master').filter({ visible: true }).count().catch(() => false)) break;
+    await app.page.waitForTimeout(500);
+  }
+  if (cashAuto) {
+    await app.note('Line 2 was filled by the app: Cr Cash Account (no account list opened)');
+    await app.press('Enter', { note: 'Keep the credit of the Cash line' });
+    await app.sleep(2);
+  } else {
+    await app.waitText('Ledger Master');
+    await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'Cash', { insideModal: true });
+    await app.sleep(2.5);
+    await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][normalize-space()="Cash"]', { insideModal: true });
+    await app.press('Enter');
+    await app.sleep(2.5);
+  }
   // Line 2 Cr 3,000.00
   await app.assertVisible('xpath=//div[@row-index="1"]//div[@col-id="crAmount" and contains(.,"3,000.00")]');
   // Save
@@ -96,8 +109,9 @@ test('Advance payment in double entry → QA GST Billing General, Is double entr
   await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Payment"]');
   await app.waitText('Payment Voucher List');
   await app.sleep(3);
-  // The advance payment is saved
-  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="tmp_ledgername" and normalize-space(.)="QA_Supplier_Reg"]][.//div[@col-id="tmp_amount" and contains(.,"3,000.00")]]');
+  // The advance payment is saved. The list writes the amount without a thousands comma ("3000.00": pool6 run on
+  // 24-Dec-2026 showed the row QA_Supplier_Reg 3000.00 and the old check for "3,000.00" missed it): either form is the same 3,000
+  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="tmp_ledgername" and normalize-space(.)="QA_Supplier_Reg"]][.//div[@col-id="tmp_amount" and (contains(.,"3,000.00") or normalize-space(.)="3000.00")]]');
   await app.screenshot('TC_CACC_123');
   await app.cleanup(async () => {
     await app.press('Escape', { optional: true });

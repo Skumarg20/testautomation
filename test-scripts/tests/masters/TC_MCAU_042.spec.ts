@@ -77,7 +77,7 @@ async function menu(app: App, search: string, path: string): Promise<void> {
 /** Master > Inventory Master > Multi Group (list). */
 async function multiGroupList(app: App): Promise<void> {
   await menu(app, 'Multi Group', 'Master / Inventory Master / Multi Group');
-  await app.waitText('Multi Group');
+  await app.waitText('Group Master', { note: "Multi Group list (screen 'Group Master', live 23-Dec-2026)" });
   await app.sleep(1.5);
 }
 
@@ -676,7 +676,7 @@ async function autoGroupForm(app: App, group: string): Promise<void> {
 const COMPANY = 'QA GST Computer Hardware';
 const GROUP = 'Laptops';
 
-test('Create a laptop item in a Serial No Wise group (Computer Hardware)',
+test('Create Laptop Item In Serial No Wise Group → QA GST Computer Hardware → Create QA_Dell_042 → Groups Laptops → Numbering Manual → Save → Purchase Qty 1 → Serial Window With Item Serial Number, Model Name',
   { tag: ['@TC_MCAU_042', '@p1', '@masters', '@multigroup'] }, async ({ app }) => {
   app.meta({ id: 'TC_MCAU_042', createsData: true });
   const item = os.freshName('QA_Dell_042');

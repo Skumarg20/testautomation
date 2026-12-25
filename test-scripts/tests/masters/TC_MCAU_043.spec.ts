@@ -77,7 +77,7 @@ async function menu(app: App, search: string, path: string): Promise<void> {
 /** Master > Inventory Master > Multi Group (list). */
 async function multiGroupList(app: App): Promise<void> {
   await menu(app, 'Multi Group', 'Master / Inventory Master / Multi Group');
-  await app.waitText('Multi Group');
+  await app.waitText('Group Master', { note: "Multi Group list (screen 'Group Master', live 23-Dec-2026)" });
   await app.sleep(1.5);
 }
 
@@ -677,7 +677,7 @@ const COMPANY = 'QA GST Automobile';
 const GROUP = 'Spares';
 const MODELS = ['Swift', 'City'];
 
-test('Create a spare-part item with a Parameter Wise group (Automobile)',
+test('Create Spare-Part Item In Parameter Wise Group → QA GST Automobile → Create QA_BrakePad_043 → Groups Spares → Save → Purchase Qty 1 → Part No Free Text, Vehicle Model Offers Only Swift, City',
   { tag: ['@TC_MCAU_043', '@p2', '@masters', '@multigroup'] }, async ({ app }) => {
   app.meta({ id: 'TC_MCAU_043', createsData: true });
   const item = os.freshName('QA_BrakePad_043');

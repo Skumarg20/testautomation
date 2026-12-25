@@ -119,8 +119,10 @@ async function mandatory(app: App, product: string, unit = true): Promise<void> 
 async function saveNoOpening(app: App): Promise<void> {
   await app.press('F10', { note: 'F10 Save' });
   await app.waitText('Do you want to add item Opening');
-  await app.assertText('Record saved successfully');
+  // books1 run 24-Dec-2026: the opening question came 0.3 s after F10, before the toast, so an at-once check missed it.
+  // The toast is waited for (it is still required); a toast shown in the 15 s before also counts (TOAST_GRACE_MS)
   await app.click('#btnNo', { insideModal: true, note: 'Opening: No' });
+  await app.waitText('Record saved successfully');
   await app.sleep(2);
 }
 
@@ -165,7 +167,26 @@ async function windowsText(app: App): Promise<string> {
 
 const LABEL = 'Product Name Duplicate Allowed?';
 
-test('Set "Product Name Duplicate Allowed?" = Yes (Create Item > Settings icon, ESC to save) then create a second item with same name', { tag: ['@TC_MSTR_022', '@p2', '@masters', '@item-master', '@settings'] }, async ({ app }) => {
+/** books1 runs 24/25-Dec-2026: the 'Item Setting' panel stayed open over Create Item after app.formSetting (value
+ *  already right: closed at once) and after ui.readFormSetting, because their close looks for the panel's close button
+ *  while it is still sliding in (off screen); Alt+H could then not leave the screen. If that button is (or comes) into
+ *  view within 5 s it is clicked; when the panel is already closed nothing happens. */
+async function closeItemSetting(app: App): Promise<void> {
+  const btn = app.page.locator('button.itemcontrolClose').filter({ visible: true }).first();
+  const width = app.page.viewportSize()?.width ?? 1920;
+  for (let t = 0; t < 10; t++) {
+    const box = await btn.boundingBox({ timeout: 1000 }).catch(() => null);
+    if (box && box.x >= 0 && box.x + box.width <= width) {
+      await btn.click({ timeout: 5000 }).catch(() => undefined);
+      await app.note('Item Setting panel was still open: closed with its close button');
+      await app.sleep(1.5);
+      return;
+    }
+    await app.page.waitForTimeout(500);
+  }
+}
+
+test('Duplicate Product Name Allowed → QA GST Billing General → Save QA_Dup_MSTR022 → Create Item Settings: Duplicate Allowed Yes → Same Name, Packing 1X10 → Save → Two Rows In Item List', { tag: ['@TC_MSTR_022', '@p2', '@masters', '@item-master', '@settings'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_022', createsData: true });
   const dup = os.freshName('QA_Dup_MSTR022');
   let orig = '';
@@ -191,6 +212,7 @@ test('Set "Product Name Duplicate Allowed?" = Yes (Create Item > Settings icon, 
   });
   await test.step('3-5. Click the "Settings" (gear) icon on Create Item; set "Product Name Duplicate Allowed?" = Yes; press Esc to save the settings and return to Create Item', async () => {
     await app.formSetting(`${LABEL} = Yes`);
+    await closeItemSetting(app);
     ui.changedInUi(app, LABEL, 'Yes');
     await app.assertText('Create Item');
   });
@@ -223,9 +245,14 @@ test('Set "Product Name Duplicate Allowed?" = Yes (Create Item > Settings icon, 
       await itemList(app);
       await createForm(app);
       await app.formSetting(`${LABEL} = ${orig}`);
+      await closeItemSetting(app);
       ui.changedInUi(app, LABEL, orig);
       // The setting is back to its original value at the end
-      if (!app.failed) expect(await ui.readFormSetting(app.page, LABEL), `${LABEL} back to ${orig}`).toBe(orig);
+      if (!app.failed) {
+        const back = await ui.readFormSetting(app.page, LABEL);
+        await closeItemSetting(app);
+        expect(back, `${LABEL} back to ${orig}`).toBe(orig);
+      }
       await os.home(app);
     });
     await removeItem(app, dup);

@@ -16,7 +16,7 @@ import { test, expect } from '../../lib/fixtures';
 // switched off so it can never run by mistake; see artifacts/convert/REPORT.md.
 test.fixme(true, 'it changes Barcode Management settings (one-way) - needs a QA company made for it');
 
-test('Generate Barcode on Create Item follows Barcode Numbering Style (Automatic / Ma… → in QA Garment → The dropdown default matches the Control Room style; with Barcode Req…', { tag: ['@TC_GARM_031', '@p2', '@masters'] }, async ({ app }) => {
+test('Generate Barcode Follows Barcode Numbering Style → QA Garment → Style Automatic → Create Item Shows Automatic → Style Manual → Shows Manual → Barcode Required Master Wise → Field Disabled', { tag: ['@TC_GARM_031', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_GARM_031', createsData: false });
   await app.useCompany('QA Garment', { preconds: ['Barcode Numbering Style = Automatic'] });
   // Precondition: Barcode Numbering Style = Automatic

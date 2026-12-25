@@ -348,8 +348,13 @@ def _play_spec(case: dict, ci: int, out: Path, opts: dict, on_step, on_log, owne
     import shutil as _sh
     # path inside test-scripts/ (older data says pw/tests/..., from before the folder was renamed)
     rel = next((case["pw_spec"][len(p):] for p in ("test-scripts/", "pw/") if case["pw_spec"].startswith(p)), case["pw_spec"])
-    live = bool(opts.get("display") or opts.get("headed"))
-    env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or ""})
+    from ui_studio import executor
+    vdir = out / "video"
+    # the run is recorded (lib/fixtures.ts); kept as run.webm when the case fails, or when it passes and the QA asked
+    # for video. Not when ffmpeg is missing (Playwright cannot record then).
+    rec = executor.ffmpeg_ready()
+    env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or "",
+                                   **({"STUDIO_VIDEO_DIR": str(vdir)} if rec else {})})
     on_log(f"Running the Playwright script {case['pw_spec']} with "
            + ("your MargBooks login" if owner else "the Studio's MargBooks login")
            + (f" on {urlparse(url).hostname}" if url else ""))
@@ -357,6 +362,7 @@ def _play_spec(case: dict, ci: int, out: Path, opts: dict, on_step, on_log, owne
     t0 = time.time()
     r = _run_pw(rel, env, out, on_log, stop, None)
     secs = round(time.time() - t0, 1)
+    _keep_video(vdir, out, keep=bool(r["code"] != 0 or opts.get("video", True)))
     shots = []
     for p in sorted((out / "pw-output").rglob("*.png")) if (out / "pw-output").exists() else []:
         name = f"pw_{len(shots) + 1:02d}_{p.name}"
@@ -378,6 +384,19 @@ def _play_spec(case: dict, ci: int, out: Path, opts: dict, on_step, on_log, owne
     on_step(ci, 0, "bad", secs, None)
     return {"outcome": "failed", "error": _plain(msg) + (f" (line {line} of {case['pw_spec']})" if line else ""),
             "failed_step": 0, "shots": shots, "seconds": secs}
+
+
+def _keep_video(vdir: Path, out: Path, keep: bool) -> None:
+    """The run's video (the longest file: a first sign-in try that failed leaves a short one) becomes out/run.webm,
+    which the run page plays and the bug pack carries. The folder goes either way."""
+    import shutil as _sh
+    try:
+        vids = sorted(vdir.glob("*.webm"), key=lambda v: v.stat().st_size) if vdir.exists() else []
+        if keep and vids and vids[-1].stat().st_size > 0:
+            _sh.move(str(vids[-1]), str(out / "run.webm"))
+    except OSError:
+        pass
+    _sh.rmtree(vdir, ignore_errors=True)
 
 
 def run_tool(tool: str, owner: dict | None, out: Path, opts: dict, on_log, stop=None, extra: dict | None = None,

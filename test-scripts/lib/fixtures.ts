@@ -63,10 +63,14 @@ async function signedInSession(browser: import('@playwright/test').Browser): Pro
   let lastErr: unknown = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const state = attempt === 1 ? loadSession() : undefined;
+    // Test Studio runs (backend/ui_studio/direct.py): STUDIO_VIDEO_DIR records the whole run as a video; the Studio
+    // keeps it with the run (run.webm) - always when the case fails, when it passes only if the QA asked for video
+    const videoDir = process.env.STUDIO_VIDEO_DIR;
     const context = await browser.newContext({
       storageState: state,
       viewport: maximize ? null : { width: settings.VIEWPORT_W, height: settings.VIEWPORT_H },
       ignoreHTTPSErrors: true,
+      ...(videoDir ? { recordVideo: { dir: videoDir, size: { width: 1280, height: 720 } } } : {}),
     });
     await armContext(context);
     if (FAST) {   // fast mode: third-party analytics / chat / ad scripts are not loaded (lib/fast.ts)
@@ -189,6 +193,16 @@ export const test = base.extend<{ app: App }, { mb: Session }>({
     await use(app);
 
     // ---- teardown: pass or fail ----
+    // the screen at the moment it failed, before the settings put-back moves away from it (Playwright's own
+    // 'only-on-failure' screenshot comes after this teardown and showed the dashboard): the Studio's run report and
+    // the Run screen show this one
+    if (testInfo.status !== testInfo.expectedStatus || (app.pendingFailure && !isSkip(app.pendingFailure))) {
+      // a file in the test's output folder (an attached body stays inside report.json, the Studio copies files)
+      const file = testInfo.outputPath('failure-screen.png');
+      if (await page.screenshot({ path: file, timeout: 10_000 }).then(() => true, () => false)) {
+        await testInfo.attach('failure-screen', { path: file, contentType: 'image/png' }).catch(() => undefined);
+      }
+    }
     const back = await app.undoSettings();
     const left = app.settingsToPutBack();
     if (app.optionalSkips.length) {

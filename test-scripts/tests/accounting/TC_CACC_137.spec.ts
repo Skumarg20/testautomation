@@ -61,12 +61,17 @@ async function pickLedger(app: App, name: string): Promise<void> {
   await app.sleep(2.5);
 }
 
-async function journalLine(app: App, row: number, side: 'Dr' | 'Cr', ledger: string, amount: number): Promise<void> {
+/** Returns false when the account list of the line does not open (see step 4); the line is then left empty. */
+async function journalLine(app: App, row: number, side: 'Dr' | 'Cr', ledger: string, amount: number): Promise<boolean> {
   await app.click(`xpath=(//div[@row-index="${row}"]//div[@col-id="creditOrDebit"])[1]`, { note: `Cr/Dr of line ${row + 1}` });
   await app.press(side === 'Dr' ? 'D' : 'C', { note: side });
   await app.press('Enter');
   await app.sleep(1.5);
   await app.press('Space', { optional: true, unlessText: 'Ledger Master', note: 'Open the ledger list' });
+  if (!(await app.page.getByText('Ledger Master').filter({ visible: true }).first().waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false))) {
+    await app.note(`The account list of line ${row + 1} does not open (the date box shows its error mark): the line stays empty`);
+    return false;
+  }
   await pickLedger(app, ledger);
   const col = side === 'Dr' ? 'drAmount' : 'crAmount';
   if (!(await app.page.locator(`#txt-${col}-${row}:visible`).count())) {
@@ -76,6 +81,7 @@ async function journalLine(app: App, row: number, side: 'Dr' | 'Cr', ledger: str
   await digits(app, `#txt-${col}-${row}`, amount);
   await app.press('Enter', { target: `#txt-${col}-${row}`, note: `${side} ${amount}` });
   await app.sleep(2);
+  return true;
 }
 
 /** 31-03 of the previous financial year (Indian FY 1 Apr - 31 Mar). */
@@ -121,14 +127,36 @@ test('Voucher date outside the current financial year is refused',
   await test.step(`4. Row 1: Dr ${ledger} 10; Row 2: Cr Cash 10`, async () => {
     await app.press('Escape', { optional: true, ifText: 'Alert', note: 'Close a date message, if one is open' });
     await app.press('Escape', { optional: true, ifText: 'Ledger Master', note: 'Close the account list' });
-    await journalLine(app, 0, 'Dr', ledger, 10);
-    await journalLine(app, 1, 'Cr', CASH, 10);
+    // live 23-Dec-2026: with the old date the date box shows a red (!) and the account list does not open; step 5 still
+    // has to show that the voucher is not saved and that the date is refused
+    if (await journalLine(app, 0, 'Dr', ledger, 10)) await journalLine(app, 1, 'Cr', CASH, 10);
   });
 
   await test.step('5. Press F10 / End', async () => {
     await app.press('F10', { note: 'F10 / End: save' });
     await app.sleep(3);
-    const said = `${await toasts()} ${await om.windowsText(app)}`.replace(/\s+/g, ' ');
+    // pool6 run 24-Dec-2026: the date is refused with a red (!) next to the date box and no toast or window; that mark
+    // (the validation-message link "!") shows its text only when clicked (a role=tooltip popover), so it is clicked and read
+    let mark = '';
+    // books1 run 24-Dec-2026: one click read nothing (the popover may already be open and a click toggles it shut, or it
+    // opens on hover); so: read first, then hover, click, click again on each visible (!) of the date, reading each time
+    const popText = async () => (await app.page.locator('[role="tooltip"], ngb-popover-window, ngb-tooltip-window, .popover, .tooltip')
+      .allTextContents().catch(() => [] as string[])).join(' ').replace(/\s+/g, ' ').trim();
+    const bangs = app.page.locator('xpath=//input[starts-with(@id,"txtEntryDate")]/ancestor::*[.//a[normalize-space()="!"]][1]//a[normalize-space()="!"]')
+      .filter({ visible: true });
+    mark = await popText();
+    for (let i = 0; !mark && i < await bangs.count(); i++) {
+      const bang = bangs.nth(i);
+      for (const act of ['hover', 'click', 'click'] as const) {
+        await (act === 'hover' ? bang.hover({ timeout: 5000 }) : bang.click({ timeout: 5000 })).catch(() => undefined);
+        await app.page.waitForTimeout(1000);
+        mark = await popText();
+        if (mark) break;
+      }
+      if (!mark) await app.note(`The date's (!) #${i + 1}: ${(await bang.evaluate((e) => (e.parentElement?.outerHTML || '').slice(0, 400)).catch(() => ''))}`);
+    }
+    await app.note(`The date's red (!) says: ${mark || '(nothing)'}`);
+    const said = `${await toasts()} ${await om.windowsText(app)} ${mark}`.replace(/\s+/g, ' ');
     const shown = await app.page.locator(DATE).first().inputValue().catch(() => '');
     await app.note(`Messages: ${said || '(none)'}; date box: ${shown}`);
     await app.screenshot('TC_CACC_137');

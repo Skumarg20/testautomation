@@ -11,7 +11,7 @@
 // spec-hash: d2f4568a54450abd
 import { test, expect } from '../../lib/fixtures';
 
-test('Create an item: Master > Inventory Master > Item > Create/F2; Product name, Pac… → in QA GST Grocery → pick QA_Item_Create96 → Item saved and appears in the Item List (Description, Packing, Compan…', { tag: ['@TC_MSTR_096', '@p2', '@masters'] }, async ({ app }) => {
+test('Create Item With Mandatory Fields → QA GST Grocery → Create/F2 → Mandatory Fields Marked * → QA_Item_Create96, 1x10, PCS, HSN 3004, GST Sale - 5%, Others → Save → Listed In Item List', { tag: ['@TC_MSTR_096', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_096', verifiedOn: '2026-11-18', createsData: true });
   await app.useCompany('QA GST Grocery');
   // Master > Inventory Master > Item (Alt+I)

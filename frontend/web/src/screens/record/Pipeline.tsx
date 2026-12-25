@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, enc, url, wsUrl, download } from '../../lib/api'
 import { toast } from '../../lib/ui'
+import { track } from '../../lib/track'
 import { openFeedback, type FeedbackCtx } from '../feedback/openFeedback'
 import {
   useStore, getRec, env, qaList, MYCO, PREP, SCREEN, SRC, NO_SKIP, W, defaultStart, guessName, companyOf, recCoSelected,
@@ -141,14 +142,29 @@ function LiveScreen() {
         rfb.scaleViewport = true
         rfb.resizeSession = false
         rfb.focusOnClick = true
+        // noVNC says why it gave up only on the console: keep its last errors for the drop report below
+        const said: string[] = []
+        const err0 = console.error
+        console.error = (...a: unknown[]) => {
+          said.push(a.map(String).join(' ').slice(0, 200))
+          if (said.length > 5) said.shift()
+          err0(...a)
+        }
+        let upAt = 0
         rfb.addEventListener('connect', () => {
           if (closed) return
-          SCREEN.tries = 0
+          upAt = Date.now()
           setScreenMsg(ready || 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.')
           if (!path || interactive) rfb.focus()
           else rfb.viewOnly = true
         })
-        rfb.addEventListener('disconnect', () => {
+        rfb.addEventListener('disconnect', (e: { detail?: { clean?: boolean } }) => {
+          console.error = err0
+          const secs = upAt ? Math.round((Date.now() - upAt) / 100) / 10 : 0
+          // a connection that stayed up a while was fine: count the retries again from 0. One that drops at once
+          // keeps counting, so after 5 the QA gets the Reconnect button instead of a screen that never comes (24-Dec)
+          if (secs >= 10) SCREEN.tries = 0
+          track('screen_drop', { secs, clean: !!e?.detail?.clean, tries: SCREEN.tries, said: said.join(' | ') })
           const r = getRec()
           if (closed || path || r.stage !== 'recording' || r.session !== sid) return
           // the recording browser is still there: connect again by itself (a few times), else offer a button

@@ -104,7 +104,7 @@ async function deleteUnit(app: App, name: string): Promise<void> {
   await app.sleep(2.5);
 }
 
-test('Create a unit: Unit Name, UQC, Save → Create Unit with a new name and UQC BOX-BOX → "Data Saved Successfully !", listed with UQC BOX-BOX, Modify Unit keeps BOX-BOX',
+test('Create Unit With Name And UQC → QA Billing General → Unit List → F2 → New Unit Name, UQC BOX-BOX → Save → Data Saved Successfully ! → Listed With BOX-BOX → Modify Unit Keeps BOX-BOX',
   { tag: ['@TC_MSTR_144', '@p2', '@masters', '@unit'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_144', createsData: true });
   const unit = unitName('QU');

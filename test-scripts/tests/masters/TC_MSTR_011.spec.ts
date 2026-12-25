@@ -113,8 +113,10 @@ async function mandatory(app: App, product: string, unit = true): Promise<void> 
 async function saveNoOpening(app: App): Promise<void> {
   await app.press('F10', { note: 'F10 Save' });
   await app.waitText('Do you want to add item Opening');
-  await app.assertText('Record saved successfully');
+  // books1 run 24-Dec-2026: the opening question came 0.3 s after F10, before the toast, so an at-once check missed it.
+  // The toast is waited for (it is still required); a toast shown in the 15 s before also counts (TOAST_GRACE_MS)
   await app.click('#btnNo', { insideModal: true, note: 'Opening: No' });
+  await app.waitText('Record saved successfully');
   await app.sleep(2);
 }
 
@@ -157,7 +159,7 @@ async function windowsText(app: App): Promise<string> {
     .filter((e) => (e as HTMLElement).getClientRects().length).map((e) => ((e as HTMLElement).innerText || '').replace(/\s+/g, ' ')).join(' | '));
 }
 
-test('Create a new Company (brand) inline from the Company field and use it on the item', { tag: ['@TC_MSTR_011', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
+test('Create Brand Inline From Company Field → QA GST Billing General → Create Item QA_Item_MSTR011 → Type QA_Brand_MSTR011 → Create In Select Agency → Save → Item Saved With Brand → Brand Offered Again', { tag: ['@TC_MSTR_011', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_011', createsData: true });
   const item = os.freshName('QA_Item_MSTR011');
   const brand = os.freshName('QA_Brand_MSTR011');
@@ -203,6 +205,13 @@ test('Create a new Company (brand) inline from the Company field and use it on t
     }
     await app.click('xpath=(//ngb-modal-window)[last()]//button[contains(normalize-space(.),"Save")]', { insideModal: true, note: 'Save the company' });
     await app.sleep(3);
+    // live 24-Dec-2026 (books1, Studio run R-61c8fd): after Save the 'Select Agency' window is back with the new brand
+    // listed and highlighted; the brand is taken from it by clicking its row, as any company is (company() above)
+    const row = `xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()=${xq(brand)}]`;
+    if (await app.page.locator(row).filter({ visible: true }).count()) {
+      await app.click(row, { insideModal: true, note: `Row ${brand} in Select Agency` });
+      await app.sleep(2);
+    }
   });
   await test.step('8. Back on Create Item check Company shows QA-<ddmm>-Brand', async () => {
     // The new brand is created without leaving Create Item
