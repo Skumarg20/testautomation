@@ -158,7 +158,7 @@ async function windowsText(app: App): Promise<string> {
     .filter((e) => (e as HTMLElement).getClientRects().length).map((e) => ((e as HTMLElement).innerText || '').replace(/\s+/g, ' ')).join(' | '));
 }
 
-test('Save an item with no unit selected (regression)', { tag: ['@TC_MSTR_020', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
+test('Save Item With No Unit (Regression) → QA GST Billing General → Create Item QA_NoUnit_MSTR020 → Fill HSN, Tax Category, Company → F10 → Unit Marked Invalid, Not Saved, Not In Item List', { tag: ['@TC_MSTR_020', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_020', createsData: true });
   const item = os.freshName('QA_NoUnit_MSTR020');
   let mark = 0;
@@ -179,9 +179,18 @@ test('Save an item with no unit selected (regression)', { tag: ['@TC_MSTR_020', 
     await app.assertValue('#unit', '');
   });
   await test.step('5. Fill HSN/SAC 12345678, Tax Category GST Sale - 12%, Company Others', async () => {
+    // live 24-Dec-2026 (books1, Studio run R-61c8fd): while Unit 1st is empty the app keeps the cursor in it (a click on
+    // HSN/SAC and Space opened the Unit list and Enter took BOTTLE), so HSN/SAC, Tax Category and Company cannot be typed
+    // with Unit empty. To reach the state the sheet asks for, Unit PCS is picked first, the three fields are filled, and
+    // Unit is emptied again before F10
+    await unitPcs(app);
     await hsn(app);
     await taxCategory(app);
     await company(app);
+    await app.click('#unit');
+    await app.press('Control+a', { target: '#unit' });
+    await app.press('Backspace', { target: '#unit', note: 'Unit emptied again' });
+    await app.sleep(1.5);
     await app.assertValue('#unit', '', { note: 'Unit is still empty' });
   });
   await test.step('6. Press F10 (or click "Save")', async () => {

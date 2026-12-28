@@ -7,6 +7,7 @@ import { abs, dl, ExplainBox, FbBtn, KnownLine, pack, TimingBox, type Explain, t
 type RunRow = {
   id: string; test: string; name?: string; module?: string; author?: string; runBy?: string; runByName?: string; at?: string
   result?: string; err?: string; failAt?: number | null; aiFixes?: number; timing?: Timing
+  company?: string; ownCompany?: boolean; job?: string
 }
 type Step = { text: string; status?: string; secs?: number | string | null; why?: string }
 type Detail = { run?: RunRow; steps?: Step[]; files?: { video?: boolean; trace?: boolean; screens?: { name: string; url: string }[] }; explain?: Explain }
@@ -38,7 +39,9 @@ function RunDetail({ d, go }: { d: Detail; go: (v: View) => void }) {
     <>
       <p className="hint" style={{ marginTop: 0 }}>
         Module <b>{r.module || '-'}</b> · written by <b>{r.author || '-'}</b>
-        {r.runBy ? <> · run by <b>{r.runByName || r.runBy}</b></> : null} · run {r.at} · <span className={`tag ${tagCls}`}>{r.result}</span>
+        {r.runBy ? <> · run by <b>{r.runByName || r.runBy}</b></> : null} · run {r.at}
+        {r.company ? <> · in <b id="runCompany">{r.company}</b>{r.ownCompany ? <span className="hint"> (your own company)</span> : null}</> : null}
+        {' · '}<span className={`tag ${tagCls}`}>{r.result}</span>
         {r.aiFixes ? <> · <span className="tag t-ai">{`${r.aiFixes} AI fix`}</span></> : null}
       </p>
       {r.err ? (
@@ -92,6 +95,12 @@ function RunDetail({ d, go }: { d: Detail; go: (v: View) => void }) {
       </div>
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn p" onClick={() => dl('report', r.id)}>Download report (HTML)</button>
+        {r.job ? (
+          <>
+            <button className="btn" id="drRunHtml" title="The final report of the whole run this test was part of: every test, screenshots and video links" onClick={() => dl('runreport', r.job!)}>Whole run report</button>
+            <button className="btn" id="drRunXlsx" title="The whole run's final report as an Excel sheet" onClick={() => dl('runreport_xlsx', r.job!)}>Excel</button>
+          </>
+        ) : null}
         <button className="btn" onClick={() => pack(r.id)}>Bug pack for developer</button>
         <FbBtn ctx={{ place: 'report', kind: r.result === 'Pass' ? 'idea' : 'studio', test: r.test, run: r.id, step: stepNo ? String((r.failAt as number) + 1) : '', error: r.err || '', context: { Result: r.result || '', Module: r.module || '', 'Written by': r.author || '' } }} />
       </div>

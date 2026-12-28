@@ -56,7 +56,7 @@ export function pack(id: string) {
 export const abs = (u: string) => (/^(https?:|\/|data:|blob:)/.test(u) ? u : url(u))
 
 /* ---------- a failure in simple words (backend/ui_studio/explain.py) ---------- */
-export type Explain = { what?: string; why?: string; next?: string; side?: string; side_text?: string; ai?: boolean }
+export type Explain = { what?: string; why?: string; next?: string; side?: string; side_text?: string; ai?: boolean; action?: string }
 type ExplainCtx = { error?: string; step?: string; name?: string; run?: string }
 const SIDE_CLS: Record<string, string> = { test: 't-warn', app: 't-bad', setup: 't-ink', login: 't-ink', studio: 't-ai' }
 export function ExplainBox({ x: x0, ctx: ctx0 = {} }: { x?: Explain | null; ctx?: ExplainCtx }) {
@@ -84,6 +84,7 @@ export function ExplainBox({ x: x0, ctx: ctx0 = {} }: { x?: Explain | null; ctx?
       <div style={{ marginTop: 2 }}><b>What to do:</b> {x.next}</div>
       <div className="row" style={{ marginTop: 6, gap: 6, flexWrap: 'wrap' }}>
         {x.side_text ? <span className={`tag ${SIDE_CLS[x.side || ''] || 't-mute'}`}>{x.side_text}</span> : null}
+        <NextStep action={x.action} ctx={ctx} />
         {x.ai ? (
           <span className="tag t-ai">explained by AI</span>
         ) : (
@@ -94,6 +95,20 @@ export function ExplainBox({ x: x0, ctx: ctx0 = {} }: { x?: Explain | null; ctx?
       </div>
     </div>
   )
+}
+
+/* the one next step for this kind of problem (explain.py ACTIONS), as a button a QA can press */
+function NextStep({ action, ctx }: { action?: string; ctx: ExplainCtx }) {
+  const stop = (e: { preventDefault: () => void; stopPropagation: () => void }) => { e.preventDefault(); e.stopPropagation() }
+  if (action === 'bug' && ctx.run)
+    return <button type="button" className="btn sm" data-next="bug" onClick={(e) => { stop(e); pack(ctx.run!) }}>📦 Bug pack to report it as a MargBooks bug</button>
+  if (action === 'script')
+    return <button type="button" className="btn sm" data-next="script" onClick={(e) => { stop(e); openFeedback({ place: 'run', test: ctx.name, run: ctx.run, error: ctx.error || '' }) }}>⚑ Tell the automation team (the script needs a fix)</button>
+  if (action === 'login')
+    return <button type="button" className="btn sm" data-next="login" onClick={(e) => { stop(e); window.location.hash = '#settings' }}>Open Settings &gt; My MargBooks login</button>
+  if (action === 'rerun')
+    return <span className="tag t-ok" data-next="rerun">▶ Run it again: settings and test data are put right before every run</span>
+  return null
 }
 
 /* ---------- Control Room settings a run / replay changed. events: [{company,label,from,to,how,at}] ---------- */

@@ -1,226 +1,162 @@
 // TC_CACC_151: Editing a credit note amount keeps it on the Credit side (MB-039718)
-// Source YAML: test-cases/trades/common_accounts_gst_reports.yaml (draft case, no steps; this spec was written by hand from the sources below)
+// Source: reviewer sheet D:\Merged_Test_Cases.xlsx (S.No 74, Teena: Status Pass) - its preconditions, steps and expected
+// results are the test.steps below. KB: jira:MBC-18392.
 // Module: accounting   Priority: p1   Category: CORE
-// Tags: trade:all, accounting, edit, regression, hand-written, not-run-yet
-// Preconditions:
-//   - Data: QA_ sale bill 1000; credit note 400 against it
-//   - Manual steps: open the credit note -> Modify -> 700 -> Save -> party ledger
-//   - KB: jira:MBC-18392
-// Expected:
-//   - Ledger shows 700 Cr for the credit note; no Dr entry is created
-// Sources: TC_CACC_150 (this set: bill + credit note), TC_CACC_130 (list row tmp_ledgername/tmp_amount, Enter, F3 Modify, Update F10); jira:MBC-18392
-// FIXME: The party ledger report steps (where the credit note shows 700 Cr / no Dr) and how Bill Adjustment behaves when the amount is modified are not recorded in any spec or knowledge file; the steps up to Modify are written
+// Tags: trade:all, accounting, edit, regression
+// Company: QA GST Billing General (os.COMPANY; the sheet: "QA Billing General", trade:all).
+// Test data the script makes itself (precondition 5 "as in TC_CACC_150"): a NEW Bill-By-Bill debtor QA_Party_C151_<time>
+//   (Sundry Debtors, precondition 3; a fresh party per run so its ledger and outstanding hold only this run's entries -
+//   QA_Party_Debtor's long report draws rows only when scrolled), a credit sale bill of 1,000 (20 x QA_Item_Exempt @ 50,
+//   os.saleBill, live-passing FE_OS_054) and a Credit Note Cr party 400 / Dr Sales, Bill Adjustment Agst Ref the bill
+//   (rs.creditNoteAgst, live-passing FE_OS_054). The Dr ledger is Sales (the credit note's ledger list does not offer an
+//   Indirect Expenses ledger such as QA_Exp_Txn: 'QA_Exp_Txn Not Found!', live 25-Dec-2026).
+// Live 25-Dec-2026 (probe, app 4.3.617.b): list row + Enter opens the voucher, 'F3 Modify'; Cr 700 + Enter opens Bill
+//   Adjustment with the bill (Adjusted 400 Cr) and the focus in its Adjusted Amt.; 700 + Enter adjusts it and closes the
+//   window; Dr line Amount #txt-drAmount-1 = 700; F10 -> 'Credit Note Voucher Updated Successfully !'. Report > Ledger of the
+//   party (Ledger Master, double-click): Sale 0000xxx Debit 1000.00, Credit Note (A/C) CNxxxxx Credit 700.00, 300.00 Dr.
+// Destructive: creates a party, a sale bill and a credit note in the QA company (left there, as FE_OS_054).
 import { test, expect } from '../../lib/fixtures';
+import type { App } from '../../lib/app';
+import * as os from '../../lib/outstandingSteps';
+import * as rs from '../../lib/outstandingReportSteps';
 
-test('Editing a credit note amount (MB-039718) → QA GST Billing General → sale bill 1,120.00 → Credit Note 400 against it → open it from the list → F3 Modify → 700 → Update → credit note listed at 700 → party ledger shows 700 Cr and no Dr entry', { tag: ['@TC_CACC_151', '@p1', '@accounting'] }, async ({ app }) => {
-  test.fixme(true, 'The party ledger report steps (where the credit note shows 700 Cr / no Dr) and how Bill Adjustment behaves when the amount is modified are not recorded in any spec or knowledge file; the steps up to Modify are written');
-  app.meta({ id: 'TC_CACC_151', createsData: true });
-  await app.useCompany('QA GST Billing General');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  // Alt+N: new Sale Bill (Ask Party in Retail Billing = Ask in this company)
-  await app.press('Alt+n');
-  await app.waitText('Select Party');
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
-  await app.sleep(3);
-  await app.assertValue('[formcontrolname="ledgerName"]', 'QA_Party_Debtor');
-  // Remember this new bill's number
-  await app.readValue('[formcontrolname="entryNo"]', 'bno');
-  await app.sleep(1);
-  // Type QA_Item_GST12 (opens the item list)
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('I');
-  await app.press('t');
-  await app.press('e');
-  await app.press('m');
-  await app.press('_');
-  await app.press('G');
-  await app.press('S');
-  await app.press('T');
-  await app.press('1');
-  await app.press('2');
-  await app.sleep(2);
-  await app.assertVisible('xpath=//ngb-modal-window//div[@row-index="0"]//div[@col-id][normalize-space()="QA_Item_GST12"]');
-  // Take QA_Item_GST12
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.assertVisible('#txt-quantity-0');
-  await app.press('Control+a');
-  await app.press('1');
-  await app.press('0');
-  await app.press('Enter');
-  await app.sleep(1.2);
-  await app.assertVisible('#txt-salePurchaseRate-0');
-  // Rate 100 (item default)
-  await app.press('Enter');
-  await app.sleep(1.2);
-  await app.assertVisible('#txt-discount1-0');
-  // Next line
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.assertVisible('#txt-itemLinkID-1');
-  // Invoice Value 1,120.00 (10 x 100 + 12% GST)
-  await app.assertVisible('xpath=//*[contains(normalize-space(.),"Invoice Value")][contains(normalize-space(.),"1,120.00")]');
-  // Save (first F10 goes to the customer field)
-  await app.press('F10');
-  await app.sleep(1.5);
-  await app.press('F10');
-  await app.sleep(2);
-  // Mode Of Payment (when on): SAVE as credit
-  await app.click('role=button:SAVE', { optional: true, insideModal: true });
-  // Bill Adjustment (when shown): Save
-  await app.click('xpath=//ngb-modal-window[contains(.,"Bill Adjustment")]//button[contains(normalize-space(),"Save")]', { optional: true, insideModal: true });
-  // Print window = bill saved
-  await app.waitText('Select Format', { optional: true, timeoutMs: 10000 });
-  await app.press('Escape');
-  await app.sleep(1.5);
-  // Close the party list of the next new bill
-  await app.press('Escape', { optional: true });
-  await app.sleep(1);
-  // Esc Close the empty bill
-  await app.click('xpath=//button[starts-with(@id,"btnEsc")]', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  // Side menu: Purchase (folds other groups)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Side menu: Accounting Trans.
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-4-")][contains(normalize-space(.),"Accounting Trans")]');
-  await app.sleep(2);
-  // Accounting Trans. > Credit Note
-  await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Credit Note"]');
+const CN_ROW = (party: string) => `(//div[@role="row"][.//div[@col-id="tmp_ledgername" and normalize-space(.)="${party}"]])[1]`;
+type LRow = { Date: string; VoucherNo: string; VoucherType: string; Debit: number; Credit: number; Balance: string };
+
+/** Accounting Trans. > Credit Note: the 'Credit Note Voucher List'. */
+async function creditNoteList(app: App): Promise<void> {
+  await os.home(app);
+  await app.openScreen('credit_note', { note: 'Accounting Trans. > Credit Note' });
   await app.waitText('Credit Note Voucher List');
   await app.sleep(3);
-  // Create/F2: new Credit Note
-  await app.press('F2');
-  await app.waitText('Credit Note Voucher');
-  await app.sleep(2);
-  // First line (Cr): Account cell
-  await app.click('xpath=//div[@row-index="0"]//div[@col-id="ledgerLinkID"]');
-  // Type the party name (the ledger list opens)
-  await app.press('Q');
-  await app.press('A');
-  await app.press('_');
-  await app.press('P');
-  await app.press('a');
-  await app.press('r');
-  await app.press('t');
-  await app.press('y');
-  await app.press('_');
-  await app.press('D');
-  await app.waitText('Total No of Ledgers');
-  await app.sleep(1.5);
-  await app.click('xpath=//ngb-modal-window//div[@col-id][normalize-space()="QA_Party_Debtor"]', { insideModal: true, note: 'Pick QA_Party_Debtor' });
-  await app.press('Enter');
-  await app.sleep(2);
-  // Cr 400 on the party
-  await app.assertVisible('#txt-crAmount-0');
-  await app.press('Control+a', { target: '#txt-crAmount-0' });
-  await app.fill('#txt-crAmount-0', '400');
-  await app.press('Enter', { target: '#txt-crAmount-0' });
-  await app.waitText('Bill Adjustment');
-  await app.sleep(1.5);
-  // Reference Type Agst Ref (the default for a picked bill)
-  await app.assertText('Agst Ref');
-  // Bill {ctx.bno} balance 1,120.00
-  await app.assertVisible('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//div[@role="row"][.//div[contains(normalize-space(.),"{ctx.bno}")]][contains(normalize-space(.),"1,120.00")]', { note: 'Bill {ctx.bno} balance 1,120.00' });
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//div[@role="row"][.//div[contains(normalize-space(.),"{ctx.bno}")]]', { insideModal: true });
-  // Tick the bill
-  await app.press('Space');
-  await app.sleep(1.5);
-  // Adjusted 400.00
-  await app.assertVisible('xpath=//ngb-modal-window[.//*[normalize-space()="Bill Adjustment"]]//*[contains(normalize-space(.),"400.00")]');
-  // F10 saves the adjustment
-  await app.press('F10');
-  await app.sleep(2);
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.sleep(2);
-  await app.press('Enter');
-  // Line 2 (Dr): the sales ledger
+}
+
+/** Text of a list cell `col` of the credit note row of `party` ('' when not listed). */
+async function cnCell(app: App, party: string, col: string): Promise<string> {
+  return ((await app.page.locator(`xpath=${CN_ROW(party)}//div[@col-id="${col}"]`).first().innerText({ timeout: 8000 }).catch(() => '')) || '').trim();
+}
+
+/** Type `value` key by key into a voucher grid box (the grid keeps typed keys only). */
+async function digits(app: App, sel: string, value: number): Promise<void> {
+  await app.press('Control+a', { target: sel });
+  for (const ch of String(value)) await app.press(ch, { target: sel, note: `Amount ${value}` });
+}
+
+/** Report > Ledger of `party` (Ledger Master list, double-click): its rows (Total row apart) and the closing balance. */
+async function ledgerReport(app: App, party: string): Promise<{ rows: LRow[]; closing: string }> {
+  await os.home(app);
+  await app.press('Alt+l', { note: 'Master > Ledger (Alt+L)' });
   await app.waitText('Ledger Master');
-  await app.fill('xpath=(//ngb-modal-window)[last()]//input[@id="SearchBox"]', 'Sale', { insideModal: true });
-  await app.sleep(2.5);
-  await app.click('xpath=(//ngb-modal-window)[last()]//div[@col-id][starts-with(normalize-space(),"Sale")]', { insideModal: true, note: 'Pick the Sale(s) ledger' });
-  await app.press('Enter');
-  await app.sleep(2.5);
-  await app.assertVisible('xpath=//div[@row-index="1"]//div[@col-id="drAmount" and contains(normalize-space(.),"400.00")]');
-  // Save
-  await app.press('F10');
-  await app.waitText('Format');
-  await app.click('role=button:Close', { insideModal: true });
+  await app.sleep(2);
+  await app.fill('input[placeholder="Search here.."]', party, { note: `Search ${party}` });
   await app.sleep(3);
-  await app.press('Escape', { optional: true });
-  await app.click('role=button:Close', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  // Side menu: Purchase (folds other groups)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Side menu: Accounting Trans.
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-4-")][contains(normalize-space(.),"Accounting Trans")]');
-  await app.sleep(2);
-  // Accounting Trans. > Credit Note
-  await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Credit Note"]');
-  await app.waitText('Credit Note Voucher List');
-  await app.sleep(3);
-  // Our credit note (QA_Party_Debtor, 400.00)
-  await app.click('xpath=(//div[@role="row"][.//div[@col-id="tmp_ledgername" and normalize-space(.)="QA_Party_Debtor"]][.//div[@col-id="tmp_amount" and contains(.,"400.00")]])[1]//div[@col-id="tmp_ledgername"]');
-  await app.press('Enter');
-  await app.sleep(2);
-  await app.click('role=button:F3 Modify');
-  await app.sleep(2);
-  await app.click('xpath=(//div[@row-index="0"]//div[@col-id="crAmount"])[1]');
-  await app.press('Control+a', { target: '#txt-crAmount-0' });
-  await app.fill('#txt-crAmount-0', '700');
-  await app.press('Enter', { target: '#txt-crAmount-0' });
-  await app.sleep(2);
-  // Bill Adjustment (if it opens again): adjust 700 to the bill
-  await app.press('F10', { ifText: 'Bill Adjustment' });
-  await app.click('xpath=//ngb-modal-window//button[normalize-space()="Proceed"]', { optional: true, insideModal: true });
-  await app.click('xpath=(//div[@row-index="1"]//div[@col-id="drAmount"])[1]');
-  await app.press('Control+a', { target: '#txt-drAmount-1' });
-  await app.fill('#txt-drAmount-1', '700');
-  await app.press('Enter', { target: '#txt-drAmount-1' });
-  // Update
-  await app.press('F10');
-  await app.waitText('updated successfully');
-  // Dashboard
-  await app.press('Alt+H');
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.waitText('Net Sale');
-  // Side menu: Purchase (folds other groups)
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-3-")]');
-  await app.sleep(2);
-  // Side menu: Accounting Trans.
-  await app.click('xpath=//a[contains(@class,"dropdown-toggle") and starts-with(@href,"#menu-4-")][contains(normalize-space(.),"Accounting Trans")]');
-  await app.sleep(2);
-  // Accounting Trans. > Credit Note
-  await app.click('xpath=//a[starts-with(@id,"menu-4-") and @title="Credit Note"]');
-  await app.waitText('Credit Note Voucher List');
-  await app.sleep(3);
-  // Credit note listed at 700.00, not 400.00
-  await app.assertVisible('xpath=//div[@role="row"][.//div[@col-id="tmp_ledgername" and normalize-space(.)="QA_Party_Debtor"]][.//div[@col-id="tmp_amount" and contains(.,"700.00")]]');
-  await app.screenshot('TC_CACC_151');
-  await app.cleanup(async () => {
-    await app.press('Escape', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.press('Alt+H');
-    await app.click('#btnYes', { optional: true, insideModal: true });
-    await app.press('Alt+H', { optional: true });
-    await app.click('#btnYes', { optional: true, insideModal: true });
+  await app.dblclick(`xpath=(//div[contains(@class,"ag-row")]//div[@col-id="LedgerName"][normalize-space()="${party}"])[1]`, { note: `Ledger report of ${party}` });
+  await app.page.waitForURL(/report\/ledger/i, { timeout: 30000 });
+  await app.sleep(5);
+  const raw = (await app.page.evaluate(() => {
+    const out: Record<string, string>[] = [];
+    document.querySelectorAll('[role=row][row-index]').forEach((r) => {
+      const o: Record<string, string> = {};
+      r.querySelectorAll('[col-id]').forEach((c) => { o[c.getAttribute('col-id')!] = ((c as HTMLElement).innerText || '').trim(); });
+      if (Object.values(o).some((v) => v)) out.push(o);
+    });
+    return out;
+  })) as Record<string, string>[];
+  const all = raw.map((r) => ({ Date: r.Date || '', VoucherNo: r.VoucherNo || '', VoucherType: r.VoucherType || '',
+    Debit: os.num(r.Debit), Credit: os.num(r.Credit), Balance: r.ClosingBalance || '' }));
+  const total = all.find((r) => /^total$/i.test(r.Date));
+  const rows = all.filter((r) => !/^total$/i.test(r.Date) && (r.VoucherNo || r.VoucherType));
+  await app.note(`Ledger ${party}: ${JSON.stringify(rows)} total ${JSON.stringify(total ?? null)}`);
+  return { rows, closing: total?.Balance || (rows.length ? rows[rows.length - 1].Balance : '') };
+}
+
+test('Editing A Credit Note Amount (MB-039718) → QA GST Billing General → Sale Bill 1,000 → Credit Note 400 Against It → Open It From The List → F3 Modify → Cr 700, Dr 700, Adjust 700 Against The Bill → Update → Party Ledger Shows 700 Cr And No Dr Entry → Bill Outstanding 300', { tag: ['@TC_CACC_151', '@p1', '@accounting'] }, async ({ app }) => {
+  app.meta({ id: 'TC_CACC_151', createsData: true });
+  const party = os.freshName('QA_Party_C151');
+  let bill = '';
+  let cn = '';
+  let said = '';
+
+  await test.step('Preconditions: Bill-By-Bill debtor (here a new QA_Party_C151_<run>); sale bill 1000 for it and a credit note of 400 against it (as in TC_CACC_150)', async () => {
+    await app.useCompany(os.COMPANY);
+    bill = await os.saleBill(app, party, 1000, { create: true });
+    await rs.creditNoteAgst(app, party, 400, bill, 'Sales');
+    await creditNoteList(app);
+    cn = await cnCell(app, party, 'voucherNo');
+    await app.note(`Sale bill ${bill}; credit note ${cn}`);
+    expect(cn, 'the credit note of 400 is in the list').toMatch(/\S/);
+    expect(os.num(await cnCell(app, party, 'tmp_amount')), 'the credit note is 400').toBe(400);
+  });
+
+  await test.step('1. Log in and open the company QA Billing General (here QA GST Billing General)', async () => {
+    await app.assertText('Credit Note Voucher List');
+  });
+
+  await test.step('2. Open Accounting Trans. > Credit Note list, select the credit note, Enter', async () => {
+    await creditNoteList(app);
+    await app.click(`xpath=${CN_ROW(party)}//div[@col-id="tmp_ledgername"]`, { note: `Credit note ${cn} (${party})` });
+    await app.sleep(1);
+    await app.press('Enter', { note: 'Enter: open it' });
+    await app.sleep(3);
+    await app.assertValue('input[formcontrolname="voucherNo"]', cn, { note: `credit note ${cn} is open` });
+  });
+
+  await test.step('3. Click Modify', async () => {
+    await app.click('role=button:F3 Modify', { note: 'F3 Modify' });
+    await app.sleep(3);
+    await app.assertVisible('xpath=//button[contains(normalize-space(.),"Update")]', { note: 'modify mode (F10 / End Update)' });
+  });
+
+  await test.step('4. Change the party Credit from 400 to 700 and the Dr line to 700; adjust 700 against the bill', async () => {
+    await app.assertVisible(`xpath=(//div[@row-index="0"][not(ancestor::ngb-modal-window)][.//div[@col-id="ledgerLinkID"][normalize-space()="${party}"]]//div[@col-id="crAmount"][contains(normalize-space(.),"400.00")])[1]`, { note: 'line 1: the party Cr 400.00' });
+    await app.click('xpath=(//div[@row-index="0"][not(ancestor::ngb-modal-window)]//div[@col-id="crAmount"])[1]', { note: 'Line 1 Credit' });
+    await app.sleep(1);
+    await digits(app, '#txt-crAmount-0', 700);
+    await app.press('Enter', { target: '#txt-crAmount-0', note: 'Cr 700' });
+    await app.waitText('Bill Adjustment');
+    await app.sleep(1.5);
+    const rows = await os.adjRows(app);
+    await app.note(`Bill Adjustment rows: ${JSON.stringify(rows)}`);
+    expect(rows.find((r) => r.ref === bill)?.adjusted, `bill ${bill} carries the 400 adjusted so far`).toBe(400);
+    await os.adjType(app, bill, 700);
+    // live: Enter on the Adjusted Amt. closes the window by itself; when it is still open it is saved
+    if (await os.seen(app, 'Bill Adjustment')) await os.adjSave(app, 'No');
+    await app.click('xpath=(//div[@row-index="1"][not(ancestor::ngb-modal-window)]//div[@col-id="drAmount"])[1]', { note: 'Line 2 (Dr Sales) Amount' });
+    await app.sleep(1);
+    await digits(app, '#txt-drAmount-1', 700);
+    await app.press('Enter', { target: '#txt-drAmount-1', note: 'Dr 700' });
+    await app.sleep(2);
+    await app.assertVisible('xpath=(//div[@row-index="0"][not(ancestor::ngb-modal-window)]//div[@col-id="crAmount"][contains(normalize-space(.),"700.00")])[1]', { note: 'line 1 Cr 700.00' });
+    await app.assertVisible('xpath=(//div[@row-index="1"][not(ancestor::ngb-modal-window)]//div[@col-id="drAmount"][contains(normalize-space(.),"700.00")])[1]', { note: 'line 2 Dr 700.00' });
+  });
+
+  await test.step('5. Click Update / F10 / End and read the message', async () => {
+    const watch = os.watchToasts(app);
+    await app.press('F10', { note: 'F10 / End Update' });
+    for (let t = 0; t < 40 && !(await watch()); t++) await app.sleep(0.5);
+    said = await watch();
+    await app.note(`the app said: ${said}`);
+    // Message 'Credit Note Voucher updated successfully'
+    expect(said, "message 'Credit Note Voucher updated successfully'").toMatch(/Credit Note Voucher Updated Successfully/i);
+    await app.click('role=button:Close', { insideModal: true, optional: true, note: 'Close the print window' });
+    await app.sleep(2);
+    await creditNoteList(app);
+    expect(os.num(await cnCell(app, party, 'tmp_amount')), `credit note ${cn} is listed at 700`).toBe(700);
+  });
+
+  await test.step(`6. Open Report > Ledger for QA_Party_Debtor (here ${party})`, async () => {
+    const { rows, closing } = await ledgerReport(app, party);
+    await app.screenshot('TC_CACC_151_ledger');
+    const mine = rows.filter((r) => r.VoucherNo === cn);
+    // The ledger shows the credit note as 700 Cr; no Dr entry is created for it
+    expect(mine.length, `one ledger row for credit note ${cn}`).toBe(1);
+    expect(mine[0]?.Credit, `credit note ${cn} is 700 Cr`).toBe(700);
+    expect(mine.some((r) => r.Debit > 0), `no Dr entry for credit note ${cn}`).toBe(false);
+    expect(rows.find((r) => r.VoucherNo === bill)?.Debit, `sale bill ${bill} 1000 Dr`).toBe(1000);
+    expect(closing, 'party balance 300.00 Dr (1,000 - 700)').toMatch(/^300\.00\s*Dr/i);
+    // Bill outstanding is 300
+    const os1 = await os.outstanding(app, party, 'TC_CACC_151_outstanding');
+    expect(os1.rows.find((r) => r.BillNo === bill)?.Outstanding, `bill ${bill} outstanding is 300`).toBe(300);
+    await os.home(app);
   });
 });

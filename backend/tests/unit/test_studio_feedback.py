@@ -66,7 +66,8 @@ def test_team_mode_qa_sees_own_admin_sees_all_and_replies(srv):  # noqa: F811
     assert _call(qa, base, "/api/auth/login", {"username": "qa1@qa.test", "password": "password123"})[0] == 200
     assert _call(boss, base, "/api/auth/login", {"username": "boss@qa.test", "password": "password123"})[0] == 200
     code, r, _ = _call(qa, base, "/api/feedback", {"kind": "studio", "place": "run", "text": "Run stopped at login",
-                                                  "test": "TC_5", "who": "Someone Else"})
+                                                  "test": "TC_5", "who": "Someone Else",
+                                                  "error": "Step 2 failed: login box"})
     assert code == 200 and r["ref"].startswith("FB-")
     _call(boss, base, "/api/feedback", {"kind": "idea", "text": "Admin note for later"})
     code, mine, _ = _call(qa, base, "/api/feedback?status=")
@@ -76,7 +77,8 @@ def test_team_mode_qa_sees_own_admin_sees_all_and_replies(srv):  # noqa: F811
     assert _call(qa, base, "/api/feedback/update", {"id": str(r["id"]), "status": "fixed"})[0] == 403
     code, row, _ = _call(boss, base, "/api/feedback/update", {"id": str(r["id"]), "status": "in_progress",
                                                              "reply": "Looking at it"})
-    assert code == 200 and row["repliedBy"] == "Boss"
+    assert code == 200 and row["item"]["repliedBy"] == "Boss"
+    assert "error" not in row               # a reply with "error" is a failure to the page (the run's error was there)
     code, mine, _ = _call(qa, base, "/api/feedback?status=")
     assert mine["items"][0]["reply"] == "Looking at it"
     assert _call(qa, base, "/api/feedback/known")[1]["known"]["TC_5"]["n"] == 1

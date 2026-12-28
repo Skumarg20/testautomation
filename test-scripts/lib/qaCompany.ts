@@ -104,6 +104,9 @@ export async function current(page: Page): Promise<string> {
     return '';
   }
   const name = String(txt).split(/\s+/).filter(Boolean).join(' ');
+  // while a screen loads the header can show only the code: "(QGBG) Books From ..." - no name yet, not a company
+  // (24-Dec-2026, books1: TC_CACC_145 was refused as 'not a QA test company' at its Alt+H)
+  if (/^\([^()]*\)\s*Books\b/.test(name)) return '';
   const m = /^(.+?)\s*\([^()]*\)\s*Books\b/.exec(name);
   return (m ? m[1] : name).trim();
 }
@@ -114,6 +117,11 @@ export async function requireTestCompany(page: Page, what = 'write'): Promise<st
   for (let i = 0; i < 5 && !name; i++) {
     await safeWait(page, 1500); // the header is briefly empty while a screen loads
     name = await current(page);
+  }
+  // the header changes while a screen loads: read it again a few times before refusing
+  for (let i = 0; i < 3 && name && !isTestCompany(name); i++) {
+    await safeWait(page, 1500);
+    name = (await current(page)) || name;
   }
   if (!isTestCompany(name)) {
     throw new NotATestCompany(
@@ -234,10 +242,23 @@ async function openFromList(page: Page, name: string, created = false): Promise<
     if (hits.length) {
       // the row can re-render between the read and the handle: a timeout here is one more turn of the loop
       const h = await cells.nth(hits[0]).elementHandle({ timeout: 3000 }).catch(() => null);
-      if (h && norm(await h.innerText()) === name) {
-        await h.dblclick();
-        clicked = true;
-        break;
+      if (h && norm(await h.innerText().catch(() => '')) === name) {
+        // the list's loader covers the rows while it re-renders them: wait until it is gone
+        await page.locator('app-loader .cssloader').first().waitFor({ state: 'hidden', timeout: 30000 }).catch(() => {});
+        try {
+          await h.dblclick({ timeout: 20000 });
+          clicked = true;
+          break;
+        } catch (e) {
+          // the row re-rendered under the loader between the read and the double click ("elementHandle.dblclick:
+          // Element is not attached to the DOM", Record replay 27-Dec-2026): read the cells again. A click that got
+          // through already opens the company.
+          if (/\/dashboard/.test(page.url())) {
+            clicked = true;
+            break;
+          }
+          if (!/not attached|detached|Timeout/i.test(String((e as Error)?.message ?? e))) throw e;
+        }
       }
     }
     await safeWait(page, 200);

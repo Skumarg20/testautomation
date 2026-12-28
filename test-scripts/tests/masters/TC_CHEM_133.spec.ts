@@ -56,7 +56,7 @@ async function openCreateItem(app: App): Promise<void> {
   await app.sleep(3);
 }
 
-test("Salt Required? in Create Item settings shows / hides the Salt field and renames it",
+test("Salt Required Setting Shows / Hides Salt Field → QA Chemist → Create Item → Settings: Salt Required Yes, Rename QA Salt → QA Salt Field Shown → Set No → Salt Field Hidden",
   { tag: ['@TC_CHEM_133', '@p2', '@masters', '@chemist'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_133', createsData: false });
   let origValue = '';

@@ -41,15 +41,32 @@ def _numbers(text: str) -> list[str]:
     return re.findall(r"\d[\d,]*\.\d{2}\s*(?:Cr|Dr)?", text or "")
 
 
+# The one next step the Run screen offers as a button, per kind of problem (frontend run/parts.tsx ExplainBox):
+# rerun = run the test again (the Studio puts settings and QA test data right before every run); login = open Settings
+# > My MargBooks login; bug = download the bug pack to report it as a MargBooks bug; script = tell the automation team
+# (the script needs a change); feedback = report a Test Studio problem.
+ACTIONS = {"setup": "rerun", "login": "login", "app": "bug", "test": "script", "studio": "feedback", "none": ""}
+
+
 def explain(err: str, step_text: str = "", result: str = "") -> dict:
-    """{"what", "why", "next", "side", "side_text"} for a failed / blocked / skipped test (empty for a pass)."""
+    """{"what", "why", "next", "side", "side_text", "action"} for a failed / blocked / skipped test (empty for a pass)."""
+    made = _explain(err, step_text, result)
+    if made and "action" not in made:
+        made["action"] = ACTIONS.get(made.get("side", ""), "")
+    return made
+
+
+def _explain(err: str, step_text: str = "", result: str = "") -> dict:
     e, step = err or "", (step_text or "").strip()
     stepn = _q(re.search(r"Step (\d+)", e))
     at = f"Step {stepn}" if stepn else "A step"
     lo = e.lower()
 
-    def out(what, why, nxt, side):
-        return {"what": what, "why": why, "next": nxt, "side": side, "side_text": SIDES[side]}
+    def out(what, why, nxt, side, action=""):
+        d = {"what": what, "why": why, "next": nxt, "side": side, "side_text": SIDES[side]}
+        if action:
+            d["action"] = action
+        return d
 
     if not e and result in ("", "Pass", "passed"):
         return {}
@@ -119,6 +136,50 @@ def explain(err: str, step_text: str = "", result: str = "") -> dict:
                    "MargBooks logged the test out (the same login was used somewhere else at the same time) or the "
                    "browser was closed.",
                    "Do not use the same MargBooks login elsewhere during a run. Run the test again.", "login")
+    if lo.startswith("test data missing:"):          # testdata.explain_failure: a record the data step could not make
+        names = _q(re.search(r"Test data missing:\s*(.+?) could not be created", e))
+        return out(f"{at} failed: the test data {names or 'it needs'} is not in the company.",
+                   "Before the run the Studio tried to create it and could not: " +
+                   (_q(re.search(r"before the run \((.+?)\)\.", e)) or "see the run log") + ".",
+                   "Create it by hand in the QA company (same name), or tell the automation team, then run again.",
+                   "setup", "rerun")
+    if "blocked (environment)" in lo or "environmentnotready" in lo:
+        return out("The test could not start: the company is not ready for it.",
+                   _q(re.search(r"BLOCKED \(environment\):\s*(.+?)(?:\n|$)", e)) or e[:220],
+                   "Run it again: the Studio puts the company settings right first. If it stays blocked, tell the "
+                   "automation team what the message says.", "setup", "rerun")
+    qa = re.search(r'(?:normalize-space\(\)\s*=\s*|hasText:\s*|text=|name=)\\?["\']((?:QA|qa)_[A-Za-z0-9_]+)', e)
+    if qa and re.search(r"timeout|not visible|waiting for|not found|no visible", lo):
+        name = qa.group(1)
+        return out(f"{at} failed: the test data “{name}” was not in the list on the screen.",
+                   f"“{name}” is a party, item or ledger the test expects to be in the QA company already. It is not "
+                   "there (never created in this company, or renamed / deleted by someone).",
+                   f"Run the test again: before each run the Studio creates the QA test data it knows. If it fails the "
+                   f"same way, tell the automation team that “{name}” must be added to the test data list (or create "
+                   "it by hand with that exact name).", "setup", "rerun")
+    m = re.search(r"wait_text\s+(.+?)\s+none of \[(.+?)\] visible", e)
+    if m:
+        return out(f"{at} failed: MargBooks did not come back to its home screen.",
+                   "At the end the test goes back to the dashboard, but a window of the test stayed open (a popup, "
+                   "a form or a print window), so the home screen never showed.",
+                   "Look at the screenshot: the window that is still open is the one the script must close. Tell the "
+                   "automation team; the test's own checks before this step had passed.", "test")
+    m = re.search(r"Error:\s*([^\n]+?)\s*\n(?:.|\n)*?Expected(?: pattern)?:\s*([^\n]+)\n\s*Received(?: string)?:\s*([^\n]*)", e)
+    if m:
+        check, want, got = _q(m, 1)[:120], _q(m, 2).strip()[:80], _q(m, 3).strip().strip('"')[:80]
+        if not got:
+            return out(f"{at} failed: the test checked “{check}”, but nothing showed.",
+                       "The message the test waits for (for example “Saved Successfully”) never came: MargBooks did "
+                       "not save, or a popup asked something first.",
+                       "Look at the screenshot. If a popup asks for something, the script needs that step (tell the "
+                       "automation team). If MargBooks showed an error, report it as a MargBooks bug.", "test")
+        nums = re.fullmatch(r"-?[\d.,]+", want.replace(" ", "")) and re.fullmatch(r"-?[\d.,]+", got.replace(" ", ""))
+        return out(f"{at} failed: the test checked “{check}”: it expected {want}, MargBooks had {got}.",
+                   ("A count or amount was different. Often an earlier test (or an earlier try of this one) left an "
+                    "extra record behind, or the app counted differently.") if nums else
+                   "MargBooks showed a different value than the test expects.",
+                   "Check it by hand in MargBooks. If MargBooks is right, the test needs a change (tell the automation "
+                   "team); if MargBooks is wrong, report it as a MargBooks bug.", "app")
     if "stock" in lo and ("not enough" in lo or "negative" in lo):
         return out(f"{at} failed: the item did not have enough stock.",
                    "Other tests sold this item's stock before this test ran.",

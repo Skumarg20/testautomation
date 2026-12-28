@@ -650,6 +650,9 @@ _OPPOSITE = [("sale", "purchase"), ("with", "without"), ("yes", "no"), ("increas
              ("delete", "modify"), ("allowed", "not allowed"), ("order", "return"), ("first", "last")]
 
 
+_CHECKS = ("assert", "verify", "expect")   # step actions that check what the screen shows
+
+
 def _step_sig(st: dict) -> str | None:
     """A step without its data: numbers, dates and the changing number at the end of an id do not count."""
     a = st.get("action")
@@ -727,8 +730,10 @@ def find_similar(code: str, name: str, exclude: str | None = None, limit: int = 
         if osig == msig:
             score, kind = 1.0, "same"
         else:
-            # the flow (what is done where) without the typed data: "Cash" or "Ravi", 5 or 10 is the same test
-            flow = lambda sig: [x.rsplit("|", 1)[0] for x in sig]
+            # the flow (what is done where) without the typed data: "Cash" or "Ravi", 5 or 10 is the same test. What
+            # a check looks for is not data: a check of another text is another test (27-Dec-2026 QA pass: a check
+            # of "QA Nothing Here" was called "100% the same steps" as a check of "Sale Bill")
+            flow = lambda sig: [x if x.startswith(_CHECKS) else x.rsplit("|", 1)[0] for x in sig]
             score, kind = difflib.SequenceMatcher(None, flow(msig), flow(osig), autojunk=False).ratio(), "similar"
             if _title_alike(name, r["name"]) == 0.0 and _OPPOSITE_IN(name, r["name"]):
                 continue                                   # "... sale" vs "... purchase": different on purpose
@@ -1014,13 +1019,27 @@ def run_detail(rid: str) -> dict:
     return {"run": {"id": r["id"], "test": r["test_id"], "name": r["name"], "module": r["module"], "author": r["author"],
                     "at": r["at"], "passed": run_passed(r, (fail_at, steps)), "total": r["total"], "result": r["result"], "err": r["err"],
                     "failAt": fail_at, "aiFixes": r["ai_fixes"], "runBy": _run_by(r),
-                    "runByName": _user_names().get(_run_by(r), _run_by(r)), "timing": _timing_of(r)},
+                    "runByName": _user_names().get(_run_by(r), _run_by(r)), "timing": _timing_of(r),
+                    "company": r.get("company") or "", "ownCompany": bool(r.get("own_company")),
+                    "job": run_job(r)},
             "steps": [{"text": s["text"], "status": {"ok": "Pass", "bad": "Fail", "skip": "Skip"}.get(s["status"], "Skip"),
                        "secs": s.get("secs"), "why": s.get("why", "")}
                       for s in steps],
             "files": {"video": (d / "run.webm").exists(), "trace": (d / "trace.zip").exists(),
                       "screens": [{"name": n, "url": f"api/runs/file?id={rid}&name={n}"} for n in shots]},
             "explain": _explain_run(r, fail_at, steps)}
+
+
+def run_job(r: dict) -> str:
+    """The id of the whole run this test was part of (its folder artifacts/studio/run_<job>/<case>), when that run's
+    final report (runreport.py: web page + Excel) can still be made; '' otherwise."""
+    from ui_studio import runreport
+    name = Path(str(r.get("dir") or "")).parent.name
+    job = name[4:] if name.startswith("run_") else ""
+    try:
+        return job if job and (runreport.run_dir(job) / runreport.META).exists() else ""
+    except KeyError:
+        return ""
 
 
 def _timing_of(r) -> dict:
@@ -1162,7 +1181,8 @@ def report_html(rid: str) -> str:
             f"td,th{{border:1px solid #ccc;padding:6px 10px;text-align:left}}table{{border-collapse:collapse}}"
             f".Pass{{color:#14874A}}.Fail{{color:#D23A3A}}</style><h1>{e(r['id'])} · {e(r['test'])} {e(r['name'])}</h1>"
             f"<p>Module: {e(r['module'])} · Written by: <b>{e(r['author'])}</b> · Run: {e(r['at'])} · "
-            f"Result: <b class='{r['result']}'>{r['result']}</b> ({r['passed']}/{r['total']})</p>{err}"
+            + (f"Company: <b>{e(r['company'])}</b>{' (your own company)' if r.get('ownCompany') else ''} · " if r.get("company") else "")
+            + f"Result: <b class='{r['result']}'>{r['result']}</b> ({r['passed']}/{r['total']})</p>{err}"
             f"<table><tr><th>#</th><th>Step</th><th>Result</th></tr>{rows}</table>")
 
 
@@ -1177,15 +1197,16 @@ def _run_env(r: dict) -> dict:
         url = env.get("app_url") or settings.BASE_URL or ""
     except Exception:  # noqa: BLE001
         env, url = {}, ""
-    company = ""
-    c = store.get(yaml_id(r["test_id"] or ""))
+    company = str(r.get("company") or "")      # kept with the run since the company column (where it really ran)
+    c = None if company else store.get(yaml_id(r["test_id"] or ""))
     if c:
         company = next((str(s.get("value")).strip() for s in c.steps or []
                         if s.get("action") == "use_company" and s.get("value")), "") \
             or str((c.verification or {}).get("company") or "")
     trade, gst = _company_trade(company)
     out = {"URL": url,
-           "Company": company or f"{env.get('company', '')} (the environment's company; the test does not pick one)",
+           "Company": (company + (" (the QA's own company: Run > All tests in my company)" if r.get("own_company") else ""))
+           if company else f"{env.get('company', '')} (the environment's company; the test does not pick one)",
            "Trade": (trade + (" (GST)" if gst else "")) if trade else ""}
     by = _run_by(r)
     if by:

@@ -11,7 +11,7 @@
 // spec-hash: 8b1a804b6ad2baca
 import { test, expect } from '../../lib/fixtures';
 
-test('Save an item without HSN/SAC when "HSN / SAC Required?" is Yes in the Control R… → in QA GST Garment → pick QA_NoHSN_TMP → save → HSN is mandatory in Item Master when the setting is on; save refused…', { tag: ['@TC_MSTR_097', '@p2', '@masters'] }, async ({ app }) => {
+test('Save Item Without HSN/SAC When HSN Required → QA GST Garment → Create Item QA_NoHSN_TMP → Unit PCS, HSN Empty → Save → Hsn Required, Save Refused → Item Not In Item List', { tag: ['@TC_MSTR_097', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_097', verifiedOn: '2026-11-19', createsData: true });
   await app.useCompany('QA GST Garment');
   await app.press('Alt+h');

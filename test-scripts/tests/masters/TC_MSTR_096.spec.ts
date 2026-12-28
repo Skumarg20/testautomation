@@ -11,16 +11,26 @@
 // spec-hash: d2f4568a54450abd
 import { test, expect } from '../../lib/fixtures';
 
-test('Create an item: Master > Inventory Master > Item > Create/F2; Product name, Pac… → in QA GST Grocery → pick QA_Item_Create96 → Item saved and appears in the Item List (Description, Packing, Compan…', { tag: ['@TC_MSTR_096', '@p2', '@masters'] }, async ({ app }) => {
+test('Create Item With Mandatory Fields → QA GST Grocery → Create/F2 → Mandatory Fields Marked * → QA_Item_Create96, 1x10, PCS, HSN 3004, GST Sale - 5%, Others → Save → Listed In Item List', { tag: ['@TC_MSTR_096', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_096', verifiedOn: '2026-11-18', createsData: true });
+  // a NEW name per run: QA_Item_Create96 is in QA GST Grocery since the run of 18-Nov-2026, and on 24-Dec the Product box
+  // kept the focus (the name is taken), '1x10' went into it and Save gave no 'add item Opening' question
+  const item = `QA_Item_Create96_${String(Date.now()).slice(-6)}`;
   await app.useCompany('QA GST Grocery');
   // Master > Inventory Master > Item (Alt+I)
   await app.press('Alt+I');
   await app.waitText('Item List');
+  // live 25-Dec-2026 (rerun 2, fail_step_7 screenshot): F2 pressed 0.1 s after the list title showed left the Item List
+  // on the screen (no Create Item form); the list is given time to load, and F2 is pressed again when the form is not up
+  await app.sleep(3);
   // Create/F2
   await app.press('F2');
   await app.waitText('Create Item');
   await app.sleep(4);
+  if (!(await app.page.locator('#txtProduct:visible').count())) {
+    await app.press('F2', { note: 'Create/F2 again (the Create Item form did not open)' });
+    await app.sleep(4);
+  }
   // Product marked with *
   await app.assertVisible('xpath=//label[contains(normalize-space(),"Product")][contains(.,"*")] | //*[normalize-space(text())="Product"]/following-sibling::*[contains(.,"*")] | //*[contains(normalize-space(),"Product *") or contains(normalize-space(),"Product*")]');
   // Unit 1st marked with *
@@ -32,7 +42,7 @@ test('Create an item: Master > Inventory Master > Item > Create/F2; Product name
   // Company marked with *
   await app.assertVisible('xpath=//label[contains(normalize-space(),"Company")][contains(.,"*")] | //*[normalize-space(text())="Company"]/following-sibling::*[contains(.,"*")] | //*[contains(normalize-space(),"Company *") or contains(normalize-space(),"Company*")]');
   // Product
-  await app.fill('#txtProduct', 'QA_Item_Create96');
+  await app.fill('#txtProduct', item);
   // Packing
   await app.fill('#txtPacking', '1x10');
   await app.click('#unit');
@@ -86,10 +96,10 @@ test('Create an item: Master > Inventory Master > Item > Create/F2; Product name
   await app.sleep(2);
   await app.press('Alt+I');
   await app.waitText('Item List');
-  await app.fill('input[placeholder="Search here.."]', 'QA_Item_Create96');
+  await app.fill('input[placeholder="Search here.."]', item);
   await app.sleep(2.5);
   // New item in the Item List
-  await app.assertVisible('xpath=//div[contains(@class,"ag-row")]//div[normalize-space()="QA_Item_Create96"]');
+  await app.assertVisible(`xpath=//div[contains(@class,"ag-row")]//div[normalize-space()="${item}"]`);
   await app.assertText('Description');
   await app.assertText('Packing');
   await app.assertText('Company');

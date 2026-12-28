@@ -113,8 +113,10 @@ async function mandatory(app: App, product: string, unit = true): Promise<void> 
 async function saveNoOpening(app: App): Promise<void> {
   await app.press('F10', { note: 'F10 Save' });
   await app.waitText('Do you want to add item Opening');
-  await app.assertText('Record saved successfully');
+  // books1 run 24-Dec-2026: the opening question came 0.3 s after F10, before the toast, so an at-once check missed it.
+  // The toast is waited for (it is still required); a toast shown in the 15 s before also counts (TOAST_GRACE_MS)
   await app.click('#btnNo', { insideModal: true, note: 'Opening: No' });
+  await app.waitText('Record saved successfully');
   await app.sleep(2);
 }
 
@@ -157,7 +159,7 @@ async function windowsText(app: App): Promise<string> {
     .filter((e) => (e as HTMLElement).getClientRects().length).map((e) => ((e as HTMLElement).innerText || '').replace(/\s+/g, ' ')).join(' | '));
 }
 
-test('Create an item with Unit in Decimal = Yes, then = No', { tag: ['@TC_MSTR_008', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
+test('Create Item With Unit In Decimal Yes, Then No → QA GST Billing General → Create QA_DecY_MSTR008 Decimal Yes → Save → Create QA_DecN_MSTR008 Decimal No → Save → Reopen Each → Yes / No Kept', { tag: ['@TC_MSTR_008', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_008', createsData: true });
   const decY = os.freshName('QA_DecY_MSTR008');
   const decN = os.freshName('QA_DecN_MSTR008');

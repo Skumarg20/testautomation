@@ -59,3 +59,13 @@ def test_titles_that_differ_on_purpose_are_not_the_same():
     assert studio_tests._title_alike("Sale bill with discount", "Purchase bill with discount") == 0.0
     assert studio_tests._title_alike("Sale bill with discount", "Sale bill without discount") == 0.0
     assert studio_tests._title_alike("Create a new ledger", "Create new ledger") >= 0.8
+
+
+def test_a_check_of_another_text_is_another_test(store_tmp):  # noqa: F811
+    # 27-Dec-2026 QA pass: open the Sale list + check "QA Nothing Here" was "100% the same steps" as + check "Sale Bill"
+    mine = ["open sale bill list", 'check "Sale Bill" is shown']
+    studio_tests.save(_code(mine), "Sale list heading", "Sale", "High", "", "QA One", "written", mine)
+    other = ["open sale bill list", 'check "QA Nothing Here 9876" is shown']
+    assert studio_tests.find_similar(_code(other), "Failing check on the sale list") == []
+    # the same check with other typed data before it is still found
+    assert studio_tests.find_similar(_code(mine), "Sale list heading again")

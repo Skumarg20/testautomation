@@ -446,7 +446,10 @@ def explain_ai(b: dict) -> dict:
 
 
 def feedback_update(b: dict) -> dict:
-    return feedback.update(b.get("id"), b.get("status") or "", b.get("reply"), _author(b, "who"))
+    # the row goes back under "item": its own "error" (the failed run's message the QA reported) at the top of the
+    # reply made the page treat the save as failed (27-Dec-2026 QA pass: Save showed the run's error and the list,
+    # the badge and the open count did not change)
+    return {"ok": True, "item": feedback.update(b.get("id"), b.get("status") or "", b.get("reply"), _author(b, "who"))}
 
 
 def save_test(b: dict) -> dict:
@@ -588,7 +591,48 @@ def run_data_plan(b: dict) -> dict:
         cases = tests.load_cases(ids)
     except Exception:  # noqa: BLE001
         cases = []
+    from ui_studio import company_mode
+    c = company_mode.opts_of(_company_choice(b))
+    if c["mode"] == "mine":                  # the data is made in the QA's own company, for the tests that run there
+        cases = [x for x in cases if company_mode.apply(x, c)[0]]
     return testdata.summary(o, cases)
+
+
+
+def _company_choice(b: dict) -> dict:
+    """Run screen > "Where do the tests run?": the QA test companies (default) or the QA's own company."""
+    if str(b.get("company_mode") or "qa") != "mine":
+        return {"company_mode": "qa"}
+    return {"company_mode": "mine", "company": _str(b, "company")[:120], "company_trade": _str(b, "company_trade")[:20],
+            "company_gst": bool(b.get("company_gst")), "company2": _str(b, "company2")[:120],
+            "run_all": bool(b.get("run_all"))}
+
+
+def _cached_companies() -> dict:
+    """Record screen: the company list read earlier. A QA without a MargBooks login yet has none (not an error: the
+    screen opens for them and says to add the login in Settings)."""
+    if not mode.SERVER:
+        return companies.cached(None)
+    try:
+        return companies.cached(_owner())
+    except Bad:
+        return {}
+
+
+def run_company_plan(b: dict) -> dict:
+    """Before a run in the QA's own company: which tests run there and which are skipped (and why), and what running
+    in one's own company does (company_mode.py). Also the trades to choose from and a guess for the company."""
+    from ui_studio import company_mode, tests
+    ids = [str(x) for x in (b.get("ids") or [])][:2000]
+    try:
+        cases = tests.load_cases(ids)
+    except Exception:  # noqa: BLE001
+        cases = []
+    ch = _company_choice(b)
+    out = company_mode.plan(cases, ch)
+    out["trades"] = [{"key": k, "label": v} for k, v in company_mode.TRADE_LABEL.items()]
+    out["guess"] = company_mode.guess_trade(_str(b, "company"))
+    return out
 
 
 def my_margbooks_reveal(b=None) -> dict:
@@ -880,6 +924,16 @@ def download(kind: str, ident: str) -> tuple[bytes, str, str]:
         return tests.bug_pack(ident), f"{ident}-bugpack.zip", "application/zip"
     if kind == "report":
         return tests.report_html(ident).encode("utf-8"), f"{ident}-report.html", "text/html; charset=utf-8"
+    if kind in ("runreport", "runreport_xlsx"):        # the final report of a whole run (runreport.py)
+        from ui_studio import accounts, runreport
+        u = me() or {}
+        if mode.SERVER and not runreport.can_read(ident, u):
+            raise KeyError("That report belongs to another user's run.")
+        if kind == "runreport_xlsx":
+            return (runreport.xlsx(ident), f"{ident}-report.xlsx",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        base = accounts.mail_settings().get("studio_url") or getattr(_req, "base", "")
+        return runreport.html(ident, base).encode("utf-8"), f"{ident}-report.html", "text/html; charset=utf-8"
     if kind == "trace":                     # scrubbed: a trace never carries a MargBooks password
         return tests.trace_bytes(ident), f"{ident}-trace.zip", "application/zip"
     if kind == "video":
@@ -919,7 +973,7 @@ GET = {
     "/api/run": lambda q: executor.run_status(_mine(_q(q, "id"))),
     "/api/record/prepare/status": lambda q: record_prepare_status(_q(q, "job")),
     "/api/record/companies/status": lambda q: companies.status(_mine(_q(q, "job"))),
-    "/api/record/companies/cached": lambda q: companies.cached(_owner() if mode.SERVER else None),
+    "/api/record/companies/cached": lambda q: _cached_companies(),
     "/api/me/margbooks/prepared": my_margbooks_prepared,
     "/api/me/margbooks/readiness": my_margbooks_readiness,
     "/api/run/mine": lambda q: {"runs": executor.live_runs(me() if mode.SERVER else None)},
@@ -988,7 +1042,8 @@ POST = {
     "/api/scripts/new": lambda b: e2e.new_script_start(b.get("case", ""), _who_key(b)),
     "/api/run": lambda b: {"run_id": executor.start_run(b.get("ids") or [], {
         "video": b.get("video", True), "shots": b.get("shots", True), "bugpack": b.get("bugpack", True),
-        "stop_first": b.get("stop_first", False)}, _author(b, "who"), owner=_owner())},
+        "stop_first": b.get("stop_first", False), **_company_choice(b)}, _author(b, "who"), owner=_owner())},
+    "/api/run/company-plan": run_company_plan,
     "/api/run/stop": stop_run,
     "/api/run/data-plan": run_data_plan,
     "/api/run/stop-blocker": stop_blocker,
@@ -1241,15 +1296,21 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             conn.sendall(head.encode())
 
+        # what happened to this connection, for logs/studio_access.log when it ends (a QA whose screen keeps dropping:
+        # who closed it, after how long, how much went each way)
+        stat = {"t0": __import__("time").monotonic(), "down": 0, "up": 0, "why": ""}
+
         def pump():                                         # screen -> page
             try:
                 while True:
                     data = up.recv(65536)
                     if not data:
+                        stat["why"] = stat["why"] or "screen-ended"
                         break
+                    stat["down"] += len(data)
                     send(2, data)
             except OSError:
-                pass
+                stat["why"] = stat["why"] or "send-to-page-failed"
             finally:
                 try:
                     conn.shutdown(_socket.SHUT_RDWR)
@@ -1275,6 +1336,7 @@ class Handler(BaseHTTPRequestHandler):
             while True:
                 h = rf.read(2)
                 if len(h) < 2:
+                    stat["why"] = stat["why"] or "page-gone"
                     break
                 op, n = h[0] & 0x0F, h[1] & 0x7F
                 if n == 126:
@@ -1286,14 +1348,17 @@ class Handler(BaseHTTPRequestHandler):
                 if mask:
                     data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
                 if op == 8:
+                    code = int.from_bytes(data[:2], "big") if len(data) >= 2 else 0
+                    stat["why"] = stat["why"] or f"page-closed-{code}"
                     break
                 if op == 9:
                     send(10, data)
                     continue
                 if op in (0, 1, 2):
+                    stat["up"] += len(data)
                     up.sendall(data)
         except OSError:
-            pass
+            stat["why"] = stat["why"] or "read-from-page-failed"
         finally:
             alive["on"] = False
             for x in (up,):
@@ -1301,6 +1366,10 @@ class Handler(BaseHTTPRequestHandler):
                     x.close()
                 except OSError:
                     pass
+            secs = __import__("time").monotonic() - stat["t0"]
+            self.command, self.path = "WS", (f"/api/{'replay' if replay else 'record'}/screen end={stat['why'] or '?'} "
+                                             f"secs={secs:.1f} down={stat['down']} up={stat['up']}")
+            _access_log(self, 101)
 
     def _same_site(self) -> bool:
         """POSTs come only from the Studio page itself (CSRF): its own header, and the same origin."""

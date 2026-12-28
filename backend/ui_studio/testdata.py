@@ -242,12 +242,22 @@ def forget(owner: dict | None, company: str, gone: list[str]) -> None:
             _write(d)
 
 
+def target_of(cases: list[dict]) -> dict[str, str]:
+    """{QA company: the company it opens in this run}: a run in the QA's own company (company_mode.py) maps them."""
+    out: dict[str, str] = {}
+    for c in cases:
+        for k, v in (c.get("_company_map") or {}).items():
+            out.setdefault(k, v)
+    return out
+
+
 def todo(owner: dict | None, cases: list[dict]) -> dict[str, list[str]]:
     """The records still to check or create before these cases run, per company."""
     fresh = time.time() - CONFIRM_DAYS * 86400
     out = {}
+    tgt = target_of(cases)
     for co, want in needs(cases).items():
-        ok = confirmed(owner, co)
+        ok = confirmed(owner, tgt.get(co, co))
         left = [n for n in want if ok.get(n, 0) < fresh]
         if left:
             out[co] = left
@@ -277,10 +287,12 @@ def prepare_for_run(job: dict, cases: list[dict], log, stop: threading.Event | N
     log(f"Test data: before the tests start, {total} record(s) the tests use are checked in "
         + "; ".join(f"{co} ({', '.join(v)})" for co, v in plan.items())
         + ". What is missing is created now; this is done once for your login.")
+    tgt = target_of(cases)
     for co, want in plan.items():
         if stop is not None and stop.is_set():
             break
-        entry = {"company": co, "want": want, "have": [], "created": [], "failed": {}, "state": "running"}
+        real = tgt.get(co, co)               # the QA's own company in a 'mine' run (company_mode.py)
+        entry = {"company": real, "want": want, "have": [], "created": [], "failed": {}, "state": "running"}
         job["data"].append(entry)
         first = next((c for c in cases if co.lower() == str(c.get("company") or "").lower()), cases[0])
         out = Path(job["dir"]) / f"_data_{re.sub(r'[^A-Za-z0-9]+', '_', co)}"
@@ -293,11 +305,12 @@ def prepare_for_run(job: dict, cases: list[dict], log, stop: threading.Event | N
             elif s.strip().startswith(("Signing in", "Signed in")):
                 job["note"] = "Preparing test data — " + s.strip()[:200]
         try:
-            job["next_title"] = f"Preparing test data in {co}…"
-            with executor._slot(job, dict(first, company=co, steps=[{"action": "use_company", "value": co}])):
-                job["title"] = f"Preparing test data in {co}…"
+            job["next_title"] = f"Preparing test data in {real}…"
+            mapped = {"COMPANY_MAP": f"{co}={real}", "QA_AUTO_COMPANY": "0", "STUDIO_RUN_COMPANY": real} if real != co else {}
+            with executor._slot(job, dict(first, company=real, steps=[{"action": "use_company", "value": real}])):
+                job["title"] = f"Preparing test data in {real}…"
                 r = direct.run_tool("prepareData", owner, out, {}, on_log, stop,
-                                    {"STUDIO_DATA_COMPANY": co, "STUDIO_DATA_NAMES": ",".join(want)},
+                                    {"STUDIO_DATA_COMPANY": co, "STUDIO_DATA_NAMES": ",".join(want), **mapped},
                                     (5 + len(want) * MINUTES_PER_RECORD) * 60)
             try:
                 d = json.loads((out / "data.json").read_text(encoding="utf-8"))
@@ -307,7 +320,7 @@ def prepare_for_run(job: dict, cases: list[dict], log, stop: threading.Event | N
                          failed=dict(d.get("failed") or {}))
             if not r["ok"] and not entry["have"] and not entry["created"]:
                 entry["failed"] = entry["failed"] or {n: str(r["error"])[:300] for n in want}
-            confirm(owner, co, entry["have"] + entry["created"])
+            confirm(owner, real, entry["have"] + entry["created"])
             entry["state"] = "done"
         except executor.Stopped:
             entry["state"] = "stopped"
@@ -316,7 +329,7 @@ def prepare_for_run(job: dict, cases: list[dict], log, stop: threading.Event | N
             entry.update(state="error", failed={n: str(e)[:300] for n in want if n not in entry["created"]})
         made = entry["created"]
         bad = entry["failed"]
-        log(f"Test data in {co}: {len(entry['have'])} already there"
+        log(f"Test data in {real}: {len(entry['have'])} already there"
             + (f", created now: {', '.join(made)}" if made else "")
             + (f". Could NOT be created: {'; '.join(f'{n} ({w})' for n, w in bad.items())} — tests that use them may fail"
                if bad else ""))
@@ -353,5 +366,7 @@ def after_failure(job: dict, case: dict, error: str) -> None:
 def summary(owner: dict | None, cases: list[dict]) -> dict:
     """For the message before a run: what will be checked/created first and about how long it takes."""
     plan = todo(owner, cases) if enabled() else {}
+    tgt = target_of(cases)                   # shown with the company it is made in (the QA's own, in a 'mine' run)
+    plan = {tgt.get(co, co): v for co, v in plan.items()}
     n = sum(len(v) for v in plan.values())
     return {"plan": plan, "records": n, "minutes": n * MINUTES_PER_RECORD if n else 0}

@@ -14,12 +14,14 @@ class MailError(RuntimeError):
     pass
 
 
-def send(to: str, subject: str, text: str) -> None:
+def send(to: str, subject: str, text: str, cc: list[str] | None = None) -> None:
     m = accounts.mail_settings(with_password=True)
     if not (m["host"] and m["sender"]):
         raise MailError("No mail server is set (Team > Users > Mail).")
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = f"MargBooks Test Studio <{m['sender']}>", to, subject
+    if cc:
+        msg["Cc"] = ", ".join(cc)
     msg.set_content(text)
     ctx = ssl.create_default_context()
     try:

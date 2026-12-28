@@ -8,18 +8,22 @@ import { api, enc, poller, url } from '../../lib/api'
 import { modal, toast } from '../../lib/ui'
 import type { RunResult, SettingEvent, Explain } from './parts'
 import { DataPlanBox, IssueList, dataPlan, readiness, readinessLine } from '../readiness'
+import { CompanyPlanBox, type CompanyPlan } from './companyMode'
 
 export type RunStatus = {
   state?: string; title?: string; total?: number; done?: number; seconds?: number; waited?: number; waiting?: string
   phase?: string; note?: string; stopping?: boolean; log?: string; shot_n?: number
   // what a waiting run waits for (another job with the same MargBooks login / company) and what stopping that does
   blocker?: Blocker | null
+  report?: boolean
   current?: { id: string; name: string } | null
   steps?: { text: string; status?: string; secs?: number | string | null; why?: string }[]
   results?: RunResult[]
   settings_live?: SettingEvent[]
   // test data checked / created before the first test (backend testdata.py)
   data?: { company: string; want: string[]; have: string[]; created: string[]; failed: Record<string, string>; state: string }[]
+  // tests that never started (Stop, Stop at first failure)
+  not_run?: { id: string; name?: string }[]
 }
 export type Blocker = { id: string; kind: string; tool?: string; what: string; stop: string; mine: boolean; since?: number }
 export type ScriptStatus = {
@@ -33,7 +37,7 @@ export type Fail =
   | { kind: 'pass'; stopped: boolean; results: RunResult[]; seconds: number }
   | { kind: 'fail'; f: RunResult; rowId: string; results: RunResult[] }
   | { kind: 'script'; d: ScriptStatus; node: string }
-export type FailBox = Fail & { timings?: RunResult[]; settings?: { events: SettingEvent[]; title: string } }
+export type FailBox = Fail & { timings?: RunResult[]; settings?: { events: SettingEvent[]; title: string }; notRun?: { id: string; name?: string }[]; notRunWhy?: string }
 
 export const LOG_HINT = 'Lines appear here as soon as the run starts: signing in, opening the company, settings, each test, and any problem.'
 const SCR_HINT = 'The browser screen appears here after the first step (screenshots must be on).'
@@ -46,8 +50,23 @@ export type RunView = {
   settingsLive: SettingEvent[] | null
   fail: FailBox | null
   blocker?: Blocker | null
+  report?: string | null
 }
-export type RunOpts = { video: boolean; shots: boolean; bugpack: boolean; stop_first: boolean }
+export type RunOpts = {
+  video: boolean; shots: boolean; bugpack: boolean; stop_first: boolean
+  // where the tests run (company_mode.py): 'qa' = each test in its own QA company (default); 'mine' = the QA's company
+  company_mode: 'qa' | 'mine'; company: string; company_trade: string; company_gst: boolean; company2: string; run_all: boolean
+}
+export const companyChoice = (o: RunOpts) => (o.company_mode === 'mine' && o.company.trim()
+  ? { company_mode: 'mine', company: o.company.trim(), company_trade: o.company_trade, company_gst: o.company_gst, company2: o.company2.trim(), run_all: o.run_all }
+  : { company_mode: 'qa' })
+const savedCompany = (): Partial<RunOpts> => {
+  try {
+    return JSON.parse(localStorage.getItem('ts.runCompany') || '{}') as Partial<RunOpts>
+  } catch {
+    return {}
+  }
+}
 type State = {
   running: boolean
   rid: string
@@ -65,7 +84,10 @@ const VIEW0: RunView = {
 let S: State = {
   running: false, rid: '', view: VIEW0,
   sel: new Set(), mod: null, filt: 'ready', page: 1, key: '', rev: '',
-  opts: { video: true, shots: true, bugpack: true, stop_first: false },
+  opts: {
+    video: true, shots: true, bugpack: true, stop_first: false,
+    company_mode: 'qa', company: '', company_trade: 'billing', company_gst: false, company2: '', run_all: false, ...savedCompany(),
+  },
 }
 const subs = new Set<() => void>()
 export function setRun(patch: Partial<State>) {
@@ -112,6 +134,7 @@ function renderRun(d: RunStatus, withVideo: boolean) {
         : note
     : null
   p.blocker = waiting && live && d.blocker ? d.blocker : null
+  p.report = !live && d.report ? S.rid : null     // the run's final report (backend/ui_studio/runreport.py)
   p.time = waiting && !((d.seconds || 0) > 0) ? '' : d.seconds != null ? Number(d.seconds).toFixed(1) + ' s' + ((d.waited || 0) >= 1 ? ` (waited ${Math.round(d.waited || 0)} s)` : '') : ''
   p.stopShown = live
   p.stopDisabled = !!d.stopping
@@ -154,15 +177,36 @@ const seenReady = new Set<string>()
 
 /** Starts a run of these tests (asks first for more than 10). Before that: what the Studio does first on the QA's
  *  MargBooks login and what would stop the tests (readiness.tsx); `ready`: that question was answered. */
-export async function runTests(ids: string[], who: string, sure = false, ready = false): Promise<void> {
+export async function runTests(ids: string[], who: string, sure = false, ready = false, planned = false): Promise<void> {
+  const choice = companyChoice(S.opts)
+  if (S.opts.company_mode === 'mine' && !S.opts.company.trim()) { toast('Type the company the tests should run in, or choose “Each test in its own QA company”.'); return }
+  // in the QA's own company: which tests run there, which are skipped and why, and what it does to the company
+  if (choice.company_mode === 'mine' && !planned && ids.length && !S.running) {
+    let p: CompanyPlan
+    try {
+      p = await api<CompanyPlan>('api/run/company-plan', { ids, ...choice })
+    } catch (e) {
+      toast((e as Error).message)
+      return
+    }
+    const runIds = p.cases.filter((c) => c.verdict === 'run' || c.anyway).map((c) => c.id)
+    modal({
+      title: `Run in your company “${p.company}”?`,
+      body: <CompanyPlanBox p={p} />,
+      buttons: [{ label: 'Cancel' }, ...(runIds.length
+        ? [{ label: `Run ${runIds.length} test${runIds.length === 1 ? '' : 's'} in ${p.company}`, cls: 'g', fn: () => void runTests(ids, who, sure, ready, true) }]
+        : [])],
+    })
+    return
+  }
   if (!ready && ids.length && !S.running) {
-    const [r, dp] = await Promise.all([readiness(), dataPlan(ids)])
+    const [r, dp] = await Promise.all([readiness(), dataPlan(ids, choice)])
     const key = `${r.state}|${r.at || ''}`
     const tell = r.state !== 'ready' && !((r.state === 'attention' || r.state === 'not_checked') && seenReady.has(key))
     // test data still to check or create is always said first (it is listed only until it is confirmed for the login)
     if (tell || dp.records) {
       seenReady.add(key)
-      const go = () => runTests(ids, who, sure, true)
+      const go = () => runTests(ids, who, sure, true, planned)
       const prepFirst = async () => {
         try {
           await api('api/me/margbooks/prepare', {})
@@ -202,14 +246,14 @@ export async function runTests(ids: string[], who: string, sure = false, ready =
           <b>{mins >= 120 ? Math.round(mins / 60) + ' hours' : mins + ' minutes'}</b> (about 3 minutes a test), and other people's runs wait while the browsers are busy.
         </p>
       ),
-      buttons: [{ label: 'Cancel' }, { label: `Run ${ids.length} tests`, cls: 'g', fn: () => runTests(ids, who, true, true) }],
+      buttons: [{ label: 'Cancel' }, { label: `Run ${ids.length} tests`, cls: 'g', fn: () => runTests(ids, who, true, true, planned) }],
     })
     return
   }
   if (S.running) { toast('A run is already going in this tab. Wait for it to finish or stop it on the Run screen (or use another tab).'); return }
   if (!ids.length) { toast('Pick at least one test.'); return }
   const o = S.opts
-  const body = { ids, video: o.video, shots: o.shots, bugpack: o.bugpack, stop_first: o.stop_first, who } // who ran it: Reports and the Team view
+  const body = { ids, video: o.video, shots: o.shots, bugpack: o.bugpack, stop_first: o.stop_first, who, ...choice } // who ran it: Reports and the Team view
   let r: { run_id: string }
   try {
     r = await api('api/run', body)
@@ -269,12 +313,13 @@ export function followRun(rid: string, video: boolean): Promise<void> {
       if (d.state === 'queued' || d.state === 'running') return
       const rs = d.results || []
       const nBad = rs.filter((x) => x.result === 'Fail').length
+      const left = d.state === 'done' && d.not_run?.length ? ` · stopped at the first failure, ${d.not_run.length} not run` : ''
       setRun({ running: false })
       setView({
         recl: false, stopShown: false, wait: null, stepsScroll: false,
         title: d.state === 'error' ? 'Run stopped' : d.state === 'stopped' ? d.title || 'Run stopped'
-          : nBad ? `Run finished · ${nBad} of ${rs.length} failed` + (rs.length === 1 && rs[0].id ? ` (${rs[0].id})` : '')
-            : rs.length ? `Run finished · all ${rs.length} passed` : 'Run finished',
+          : (nBad ? `Run finished · ${nBad} of ${rs.length} failed` + (rs.length === 1 && rs[0].id ? ` (${rs[0].id})` : '')
+            : rs.length ? `Run finished · all ${rs.length} passed` : 'Run finished') + left,
         progBad: !!nBad,
       })
       void finishRun(d, rid).then(() => res())
@@ -284,8 +329,14 @@ export function followRun(rid: string, video: boolean): Promise<void> {
 }
 
 async function finishRun(d: RunStatus, rid: string) {
-  const fb = await finishRun0(d, rid)
+  let fb = await finishRun0(d, rid)
+  // stopped before any test ended: the box still says which tests did not run
+  if (!fb && d.not_run?.length) fb = { kind: 'pass', stopped: true, results: [], seconds: Number(d.seconds || 0) }
   if (!fb) return
+  if (d.not_run?.length) {
+    fb.notRun = d.not_run
+    fb.notRunWhy = d.state === 'stopped' ? 'the run was stopped' : 'Stop at first failure: a test failed'
+  }
   const rs = (d.results || []).filter((x) => x.timing && x.timing.total)
   if (rs.length) fb.timings = rs
   const ev = (d.results || []).flatMap((x) => x.settings || [])

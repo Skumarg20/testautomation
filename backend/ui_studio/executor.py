@@ -1903,6 +1903,13 @@ def start_error(e: Exception, tb: str = "") -> str:
         return "The Playwright browser is not installed on this PC. Run: python -m playwright install chromium"
     if "no module named" in low and "playwright" in low:
         return "Playwright is not installed. Run setup.bat first."
+    # MargBooks did not answer: not a wrong login (27-Dec-2026 QA pass: "Page.goto: net::ERR_ABORTED at .../login"
+    # was reported as "Check the URL, user and password", because the URL has the word login in it)
+    net = re.search(r"net::(err_[a-z_]+)|econnreset|econnrefused|enotfound|socket hang up|getaddrinfo", low)
+    if net:
+        what = "net::" + net.group(1).upper() if net.group(1) else net.group(0)
+        return (f"MargBooks did not answer (network: {what}) while signing in. Check that MargBooks opens in your "
+                "browser and the internet works, then run again. Your login was not the problem.")
     if "login" in low or "sign" in low or "password" in low:
         return "Could not sign in. Check the URL, user and password in Settings, then press Test login."
     return "Could not start the browser run."
@@ -1992,6 +1999,7 @@ def _run_thread(rid: str, play=None):
         if [c["id"] for c in cases] != [c["id"] for c in picked]:
             _log(job, "Tests of the same company run together (fewer sign-ins and setting changes): "
                       + ", ".join(c.get("display_id") or c["id"] for c in cases))
+        cases = _in_own_company(job, cases)
         job.update(state="running", total=len(cases))
         shown = {"ci": -1}
         # the QA data these tests use is checked, and what is missing created, BEFORE the first test (testdata.py)
@@ -2096,10 +2104,20 @@ def _run_thread(rid: str, play=None):
                     finish(real, r[k])
                 elif not stop.is_set() and not halt["stop"]:
                     finish(real, {"outcome": "failed", "error": "No result", "failed_step": 0, "shots": [], "seconds": 0})
+        # the tests that never started: named on the Run screen and in the log, not only counted (27-Dec-2026 QA
+        # pass: "2 tests not run" after Stop, and nothing at all after Stop at first failure)
+        job["not_run"] = [{"id": c.get("display_id") or c["id"], "name": c.get("name", "")}
+                          for k, c in enumerate(cases) if k not in saved]
+        left = len(job["not_run"])
+        if left:
+            why = "you stopped the run" if stop.is_set() else "Stop at first failure: a test failed"
+            _log(job, f"Not run ({why}): " + ", ".join(x["id"] for x in job["not_run"]))
         if stop.is_set():
-            left = len(cases) - job["done"]
             job.update(state="stopped", title=f"Run stopped{' by ' + job['stopped_by'] if job.get('stopped_by') else ''}"
                        + (f" · {left} test{'s' if left != 1 else ''} not run" if left else ""), seconds=run_seconds(job))
+        elif halt["stop"] and left:
+            job.update(state="done", title=f"Run finished · stopped at the first failure · {left} test"
+                       f"{'s' if left != 1 else ''} not run", seconds=run_seconds(job))
         else:
             job.update(state="done", title="Run finished", seconds=run_seconds(job))
     except Exception as e:  # noqa: BLE001
@@ -2108,6 +2126,57 @@ def _run_thread(rid: str, play=None):
         _dev_log(job, tb)
     finally:
         job.pop("waiting", None)
+        _final_report(job)
+
+
+def _in_own_company(job: dict, cases: list[dict]) -> list[dict]:
+    """Run screen > "In my company" (company_mode.py): the tests that cannot run in the QA's company are skipped with
+    the reason (job["skipped"]), the others open it in place of their QA company. The default run: unchanged."""
+    from ui_studio import company_mode
+    c = company_mode.opts_of(job.get("opts"))
+    if c["mode"] != "mine":
+        return cases
+    job["company_mode"] = {k: c[k] for k in ("company", "trade", "gst", "second", "run_all")}
+    keep, skipped = [], []
+    for case in cases:
+        ok, why, env = company_mode.apply(case, c)
+        if ok:
+            case["_env"] = env
+            keep.append(case)
+        else:
+            skipped.append({"id": case["id"], "display_id": case.get("display_id") or case["id"],
+                            "name": case.get("name", ""), "why": why})
+    job["skipped"] = skipped
+    _log(job, f"Running in your company {c['company']} ({company_mode.TRADE_LABEL[c['trade']]}"
+              + (", GST registered" if c["gst"] else ", not GST registered")
+              + (f"; second company {c['second']}" if c["second"] else "") + "): "
+              + f"{len(keep)} test{'s' if len(keep) != 1 else ''} run there"
+              + (f", {len(skipped)} skipped" if skipped else "") + ".")
+    for s in skipped:
+        _log(job, f"Skipped {s['display_id']}: {s['why']}")
+    for case in keep:
+        if case.get("_risky"):
+            _log(job, f"Runs anyway (your choice) {case.get('display_id') or case['id']}: {case['_risky']} — it may fail for that reason")
+    return keep
+
+
+def _final_report(job: dict) -> None:
+    """The run's final report (runreport.py): its facts are kept with the run, and in server mode it is mailed to who
+    started it when a mail server is set. Never stops the run's end."""
+    try:
+        from ui_studio import runreport
+        runreport.save_meta(job)
+        if job.get("done"):
+            job["report"] = True
+
+            def go():
+                try:
+                    runreport.send_mail(job)
+                except Exception as e:  # noqa: BLE001
+                    _log(job, f"The final report could not be mailed: {str(e)[:200]}")
+            threading.Thread(target=go, daemon=True).start()
+    except Exception:  # noqa: BLE001
+        _dev_log(job, traceback.format_exc()[-600:])
 
 
 def _run_log(job: dict, m: str):
@@ -2246,6 +2315,8 @@ def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> 
            "run_by": (job.get("_owner") or {}).get("username") or job.get("who") or "",
            "seconds": float((res.get("timing") or {}).get("total") or res.get("seconds") or 0),
            "timing": json.dumps(res.get("timing") or {})}
+    row["company"], own = ran_in(c)
+    row["own_company"] = 1 if own else 0
     # the failure in simple words is stored with the run's real error, so every report shows the same summary
     from ui_studio.explain import explain
     fa = row["fail_at"] if isinstance(row["fail_at"], int) else -1
@@ -2253,10 +2324,31 @@ def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> 
     row["explain"] = json.dumps(summary, ensure_ascii=False) if summary else ""
     with state.db() as con:
         con.execute("INSERT OR REPLACE INTO runs(id,test_id,name,module,author,at,passed,total,result,err,fail_at,steps,"
-                    "dir,ai_fixes,ts,run_by,explain,seconds,timing) VALUES(:id,:test_id,:name,:module,:author,:at,:passed,"
-                    ":total,:result,:err,:fail_at,:steps,:dir,:ai_fixes,:ts,:run_by,:explain,:seconds,:timing)", row)
+                    "dir,ai_fixes,ts,run_by,explain,seconds,timing,company,own_company) VALUES(:id,:test_id,:name,:module,"
+                    ":author,:at,:passed,:total,:result,:err,:fail_at,:steps,:dir,:ai_fixes,:ts,:run_by,:explain,:seconds,"
+                    ":timing,:company,:own_company)", row)
     return {"run_id": rid, "test": c["display_id"], "result": result, "passed": row["passed"], "total": row["total"],
-            "err": row["err"], "failAt": row["fail_at"], "explain": summary, "timing": res.get("timing") or {}}
+            "err": row["err"], "failAt": row["fail_at"], "explain": summary, "timing": res.get("timing") or {},
+            "company": row["company"]}
+
+
+def ran_in(c: dict) -> tuple[str, bool]:
+    """(company, own) the test really ran in, kept with its run: the QA's own company in a 'mine' run (company_mode.py,
+    plus the second company when it has one), else the QA company its steps or script open ('' when it picks none
+    and MargBooks opened the login's last company)."""
+    own = str(c.get("_run_company") or "").strip()
+    if own:
+        names = [own] + [v for v in dict.fromkeys((c.get("_company_map") or {}).values()) if v and v != own]
+        return " + ".join(names), True
+    co = next((str(st["value"]).strip() for st in c.get("steps") or []
+               if st.get("action") == "use_company" and st.get("value")), "")
+    if not co and (c.get("pw_spec") or c.get("direct_code")):
+        try:
+            from ui_studio import company_mode
+            co = " + ".join(company_mode.companies_used(c)[:2])
+        except Exception:  # noqa: BLE001  (the run is saved whatever this says)
+            co = ""
+    return co or str(c.get("company") or (c.get("ver") or {}).get("company") or "").strip(), False
 
 
 def _next_run_seq() -> int:
@@ -2298,6 +2390,7 @@ def run_status(rid: str) -> dict:
     out = {k: j[k] for k in ("state", "title", "total", "done", "steps", "current", "results", "seconds", "log")}
     out["log"] = clean_log(out["log"])                   # the QA's Run log box: no tracebacks (they stay in the job)
     out["shot_n"] = j.get("shot_n", 0)
+    out["report"] = bool(j.get("report"))              # the final report is ready (Run screen buttons)
     out["waiting"] = j.get("waiting", "")          # why it waits (the Run screen shows it; DEPLOY.md section 5)
     out["blocker"] = j.get("blocker") if out["waiting"] else None   # what it waits for + what stopping it does
     out["waited"] = j.get("waited", 0)
@@ -2311,6 +2404,9 @@ def run_status(rid: str) -> dict:
     out["settings_live"] = j.get("settings_live", [])     # Control Room settings changed so far (live)
     out["data"] = [{k: e.get(k) for k in ("company", "want", "have", "created", "failed", "state")}
                    for e in j.get("data") or []]          # test data checked / created before the tests
+    out["company_mode"] = j.get("company_mode") or {}     # a run in the QA's own company (company_mode.py)
+    out["skipped"] = j.get("skipped") or []               # ... and the tests skipped there, with why
+    out["not_run"] = j.get("not_run") or []               # tests that never started (Stop / Stop at first failure)
     return out
 
 

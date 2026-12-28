@@ -11,7 +11,7 @@
 // spec-hash: fc08cda8ad18f06f
 import { test, expect } from '../../lib/fixtures';
 
-test('New item (with its tax category) is selectable in a sale bill and the GST rate… → in QA GST Mobile Trade → Rate on the bill = category rate. Belongs to J05/J07 but is the downs…', { tag: ['@TC_MSTR_036', '@p2', '@masters'] }, async ({ app }) => {
+test('New Item Tax Category Applied In Sale Bill → QA GST Mobile Trade → New Sale Bill → QA_Party_Debtor → QA_Item_GST18 (GST Sale - 18%) Qty 1 → CGST 9.00, SGST 9.00 → Invoice Value 118.00', { tag: ['@TC_MSTR_036', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_036', verifiedOn: '2026-11-18', createsData: false });
   await app.useCompany('QA GST Mobile Trade');
   // New sale bill (Alt+N)

@@ -11,7 +11,7 @@
 // spec-hash: de1eaa9b30cc6d74
 import { test, expect } from '../../lib/fixtures';
 
-test('Pick HSN/SAC by SpaceBar from the HSN List, or type a new HSN code → in QA GST Chemist → pick QA_HSNPICK_TMP → save → HSN List opens on SpaceBar and a selected HSN fills the field; a new…', { tag: ['@TC_MSTR_009', '@p2', '@masters'] }, async ({ app }) => {
+test('Pick HSN/SAC By SpaceBar Or Type A New Code → QA GST Chemist → Create Item QA_HSNPICK_TMP → SpaceBar → Pick 12345678 → Type 99887755 → F2 Create HSN/SAC → Save → New HSN Filled In', { tag: ['@TC_MSTR_009', '@p2', '@masters'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_009', verifiedOn: '2026-11-19', createsData: true });
   await app.useCompany('QA GST Chemist');
   await app.press('Alt+h');

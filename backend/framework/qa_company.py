@@ -127,6 +127,18 @@ def require_test_company(page, what: str = "write") -> str:
     return name
 
 
+def same_company(header: str, listed: str) -> bool:
+    """The header names the company the list row shows. The company list adds the row's branch kind after the name
+    ("Generak Fhndf Primary" in the list is "Generak Fhndf (GEFH) Books From ..." in the header, books1 24-Dec-2026),
+    so one extra last word in the list still is the same company."""
+    h, l = " ".join(header.split()), " ".join(listed.split())
+    if not h or not l:
+        return False
+    if h == l:
+        return True
+    return l.startswith(h + " ") and len(l[len(h):].split()) == 1
+
+
 class WrongCompanyOpened(RuntimeError):
     """The app opened another company than the one double-clicked (the list moved under the click)."""
 
@@ -138,7 +150,7 @@ def switch(page, name: str, force: bool = False) -> None:
     If the app opens another company (the list moved under the click: a group's branches showed above it), it is
     opened once more; a second wrong one fails, so a test never goes on in the wrong company."""
     name = BY_TRADE.get(name.strip().lower(), name.strip())
-    if current(page) == name and not force:
+    if same_company(current(page), name) and not force:
         return
     try:
         _open_from_list(page, name)
@@ -197,11 +209,30 @@ def _open_from_list(page, name: str) -> None:
         if len(hits) > 1:
             raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
         if hits:
-            h = cells.nth(hits[0]).element_handle(timeout=3000)
-            if h and " ".join((h.inner_text() or "").split()) == name:
-                h.dblclick()
-                clicked = True
-                break
+            try:
+                h = cells.nth(hits[0]).element_handle(timeout=3000)
+                same = bool(h) and " ".join((h.inner_text() or "").split()) == name
+            except Exception:  # noqa: BLE001  (the row re-rendered: one more turn)
+                h, same = None, False
+            if h and same:
+                # the list's loader covers the rows while it redraws them: wait until it is gone
+                try:
+                    page.locator("app-loader .cssloader").first.wait_for(state="hidden", timeout=30000)
+                except Exception:  # noqa: BLE001
+                    pass
+                try:
+                    h.dblclick(timeout=20000)
+                    clicked = True
+                    break
+                except Exception as e:  # noqa: BLE001
+                    # the row was redrawn under the loader between the read and the double click ("Element is not
+                    # attached to the DOM", Run 27-Dec-2026): read the cells again. A click that got through already
+                    # opens the company.
+                    if "/dashboard" in page.url:
+                        clicked = True
+                        break
+                    if not re.search(r"not attached|detached|Timeout", str(e), re.I):
+                        raise
         page.wait_for_timeout(200)                        # the grid was redrawing: read it again
     if not clicked:
         raise RuntimeError(f"{name!r} was not in the company list at the click")
@@ -211,11 +242,11 @@ def _open_from_list(page, name: str) -> None:
     while time.time() - t_sw < 60:                        # the header fills in late on a slow server (up to 60 s)
         page.wait_for_timeout(250)                        # looked every 1 s before; the same 60 s at most
         got = current(page)
-        if got == name or (got and got != before and time.time() - t_sw > 3):   # another company really opened
+        if same_company(got, name) or (got and got != before and time.time() - t_sw > 3):   # another company really opened
             break
         if got and time.time() - t_sw > 9:                # an old header from before the switch: look again a while
             break
-    if got != name:
+    if not same_company(got, name):
         if got and got != before:
             raise WrongCompanyOpened(f"the app opened {got!r} instead of {name!r}")
         raise RuntimeError(f"header shows {got!r} after switching to {name!r}")

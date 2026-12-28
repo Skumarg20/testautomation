@@ -157,7 +157,7 @@ async function windowsText(app: App): Promise<string> {
     .filter((e) => (e as HTMLElement).getClientRects().length).map((e) => ((e as HTMLElement).innerText || '').replace(/\s+/g, ' ')).join(' | '));
 }
 
-test('Create an item whose Product name already exists (default setting)', { tag: ['@TC_MSTR_021', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
+test('Create Item With Existing Product Name → QA GST Billing General → Duplicate Allowed No → Save QA_Dup_MSTR021 → Same Name, No Packing → F10 → Packing Is Required For Duplicate Product Names', { tag: ['@TC_MSTR_021', '@p2', '@masters', '@item-master'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_021', createsData: true });
   const dup = os.freshName('QA_Dup_MSTR021');
   let mark = 0;

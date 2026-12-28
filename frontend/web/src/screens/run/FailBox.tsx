@@ -10,6 +10,15 @@ export function FailBox({ box, go, onOpen }: Props) {
   return (
     <div className={`fail${box.kind === 'pass' && !box.stopped ? ' passbox' : ''}`} id="failBox">
       <Body box={box} go={go} onOpen={onOpen} />
+      {box.notRun?.length ? (
+        <div id="notRun" style={{ marginTop: 8 }}>
+          <b>{`Not run (${box.notRunWhy}): ${box.notRun.length} test${box.notRun.length > 1 ? 's' : ''}`}</b>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+            {box.notRun.slice(0, 20).map((x) => <li key={x.id}><b>{x.id}</b>{x.name ? ` · ${x.name}` : ''}</li>)}
+            {box.notRun.length > 20 ? <li className="hint">{`… and ${box.notRun.length - 20} more`}</li> : null}
+          </ul>
+        </div>
+      ) : null}
       {box.timings?.map((x, i) => <TimingBox key={i} t={x.timing} title={box.timings!.length > 1 ? `${x.test} took` : 'This test took'} />)}
       {box.settings ? <SettingsBox events={box.settings.events} title={box.settings.title} /> : null}
     </div>

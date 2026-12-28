@@ -4,6 +4,7 @@
    Payload (go('run', ...)): {select: [test ids]} pre-ticks them; {run: [test ids]} starts them at once (old
    "Run" on a case / after saving a recording); {script: {job, node}} follows a Python script run. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { download } from '../lib/api'
 import { useStudio, type TestRow } from '../lib/studio'
 import { modal } from '../lib/ui'
 import { BackBar } from './common/returnTo'
@@ -11,6 +12,7 @@ import { FailBox } from './run/FailBox'
 import { openRun } from './run/openRun'
 import { PAGE_SIZES, Pager, pageOf, pageSize, setPageSize } from './run/pager'
 import { KnownTag, loadKnown, SettingsBox } from './run/parts'
+import { CompanyChoice } from './run/companyMode'
 import { reviewerOf, reviewers } from './cases/util'
 import { followScript, getRun, resumeRun, runTests, setRun, stopBlocker, stopRunNow, useRunStore, type RunOpts } from './run/runStore'
 
@@ -103,6 +105,17 @@ export default function Run() {
   }
   const openCase = (id: string) => go('cases', { focus: id })
   const setOpt = (k: keyof RunOpts, val: boolean) => setRun({ opts: { ...S.opts, [k]: val } })
+  // Where do the tests run: kept for the next visit (this browser)
+  const setWhere = (patch: Partial<RunOpts>) => {
+    const opts = { ...S.opts, ...patch }
+    setRun({ opts })
+    try {
+      const { company_mode, company, company_trade, company_gst, company2, run_all } = opts
+      localStorage.setItem('ts.runCompany', JSON.stringify({ company_mode, company, company_trade, company_gst, company2, run_all }))
+    } catch {
+      /* storage blocked */
+    }
+  }
   const stopRun = () =>
     modal({
       title: 'Stop this run?',
@@ -221,6 +234,7 @@ export default function Run() {
               onPage={(n) => { setRun({ page: n, key }); headRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }}
               onSize={(n) => { setPageSize('run', n); setRun({ page: 1, key }) }} />
           </div>
+          <CompanyChoice o={S.opts} set={setWhere} />
           <h2 style={{ marginTop: 12 }}>Include</h2>
           <div className="opts">
             <label className="opt"><input type="checkbox" checked={S.opts.video} id="oVideo" onChange={(e) => setOpt('video', e.target.checked)} /> Video recording</label>
@@ -241,6 +255,13 @@ export default function Run() {
             <button className="btn sm" id="btnStopRun" hidden={!v.stopShown} disabled={v.stopDisabled} onClick={stopRun}>■ Stop run</button>
           </div>
           <p className="hint" id="runWait" hidden={v.wait == null} style={{ margin: '6px 0 0', color: 'var(--warn)' }}>{v.wait || ''}</p>
+          {v.report ? (
+            <div id="runReport" className="row" style={{ margin: '8px 0 0', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <b>📄 Final report of this run:</b>
+              <button className="btn sm p" id="btnReportHtml" onClick={() => download('runreport', v.report!)}>Web page (screenshots + video links)</button>
+              <button className="btn sm" id="btnReportXlsx" onClick={() => download('runreport_xlsx', v.report!)}>Excel</button>
+            </div>
+          ) : null}
           {v.blocker ? (
             <div id="runBlocker" className="hint" style={{ margin: '6px 0 0', padding: 8, border: '1px solid var(--warn)', borderRadius: 6 }}>
               <div><b>It waits for:</b> {v.blocker.what}{v.blocker.since ? ` (running ${Math.max(1, Math.round(v.blocker.since / 60))} min)` : ''}</div>

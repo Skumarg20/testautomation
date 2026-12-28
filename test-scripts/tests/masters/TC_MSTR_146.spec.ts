@@ -137,7 +137,7 @@ async function blankUnitRows(app: App): Promise<number> {
   }).catch(() => -1));
 }
 
-test('Save without a unit name → Create Unit, name empty, Save → inline "Unit name required !", no toast, window stays open, no blank unit listed',
+test('Save Unit Without A Name → QA Billing General → Unit List → F2 → Unit Name Empty → Save → Unit Name Required !, No Toast, Window Stays Open → No Blank Unit Listed',
   { tag: ['@TC_MSTR_146', '@p2', '@masters', '@unit'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_146', createsData: false });
   let notes: () => Promise<Note[]> = async () => [];

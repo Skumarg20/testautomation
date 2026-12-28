@@ -313,7 +313,7 @@ async function deleteItem(app: App, item: string): Promise<void> {
 }
 
 
-test('New unit offered in item master Unit 1st lookup → Create Item with the new unit and the new HSN code → both offered and picked, "Record Saved Successfully", Item List shows the unit and the HSN',
+test('New Unit Offered In Item Unit 1st Lookup → QA Billing General → Create Unit BOX-BOX And New HSN → Create Item → Pick New Unit And HSN → Save → Record Saved Successfully → Item List Shows Both',
   { tag: ['@TC_MSTR_152', '@p2', '@masters', '@unit'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_152', createsData: true });
   const unit = unitName('QT');

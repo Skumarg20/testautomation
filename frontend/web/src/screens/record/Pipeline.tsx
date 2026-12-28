@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, enc, url, wsUrl, download } from '../../lib/api'
 import { toast } from '../../lib/ui'
+import { track } from '../../lib/track'
 import { openFeedback, type FeedbackCtx } from '../feedback/openFeedback'
 import {
   useStore, getRec, env, qaList, MYCO, PREP, SCREEN, SRC, NO_SKIP, W, defaultStart, guessName, companyOf, recCoSelected,
@@ -141,14 +142,29 @@ function LiveScreen() {
         rfb.scaleViewport = true
         rfb.resizeSession = false
         rfb.focusOnClick = true
+        // noVNC says why it gave up only on the console: keep its last errors for the drop report below
+        const said: string[] = []
+        const err0 = console.error
+        console.error = (...a: unknown[]) => {
+          said.push(a.map(String).join(' ').slice(0, 200))
+          if (said.length > 5) said.shift()
+          err0(...a)
+        }
+        let upAt = 0
         rfb.addEventListener('connect', () => {
           if (closed) return
-          SCREEN.tries = 0
+          upAt = Date.now()
           setScreenMsg(ready || 'Click inside it, then use it like a normal browser. The Playwright Inspector on the right has the Assert tools.')
           if (!path || interactive) rfb.focus()
           else rfb.viewOnly = true
         })
-        rfb.addEventListener('disconnect', () => {
+        rfb.addEventListener('disconnect', (e: { detail?: { clean?: boolean } }) => {
+          console.error = err0
+          const secs = upAt ? Math.round((Date.now() - upAt) / 100) / 10 : 0
+          // a connection that stayed up a while was fine: count the retries again from 0. One that drops at once
+          // keeps counting, so after 5 the QA gets the Reconnect button instead of a screen that never comes (24-Dec)
+          if (secs >= 10) SCREEN.tries = 0
+          track('screen_drop', { secs, clean: !!e?.detail?.clean, tries: SCREEN.tries, said: said.join(' | ') })
           const r = getRec()
           if (closed || path || r.stage !== 'recording' || r.session !== sid) return
           // the recording browser is still there: connect again by itself (a few times), else offer a button
@@ -302,7 +318,11 @@ function IdlePaste({ rec }: { rec: Rec }) {
   const ds = defaultStart()
   return (
     <>
-      <div className="status"><span className="dot" /><div><b>Record on your own PC</b><span className="hint">The Studio runs on a server, so its browser window is not on your screen.</span></div></div>
+      {auth.server && !auth.local ? (
+        <div className="status"><span className="dot" /><div><b>Record on your own PC</b><span className="hint">The Studio runs on a server, so its browser window is not on your screen.</span></div></div>
+      ) : (
+        <div className="status"><span className="dot" /><div><b>Paste recorded code</b><span className="hint">A Playwright script you recorded with codegen (here or on another PC): paste it and the Studio verifies, replays and saves it.</span></div></div>
+      )}
       <ol className="hint" style={{ paddingLeft: 18, lineHeight: 1.7 }}>
         <li>On your PC run: <code id="recCmd">{`python -m playwright codegen --target=playwright-test ${ds}`.trim()}</code> (or <code id="recBat">{`record.bat ${ds}`.trim()}</code>).</li>
         <li>Test the screen by hand, then copy all the code from the Playwright Inspector.</li>
@@ -314,7 +334,7 @@ function IdlePaste({ rec }: { rec: Rec }) {
       <LoginTestBox rec={rec} />
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn p lg" id="btnPaste" onClick={() => void usePastedCode()}>Use this code</button>
-        {auth.remote_record && <button className="btn" id="btnRecMode" onClick={() => { rec.pasteMode = false; emit() }}>Record here instead</button>}
+        {(auth.remote_record || auth.local) && <button className="btn" id="btnRecMode" onClick={() => { rec.pasteMode = false; emit() }}>Record here instead</button>}
       </div>
     </>
   )
@@ -336,7 +356,8 @@ function IdleRecord({ rec }: { rec: Rec }) {
       <LoginTestBox rec={rec} />
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn r lg" id="btnRec" disabled={!!rec.recBtn} onClick={() => void startRec()}>{rec.recBtn || '● Record automation case'}</button>
-        {remote && <button className="btn" id="btnPasteMode" onClick={() => { rec.pasteMode = true; emit() }}>Recorded on your own PC? Paste the code</button>}
+        {/* a script recorded on another PC (or earlier) can be pasted in every mode, not only on a server */}
+        <button className="btn" id="btnPasteMode" onClick={() => { rec.pasteMode = true; emit() }}>{remote ? 'Recorded on your own PC? Paste the code' : 'Have the recorded code? Paste it'}</button>
       </div>
       <PrepBox />
       <p className="hint" style={{ margin: '10px 0 0' }}>{remote ? 'The browser opens on this page (it runs on the Studio server). Test the screen in it, then click Stop.' : 'The agent starts Playwright codegen at this address and watches the script it writes.'}</p>
@@ -835,7 +856,7 @@ function RecPanel() {
   const { auth } = env.c
   const s = rec.stage
   let body: React.ReactNode = null
-  if (s === 'idle') body = auth.server && !auth.local && (!auth.remote_record || rec.pasteMode) ? <IdlePaste rec={rec} /> : <IdleRecord rec={rec} />
+  if (s === 'idle') body = rec.pasteMode || (auth.server && !auth.local && !auth.remote_record) ? <IdlePaste rec={rec} /> : <IdleRecord rec={rec} />
   else if (s === 'recording') body = <Recording rec={rec} />
   else if (s === 'recorded') body = <Recorded rec={rec} />
   else if (s === 'reviewing')

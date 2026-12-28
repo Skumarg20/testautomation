@@ -104,7 +104,7 @@ async function deleteUnit(app: App, name: string): Promise<void> {
   await app.sleep(2.5);
 }
 
-test('Create a unit: Unit Name, UQC, Save → Create Unit with a new name and UQC BOX-BOX → "Data Saved Successfully !", listed with UQC BOX-BOX, Modify Unit keeps BOX-BOX',
+test('Create Unit With Name And UQC → QA Billing General → Unit List → F2 → New Unit Name, UQC BOX-BOX → Save → Data Saved Successfully ! → Listed With BOX-BOX → Modify Unit Keeps BOX-BOX',
   { tag: ['@TC_MSTR_144', '@p2', '@masters', '@unit'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_144', createsData: true });
   const unit = unitName('QU');
@@ -136,7 +136,11 @@ test('Create a unit: Unit Name, UQC, Save → Create Unit with a new name and UQ
       const saved = await waitNote(app, notes, /Data Saved Successfully/i);
       expect(saved, 'green success toast "Data Saved Successfully !"').toBeTruthy();
       expect(saved!.kind, 'the toast is a success (green) toast').toBe('success');
-      await closeWindow(app);
+      // live 24-Dec-2026 (fail_step_23): the Create Unit window closes by itself after the save, and the Esc that followed
+      // closed the Unit List too (Dashboard). Esc only while the window is still open; back to the Unit List when it is gone.
+      await app.sleep(1.5);
+      if (await os.seen(app, 'Create Unit')) await closeWindow(app);
+      if (!(await app.page.locator(`${SEARCH} >> visible=true`).count())) await openUnitList(app);
     });
 
     await test.step('8. Type the new unit name in the list "Search" box', async () => {

@@ -257,7 +257,7 @@ export default function Team() {
         </div>
       </div>
       {auth.server ? (
-        isAdmin && <Users reload={usersReload} />
+        isAdmin && <Users reload={usersReload} onChanged={() => void renderTeam(days)} />
       ) : (
         <div className="card" id="usersLocal" style={{ marginTop: 12 }}>
           <h2 style={{ marginTop: 0 }}>Users &amp; access</h2>
