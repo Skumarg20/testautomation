@@ -5,7 +5,8 @@ import type { TestRow } from '../../lib/studio'
 /** a server path (api/...) from the old page's root, made to work from /new/ too */
 export const abs = (u: string) => (/^(https?:|\/|data:|blob:)/.test(u) ? u : url(u))
 
-export const isDraft = (t: TestRow) => !!t.draft && !t.steps
+/** no Studio steps to play (a draft, or a reviewed case that runs only its Playwright script: see t.ver.usable) */
+export const isDraft = (t: TestRow) => !t.steps
 export const caseBy = (t: TestRow): string => ((t.tags || []).includes('ai-script') && t.type === 'builtin' ? 'AI (Claude)' : t.author || 'Unknown')
 
 export type Show = 'all' | 'usable' | 'auto' | 'draft' | 'needsfix'
