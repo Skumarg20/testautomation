@@ -13,6 +13,7 @@
 //   - Bill balance becomes 0; party ledger credited 1000 (990 + 10 short)
 // Sources: TC_COTH_177 (sale bill, receipt, bill adjustment, outstanding), TC_CACC_112 (Short amount box #txt-crAmount-0, limit 10 accepted), TC_COTH_176 (cleared bill not listed); backend/knowledge/control_room.yaml (Short Amount Required, qa all Yes)
 import { test, expect } from '../../lib/fixtures';
+import { clearDisc1 } from '../../lib/outstandingSteps';
 
 test('Short Amount in a receipt → QA GST Billing General, Short Amount Required = Yes → sale bill 10 x QA_Item_GST12 = 1,120.00 → Receipt 1,110 + Short Amount 10 → adjust to the bill → save → Outstanding: bill fully cleared (1,110 + 10 = 1,120)', { tag: ['@TC_CACC_110', '@p1', '@accounting'] }, async ({ app }) => {
   app.meta({ id: 'TC_CACC_110', createsData: true });
@@ -63,6 +64,8 @@ test('Short Amount in a receipt → QA GST Billing General, Short Amount Require
   await app.press('Enter');
   await app.sleep(1.2);
   await app.assertVisible('#txt-discount1-0');
+  // Disc 1 stays empty: clear an item discount the item may come with
+  await clearDisc1(app);
   // Next line
   await app.press('Enter');
   await app.sleep(1.5);
