@@ -109,7 +109,8 @@ export default function Cases() {
   const catCount = (c: string) => items.filter((t) => c === '*' || (t.cat || '') === c).length
   const inMod = useMemo(() => items.filter((t) => (byCat ? cat === '*' || (t.cat || '') === cat : mod === '*' || t.module === mod)), [items, mod, byCat, cat])
   const q = cs.find.toLowerCase()
-  const automated = (t: TestRow) => !isDraft(t) || !!t.scripts
+  // a reviewed case whose Playwright script passed is automated too (Run plays the script)
+  const automated = (t: TestRow) => !isDraft(t) || !!t.scripts || !!t.ver?.usable
   const list = useMemo(
     () =>
       inMod.filter(
@@ -136,6 +137,7 @@ export default function Cases() {
   })
   const nAuto = inMod.filter((t) => !isDraft(t)).length
   const nScr = inMod.filter((t) => t.scripts).length
+  const nPw = inMod.filter((t) => isDraft(t) && !t.scripts && !!t.ver?.usable).length
   const nNone = inMod.filter((t) => isDraft(t) && !t.scripts && !t.ver?.usable).length   // a passed Playwright script is automated
   const catName = (c: string) => { const x = CATEGORIES.find((k) => k[0] === c); return x ? (c ? `${c} · ${x[1]}` : x[1]) : c }
   const where = byCat ? (cat === '*' ? 'All categories' : catName(cat)) : mod === '*' ? 'All modules' : mod
@@ -335,7 +337,7 @@ export default function Cases() {
             ) : null}
           </div>
           <p className="hint" id="csLine" style={{ margin: '0 0 8px' }}>
-            {empty ? '' : `${nAuto} with Studio steps · ${nScr} with a Python script · ${nNone} not automated yet. Click a case to read it as normal text, then Write it as text or as a script.`}
+            {empty ? '' : `${nAuto} with Studio steps · ${nScr} with a Python script · ${nPw} with a Playwright script · ${nNone} not automated yet. Click a case to read it as normal text, then Write it as text or as a script.`}
           </p>
           <div id="csList">
             {empty ? (

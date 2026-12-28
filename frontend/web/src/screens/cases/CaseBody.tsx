@@ -224,8 +224,14 @@ function WsBoxView({ id, box, act }: { id: string; box: WsBox; act: Actions }) {
 export function CaseBody({ d, act, ws, wsBusy, out }: { d: CaseData; act: Actions; ws?: WsBox; wsBusy: boolean; out: boolean }) {
   const { isAdmin, go } = useStudio()
   const det = d.detail
+  const pw = d.verification?.pw
   const status = d.steps.length ? (
     <span className="tag t-ok">{`automated in Studio · ${d.steps.length} steps`}</span>
+  ) : pw ? (
+    // a Playwright script (test-scripts/...) is the automation: Run plays it
+    <span className={`tag ${d.verification.pwResult === 'failed' ? 't-warn' : 't-ok'}`}>
+      {`automated as a Playwright script${d.verification.pwResult ? ' · ' + d.verification.pwResult : ''}${d.verification.pwDate ? ' ' + d.verification.pwDate : ''}`}
+    </span>
   ) : d.scripts.length ? (
     <span className="tag t-ok">automated as a Python script</span>
   ) : (
