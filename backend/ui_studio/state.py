@@ -78,6 +78,12 @@ def _migrate(con):
         con.execute("ALTER TABLE runs ADD COLUMN seconds REAL DEFAULT 0")
     if "timing" not in cols:
         con.execute("ALTER TABLE runs ADD COLUMN timing TEXT DEFAULT ''")
+    # the MargBooks company the test really ran in (Reports header, bug pack); own_company = 1 for a run in the QA's
+    # own company (Run screen > "All tests in my company", company_mode.py)
+    if "company" not in cols:
+        con.execute("ALTER TABLE runs ADD COLUMN company TEXT DEFAULT ''")
+    if "own_company" not in cols:
+        con.execute("ALTER TABLE runs ADD COLUMN own_company INT DEFAULT 0")
 
 
 _SCHEMA = """

@@ -48,9 +48,9 @@ export function readinessLine(r: Readiness): string {
    (backend testdata.py via /api/run/data-plan). Records already confirmed for the login are not listed. */
 export type DataPlan = { plan: Record<string, string[]>; records: number; minutes: number }
 
-export async function dataPlan(ids: string[]): Promise<DataPlan> {
+export async function dataPlan(ids: string[], choice: object = {}): Promise<DataPlan> {
   try {
-    return await api<DataPlan>('api/run/data-plan', { ids })
+    return await api<DataPlan>('api/run/data-plan', { ids, ...choice })
   } catch {
     return { plan: {}, records: 0, minutes: 0 } // an older server: nothing to say
   }

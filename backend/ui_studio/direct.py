@@ -284,7 +284,8 @@ def play(cases: list[dict], opts: dict, on_step, on_log, owner: dict | None = No
         (out / "screen.js").write_text(executor.SCREEN_JS, encoding="utf-8")
         live = bool(opts.get("display") or opts.get("headed"))
         env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or "",
-                                       "STUDIO_DIRECT_SHOTS": "1" if opts.get("shots", True) and not live else "0"})
+                                       "STUDIO_DIRECT_SHOTS": "1" if opts.get("shots", True) and not live else "0",
+                                       **(case.get("_env") or {})})
         idx = {s["line"]: k for k, s in enumerate(steps)}
         st = {"cur": -1, "t": time.time(), "shot": None, "ready": False, "shots": []}
         t0 = time.time()
@@ -354,7 +355,8 @@ def _play_spec(case: dict, ci: int, out: Path, opts: dict, on_step, on_log, owne
     # for video. Not when ffmpeg is missing (Playwright cannot record then).
     rec = executor.ffmpeg_ready()
     env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or "",
-                                   **({"STUDIO_VIDEO_DIR": str(vdir)} if rec else {})})
+                                   **({"STUDIO_VIDEO_DIR": str(vdir)} if rec else {}),
+                                   **(case.get("_env") or {})})   # a run in the QA's own company (company_mode.py)
     on_log(f"Running the Playwright script {case['pw_spec']} with "
            + ("your MargBooks login" if owner else "the Studio's MargBooks login")
            + (f" on {urlparse(url).hostname}" if url else ""))

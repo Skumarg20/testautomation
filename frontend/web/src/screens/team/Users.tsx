@@ -78,7 +78,7 @@ const when = (v: unknown) => {
 }
 const ini = (u: UserRow) => String(u.name || u.username).split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 
-export default function Users({ reload }: { reload: number }) {
+export default function Users({ reload, onChanged }: { reload: number; onChanged?: () => void }) {
   const { auth } = useStudio()
   const [users, setUsers] = useState<UserRow[] | null>(null)
   const [err, setErr] = useState('')
@@ -157,6 +157,7 @@ export default function Users({ reload }: { reload: number }) {
       try {
         await api('api/users', { username: u.username, disabled: off })
         void load()
+        onChanged?.() // the people table above shows "disabled" too (27-Dec-2026 QA pass: it stayed after Enable)
       } catch (e2) {
         toast((e2 as Error).message)
       }
@@ -175,6 +176,7 @@ export default function Users({ reload }: { reload: number }) {
     try {
       await api('api/users', { username, role })
       toast('Role changed.')
+      onChanged?.()
     } catch (er) {
       toast((er as Error).message)
       void load()
@@ -187,6 +189,7 @@ export default function Users({ reload }: { reload: number }) {
       setNu((x) => ({ ...x, user: '', name: '', pass: '' }))
       setAdding(false)
       void load()
+      onChanged?.()
       shareAccess(r, pw, 'added')
     } catch (e) {
       toast((e as Error).message)

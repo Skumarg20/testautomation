@@ -172,15 +172,23 @@ export default function App() {
       else if (a.server && !a.user) setLogin({})
       setAuth(a)
     })()
+    // a "set your password" link pasted into a tab that has the Studio open already changes only the #hash (no page
+    // load): show its form then too (27-Dec-2026 QA pass: the login form stayed and the link seemed dead)
+    const onHash = () => {
+      const setpw = (location.hash.match(/^#setpw=([\w-]+)/) || [])[1]
+      if (setpw) void api<Auth>('api/auth/state').then((a) => a.server && setLogin({ setpw })).catch(() => {})
+    }
+    window.addEventListener('hashchange', onHash)
     return () => {
       off()
+      window.removeEventListener('hashchange', onHash)
     }
   }, [])
   if (!auth) return <UiHost />
   return (
     <>
       {login ? (
-        <Login message={login.msg} setPwToken={login.setpw} />
+        <Login key={login.setpw || 'login'} message={login.msg} setPwToken={login.setpw} />
       ) : (
         <StudioProvider auth={auth}>
           <Studio />

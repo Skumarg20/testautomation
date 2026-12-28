@@ -3,7 +3,7 @@
 // Rewritten 16-Dec-2026 over the old AI script (never run).
 // Companies: A = QA GST Billing General, B = QA GST Grocery (the sheet: "e.g. QA Billing General (A) and QA Grocery (B)";
 // both are QA test companies of the same login).
-// Test data the script makes itself: the item QA_OnlyA_MSTR040_<time> in A, and in B a NEW debtor
+// Test data the script makes itself: the item QA_OnlyA_M040_<time> in A, and in B a NEW debtor
 // QA_Party_MSTR040_<time> to open the sale bill (the bill is never saved).
 // Destructive: creates the item in A (deleted at the end) and the party in B (it stays).
 // Written 16-Dec-2026 from the sheet steps; NOT run yet.
@@ -32,6 +32,11 @@ async function itemList(app: App, search = ''): Promise<void> {
   if (search) {
     await app.fill(SEARCH, search, { note: `Search ${search} (typed key by key)` });
     await app.sleep(3);
+    // a key lost while the list re-renders: typed once more (the Search box value is still asserted by the steps)
+    if (!app.failed && (await app.page.locator(SEARCH).first().inputValue().catch(() => '')) !== search) {
+      await app.fill(SEARCH, search, { note: `Search ${search} again (the box did not hold the whole name)` });
+      await app.sleep(3);
+    }
   }
 }
 
@@ -161,7 +166,9 @@ const COMPANY_B = 'QA GST Grocery';
 
 test('Item Of Company A Not In Company B → Create QA_OnlyA_MSTR040 In QA GST Billing General → Listed In A → Switch To QA GST Grocery → Not In Item List → Not Offered In Sale Bill', { tag: ['@TC_MSTR_040', '@p2', '@masters', '@item-master', '@company'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_040', createsData: true });
-  const item = os.freshName('QA_OnlyA_MSTR040');
+  // 22 characters: live 24-Dec-2026 the B Item List Search box held only 24 of the 25 characters of
+  // QA_OnlyA_MSTR040_<ddHHmmss> (the list search keeps a limited length, itemmaster.component searchTextLimit)
+  const item = os.freshName('QA_OnlyA_M040');
   const party = os.freshName('QA_Party_MSTR040');
 
   try {
@@ -197,10 +204,21 @@ test('Item Of Company A Not In Company B → Create QA_OnlyA_MSTR040 In QA GST B
     await app.sleep(1.5);
     await app.fill('input#searchItems', item, { insideModal: true, note: `Item column: ${item}` });
     await app.sleep(3);
-    await app.assertValue('input#searchItems', item, { note: 'the item column holds the typed name' });
+    // live 25-Dec-2026 (pool8 run 2, fail_step_123 screenshot): for a name it does not know, the Select Item window shows
+    // '<typed name> Not Found!' under the search box and then trims the last character of the box itself, so the box no
+    // longer holds the whole name; the app's answer for the typed name is asserted instead (approved by the user)
+    await app.assertVisible(`xpath=//*[contains(normalize-space(),${xq(`${item} Not Found!`)})][not(*[contains(normalize-space(),${xq(`${item} Not Found!`)})])]`,
+      { note: `the Select Item window says '${item} Not Found!'` });
     // Company B's sale bill does not offer it
     await app.assertNotVisible(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()=${xq(item)}]`, { note: `${item} not offered in B` });
     await app.screenshot('TC_MSTR_040_B_bill');
+    // and no item is picked: line 1 of the bill stays without an item
+    await app.press('Escape', { note: 'Esc: close Select Item without picking' });
+    await app.sleep(1.5);
+    if (!app.failed) {
+      const line1 = await app.page.locator('#txt-itemLinkID-0').first().inputValue().catch(() => '');
+      expect(line1.includes(item), `no item is picked on line 1 (the item box holds '${line1}')`).toBe(false);
+    }
     await os.home(app);   // leaves the bill without saving
   });
 

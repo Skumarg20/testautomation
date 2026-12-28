@@ -318,7 +318,11 @@ function IdlePaste({ rec }: { rec: Rec }) {
   const ds = defaultStart()
   return (
     <>
-      <div className="status"><span className="dot" /><div><b>Record on your own PC</b><span className="hint">The Studio runs on a server, so its browser window is not on your screen.</span></div></div>
+      {auth.server && !auth.local ? (
+        <div className="status"><span className="dot" /><div><b>Record on your own PC</b><span className="hint">The Studio runs on a server, so its browser window is not on your screen.</span></div></div>
+      ) : (
+        <div className="status"><span className="dot" /><div><b>Paste recorded code</b><span className="hint">A Playwright script you recorded with codegen (here or on another PC): paste it and the Studio verifies, replays and saves it.</span></div></div>
+      )}
       <ol className="hint" style={{ paddingLeft: 18, lineHeight: 1.7 }}>
         <li>On your PC run: <code id="recCmd">{`python -m playwright codegen --target=playwright-test ${ds}`.trim()}</code> (or <code id="recBat">{`record.bat ${ds}`.trim()}</code>).</li>
         <li>Test the screen by hand, then copy all the code from the Playwright Inspector.</li>
@@ -330,7 +334,7 @@ function IdlePaste({ rec }: { rec: Rec }) {
       <LoginTestBox rec={rec} />
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn p lg" id="btnPaste" onClick={() => void usePastedCode()}>Use this code</button>
-        {auth.remote_record && <button className="btn" id="btnRecMode" onClick={() => { rec.pasteMode = false; emit() }}>Record here instead</button>}
+        {(auth.remote_record || auth.local) && <button className="btn" id="btnRecMode" onClick={() => { rec.pasteMode = false; emit() }}>Record here instead</button>}
       </div>
     </>
   )
@@ -352,7 +356,8 @@ function IdleRecord({ rec }: { rec: Rec }) {
       <LoginTestBox rec={rec} />
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn r lg" id="btnRec" disabled={!!rec.recBtn} onClick={() => void startRec()}>{rec.recBtn || '● Record automation case'}</button>
-        {remote && <button className="btn" id="btnPasteMode" onClick={() => { rec.pasteMode = true; emit() }}>Recorded on your own PC? Paste the code</button>}
+        {/* a script recorded on another PC (or earlier) can be pasted in every mode, not only on a server */}
+        <button className="btn" id="btnPasteMode" onClick={() => { rec.pasteMode = true; emit() }}>{remote ? 'Recorded on your own PC? Paste the code' : 'Have the recorded code? Paste it'}</button>
       </div>
       <PrepBox />
       <p className="hint" style={{ margin: '10px 0 0' }}>{remote ? 'The browser opens on this page (it runs on the Studio server). Test the screen in it, then click Stop.' : 'The agent starts Playwright codegen at this address and watches the script it writes.'}</p>
@@ -851,7 +856,7 @@ function RecPanel() {
   const { auth } = env.c
   const s = rec.stage
   let body: React.ReactNode = null
-  if (s === 'idle') body = auth.server && !auth.local && (!auth.remote_record || rec.pasteMode) ? <IdlePaste rec={rec} /> : <IdleRecord rec={rec} />
+  if (s === 'idle') body = rec.pasteMode || (auth.server && !auth.local && !auth.remote_record) ? <IdlePaste rec={rec} /> : <IdleRecord rec={rec} />
   else if (s === 'recording') body = <Recording rec={rec} />
   else if (s === 'recorded') body = <Recorded rec={rec} />
   else if (s === 'reviewing')

@@ -16,6 +16,7 @@ import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
 import * as pur from '../../lib/purchaseSteps';
 import * as td from '../../lib/testData';
+import * as ss from '../../lib/serialSteps';
 
 // ------------------------------------------------------------------ local steps of this spec (no lib file is changed)
 // Proven code used: os.home / freshName / watchToasts / newSaleBill / pickParty / createParty (FE_OS_*), purchaseSteps
@@ -131,24 +132,23 @@ async function linkBarcode(app: App, yes: 'Yes' | 'No'): Promise<void> {
   await app.sleep(0.8);
 }
 
-/** Predefined Value: Spacebar opens 'Select Predefined Value'; each value is created there (F2, name, F10) when it is not
- *  listed, then ticked; Enter takes the ticked values. TODO live: tick / take keys of that window. */
+/** Predefined Value: Spacebar opens 'Select Predefined Value'. Live 24-Dec-2026 (TC_MCAU_043 fail_step_44 screenshot) and
+ *  code-kb (parameterinventvaluelist.components.ts Add / close): the window has its own 'Predefined Value' box with
+ *  'F2 Add' (puts the typed value in the window's grid) and 'F10 Save' (gives the parameter EVERY value of the grid);
+ *  there is no create window and nothing to tick. Each value not yet in the grid is typed and added, then Save. */
 async function predefinedValues(app: App, values: string[]): Promise<void> {
   await app.click(PARAM_VALUE, { note: 'Predefined Value' });
   await app.press('Space', { note: 'Spacebar opens the value window' });
   await app.waitText('Select Predefined Value');
   await app.sleep(1.5);
   for (const v of values) {
-    const row = `xpath=(//ngb-modal-window//div[@role="row"][.//div[normalize-space()="${v}"]])[1]`;
+    const row = `${VALUE_WIN}//div[@role="row"][.//div[normalize-space()="${v}"]]`;
     if (!app.failed && !(await app.page.locator(row).count())) {
       await addValue(app, v);
     }
-    const box = `${row}//span[contains(@class,"ag-selection-checkbox") and not(contains(@class,"ag-hidden"))]`;
-    const hasBox = !app.failed && (await app.page.locator(box).count()) > 0;
-    await app.click(hasBox ? box : row, { insideModal: true, note: `Tick ${v}` });
-    await app.sleep(0.5);
+    if (!app.failed) expect(await app.page.locator(row).count(), `value ${v} is in the window's grid`).toBeGreaterThan(0);
   }
-  await app.press('Enter', { note: 'Take the ticked values' });
+  await app.click(`${VALUE_WIN}//button[contains(normalize-space(.),"Save")]`, { insideModal: true, note: 'F10 Save: the values go to the parameter' });
   await app.sleep(1.5);
   for (const v of values) {
     if (app.failed) break;
@@ -156,13 +156,14 @@ async function predefinedValues(app: App, values: string[]): Promise<void> {
   }
 }
 
-/** In the open value window: Create (F2), value name `v`, F10 Save (createparameter.html AddParameter). */
+const VALUE_WIN = 'xpath=(//ngb-modal-window)[last()]';
+
+/** In the open 'Select Predefined Value' window: type `v` in its 'Predefined Value' box (form control 'values') and
+ *  click 'F2 Add': the value is added to the window's grid. */
 async function addValue(app: App, v: string): Promise<void> {
-  await app.press('F2', { note: 'Create (+) a value' });
+  await app.fill(`${VALUE_WIN}//input[@formcontrolname="values" or @id="values"]`, v, { insideModal: true, note: `Predefined Value ${v}` });
+  await app.click(`${VALUE_WIN}//button[contains(normalize-space(.),"Add")]`, { insideModal: true, note: `F2 Add ${v}` });
   await app.sleep(1.5);
-  await app.fill('#inpparametername', v, { insideModal: true, note: `Value ${v}` });
-  await app.press('F10', { target: '#inpparametername', note: 'Save the value' });
-  await app.sleep(2);
 }
 
 /** Rows (texts) of the grid that shows `anchor` (the parameter grid of the group form): [] when no grid shows it. */
@@ -265,6 +266,15 @@ async function saveGroup(app: App): Promise<string> {
   let seenText = '';
   await until(app, async () => SAVED.test(await watch()) || !!(seenText = await shown()) || !!(await windows(app)), 8000);
   await app.sleep(1.5);
+  if (!app.failed && !(await watch()).trim() && !(seenText || (await shown())) && !(await windows(app))
+    && (await app.page.locator('#txtGroupname:visible').count())) {
+    // live 25-Dec-2026 (TC_MCAU_043 rerun 2, step 55): F10 on the new Parameter Wise form gave no answer at all (no toast,
+    // no window, the form still open) - the focus was left on the parameter part; the form's own 'F10 Save' button is
+    // clicked then
+    await app.click('button:has-text("F10"):has-text("Save") >> visible=true', { note: "the form's 'F10 Save' button (F10 gave no answer)" });
+    await until(app, async () => SAVED.test(await watch()) || !!(seenText = await shown()) || !!(await windows(app)), 8000);
+    await app.sleep(1.5);
+  }
   const out = `${await said(app, watch)} | ${seenText || (await shown())}`;
   await app.note(`the app said: ${out}`);
   return out;
@@ -302,7 +312,14 @@ async function ensureGroup(app: App, name: string, kind: { titles?: string[]; wa
     return;
   }
   await app.note(`TEST DATA: group ${name} is missing in this company: creating it`);
-  const out = kind.params ? await makeParamGroup(app, name, kind.params) : await makeSerialGroup(app, name, kind.titles ?? [], kind.warranty);
+  if (!kind.params) {
+    // live 24-Dec-2026 (TC_MCAU_042 fail_step_29): a Serial No Wise group keeps its titles in the NO / Title grid, not in
+    // the Parameter Name form (#txtparamname is Parameter Wise only); lib serialSteps.ensureGroup adds them there (Numbering
+    // Manual, Sale Warranty Period), saves, reads the saved group back and asserts every title and the warranty
+    await ss.ensureGroup(app, name, kind.titles ?? [], kind.warranty ?? 12);
+    return;
+  }
+  const out = await makeParamGroup(app, name, kind.params);
   expect(out, `test data: group ${name} is saved`).toMatch(SAVED);
   await os.home(app);
 }
@@ -384,19 +401,57 @@ async function itemBasics(app: App, name: string, code?: string): Promise<void> 
   await app.assertValue('#txtcompName', 'Others');
 }
 
-/** Groups box: Spacebar opens the 'Groups' window; pick `group` (Enter). */
+/** Groups box: Spacebar opens the groups list; pick `group`. Live 24-Dec-2026 (TC_MCAU_041 fail_step_57): Spacebar opens
+ *  a drop-down under Groups (Mobile Setup / F2 - Create New), not a window with a grid - lib serialSteps.pickItemGroup
+ *  handles both and asserts Groups = `group`. */
 async function pickGroup(app: App, group: string): Promise<void> {
-  await app.click('#Groupname', { note: "Cursor in 'Groups'" });
-  await app.press('Space', { note: "Spacebar: the 'Groups' window opens" });
-  await app.waitText('Groups');
-  await app.sleep(1.5);
-  await app.click(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${group}"]`, { insideModal: true, note: `Select ${group}` });
-  await app.press('Enter', { optional: true, note: 'Enter' });
-  await app.sleep(1.5);
+  await ss.pickItemGroup(app, group);
   await app.assertValue('#Groupname', group);
 }
 
 const NUMBERING = 'xpath=//label[contains(normalize-space(.),"Numbering")]/following::select[1]';
+
+type Radio = { text: string; checked: boolean; x: number; y: number };
+/** The item form's Numbering choices. Live 25-Dec-2026 (TC_MCAU_041 rerun fail_step_60 screenshot): 'Manual' / 'Auto'
+ *  RADIOS on the 'Numbering' row (not a select): the visible radios on the label's line, right of it, each with its text. */
+async function numberingRadios(app: App): Promise<Radio[]> {
+  if (app.failed) return [];
+  return app.page.evaluate(() => {
+    const vis = (e: Element) => (e as HTMLElement).getClientRects().length > 0;
+    const lab = ([...document.querySelectorAll('label, span, div, td')] as HTMLElement[])
+      .find((e) => vis(e) && (e.innerText || '').trim() === 'Numbering');
+    if (!lab) return [];
+    const lr = lab.getBoundingClientRect();
+    const cy = lr.y + lr.height / 2;
+    const textOf = (r: HTMLInputElement): string => {
+      // live 25-Dec-2026 (rerun 2: both radios read 'Manual Auto'): one label wraps BOTH radios, so the radio's own text
+      // (label[for], the text right after it) comes first and the wrapping label last
+      const c = [r.id ? document.querySelector(`label[for="${r.id}"]`)?.textContent : '', r.nextSibling?.textContent,
+        r.nextElementSibling?.tagName === 'INPUT' ? '' : r.nextElementSibling?.textContent, r.closest('label')?.textContent];
+      return (c.map((t) => (t || '').replace(/\s+/g, ' ').trim()).find((t) => t) || '');
+    };
+    return ([...document.querySelectorAll('input[type="radio"]')] as HTMLInputElement[]).filter(vis).map((r) => {
+      const b = r.getBoundingClientRect();
+      return { text: textOf(r), checked: r.checked, x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    }).filter((r) => Math.abs(r.y - cy) < 25 && r.x > lr.x);
+  }).catch(() => [] as Radio[]);
+}
+
+/** The checked Numbering choice ('Manual' / 'Auto'; '' when none). */
+async function numberingNow(app: App): Promise<string> {
+  return (await numberingRadios(app)).find((r) => r.checked)?.text ?? '';
+}
+
+/** Numbering = `want`: click its radio; then it must be the checked one. */
+async function setNumbering(app: App, want: 'Manual' | 'Auto'): Promise<void> {
+  const radios = await numberingRadios(app);
+  await app.note(`Numbering radios: ${JSON.stringify(radios.map((r) => `${r.text}${r.checked ? ' (checked)' : ''}`))}`);
+  const r = radios.find((x) => x.text === want);
+  if (!app.failed) expect(r, `the Numbering choice '${want}' is on the item form`).toBeTruthy();
+  if (r && !r.checked) await app.page.mouse.click(r.x, r.y);
+  await app.sleep(1);
+  if (!app.failed) expect(await numberingNow(app), `Numbering ${want}`).toBe(want);
+}
 
 /** Click Save (F10 / End) on Create Item: 'Do you want to add item Opening...' is the saved sign; No. Returns what the app said. */
 async function saveItem(app: App): Promise<string> {
@@ -701,7 +756,7 @@ test('Create Laptop Item In Serial No Wise Group â†’ QA GST Computer Hardware â†
     });
 
     await test.step("6. In 'Numbering' choose 'Manual'", async () => {
-      await app.select(NUMBERING, 'Manual', { note: 'Numbering Manual' });
+      await setNumbering(app, 'Manual');
     });
 
     await test.step('7. Click Save (F10 / End)', async () => {
@@ -712,7 +767,7 @@ test('Create Laptop Item In Serial No Wise Group â†’ QA GST Computer Hardware â†
       // listed in Master > Inventory Master > Item; reopened: Groups = Laptops, Numbering = Manual
       await openItem(app, item);
       await app.assertValue('#Groupname', GROUP, { note: 'Groups = Laptops' });
-      if (!app.failed) expect(await selectedText(app, NUMBERING), 'Numbering = Manual').toBe('Manual');
+      if (!app.failed) expect(await numberingNow(app), 'Numbering = Manual').toBe('Manual');
       await closeNoSave(app);
     });
 

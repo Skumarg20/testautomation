@@ -90,6 +90,26 @@ def test_stop_on_first_failure_ends_the_group(monkeypatch, tmp_path):
     executor._run_thread("R-g3", play)
     job = executor.JOBS.pop("R-g3")
     assert [r["test"] for r in job["results"]] == ["TC_0"]
+    # 27-Dec-2026 QA pass: the tests that never started are named, not silently left out
+    assert [x["id"] for x in job["not_run"]] == ["TC_1", "TC_2"]
+    assert "stopped at the first failure" in job["title"] and "2 tests not run" in job["title"]
+    assert "Not run (Stop at first failure" in job["log"]
+
+
+def test_a_stopped_run_names_the_tests_not_run(monkeypatch, tmp_path):
+    _cases(monkeypatch, ["QA Chemist", "QA Garment", "QA Grocery"])
+
+    def play(cases, opts, on_step, on_log, stop=None, on_case=None):
+        r = {"outcome": "passed", "error": None, "failed_step": -1, "shots": [], "seconds": 1}
+        on_case(0, r)
+        executor.JOBS["R-g4"]["_stop"].set()            # the QA pressed Stop while the first test ended
+        return [r]
+    _job("R-g4", tmp_path)
+    executor._run_thread("R-g4", play)
+    job = executor.JOBS.pop("R-g4")
+    assert job["state"] == "stopped" and "2 tests not run" in job["title"]
+    assert [x["id"] for x in job["not_run"]] == ["TC_1", "TC_2"]
+    assert "Not run (you stopped the run): TC_1, TC_2" in job["log"]
 
 
 def test_worker_case_events_reach_the_run(monkeypatch):

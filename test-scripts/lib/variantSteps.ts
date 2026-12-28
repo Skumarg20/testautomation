@@ -32,7 +32,9 @@ async function colId(app: App, head: string): Promise<string> {
 
 /** Types `value` into the cell `head` of row `row` (double-click opens its box). */
 async function cell(app: App, row: number, head: string, value: string | number): Promise<void> {
-  const id = await colId(app, head);
+  let id = await colId(app, head);
+  // The opening-stock variant window (Create Item > Opening) heads its quantity 'Opening Qty.' (live 25-Dec, TC_GARM_034).
+  if (!id && head === 'Qty') id = await colId(app, 'Opening Qty.');
   if (!id) throw new Error(`variant window has no column '${head}'`);
   await app.dblclick(`xpath=(${VWIN}//div[@row-index="${row}"]//div[@col-id="${id}"])[1]`, { insideModal: true, note: `Row ${row + 1}: ${head}` });
   await app.sleep(0.8);

@@ -12,6 +12,7 @@ import { FailBox } from './run/FailBox'
 import { openRun } from './run/openRun'
 import { PAGE_SIZES, Pager, pageOf, pageSize, setPageSize } from './run/pager'
 import { KnownTag, loadKnown, SettingsBox } from './run/parts'
+import { CompanyChoice } from './run/companyMode'
 import { reviewerOf, reviewers } from './cases/util'
 import { followScript, getRun, resumeRun, runTests, setRun, stopBlocker, stopRunNow, useRunStore, type RunOpts } from './run/runStore'
 
@@ -104,6 +105,17 @@ export default function Run() {
   }
   const openCase = (id: string) => go('cases', { focus: id })
   const setOpt = (k: keyof RunOpts, val: boolean) => setRun({ opts: { ...S.opts, [k]: val } })
+  // Where do the tests run: kept for the next visit (this browser)
+  const setWhere = (patch: Partial<RunOpts>) => {
+    const opts = { ...S.opts, ...patch }
+    setRun({ opts })
+    try {
+      const { company_mode, company, company_trade, company_gst, company2, run_all } = opts
+      localStorage.setItem('ts.runCompany', JSON.stringify({ company_mode, company, company_trade, company_gst, company2, run_all }))
+    } catch {
+      /* storage blocked */
+    }
+  }
   const stopRun = () =>
     modal({
       title: 'Stop this run?',
@@ -222,6 +234,7 @@ export default function Run() {
               onPage={(n) => { setRun({ page: n, key }); headRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }}
               onSize={(n) => { setPageSize('run', n); setRun({ page: 1, key }) }} />
           </div>
+          <CompanyChoice o={S.opts} set={setWhere} />
           <h2 style={{ marginTop: 12 }}>Include</h2>
           <div className="opts">
             <label className="opt"><input type="checkbox" checked={S.opts.video} id="oVideo" onChange={(e) => setOpt('video', e.target.checked)} /> Video recording</label>

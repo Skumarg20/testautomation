@@ -209,11 +209,30 @@ def _open_from_list(page, name: str) -> None:
         if len(hits) > 1:
             raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
         if hits:
-            h = cells.nth(hits[0]).element_handle(timeout=3000)
-            if h and " ".join((h.inner_text() or "").split()) == name:
-                h.dblclick()
-                clicked = True
-                break
+            try:
+                h = cells.nth(hits[0]).element_handle(timeout=3000)
+                same = bool(h) and " ".join((h.inner_text() or "").split()) == name
+            except Exception:  # noqa: BLE001  (the row re-rendered: one more turn)
+                h, same = None, False
+            if h and same:
+                # the list's loader covers the rows while it redraws them: wait until it is gone
+                try:
+                    page.locator("app-loader .cssloader").first.wait_for(state="hidden", timeout=30000)
+                except Exception:  # noqa: BLE001
+                    pass
+                try:
+                    h.dblclick(timeout=20000)
+                    clicked = True
+                    break
+                except Exception as e:  # noqa: BLE001
+                    # the row was redrawn under the loader between the read and the double click ("Element is not
+                    # attached to the DOM", Run 27-Dec-2026): read the cells again. A click that got through already
+                    # opens the company.
+                    if "/dashboard" in page.url:
+                        clicked = True
+                        break
+                    if not re.search(r"not attached|detached|Timeout", str(e), re.I):
+                        raise
         page.wait_for_timeout(200)                        # the grid was redrawing: read it again
     if not clicked:
         raise RuntimeError(f"{name!r} was not in the company list at the click")

@@ -531,6 +531,10 @@ def login(username: str, password: str, ip: str = "") -> tuple[str, dict]:
     with _Con() as c:
         r = c.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone() if username else None
     ok = check_password(password, r["pw"] if r else _dummy_hash())
+    if r and ok and r["disabled"]:
+        # only someone who knows the password learns this, so a username still cannot be probed (27-Dec-2026 QA
+        # pass: a disabled QA was told "Wrong username or password" and kept retrying their right password)
+        raise AuthError("Your Studio account is disabled. Ask your Studio admin to enable it.")
     if not r or r["disabled"] or not ok:
         _fail(username, ip)
         raise AuthError("Wrong username or password.")
@@ -608,6 +612,12 @@ def set_margbooks_login(username: str, mb_user: str, mb_password: str | None, mb
     if not mb_user:
         raise AuthError("MargBooks user id is required.")
     with _Con() as c:
+        if not mb_password:
+            # 27-Dec-2026 QA pass: a user id saved without any password said "saved", and every run then failed
+            r = c.execute("SELECT mb_secret FROM users WHERE username=?", (username,)).fetchone()
+            if not r or not r["mb_secret"]:
+                raise AuthError("Type your MargBooks password too: no password is saved for this login yet, so the "
+                                "tests could not sign in. Nothing was saved.")
         if mb_password:
             c.execute("UPDATE users SET mb_user=?, mb_secret=? WHERE username=?", (mb_user, seal(mb_password), username))
         else:

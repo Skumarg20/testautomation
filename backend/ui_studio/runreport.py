@@ -51,7 +51,9 @@ def save_meta(job: dict) -> None:
             "started": job.get("created") or time.time(), "ended": time.time(), "seconds": job.get("seconds") or 0,
             "total": job.get("total") or 0, "done": job.get("done") or 0,
             "data": [{k: v for k, v in d.items() if k in ("company", "have", "created", "failed", "unknown", "error")}
-                     for d in (job.get("data") or [])]}
+                     for d in (job.get("data") or [])],
+            # a run in the QA's own company (company_mode.py): the company and the tests skipped there, with why
+            "company_mode": job.get("company_mode") or {}, "skipped": list(job.get("skipped") or [])}
     try:
         (Path(job["dir"]) / META).write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     except (OSError, KeyError, TypeError):
@@ -168,6 +170,17 @@ def html(job_id: str, base: str = "") -> str:
                      + (f"created {e(', '.join(made))}. " if made else "")
                      + (f"could NOT create {e(', '.join(failed))}." if failed else "") + "</li>")
     data = f"<h2>Test data made before the tests</h2><ul>{data}</ul>" if data else ""
+    cm = m.get("company_mode") or {}
+    if cm.get("company"):
+        data = (f"<p>Ran in the tester's own company <b>{e(cm['company'])}</b>"
+                + (f" (second company <b>{e(cm['second'])}</b>)" if cm.get("second") else "") + ", not in the QA test "
+                "companies.</p>") + data
+    sk = m.get("skipped") or []
+    if sk:
+        data += ("<h2>Skipped in this company</h2><p class='h'>They would fail there for a reason that is not a "
+                 "MargBooks bug (another trade, no GST, or two companies needed).</p><ul>"
+                 + "".join(f"<li><b>{e(s.get('display_id', ''))}</b> · {e(s.get('name', ''))}: {e(s.get('why', ''))}</li>"
+                           for s in sk) + "</ul>")
     rows = "".join(
         f"<tr><td>{i + 1}</td><td><b>{e(x['test'])}</b><br><span class='h'>{e(x['name'])}</span></td>"
         f"<td>{e(x['module'])}</td><td class='{e(x['result'])}'>{e(x['word'])}</td><td>{e(_mins(x['seconds']))}</td>"

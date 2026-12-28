@@ -62,7 +62,10 @@ test('Consecutive receipts get consecutive voucher numbers, never the same numbe
   const party = os.freshName('QA_Party_CACC_126');
 
   await test.step('1. Log in and open the company QA Billing General', async () => {
-    await app.useCompany('QA Billing General');
+    // the debtor is made from the Select Party window of a new sale bill: QA Billing General's baseline is
+    // 'Ask Party in Retail Billing = Don't Ask' (Alt+N opened on Cash Account, pool6 24-Dec); put back by the fixture
+    await app.useCompany('QA Billing General', { preconds: ['Ask Party in Retail Billing #1 = Ask'] });
+    await app.ensureSetting('Ask Party in Retail Billing #1 = Ask', { optionalEnv: true });
     await om.newParty(app, party);
   });
 

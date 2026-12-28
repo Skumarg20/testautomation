@@ -60,7 +60,7 @@ type FbData = {
 
 async function fbAnalyze(id: string | number): Promise<boolean> {
   try {
-    await api('api/feedback/analyze', { id })
+    await api('api/feedback/analyze', { id: String(id) }) // the API takes ids as text (a number got a 400)
     return true
   } catch (err) {
     toast((err as Error).message)
@@ -238,7 +238,7 @@ function FbItem({
   const save = async () => {
     setSaving(true)
     try {
-      await api('api/feedback/update', { id: f.id, status: st, reply, who })
+      await api('api/feedback/update', { id: String(f.id), status: st, reply, who })
       toast('Saved. The QA sees it under Feedback.')
       await afterChange()
     } catch (err) {
@@ -271,7 +271,7 @@ function FbItem({
           cls: 'p',
           fn: async () => {
             try {
-              const r = await api<{ file: string; backup: string }>('api/feedback/apply', { id: f.id, who })
+              const r = await api<{ file: string; backup: string }>('api/feedback/apply', { id: String(f.id), who })
               toast(`Applied to ${r.file}. Backup: ${r.backup}`)
               await afterChange()
             } catch (err) {
@@ -299,7 +299,7 @@ function FbItem({
           cls: 'p',
           fn: async () => {
             try {
-              await api('api/feedback/reject', { id: f.id, note, who })
+              await api('api/feedback/reject', { id: String(f.id), note, who })
               void reload()
             } catch (err) {
               toast((err as Error).message)

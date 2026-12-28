@@ -55,8 +55,10 @@ def test_login_session_logout_and_disable():
     accounts.create_user("boss@qa.test", "password123", "admin")
     accounts.update_user("qa1@qa.test", disabled=True)
     assert accounts.session_user(tok) is None
-    with pytest.raises(accounts.AuthError):
+    with pytest.raises(accounts.AuthError, match="disabled"):            # the right password: told why
         accounts.login("qa1@qa.test", "password123")
+    with pytest.raises(accounts.AuthError, match="Wrong username or password"):   # a wrong one: nothing more
+        accounts.login("qa1@qa.test", "wrong-password")
 
 
 def test_wrong_passwords_lock_the_user_and_same_message_for_unknown_user():
@@ -421,3 +423,14 @@ def test_waiting_run_says_what_it_waits_for_and_can_stop_it(monkeypatch, tmp_pat
     assert order.index("prep out") < order.index("run in")
     assert "blocker" not in run
     assert not executor._holders["mb"] and not executor._holders["co"]
+
+
+def test_margbooks_login_without_any_password_is_refused():
+    # 27-Dec-2026 QA pass: Settings > My MargBooks login saved a user id with no password and said "saved"
+    accounts.create_user("qa9@qa.test", "password123")
+    with pytest.raises(accounts.AuthError, match="password"):
+        accounts.set_margbooks_login("qa9@qa.test", "qa9.mb@example.test", None)
+    assert accounts.get_user("qa9@qa.test").get("mb_user") in ("", None)            # nothing was saved
+    accounts.set_margbooks_login("qa9@qa.test", "qa9.mb@example.test", "Qa9-Secret!")
+    accounts.set_margbooks_login("qa9@qa.test", "qa9.mb@example.test", "")           # a saved one is kept
+    assert accounts.margbooks_login("qa9@qa.test") == ("qa9.mb@example.test", "Qa9-Secret!")
