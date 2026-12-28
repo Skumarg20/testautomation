@@ -36,8 +36,13 @@ test('Only the changed setting moves → QA GST Chemist → Control Room (captur
   await s.saveSubWindow(app, 'FE_CR_025_refresh');
   await s.open(app);
   const after = await s.allSelects(app);
-  const d1 = s.diff(before, after);
-  await app.note(`differences after the save: ${JSON.stringify(d1)}`);
+  // live 24-Dec-2026: select#ddl3140 (label '128') is a second row of the SAME setting, field 140 Load Pending Challan
+  // (backend/config/cr_api_map.json: ddl3063 and ddl3140 both field 140), so it follows ddl3063; it is not another setting.
+  const map = (JSON.parse(fs.readFileSync(path.join(ROOT, 'backend', 'config', 'cr_api_map.json'), 'utf-8')) as { rows?: Record<string, { field?: number }> }).rows ?? {};
+  const sameField = (line: string) => { const css = line.split(':')[0]; return css !== 'select#ddl3063' && map[css]?.field !== undefined && map[css]?.field === map['select#ddl3063']?.field; };
+  const d1all = s.diff(before, after);
+  const d1 = d1all.filter((l) => !sameField(l));
+  await app.note(`differences after the save: ${JSON.stringify(d1all)}` + (d1all.length !== d1.length ? ` (rows of the same field 140 counted once: ${JSON.stringify(d1all.filter(sameField))})` : ''));
   expect(d1, `the only difference is Load Pending Challan = ${NEWV}`).toEqual([`select#ddl3063: Selection -> ${NEWV}`]);
   await s.closeNoSave(app);
   await s.restoreUi(app, [['select#ddl3063', 'Selection']]);

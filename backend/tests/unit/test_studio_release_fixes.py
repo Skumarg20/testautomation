@@ -204,9 +204,30 @@ def test_oversize_body_gets_a_413_reply_not_a_reset(srv, monkeypatch):
     assert out.startswith(b"HTTP/1.0 413") and b"too large" in out
 
 
-def test_qa_cannot_read_shared_settings(srv):
-    assert _call(_login(srv, "qa1@qa.test"), srv, "/api/settings")[0] == 403
+def test_qa_reads_shared_settings_without_the_password(srv, monkeypatch):
+    monkeypatch.setattr(server, "_env", lambda: {"app_url": "https://mb.example", "user": "shared@mb", "password": "s3cret"})
+    code, d, _ = _call(_login(srv, "qa1@qa.test"), srv, "/api/settings")
+    assert code == 200 and d["has_password"] is True and "s3cret" not in str(d)
     assert _call(_login(srv, "boss@qa.test"), srv, "/api/settings")[0] == 200
+
+
+def test_qa_saves_shared_settings_but_not_the_shared_login(srv, monkeypatch):
+    from ui_studio import envs
+    env = {"name": "e", "app_url": "https://mb.example", "user": "shared@mb", "password": "s3cret"}
+    saved = []
+    monkeypatch.setattr(envs, "apply_active", lambda: dict(env))
+    monkeypatch.setattr(envs, "upsert", lambda e: saved.append(dict(e)))
+    monkeypatch.setattr(state, "save_settings", lambda s: saved.append({"settings": s}))
+    qa = _login(srv, "qa1@qa.test")
+    code, d, _ = _call(qa, srv, "/api/settings", {"url": "https://mb.example", "user": "shared@mb", "ai_mode": "never"})
+    assert code == 200, d
+    assert saved[0]["user"] == "shared@mb" and saved[0]["password"] == ""   # empty = the stored password is kept
+    assert saved[1] == {"settings": {"ai_mode": "never"}}
+    saved.clear()
+    assert _call(qa, srv, "/api/settings", {"url": "https://mb.example", "password": "new"})[0] == 403
+    assert _call(qa, srv, "/api/settings", {"url": "https://mb.example", "user": "other@mb"})[0] == 403
+    assert _call(qa, srv, "/api/settings/test-login", {})[0] == 403          # the shared login is the admin's to test
+    assert not saved
 
 
 def test_admin_test_login_waits_for_a_run_with_the_same_margbooks_user(srv, monkeypatch):

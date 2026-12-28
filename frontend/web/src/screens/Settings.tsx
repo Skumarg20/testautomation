@@ -235,9 +235,11 @@ export default function Settings() {
   const [f, setF] = useState({ url: '', user: '', pass: '', company: '', trade: '', cg: '', out: '', aiMode: 'local_first', budget: '', fix: '3' })
   const [b, setB] = useState({ party: false, item: false, batch: false, qty: false, shot: false, testCo: false, writes: false })
   const [eye, setEye] = useState(false)
+  const team = auth.server && !!auth.user
+  const lockLogin = team && !isAdmin   // the shared login is the admin's: a QA runs with their own (My MargBooks login)
 
   const load = useCallback(async () => {
-    if (!isAdmin) return // QA: only their own cards (the shared settings are admin-only)
+    // a QA sees the shared settings too; only the shared MargBooks user ID and password stay the admin's
     let s: SettingsData
     try {
       s = await api<SettingsData>('api/settings')
@@ -270,7 +272,7 @@ export default function Settings() {
     const body: Record<string, unknown> = {
       url: f.url.trim(),
       login_url: S.login_url,
-      user: f.user.trim(),
+      ...(lockLogin ? {} : { user: f.user.trim() }),
       company: f.company.trim(),
       trade_mode: f.trade,
       bulk: { party: b.party, item: b.item, batch: b.batch, qty: b.qty, shot: b.shot },
@@ -282,7 +284,7 @@ export default function Settings() {
       allow_writes: b.writes,
       test_company: b.testCo,
     }
-    if (f.pass) body.password = f.pass
+    if (f.pass && !lockLogin) body.password = f.pass
     try {
       await api('api/settings', body)
       toast('Settings saved.')
@@ -294,7 +296,6 @@ export default function Settings() {
   }
   const inp = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value })) })
   const ck = (k: keyof typeof b) => ({ checked: b[k], onChange: (e: { target: { checked: boolean } }) => setB((x) => ({ ...x, [k]: e.target.checked })) })
-  const team = auth.server && !!auth.user
 
   return (
     <>
@@ -303,26 +304,28 @@ export default function Settings() {
           <h1>Settings</h1>
           <p id="setIntro">
             {team && !isAdmin
-              ? 'Your own MargBooks login and your Studio password. The MargBooks password is stored encrypted on the server; only you can see it again (Show).'
+              ? 'Your own MargBooks login and your Studio password, and the Studio settings everybody shares. Your MargBooks password is stored encrypted on the server; only you can see it again (Show). The shared MargBooks user ID and password are changed only by an admin.'
               : 'Fill once. The App under test password is kept in backend/config/environments.json on the computer that runs the Studio (keep that file private, do not share or back it up carelessly). It is never written into a test file.'}
           </p>
         </div>
       </div>
       <div className="set-grid">
         {team && <MyAccount />}
-        {isAdmin && (
+        {(isAdmin || team) && (
           <>
             <div className="card adminOnly">
               <h2>App under test</h2>
               <label className="f" htmlFor="sUrl">URL</label>
               <input id="sUrl" className="inp" placeholder="https://books5.margbooks.com" {...inp('url')} />
               <label className="f" htmlFor="sUser">User ID</label>
-              <input id="sUser" className="inp" autoComplete="off" {...inp('user')} />
+              <input id="sUser" className="inp" autoComplete="off" disabled={lockLogin} title={lockLogin ? 'Only an admin changes the shared login' : undefined} {...inp('user')} />
               <label className="f" htmlFor="sPass">Password</label>
               <div className="pw">
-                <input id="sPass" className="inp" type={eye ? 'text' : 'password'} autoComplete="new-password" placeholder={S.has_password ? '•••• saved' : ''} {...inp('pass')} />
-                <button className="btn q" id="btnEye" type="button" onClick={() => setEye((x) => !x)}>{eye ? 'Hide' : 'Show'}</button>
+                <input id="sPass" className="inp" type={eye ? 'text' : 'password'} autoComplete="new-password" disabled={lockLogin}
+                  placeholder={lockLogin ? (S.has_password ? 'saved by the admin (hidden)' : 'set by the admin') : S.has_password ? '•••• saved' : ''} {...inp('pass')} />
+                {lockLogin ? null : <button className="btn q" id="btnEye" type="button" onClick={() => setEye((x) => !x)}>{eye ? 'Hide' : 'Show'}</button>}
               </div>
+              {lockLogin ? <p className="hint" id="sLoginLocked" style={{ margin: '4px 0 0' }}>The shared MargBooks user ID and password are changed only by an admin. Your tests run with your own login (My MargBooks login).</p> : null}
               <label className="f" htmlFor="sComp">Company</label>
               <input id="sComp" className="inp" {...inp('company')} />
               <label className="f" htmlFor="sTrade">Business type</label>
@@ -337,7 +340,7 @@ export default function Settings() {
               <label className="opt"><input type="checkbox" id="sWrites" {...ck('writes')} /> Allow tests that create or change data</label>
               <div className="row" style={{ marginTop: 10 }}>
                 <button className="btn p" id="btnSaveSet" onClick={() => void save()}>Save</button>
-                <TestButton id="btnTestLogin" label="Test login" busyLabel="Testing…" call="api/settings/test-login" />
+                {lockLogin ? null : <TestButton id="btnTestLogin" label="Test login" busyLabel="Testing…" call="api/settings/test-login" />}
                 <button className="btn q" onClick={() => openFeedback({ place: 'login', kind: 'login' })}>Report a login problem</button>
               </div>
             </div>
