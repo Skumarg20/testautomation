@@ -148,7 +148,7 @@ def test_csrf_and_admin_rights(srv):
     _call(qa, base, "/api/auth/login", {"username": "qa1@qa.test", "password": "password123"})
     assert _call(qa, base, "/api/me/margbooks", {"user": "x"}, {"X-Studio": "0"})[0] == 403
     assert _call(qa, base, "/api/me/margbooks", {"user": "x"}, {"Origin": "http://evil.example"})[0] == 403
-    for path in ("/api/settings", "/api/learn/start", "/api/code/read", "/api/scripts/save", "/api/users"):
+    for path in ("/api/settings/test-login", "/api/learn/start", "/api/code/read", "/api/scripts/save", "/api/users"):
         assert _call(qa, base, path, {})[0] == 403, path
     assert _call(qa, base, "/api/users")[0] == 403
     ad = _client()

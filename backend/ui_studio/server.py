@@ -838,6 +838,13 @@ def post_settings(b: dict) -> dict:
     env = envs.apply_active() or {}
     if not env.get("name"):
         raise Bad("No environment is set up yet.")
+    if mode.SERVER and (me() or {}).get("role") != "admin":
+        # a QA may change the shared settings, but not the shared MargBooks login (its user ID and password):
+        # that login is the admin's, and the QA runs with their own login (My MargBooks login)
+        if b.get("password") or (b.get("user") is not None and str(b.get("user")).strip() != str(env.get("user", ""))):
+            raise Denied("Only a Studio admin can change the shared MargBooks user ID or password. "
+                         "Your own login is under My MargBooks login.")
+        b = {**b, "user": env.get("user", ""), "password": ""}
     url = (b.get("url") or env.get("app_url") or "").strip().rstrip("/")
     if not url:
         raise Bad("URL is required.")
@@ -951,7 +958,7 @@ def _q(q, k, d=""):
 
 GET = {
     "/api/state": lambda q: get_state(),
-    "/api/settings": _admin(lambda q: get_settings()),
+    "/api/settings": lambda q: get_settings(),       # a QA sees them too: the shared password is never sent
     "/api/memory": lambda q: memory.rows(_q(q, "screen"), _q(q, "q")),
     "/api/learn/status": lambda q: learn.status(_q(q, "job"), int(_q(q, "since", "0") or 0)),
     "/api/record/feed": lambda q: recorder.feed(_my_recording(_q(q, "session")), int(_q(q, "since", "0") or 0)),
@@ -1068,7 +1075,7 @@ POST = {
     "/api/explain/ai": explain_ai,
 }
 # Changes the Studio, the shared environment or the app for everybody: admins only (server mode).
-for _k in ("/api/settings", "/api/settings/test-login", "/api/learn/start", "/api/learn/restore", "/api/code/read",
+for _k in ("/api/settings/test-login", "/api/learn/start", "/api/learn/restore", "/api/code/read",
            "/api/scripts/save", "/api/scripts/new", "/api/scripts/run", "/api/write/untaught", "/api/write/teach"):
     POST[_k] = _admin(POST[_k])
 
