@@ -146,7 +146,7 @@ export default function Run() {
   else
     listBody = rows.map((t) => {
       const bad = t.bad || 0
-      const dr = isDraft(t)
+      const dr = isDraft(t) && !t.ver?.usable   // a passed Playwright script can be ticked: Run plays it
       // the checkbox ticks the test; the rest of the row opens the whole test case on Test cases
       return (
         <div className="tc" key={t.id} data-tcopen={t.id} title={`Open ${t.id} on Test cases`}
