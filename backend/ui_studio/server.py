@@ -152,8 +152,11 @@ def record_prepare(b: dict) -> dict:
             log(f"Opening {co} with your MargBooks login (waiting for a free browser if all are busy)")
             play = executor._player(job)
             with executor._slot(job, case):
+                if job.get("waited", 0) >= 2:     # the screen timer counts from the Record press: say where it went
+                    log(f"A browser was free after {job['waited']:.0f} s of waiting")
                 res = play([case], {"dir": job["dir"], "label": "prepare " + jid, "video": False, "shots": False,
-                                    "trace": False}, lambda *a: None, log, job["_stop"])[0]
+                                    "trace": False, "stop_grace": 3},     # opening a company changes nothing:
+                           lambda *a: None, log, job["_stop"])[0]          # Stop closes it in seconds, not 30 s
             executor.note_company(job, case, res)
             if job["_stop"].is_set() and res.get("outcome") != "passed":
                 raise RuntimeError(job.get("_why") or "stopped")
@@ -169,8 +172,13 @@ def record_prepare(b: dict) -> dict:
             job["state"] = "failed"
 
     def watchdog():
+        said = ""
         while job["state"] == "running":
             _t.sleep(1)
+            why = job.get("waiting") or ""
+            if why and why != said:            # waiting before the browser starts: the log says why, not only the timer
+                log(f"Waiting ({_t.time() - job['t0']:.0f} s): {why}")
+            said = why
             if _t.time() - job["t0"] > PREPARE_LIMIT and job["state"] == "running":
                 last = [ln for ln in job["log"].splitlines() if ln.strip()][-1:]
                 job["_why"] = (f"no result after {PREPARE_LIMIT // 60} minutes, so it was stopped. "
@@ -202,7 +210,58 @@ def record_prepare_stop(b: dict) -> dict:
     if job and job["state"] == "running":
         job["_why"] = "stopped by you"
         job["_stop"].set()
+        with executor._slot_cv:                 # one still waiting for a browser stops now, not at its next 5 s look
+            executor._slot_cv.notify_all()
     return {"ok": True}
+
+
+def my_browsers(q=None) -> dict:
+    """Home screen: the browsers signed in now with this QA's MargBooks login (runs, replays, Record's company
+    opening, a recording window), with why each runs and what closing it would do."""
+    import time as _time
+    if not mode.SERVER:
+        return {"browsers": []}
+    u = me() or {}
+    who = u.get("username", "")
+    creds = accounts.margbooks_login(who) if who else None
+    out = executor.login_browsers(creds[0], who) if creds else []
+    for sid, s in list(recorder.SESSIONS.items()):          # a recording window is signed in with the same login
+        if who and s.get("owner") == who and not s.get("stopped") and s["proc"].poll() is None:
+            out.append({"id": "rec:" + sid, "kind": "recording", "mine": True, "by": who, "stopping": False,
+                        "since": round(_time.time() - float(s.get("t0") or s.get("started") or _time.time())),
+                        "what": "Your recording window (Record screen).",
+                        "why": "A recording you started is still open. It keeps your MargBooks login signed in, so "
+                               "your runs wait until it is closed.",
+                        "if_closed": "The recording window closes. Steps recorded so far that were not saved as a test "
+                                     "are lost: to keep them, go to Record and press Stop there instead."})
+    return {"browsers": out}
+
+
+def my_browsers_close(b: dict) -> dict:
+    jid = _str(b, "id")
+    u = me() or {}
+    who = u.get("username", "")
+    if jid.startswith("rec:"):
+        sid = jid[4:]
+        s = recorder.SESSIONS.get(sid)
+        if not s:
+            return {"ok": True, "closed": "", "note": "That recording window has already closed."}
+        if s.get("owner") != who and u.get("role") != "admin":
+            raise Denied("That recording belongs to another Studio user.")
+        try:
+            recorder.stop(sid)
+        except Exception:  # noqa: BLE001  (nothing recorded: the window still closes)
+            recorder.SESSIONS.pop(sid, None)
+        if s.get("screen"):
+            remote_screen.close_screen(s.get("screen"))
+        return {"ok": True, "closed": "Your recording window.", "note": "The recording window is closed."}
+    creds = accounts.margbooks_login(who) if who else None
+    if not creds:
+        raise Bad("Add your own MargBooks login first: Settings > My MargBooks login.")
+    try:
+        return executor.close_login_browser(jid, creds[0], who, admin=u.get("role") == "admin")
+    except PermissionError as e:
+        raise Denied(str(e))
 
 
 def _signed_in_start(b: dict) -> tuple[str, str | None]:
@@ -989,6 +1048,7 @@ GET = {
     "/api/tokens": lambda q: state.tokens_report(),
     "/api/auth/state": auth_state,
     "/api/queue": lambda q: executor.queue(),
+    "/api/me/browsers": my_browsers,
     "/api/users": _admin(lambda q: {"users": [u | {"invite_open": u["username"] in pend,
                                                    "reset_asked": asks.get(u["username"], {})}
                                               for pend in [accounts.pending_invites()]
@@ -1018,6 +1078,7 @@ POST = {
     "/api/record/start": _no_record_on_server,
     "/api/record/prepare": record_prepare,
     "/api/record/prepare/stop": record_prepare_stop,
+    "/api/me/browsers/close": my_browsers_close,
     # the name of a recorded test, step by step like the team's cases (AI; a plain name without AI)
     "/api/record/name": lambda b: naming.suggest(_str(b, "code"), b.get("modules") if isinstance(b.get("modules"), list) else None,
                                                 _str(b, "company")),

@@ -242,9 +242,26 @@ def _slot(job: dict, case: dict):
             _slot_cv.notify_all()
 
 
-def _job_text(j: dict) -> tuple[str, str]:
-    """(what the job is doing, what stopping it does) in the QA's words."""
+def _job_text(j: dict, waiting: bool = True) -> tuple[str, str]:
+    """(what the job is doing, what stopping it does) in the QA's words. waiting=False: for the Home screen's list of
+    browsers on the QA's login (no run of theirs waits for it), without the "Your waiting run then starts" ending."""
+    what, stop = _job_text_raw(j)
+    if not waiting:
+        stop = stop.replace(" Your waiting run then starts; a test", " A test").replace(" Your waiting run then starts.", "")
+    return what, stop
+
+
+def _job_text_raw(j: dict) -> tuple[str, str]:
     kind, tool = j.get("kind"), j.get("tool")
+    if kind == "prepare":
+        return (f"Opening “{j.get('company', '')}” for your recording (the Record button signs in and opens the "
+                f"company first, so the recording starts in it).",
+                "Nothing is lost and nothing in MargBooks changes: opening a company saves nothing. The browser closes "
+                "within a few seconds. Press Record again to open the company. Your waiting run then starts.")
+    if kind == "replay":
+        return (f"Replay of “{str(j.get('title') or '')[:120]}”.",
+                "The replay stops at its next step; its clean-up and the Control Room put-back still run (at most "
+                f"{STOP_GRACE} s), so the company is left as it was. This replay gives no result. Your waiting run then starts.")
     if kind == "run":
         cur = j.get("current") or {}
         return (f"Your run “{str(j.get('title') or '')[:120]}” ({j.get('done', 0)} of {j.get('total', 0)} tests done"
@@ -309,6 +326,61 @@ def stop_blocker(rid: str, by: str, admin: bool = False) -> dict:
     with _slot_cv:
         _slot_cv.notify_all()
     return {"ok": True, "stopped": b["what"], "note": b["stop"]}
+
+
+def _ago(secs: float) -> str:
+    secs = max(0, int(secs))
+    return f"{secs} s" if secs < 90 else (f"{secs // 60} min" if secs < 5400 else f"{secs // 3600} h {secs % 3600 // 60} min")
+
+
+def login_browsers(mb: str, viewer: str) -> list[dict]:
+    """Home screen: every browser that is signed in now with this MargBooks login (runs, replays, Record's company
+    opening, Prepare login...), with what it does, why it is running and what closing it would do. One MargBooks
+    login can be signed in only once: while one of these is open, the QA's next run or recording waits for it."""
+    with _slot_cv:
+        held = list(_holders["mb"].get(mb, [])) if mb else []
+    out, seen = [], set()
+    for j in held:
+        if id(j) in seen:
+            continue
+        seen.add(id(j))
+        what, stop = _job_text(j, waiting=False)
+        his = str((j.get("_owner") or {}).get("username") or "")
+        mine = not his or his == viewer
+        since = time.time() - float(j.get("_t_start") or j.get("t0") or j.get("created") or time.time())
+        now = str(j.get("title") or "").strip()
+        why = (f"Started {'by you' if mine else 'by ' + his} {_ago(since)} ago"
+               + (f" and still going: {now[:160]}" if now and not now.startswith("Waiting") else "") + ". "
+               "It keeps your MargBooks login signed in, so your next run or recording waits until it ends.")
+        out.append({"id": j.get("id", ""), "kind": j.get("kind", ""), "what": what, "why": why, "if_closed": stop,
+                    "mine": mine, "by": his, "since": round(since), "stopping": bool((j.get("_stop") or threading.Event()).is_set())})
+    return out
+
+
+def close_login_browser(jid: str, mb: str, by: str, admin: bool = False) -> dict:
+    """Home screen > Close: stop one job that holds this MargBooks login (only the QA's own, or by an admin). A run
+    or replay still puts its settings back first; Record's company opening closes at once."""
+    with _slot_cv:
+        j = next((x for x in _holders["mb"].get(mb, []) if x.get("id") == jid), None) if mb else None
+    if j is None:
+        return {"ok": True, "closed": "", "note": "That browser has already closed."}
+    his = str((j.get("_owner") or {}).get("username") or "")
+    if his and his != by and not admin:
+        raise PermissionError("That browser belongs to another Studio user: only they (or an admin) can close it.")
+    what, stop = _job_text(j, waiting=False)
+    if j.get("kind") == "run":
+        stop_run(j["id"], by)
+    else:
+        ev = j.get("_stop")
+        if ev is None:
+            raise PermissionError("That browser cannot be closed from here.")
+        if j.get("kind") == "prepare":
+            j["_why"] = j.get("_why") or "closed from the Home screen"
+        j["stopped_by"] = by
+        ev.set()
+    with _slot_cv:
+        _slot_cv.notify_all()
+    return {"ok": True, "closed": what, "note": stop}
 
 
 def run_seconds(job: dict) -> float:
@@ -383,6 +455,9 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     stop_file = RUNS_DIR / f".stop-{uuid.uuid4().hex}"
     env["STUDIO_STOP_FILE"] = str(stop_file)
+    # seconds a stopped worker gets before it is ended: a test needs STOP_GRACE for its clean-up and setting put-back;
+    # a job that changes nothing (opening a company for Record) passes a few seconds, so Stop closes it at once
+    grace = float(opts.get("stop_grace") or STOP_GRACE)
     proc = subprocess.Popen([sys.executable, "-m", "ui_studio.worker"], cwd=str(ROOT), env=env,
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None,   # tracebacks: the server's log, not the QA's
                             text=True, encoding="utf-8", errors="replace")
@@ -403,12 +478,16 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
                         pass
                     finally:
                         done.release()
-                    on_log("Stopping: the test stops at its next step; its clean-up steps still run.")
-                    t_end = time.time() + STOP_GRACE
+                    if grace < STOP_GRACE:          # nothing to put back (opening a company): close at once
+                        on_log("Stopping: closing the browser (nothing to put back).")
+                    else:
+                        on_log("Stopping: the test stops at its next step; its clean-up steps still run.")
+                    t_end = time.time() + grace
                     while proc.poll() is None and time.time() < t_end:
                         time.sleep(0.5)
                     if proc.poll() is None:
-                        on_log(f"The run did not stop within {STOP_GRACE} s: ended it.")
+                        if grace >= STOP_GRACE:
+                            on_log(f"The run did not stop within {STOP_GRACE} s: ended it.")
                         try:
                             proc.kill()
                         except Exception:  # noqa: BLE001

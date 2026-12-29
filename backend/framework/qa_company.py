@@ -174,15 +174,31 @@ def _open_from_list(page, name: str) -> None:
         page.wait_for_timeout(150)
     # Narrow the list with its search box: the company is then near the top, no scrolling (scrolling makes the
     # grid redraw its rows, and a row found while scrolling can be gone or moved at the click).
+    # The list shows a branch row with its branch kind after the name ("Sharma Kirana Store Primary"), but the
+    # search box matches only the name itself and answers "... Not Found!" for the full row text (Record 29-Dec-2026:
+    # 24 s lost and the company never opened). So: the full name first, then the name without its last word; the row
+    # clicked is still the one whose text is exactly `name`. Nothing found: the box is cleared and the list scrolled.
     try:
         box = page.locator('input[placeholder^="Search here"]').first
         if box.is_visible(timeout=3000):
-            box.fill(name)
-            t_s = time.time()
-            while time.time() - t_s < 8:                  # until the list shows the name (a filtered grid)
-                page.wait_for_timeout(200)
-                if any(" ".join(t.split()) == name for t in cells.all_inner_texts()):
+            words = name.split()
+            tries = [name] + ([" ".join(words[:-1])] if len(words) > 1 else [])
+            found = False
+            for term in tries:
+                box.fill(term)
+                t_s = time.time()
+                while time.time() - t_s < 8:              # until the list shows the name (a filtered grid)
+                    page.wait_for_timeout(200)
+                    if any(" ".join(t.split()) == name for t in cells.all_inner_texts()):
+                        found = True
+                        break
+                    if time.time() - t_s > 1.5 and page.get_by_text(re.compile(r"Not Found!?\s*$")).count():
+                        break                             # the app said it has no such name: next search at once
+                if found:
                     break
+            if not found:
+                box.fill("")                              # the whole list again, for the scroll below
+                page.wait_for_timeout(500)
     except Exception:  # noqa: BLE001  (no search box: the scroll below finds it as before)
         pass
     # The company list is an ag-Grid: only the rows in view exist in the page, so scroll until the name shows.
