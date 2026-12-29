@@ -215,7 +215,7 @@ export function clearCompanyCache() {
   MYCO.at = 0
   emit()
 }
-export const PREP = { co: '', p: null as Promise<unknown> | null, t: 0, job: '', log: '', err: '', secs: 0, limit: 120, state: '', shown: false, stopping: false }
+export const PREP = { co: '', p: null as Promise<unknown> | null, t: 0, job: '', log: '', err: '', note: '', secs: 0, limit: 120, state: '', shown: false, stopping: false }
 
 /* ---------- the Write editor ---------- */
 export type Case = { id: string | null; name: string; module: string; author: string; lines: string[]; priority?: string; description?: string | null }

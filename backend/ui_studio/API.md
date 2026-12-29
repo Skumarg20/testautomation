@@ -1,6 +1,10 @@
 # Test Studio – API contract (backend/ui_studio/server.py, port 8778)
 
 All bodies and replies are JSON unless stated. Errors: `{"error": "plain words"}` with HTTP 400/404.
+A failed CALL always has an HTTP status of 400 or more (the page treats only those, and replies that are not JSON, as
+failed calls). A job status reply is HTTP 200 also when the JOB failed: `{"state": "failed", "error": "why"}`; the page
+reads it as data and shows the reason (frontend/web/tests/api-contract.mjs, backend/tests/unit/test_record_prepare_contract.py).
+Never answer a failed call with HTTP 200 + `error`: the page would take it as data.
 The UI is the single file `backend/ui_studio/app.html`; it is the mockup `Test_Studio_Mockup_final.html`
 with the simulated logic replaced by calls to this API. Layout, CSS, wording and flow stay the same.
 

@@ -2,7 +2,7 @@
    quickFixes, liveFix, fixer, fixWithHint, saveRecorded, askDuplicate, the company pickers, prepareRec ...).
    The followers (pollers) are started by <Pipeline/> while it is on screen: see followers below. */
 import { useState } from 'react'
-import { api, enc, poller } from '../../lib/api'
+import { api, ApiError, enc, poller } from '../../lib/api'
 import { closeModal, modal, toast } from '../../lib/ui'
 import {
   env, emit, rec, getRec, setRec, newRec, meName, qaList, QA, MYCO, PREP, W, SRC, NO_SKIP,
@@ -159,10 +159,11 @@ export function applyQuickFix(id: string) {
 /* ---------- opening the chosen company before a recording (sign in + switch, 20-60 s) ----------
    It starts as soon as the company is known - when the Record screen opens with one chosen, or when the QA picks
    one - not when Record is pressed, so by then it is usually done. Record waits for the same call. */
+const PREP_LOST_MS = 90000 // how long the company opening keeps asking a Studio that does not answer
 export function prepareRec(co: string): Promise<unknown> {
   if (!co) return Promise.resolve()
   if (PREP.co === co && PREP.p && Date.now() - PREP.t < 8 * 60000) return PREP.p
-  Object.assign(PREP, { co, t: Date.now(), job: '', log: '', err: '', secs: 0, state: 'running', stopping: false })
+  Object.assign(PREP, { co, t: Date.now(), job: '', log: '', err: '', note: '', secs: 0, state: 'running', stopping: false })
   const p = (async () => {
     const r = await api('api/record/prepare', { company: co })
     if (!r.job) {
@@ -172,16 +173,32 @@ export function prepareRec(co: string): Promise<unknown> {
     PREP.job = r.job
     // the server runs it in the background and stops it after its limit; this only follows it (and gives up if the
     // Studio stops answering for a long time), so the button never waits without an end
-    for (let k = 0; ; k++) {
+    let lostSince = 0 // when the Studio stopped answering (0: it answers)
+    for (;;) {
       await wait(1000)
       if (PREP.job !== r.job) throw new Error('Cancelled.')
       let d: Any
       try {
         d = await api('api/record/prepare/status?job=' + enc(r.job))
       } catch (e) {
-        if (k > 300) throw e
+        const st = (e as ApiError).status || 0
+        // A 4xx is a definite answer (the job is not known any more after a Studio restart, not yours...): stop now
+        // and say it. Only "the Studio did not answer" (no reply, 5xx) is worth trying again, for a limited time.
+        const msg = st >= 400 && st < 500 ? (e as Error).message
+          : lostSince && Date.now() - lostSince > PREP_LOST_MS ? `The Studio did not answer for ${PREP_LOST_MS / 1000} seconds. Press Record again.` : ''
+        if (msg) {
+          Object.assign(PREP, { err: msg, state: 'failed', note: '' })
+          emit()
+          if (!PREP.stopping) showPrepareProblem(co, msg)
+          throw new Error(msg)
+        }
+        lostSince = lostSince || Date.now()
+        PREP.note = 'The Studio is not answering; trying again…'
+        emit()
         continue
       }
+      lostSince = 0
+      PREP.note = ''
       PREP.log = d.log || ''
       PREP.secs = d.seconds || 0
       PREP.limit = d.limit || 120
