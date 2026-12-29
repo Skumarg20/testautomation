@@ -1229,6 +1229,9 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
 def diagnose(err: str, step_text: str = "") -> dict:
     """Plain-words reason for a failure. A disabled field is a Control Room setting, not a code problem."""
     e = err or ""
+    m = re.search(r"Company not opened: (.+)", e, re.S)       # framework.qa_company already said why in plain words
+    if m:
+        return {"plain": m.group(1).strip().split("\n")[0][:700], "setting": ""}
     m = re.search(r"strict mode violation", e)
     if m:
         return {"plain": "More than one place on the screen matched, so the click was ambiguous.", "setting": ""}

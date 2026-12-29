@@ -191,6 +191,7 @@ export function prepareRec(co: string): Promise<unknown> {
       if (d.state === 'failed') {
         PREP.err = d.error || 'The company did not open.'
         emit()
+        if (!PREP.stopping) showPrepareProblem(co, PREP.err)    // stopped by the QA: they know, no popup
         throw new Error(PREP.err)
       }
     }
@@ -202,6 +203,23 @@ export function prepareRec(co: string): Promise<unknown> {
   PREP.p = q
   q.catch(() => {}) // a background failure shows when Record is pressed (and in the box)
   return q
+}
+/* A company that does not open says why at once, in a popup (not only in the small box after 2 minutes). */
+function showPrepareProblem(co: string, err: string) {
+  const why = err.replace(/^MargBooks could not open “[^”]*” for your login:\s*/, '')
+  modal({
+    title: `“${co}” did not open`,
+    body: (
+      <div>
+        <p style={{ marginTop: 0 }}><b>Why:</b> {why}</p>
+        <p style={{ marginBottom: 0 }} className="hint">The recording cannot start in this company until it opens. Choose another company, or try again.</p>
+      </div>
+    ),
+    buttons: [
+      { label: 'OK' },
+      { label: 'Try again', cls: 'p', fn: () => { PREP.p = null; PREP.co = ''; void prepareRec(co).catch(() => {}) } },
+    ],
+  })
 }
 export function prepareRecEarly() {
   const c = recCoValue()

@@ -143,6 +143,52 @@ class WrongCompanyOpened(RuntimeError):
     """The app opened another company than the one double-clicked (the list moved under the click)."""
 
 
+class CompanyNotOpened(RuntimeError):
+    """The company could not be opened, with the reason in plain words. The message starts with "Company not opened:"
+    so the Studio shows it as it is (executor.diagnose), in the Record popup and in run results."""
+
+    def __init__(self, why: str):
+        super().__init__("Company not opened: " + why)
+
+
+_APP_MESSAGE = ".swal2-popup, ngb-modal-window, .modal.show, .toast-message, .toast-body"
+NOTHING_HAPPENED_S = 25      # on the list this long after the double-click, no loader, no message: it did not react
+
+
+def _wait_opened(page, name: str, is_group: bool, limit: float = 120) -> None:
+    """After the double-click: wait for the dashboard (a slow server takes up to `limit` s, with its loader showing).
+    The app showing a message, or nothing happening at all for NOTHING_HAPPENED_S s, ends it at once with the reason,
+    instead of a bare 2-minute timeout (Record 29-Dec-2026: a main company with branches is not opened by
+    double-click; the QA saw "element not found" after 120 s)."""
+    t0, quiet_since = time.time(), time.time()
+    while time.time() - t0 < limit:
+        if "/dashboard" in page.url:
+            return
+        try:
+            said = [" ".join(t.split()) for t in page.locator(_APP_MESSAGE).all_inner_texts() if t.strip()]
+        except Exception:  # noqa: BLE001
+            said = []
+        if said and "/user-company" in page.url and time.time() - t0 > 2:
+            raise CompanyNotOpened(f"MargBooks did not open “{name}” and said: “{said[0][:300]}”.")
+        try:
+            busy = page.locator("app-loader .cssloader").first.is_visible(timeout=300)
+        except Exception:  # noqa: BLE001
+            busy = False
+        if busy or "/user-company" not in page.url:
+            quiet_since = time.time()                     # loading or moving on: give it the full time
+        elif time.time() - quiet_since > NOTHING_HAPPENED_S:
+            raise CompanyNotOpened(
+                f"“{name}” is in the company list, but MargBooks did not open it: after the double-click it stayed "
+                f"on the company list for {NOTHING_HAPPENED_S} s without loading or showing a message."
+                + (" It is a main company with branches under it (the › arrow on its row), and MargBooks does not "
+                   "open such a row by double-click. Choose one of its branches, or tell the Studio team how you "
+                   "open it by hand so the Studio does the same." if is_group else " Try again; if it happens again, "
+                   "open it by hand in MargBooks to see what the app says."))
+        page.wait_for_timeout(500)
+    raise CompanyNotOpened(f"MargBooks was still loading “{name}” after {int(limit)} s. The MargBooks server may be "
+                           f"slow right now; try again in a few minutes.")
+
+
 @_timing.timed("company")
 def switch(page, name: str, force: bool = False) -> None:
     """Open company `name` from the company list (exact, trimmed match) and check the header.
@@ -213,17 +259,24 @@ def _open_from_list(page, name: str) -> None:
         except Exception:  # noqa: BLE001
             page.mouse.wheel(0, 250)
         page.wait_for_timeout(350)
-    if len(hits) != 1:
-        raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
+    if not hits:
+        raise CompanyNotOpened(
+            f"“{name}” is not in the company list of this MargBooks login (looked for it by search and by scrolling "
+            f"the whole list). Check the company name, or that this login can see the company; Settings > My "
+            f"MargBooks login > Prepare again creates the missing QA companies.")
+    if len(hits) > 1:
+        raise CompanyNotOpened(f"{len(hits)} companies in the list are named exactly “{name}”, so the Studio cannot "
+                               f"tell which one to open. Rename one of them in MargBooks.")
     # Click the very cell that shows the name, checked just before the click: rows can move between reading the
     # list and the click (a group's branch rows show above it), and a place in the list then points at another
     # company. A held element moves with its row; its text is read again right before the double-click.
-    clicked = False
+    clicked, is_group = False, False
     for _ in range(10):
         texts = [" ".join(t.split()) for t in cells.all_inner_texts()]
         hits = [i for i, t in enumerate(texts) if t == name]
         if len(hits) > 1:
-            raise RuntimeError(f"{len(hits)} companies named exactly {name!r}")
+            raise CompanyNotOpened(f"{len(hits)} companies in the list are named exactly “{name}”, so the Studio "
+                                   f"cannot tell which one to open. Rename one of them in MargBooks.")
         if hits:
             try:
                 h = cells.nth(hits[0]).element_handle(timeout=3000)
@@ -231,6 +284,11 @@ def _open_from_list(page, name: str) -> None:
             except Exception:  # noqa: BLE001  (the row re-rendered: one more turn)
                 h, same = None, False
             if h and same:
+                try:                                      # a main company with branches under it (the › arrow)
+                    is_group = bool(h.evaluate("e => /ag-row-group-(expanded|contracted)/.test("
+                                               "(e.closest('[role=row]') || {}).className || '')"))
+                except Exception:  # noqa: BLE001
+                    is_group = False
                 # the list's loader covers the rows while it redraws them: wait until it is gone
                 try:
                     page.locator("app-loader .cssloader").first.wait_for(state="hidden", timeout=30000)
@@ -251,8 +309,9 @@ def _open_from_list(page, name: str) -> None:
                         raise
         page.wait_for_timeout(200)                        # the grid was redrawing: read it again
     if not clicked:
-        raise RuntimeError(f"{name!r} was not in the company list at the click")
-    page.wait_for_url(re.compile(r"/dashboard"), timeout=120000)
+        raise CompanyNotOpened(f"“{name}” was in the company list but the list kept redrawing, so it could not be "
+                               f"double-clicked. Try again.")
+    _wait_opened(page, name, is_group)
     got = ""
     t_sw = time.time()
     while time.time() - t_sw < 60:                        # the header fills in late on a slow server (up to 60 s)
@@ -265,4 +324,5 @@ def _open_from_list(page, name: str) -> None:
     if not same_company(got, name):
         if got and got != before:
             raise WrongCompanyOpened(f"the app opened {got!r} instead of {name!r}")
-        raise RuntimeError(f"header shows {got!r} after switching to {name!r}")
+        raise CompanyNotOpened(f"MargBooks went to the dashboard but its header shows “{got or '(nothing)'}” "
+                               f"instead of “{name}” after 60 s. Try again.")
