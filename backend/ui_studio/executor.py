@@ -458,9 +458,12 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
     # seconds a stopped worker gets before it is ended: a test needs STOP_GRACE for its clean-up and setting put-back;
     # a job that changes nothing (opening a company for Record) passes a few seconds, so Stop closes it at once
     grace = float(opts.get("stop_grace") or STOP_GRACE)
+    # its own process group (Linux): Stop can end the worker AND the browser it started. Ending only the worker left
+    # the browser holding the output pipe, and the job stayed "running" long after Stop (prod 29-Dec-2026)
+    group = {"start_new_session": True} if os.name == "posix" else {}
     proc = subprocess.Popen([sys.executable, "-m", "ui_studio.worker"], cwd=str(ROOT), env=env,
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None,   # tracebacks: the server's log, not the QA's
-                            text=True, encoding="utf-8", errors="replace")
+                            text=True, encoding="utf-8", errors="replace", **group)
     proc.stdin.write(json.dumps({"cases": cases, "opts": opts}, default=str))
     proc.stdin.close()
     results = None
@@ -485,13 +488,9 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
                     t_end = time.time() + grace
                     while proc.poll() is None and time.time() < t_end:
                         time.sleep(0.5)
-                    if proc.poll() is None:
-                        if grace >= STOP_GRACE:
-                            on_log(f"The run did not stop within {STOP_GRACE} s: ended it.")
-                        try:
-                            proc.kill()
-                        except Exception:  # noqa: BLE001
-                            pass
+                    if proc.poll() is None and grace >= STOP_GRACE:
+                        on_log(f"The run did not stop within {STOP_GRACE} s: ended it.")
+                    _end_tree(proc)               # the worker if still there, and whatever browser it left
                     return
         threading.Thread(target=_watch, daemon=True).start()
     errs: list[dict] = []
@@ -513,6 +512,22 @@ def _play_isolated(cases, opts, on_step, on_log, owner: dict, stop=None, on_case
     if results is None:
         raise WorkerFailed(f"The run process stopped without a result (exit code {proc.returncode}).")
     return results
+
+
+def _end_tree(proc) -> None:
+    """End a stopped worker and everything it started (its browser and Playwright driver). On Linux the worker has its
+    own process group (start_new_session), so the whole group goes; elsewhere only the worker, as before."""
+    import signal
+    if os.name == "posix":
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+    if proc.poll() is None:
+        try:
+            proc.kill()
+        except Exception:  # noqa: BLE001
+            pass
 
 
 STOP_GRACE = 30          # seconds a stopped worker gets to put its settings back before it is ended (was 240)

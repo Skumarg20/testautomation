@@ -155,6 +155,21 @@ _APP_MESSAGE = ".swal2-popup, ngb-modal-window, .modal.show, .toast-message, .to
 NOTHING_HAPPENED_S = 25      # on the list this long after the double-click, no loader, no message: it did not react
 
 
+def _no_delete_dialog(page) -> None:
+    """Safety net on the Organisation List: a "Delete Your Organisation?" window must never stay open. If one shows
+    (a stray Delete key opens it for the selected row), press No and stop: nothing is deleted."""
+    try:
+        dlg = page.get_by_text(re.compile(r"Delete Your Organisation", re.I)).first
+        if dlg.is_visible(timeout=300):
+            page.get_by_role("button", name=re.compile(r"^\s*No\s*$")).first.click(timeout=5000)
+            raise CompanyNotOpened("MargBooks opened its “Delete Your Organisation?” window on the company list. "
+                                   "The Studio pressed No, so nothing was deleted, and stopped. Please report this.")
+    except CompanyNotOpened:
+        raise
+    except Exception:  # noqa: BLE001  (no such window)
+        pass
+
+
 def _wait_opened(page, name: str, is_group: bool, limit: float = 120) -> None:
     """After the double-click: wait for the dashboard (a slow server takes up to `limit` s, with its loader showing).
     The app showing a message, or nothing happening at all for NOTHING_HAPPENED_S s, ends it at once with the reason,
@@ -164,6 +179,7 @@ def _wait_opened(page, name: str, is_group: bool, limit: float = 120) -> None:
     while time.time() - t0 < limit:
         if "/dashboard" in page.url:
             return
+        _no_delete_dialog(page)
         try:
             said = [" ".join(t.split()) for t in page.locator(_APP_MESSAGE).all_inner_texts() if t.strip()]
         except Exception:  # noqa: BLE001
@@ -243,10 +259,16 @@ def _open_from_list(page, name: str) -> None:
                 if found:
                     break
             if not found:
-                box.fill("")                              # the whole list again, for the scroll below
-                page.wait_for_timeout(500)
+                # The whole list again, for the scroll below, by loading the page afresh. NEVER box.fill(""): for an
+                # empty value Playwright presses the Delete key, and the Organisation List answers Delete with
+                # "Delete Your Organisation?" for its selected row (prod 29-Dec-2026, Ajay Pharma; nothing was
+                # deleted: that needs a checkbox and a second click).
+                page.goto(settings.BASE_URL + "/user-company", wait_until="domcontentloaded")
+                cells.first.wait_for(timeout=90000)
+                page.wait_for_timeout(700)
     except Exception:  # noqa: BLE001  (no search box: the scroll below finds it as before)
         pass
+    _no_delete_dialog(page)
     # The company list is an ag-Grid: only the rows in view exist in the page, so scroll until the name shows.
     hits, texts = [], []
     for _ in range(40):
@@ -260,6 +282,7 @@ def _open_from_list(page, name: str) -> None:
             page.mouse.wheel(0, 250)
         page.wait_for_timeout(350)
     if not hits:
+        _no_delete_dialog(page)
         raise CompanyNotOpened(
             f"“{name}” is not in the company list of this MargBooks login (looked for it by search and by scrolling "
             f"the whole list). Check the company name, or that this login can see the company; Settings > My "
