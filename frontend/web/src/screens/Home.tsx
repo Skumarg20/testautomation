@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { useStudio } from '../lib/studio'
 import { clearReturn } from './common/returnTo'
+import LoginBrowsers from './home/LoginBrowsers'
 
 export default function Home() {
   const { st, me, isAdmin, go, envText, refreshState, loadTests } = useStudio()
@@ -29,6 +30,7 @@ export default function Home() {
         <span className="sp"></span>
         <span className="env" id="envPill"><i></i>{envText()}</span>
       </div>
+      <LoginBrowsers />
       <div className="starts">
         <button className="start hero" data-go="record" onClick={() => go('record')}>
           <span className="ic" style={{ background: '#FFE8E9', color: 'var(--rec)' }}><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6" /></svg></span>
