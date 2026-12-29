@@ -133,9 +133,17 @@ def record_prepare(b: dict) -> dict:
     if owner and executor.login_is_in(owner.get("mb_user", ""), co):
         return {"ok": True, "company": co, "skipped": True}     # a replay just left this login in it: no sign-in
     who = str((owner or {}).get("mb_user") or "local")
-    for j0 in PREP_JOBS.values():                             # the same company for the same login is opening: join it
-        if j0["who"] == who and j0["company"] == co and j0["state"] == "running":
+    for j0 in list(PREP_JOBS.values()):
+        if j0["who"] != who or j0["state"] != "running":
+            continue
+        if j0["company"] == co and not j0["_stop"].is_set():  # the same company is opening: join it
             return {"ok": True, "company": co, "job": j0["id"]}
+        # an older opening of this login (another company, or one being stopped) would hold the login and this one
+        # would wait behind it (prod 29-Dec-2026: 13 s and more per press): the newest Record press wins
+        j0["_why"] = j0.get("_why") or f"replaced: Record was pressed for {co}"
+        j0["_stop"].set()
+    with executor._slot_cv:
+        executor._slot_cv.notify_all()
     jid = executor._new_id("p")
     job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {co}", "_stop": _th.Event(),
            "dir": str(executor.RUNS_DIR / f"prepare_{jid}"), "who": who, "company": co, "state": "running",
