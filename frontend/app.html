@@ -942,10 +942,14 @@ async function api(path, body) {
   if (opt.body && new Blob([opt.body]).size > 20 * 1024 * 1024) throw new Error('This is too large to send (the limit is 20 MB). Paste only the test you recorded.');
   let r, d; const t0 = performance.now(), call = String(path).split('?')[0], quiet = call === 'api/track';
   try { r = await fetch(path, opt); } catch (e) { if (!quiet) track('server call failed', { call, error: 'cannot reach the Studio', problem: true }); throw new Error('Cannot reach the Test Studio agent. Is it still running?'); }
-  try { d = await r.json(); } catch (e) { d = { error: 'The agent sent an unreadable reply (' + r.status + ').' }; }
+  let unreadable = false;
+  try { d = await r.json(); } catch (e) { unreadable = true; d = { error: 'The agent sent an unreadable reply (' + r.status + ').' }; }
+  // only an HTTP 4xx/5xx (or a reply that is not JSON) is a failed call; a 200 reply is data, also with an "error"
+  // field (a job status reply: why the job failed, next to state "failed"). Same rule as frontend/web/src/lib/api.ts.
+  const failed = !r.ok || unreadable;
   const ms = Math.round(performance.now() - t0);
   if (!quiet) {
-    if (!r.ok || (d && d.error)) track('server said no', { call, status: r.status, error: String((d && d.error) || '').slice(0, 400), ms, problem: r.status >= 500 || r.status === 0 });
+    if (failed) track('server said no', { call, status: r.status, error: String((d && d.error) || '').slice(0, 400), ms, problem: r.status >= 500 || r.status === 0 });
     else if (/status|^api\/run$|^api\/replay$/.test(call) && opt.method !== 'POST') {
       const key = call + '|' + (String(path).split('?')[1] || ''), st = d && (d.state || d.stage);
       const sig = JSON.stringify([st, d && d.waiting, d && d.attempt, (d && d.err && d.err.plain) || '', (d && d.steps || []).filter(x => x.status === 'bad').length]);
@@ -953,7 +957,7 @@ async function api(path, body) {
     } else if (opt.method === 'POST' || ms > 8000) track('server call', { call, ms, ...(call === 'api/verify' ? { findings: (d.findings || []).map(f => f.sev + ': ' + f.title) } : {}), ...(d && d.job ? { job: d.job } : {}), ...(d && d.run_id ? { run: d.run_id } : {}), ...(ms > 8000 ? { slow: true } : {}) });
   }
   if (r.status === 401 && d && d.login) { showLogin(); throw new Error('Please log in.'); }
-  if (!r.ok || (d && d.error)) throw new Error((d && d.error) || ('Error ' + r.status));
+  if (failed) throw new Error((d && d.error) || ('Error ' + r.status));
   return d;
 }
 /* poll fn every ms until it returns false; gives back a stop function */

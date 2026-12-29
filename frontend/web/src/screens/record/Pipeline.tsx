@@ -290,7 +290,7 @@ function PrepBox() {
   return (
     <div className="runlog" id="recPrep" hidden={!show}>
       <div className="row" style={{ padding: '6px 10px' }}>
-        <b className="grow" id="recPrepTitle">{PREP.stopping && !PREP.err ? 'Stopping…' : PREP.err ? 'The company did not open' : `Opening ${PREP.co} in MargBooks… ${Math.round(PREP.secs)} s (stops by itself after ${Math.round((PREP.limit || 120) / 60)} min)`}</b>
+        <b className="grow" id="recPrepTitle">{PREP.stopping && !PREP.err ? 'Stopping…' : PREP.err ? 'The company did not open' : `Opening ${PREP.co} in MargBooks… ${Math.round(PREP.secs)} s (stops by itself after ${Math.round((PREP.limit || 120) / 60)} min)${PREP.note ? ' – ' + PREP.note : ''}`}</b>
         <button className="btn sm" id="recPrepStop" type="button" hidden={!!PREP.err || PREP.state !== 'running'} disabled={PREP.stopping} onClick={stopPrepare}>Stop</button>
       </div>
       <div id="recPrepLog" role="log" aria-live="polite" ref={logRef}>
