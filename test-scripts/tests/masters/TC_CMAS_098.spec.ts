@@ -1,14 +1,17 @@
 // TC_CMAS_098: Category name over 40 or code over 9 characters is refused or cut   (P3)
 // Source: test-cases/trades/common_masters_admin.yaml (draft, no steps) + backend/config/case_details.json (the sheet steps below, word for word).
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026 code part made conditional (no Code box). Live status: artifacts/tracker_2026-12-28/STATUS.md.
 // Company: QA Grocery instead of the sheet's QA Billing General ('any QA test company works'): Category Master = Yes is its
 // QA baseline (masters/TC_CMAS_101); the precondition is still set (the fixture puts any change back).
 // Test data the script makes itself: a 41-character name 'QA_Cat_' + <ddHHmmss> + 26 x 'N' (so its first 40 characters are
 // new each run) and the code QACODE1234 (10 characters). A category saved by the case is deleted at the end.
 // Selectors: side-menu search, Category #txtCategoryName, F2 / F10, list row Edit/Delete (masters/TC_CMAS_090, 101).
-// TODO live: the Code box has no known id (KB: code StringLength 9); it is found by its label 'Code'.
-// The sheet allows either outcome ("keeps at most 40 / 9, or the save is refused"); the spec checks what the app did and
-// that nothing longer than 40 / 9 is stored.
+// CODE RULE NOT CHECKABLE: the Category Create window has NO Code box (live 28-Dec-2026, QA Grocery: Name*, then two 'De...'
+// boxes; tracker row 506, Priyanka Dixit 28-12-2026: "Code column not existing in category"). The KB's code StringLength 9 is
+// a server-model rule with no field on the screen, so only the NAME rule (40 characters) is checked; the spec reads the
+// window's labels and checks the code rule only if a Code box ever appears.
+// The sheet allows either outcome ("keeps at most 40, or the save is refused"); the spec checks what the app did and
+// that nothing longer than 40 is stored.
 // Destructive if saved (then deleted again).
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
@@ -65,6 +68,7 @@ test('Category name over 40 or code over 9 characters is refused or cut → Cate
   let keptName = '';
   let keptCode = '';
   let saved = false;
+  let hasCode = false;
 
   try {
     await test.step('1. Log in and open the QA Billing General company', async () => {
@@ -85,7 +89,12 @@ test('Category name over 40 or code over 9 characters is refused or cut → Cate
       await app.note(`Category Name kept ${keptName.length} characters`);
     });
 
-    await test.step('5-6. In Code type 10 characters, e.g. QACODE1234; count the characters kept', async () => {
+    await test.step('5-6. In Code type 10 characters, e.g. QACODE1234; count the characters kept (only when the window has a Code box)', async () => {
+      const labels = await app.page.evaluate(() => [...document.querySelectorAll('ngb-modal-window label, ngb-modal-window .col-form-label')]
+        .filter((l) => (l as HTMLElement).getClientRects().length).map((l) => ((l as HTMLElement).innerText || '').trim()).filter(Boolean)).catch(() => [] as string[]);
+      hasCode = labels.some((l) => /^code\b/i.test(l) || /\bcode\s*\*?$/i.test(l));
+      await app.note(`Create Category labels: ${JSON.stringify(labels)}; Code box: ${hasCode ? 'yes' : 'NO (only the name rule can be checked)'}`);
+      if (!hasCode) return;
       await app.fill(CODE, code10, { note: 'Code: 10 characters' });
       keptCode = await app.readValue(CODE, 'keptCode');
       await app.note(`Code kept ${keptCode.length} characters`);
@@ -123,12 +132,14 @@ test('Category name over 40 or code over 9 characters is refused or cut → Cate
         await app.click(`xpath=${row}//button[starts-with(@id,"Grideditbtn")]`, { note: `Edit ${listed[0]}` });
         await app.sleep(2.5);
         const name = await app.readValue(NAME, 'storedName');
-        const code = await app.readValue(CODE, 'storedCode');
+        const code = hasCode ? await app.readValue(CODE, 'storedCode') : '';
         if (!app.failed) {
           expect(name.length, 'stored Category Name is at most 40 characters').toBeLessThanOrEqual(40);
           expect(name, 'stored name is the start of the typed one').toBe(name41.slice(0, name.length));
-          expect(code.length, 'stored Code is at most 9 characters').toBeLessThanOrEqual(9);
-          expect(code, 'stored code is the start of the typed one').toBe(code10.slice(0, code.length));
+          if (hasCode) {
+            expect(code.length, 'stored Code is at most 9 characters').toBeLessThanOrEqual(9);
+            expect(code, 'stored code is the start of the typed one').toBe(code10.slice(0, code.length));
+          }
         }
         await app.press('Escape');
         await app.click('#btnYes', { optional: true, insideModal: true });

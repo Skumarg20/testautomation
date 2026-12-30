@@ -8,7 +8,7 @@
 // Installation Warranty for trade 19 only; the sheet's expected says Warranty / AMC fields belong to Serial No. Wise, so the
 // spec asserts a Warranty field AND an AMC field on Serial No. Wise.
 // Test data: none (read-only; the window is closed without saving).
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026 labels read as leaf texts (check box captions). Live status: artifacts/tracker_2026-12-28/STATUS.md.
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
@@ -32,9 +32,17 @@ async function menu(app: App, search: string, path: string): Promise<void> {
 async function labels(app: App): Promise<string[]> {
   if (app.failed) return [];
   await app.sleep(1.5);
-  return app.page.evaluate(() => ([...document.querySelectorAll('label, .form-label, .lbl, span.label')] as HTMLElement[])
-    .filter((e) => e.getClientRects().length && e.offsetParent !== null)
-    .map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+  // live 28-Dec-2026: the warranty / AMC captions next to their check boxes are not <label> elements, so every visible
+  // leaf text of the group form (the block around #txtGroupname) is read
+  return app.page.evaluate(() => {
+    const g = document.querySelector('#txtGroupname');
+    let root: Element = document.body;
+    for (let e = g?.parentElement; e; e = e.parentElement) { if ((e as HTMLElement).innerText?.includes('Serial No. Wise') && e.querySelectorAll('input').length > 3) { root = e; break; } }
+    return ([...root.querySelectorAll('*')] as HTMLElement[])
+      .filter((e) => e.getClientRects().length && e.offsetParent !== null && ![...e.childNodes].some((c) => c.nodeType === 1 && ((c as HTMLElement).innerText || '').trim())
+        && !e.closest('.ag-root, [role=grid], nav, aside'))
+      .map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 60);
+  });
 }
 
 test('Group Master field list matches the design (warranty fields, AMC, category)',
@@ -45,7 +53,7 @@ test('Group Master field list matches the design (warranty fields, AMC, category
   await test.step("1. Open Master > Inventory Master > Multi Group and click '+' (Create)", async () => {
     await app.useCompany(CO);
     await menu(app, 'Multi Group', 'Master / Inventory Master / Multi Group');
-    await app.waitText('Multi Group');
+    await app.waitText('Group Master', { note: "Multi Group list (screen 'Group Master', live 23-Dec-2026)" });
     mark = (await getToasts(app.page)).length;
     await app.press('F2', { note: "'+' (Create)" });
     await app.sleep(2);

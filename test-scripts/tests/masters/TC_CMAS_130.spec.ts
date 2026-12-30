@@ -1,6 +1,6 @@
 // TC_CMAS_130: Rate Master > Price List opens the item rate grid with its function keys   (P2)
 // Source: test-cases/trades/common_masters_admin.yaml (draft, no steps) + backend/config/case_details.json (the sheet steps below, word for word).
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026 Salt Master precondition. Live status: artifacts/tracker_2026-12-28/STATUS.md.
 // Company: QA GST Billing General (the default QA company; the sheet says QA Billing General, 'any trade works').
 // Price List = Yes is the QA baseline; the spec makes sure of it (the fixture puts any change back).
 // Screen: app.openScreen('price_list') = Master > Rate Master > Price List, ready when 'Available Stock' shows
@@ -8,7 +8,9 @@
 // (F6), Substitute (F7), Salt (F8), Agency (F9), Export, Import.
 // QUESTION: the Agency caption is 'Company' by default (Control Room 'Agency Master' caption; the Item List shows 'Company
 // (F9)'), and Salt Master = No in this company may hide 'Salt (F8)'. The sheet's names are asserted (F9 Agency, F8 Salt).
-// Test data: none. Not destructive (read only).
+// Tracker row 513 (Priyanka Dixit, 28-12-2026): "Working fine (Import and export item icon is reverse)" - the icon glyphs are
+// swapped; the test finds the icons by their title / tooltip and notes the glyph.
+// Test data: none. Not destructive (read only; Salt Master set and put back).
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
@@ -36,6 +38,10 @@ test('Rate Master > Price List opens the item rate grid with its function keys â
   await test.step('1. Open Master > Rate Master > Price List', async () => {
     await app.useCompany(os.COMPANY);
     await app.ensureSetting('Price List = Yes');
+    // F7 Substitute / F8 Salt belong to the Salt master: live 28-Dec-2026 (run p05) with Salt Master = No (this company's
+    // baseline) the bar showed only F4 Ledger, F6 Old Rates, F9 Agency, Available Stock, * Shortage Qty. The case lists F8
+    // Salt, so the Salt master is a precondition: set here (journaled; the fixture puts the company's value back).
+    await app.ensureSetting('Salt Master = Yes');
     await home(app);
     t0 = await pageNow(app.page);
     await app.openScreen('price_list');

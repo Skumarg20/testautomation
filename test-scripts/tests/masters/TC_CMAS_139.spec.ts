@@ -3,11 +3,11 @@
 // Test data the script makes itself: two NEW branch price lists QA_PL_139_<time> (the sheet's QA_PL_1) and
 //   QA_Other_PL_139_<time> (the sheet's QA_Other_PL); both are deleted at the end.
 // Data notes: company QA GST Billing General (os.COMPANY; the sheet: "QA Billing General (any trade works)").
-//   'Multi branch management' = Yes is only CHECKED (may be one-way) - needs a QA company with it on. "Only QA_PL_1 is shown" is checked as: every
+//   'Multi branch management' = Yes is SET in step 1 (journaled, put back by the fixture; No in every QA company). "Only QA_PL_1 is shown" is checked as: every
 //   row shown holds 'QA_PL', this run's QA_PL list is shown and the QA_Other_PL list is not (lists of other runs named
 //   QA_PL_* would also match the typed text).
 // Destructive: creates and deletes two price lists in the QA company.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026 multi-branch set, Create Price is a page. Live status: artifacts/tracker_2026-12-28/STATUS.md.
 import { test, expect } from '../../lib/fixtures';
 import type { Route } from '@playwright/test';
 import type { App } from '../../lib/app';
@@ -170,7 +170,9 @@ async function escClose(app: App, note = 'Esc: close without saving'): Promise<v
 // backend/knowledge/inventory.yaml 'Price List (Branch price master)'): Create/F2 opens the add window with the name box
 // (form field pricename) above the item grid with the rate columns; F10 saves (POST item/pricelistupdate).
 // TODO live: none of these locators was seen on the screen yet.
-const PL_NAME = 'xpath=(//ngb-modal-window//input[@formcontrolname="pricename" or @id="pricename" or @id="txtpricename"])[1]';
+// live 28-Dec-2026 (TC_CMAS_137 run p11): Create (F2) opens a PAGE 'Create Price' (not a window): search box, 'Price List
+// Name *' box, then the item grid (Item Code, Name, Packing, Company, M.R.P, Cost, Sale Rate ...; Rate A shows as 'Sale Rate')
+const PL_NAME = 'xpath=(//input[@formcontrolname="pricename" or @id="pricename" or @id="txtpricename"] | //label[contains(normalize-space(),"Price List Name")]/following::input[1])[1]';
 const PL_SEARCH = 'xpath=(//input[not(@id="controlRoomSearchField")][@id="SearchBox" or @id="searchItems" or starts-with(@placeholder,"Search")][not(ancestor::ngb-modal-window)])[1]';
 const PL_ROW = (name: string) => `xpath=//div[@role="row"][not(ancestor::ngb-modal-window)][.//div[normalize-space()=${xq(name)}]]`;
 
@@ -187,9 +189,14 @@ async function priceListNames(app: App): Promise<string[]> {
     const h = heads.find((x) => /name/i.test((x as HTMLElement).innerText || '')) || heads[0];
     if (!h) return [];
     const id = h.getAttribute('col-id');
-    return [...document.querySelectorAll(`[role=row][row-index] [col-id="${id}"]`)].filter((c) => !c.closest('ngb-modal-window'))
-      .map((c) => ((c as HTMLElement).innerText || '').trim());
+    // live 29-Dec-2026: 14 empty cells came back with the one name (cells of hidden rows); only rows on screen are read,
+    // and each row's full text is kept when its name cell is empty (so a row is never dropped unseen)
+    return [...document.querySelectorAll(`[role=row][row-index] [col-id="${id}"]`)]
+      .filter((c) => !c.closest('ngb-modal-window') && (c as HTMLElement).getClientRects().length > 0 && (c.closest('[role=row]') as HTMLElement).offsetHeight > 0)
+      .map((c) => ((c as HTMLElement).innerText || '').trim() || ((c.closest('[role=row]') as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim())
+      .filter((t) => t !== '');
   }).catch(() => [] as string[]);
+  await app.screenshot('TC_CMAS_139_list');
   await app.note(`Price lists shown: ${got.join(' | ') || '(none)'}`);
   return got;
 }
@@ -199,7 +206,7 @@ async function createPriceList(app: App, name: string): Promise<void> {
   await openPriceList(app);
   await app.press('F2', { note: 'Create (F2)' });
   await app.sleep(2);
-  await app.fill(PL_NAME, name, { insideModal: true, note: `Price List Name ${name}` });
+  await app.fill(PL_NAME, name, { note: `Price List Name ${name}` });
   await app.press('F10', { note: 'F10 Save' });
   await app.sleep(3);
   if (await vis(app, PL_NAME)) await escClose(app, 'Close the add window (saved)');
@@ -225,6 +232,8 @@ async function deletePriceList(app: App, name: string): Promise<void> {
   await app.click(`${PL_ROW(name)}//button[starts-with(@id,"Griddeletetbtn") or contains(@class,"del")]`, { note: `Delete ${name}` });
   await app.click('#btnYes', { optional: true, insideModal: true, note: 'Delete? Yes' });
   await app.sleep(2);
+  const left = await app.page.locator(PL_ROW(name)).count().catch(() => -1);
+  await app.note(`After delete, rows named ${name}: ${left}`);
   await os.home(app);
 }
 
@@ -239,7 +248,10 @@ test('Search the branch Price List list by name',
   try {
     await test.step('1. Open Master > Branch Master > Price List', async () => {
       await app.useCompany(os.COMPANY);
-      await app.assertSetting('Multi branch management = Yes');   // precondition only CHECKED: not known if it can be turned back, so never set by the test
+      // 'Multi branch management' = Yes (sheet precondition): No in every QA company, and then the side menu has no 'Branch
+      // Master / Price List' (live 28-Dec-2026, TC_CMAS_137). A plain T/F Control Room flag (CR 4039): set here, journaled,
+      // put back to No by the fixture after the test (TC_CMAS_137 p11: set and put back cleanly).
+      await app.ensureSetting('Multi branch management = Yes');
       await createPriceList(app, pl);
       await createPriceList(app, other);
       await openPriceList(app);

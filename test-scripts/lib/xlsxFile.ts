@@ -75,9 +75,11 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const colName = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : colName(Math.floor(i / 26) - 1) + String.fromCharCode(65 + (i % 26)));
 
 /** The .xlsx bytes of one sheet `rows` (first row = header). */
-export function xlsxBuffer(rows: Cell[][], sheet = 'Sheet1'): Buffer {
+export function xlsxBuffer(rows: Cell[][], sheet = 'Sheet1', keepEmpty = false): Buffer {
   const xmlRows = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
-    if (v === null || v === undefined || v === '') return '';
+    // keepEmpty: an empty string is written as an empty text cell (the app reads it as '' instead of a missing column
+    // value; Item wise Discount import compares Packing '' with it - TC_CMAS_152, 28-Dec-2026)
+    if (v === null || v === undefined || (v === '' && !keepEmpty)) return '';
     const ref = `${colName(ci)}${ri + 1}`;
     return typeof v === 'number' ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${esc(String(v))}</t></is></c>`;
   }).join('')}</row>`).join('');
@@ -92,9 +94,9 @@ export function xlsxBuffer(rows: Cell[][], sheet = 'Sheet1'): Buffer {
 }
 
 /** Writes `rows` to a new .xlsx file in the temp folder and returns its path. */
-export function writeXlsx(baseName: string, rows: Cell[][]): string {
+export function writeXlsx(baseName: string, rows: Cell[][], opts: { sheet?: string; keepEmpty?: boolean } = {}): string {
   const dir = fs.mkdtempSync(path.join(osm.tmpdir(), 'qa-xlsx-'));
   const file = path.join(dir, baseName.endsWith('.xlsx') ? baseName : `${baseName}.xlsx`);
-  fs.writeFileSync(file, xlsxBuffer(rows));
+  fs.writeFileSync(file, xlsxBuffer(rows, opts.sheet ?? 'Sheet1', opts.keepEmpty ?? false));
   return file;
 }
