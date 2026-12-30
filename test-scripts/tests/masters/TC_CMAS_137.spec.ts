@@ -3,9 +3,9 @@
 // Test data: QA_Item_GST12 (created by lib/testData.ensureItem when the company does not have it). The sheet allows
 //   "Edit QA_PL_1 (or Create)": the script uses Create, so no QA_PL_1 is needed; the window is closed unsaved.
 // Data notes: company QA GST Billing General (os.COMPANY; the sheet: "QA Billing General (any trade works)").
-//   'Multi branch management' = Yes is only CHECKED (may be one-way) - needs a QA company with it on. KB: decimaltemplate maxLength 10, precision 2.
+//   'Multi branch management' = Yes is SET in step 1 (journaled, put back by the fixture; No in every QA company). KB: decimaltemplate maxLength 10, precision 2.
 // Destructive: no (nothing is saved; a Control Room setting is changed and put back).
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026 multi-branch set, Create Price is a page. Live status: artifacts/tracker_2026-12-28/STATUS.md.
 import { test, expect } from '../../lib/fixtures';
 import type { Route } from '@playwright/test';
 import type { App } from '../../lib/app';
@@ -69,6 +69,9 @@ async function menu(app: App, search: string, path: string[]): Promise<void> {
   await app.fill('input[placeholder="Type to search"]', search, { insideModal: true, note: `Menu search: ${search}` });
   await app.sleep(2);
   const cond = path.map((p) => `contains(normalize-space(),${xq(p)})`).join(' and ');
+  const offered = await app.page.evaluate(() => [...document.querySelectorAll('p')].filter((e) => e.getClientRects().length && /\s\/\s/.test(e.textContent || ''))
+    .map((e) => (e.textContent || '').trim()).slice(0, 15)).catch(() => []);
+  await app.note(`Menu entries for '${search}': ${JSON.stringify(offered)}`);
   await app.click(`xpath=(//p[${cond}])[1]`, { insideModal: true, note: `Open Master / ${path.join(' / ')}` });
   await app.sleep(3);
 }
@@ -169,7 +172,9 @@ async function escClose(app: App, note = 'Esc: close without saving'): Promise<v
 // backend/knowledge/inventory.yaml 'Price List (Branch price master)'): Create/F2 opens the add window with the name box
 // (form field pricename) above the item grid with the rate columns; F10 saves (POST item/pricelistupdate).
 // TODO live: none of these locators was seen on the screen yet.
-const PL_NAME = 'xpath=(//ngb-modal-window//input[@formcontrolname="pricename" or @id="pricename" or @id="txtpricename"])[1]';
+// live 28-Dec-2026 (TC_CMAS_137 run p11): Create (F2) opens a PAGE 'Create Price' (not a window): search box, 'Price List
+// Name *' box, then the item grid (Item Code, Name, Packing, Company, M.R.P, Cost, Sale Rate ...; Rate A shows as 'Sale Rate')
+const PL_NAME = 'xpath=(//input[@formcontrolname="pricename" or @id="pricename" or @id="txtpricename"] | //label[contains(normalize-space(),"Price List Name")]/following::input[1])[1]';
 const PL_SEARCH = 'xpath=(//input[not(@id="controlRoomSearchField")][@id="SearchBox" or @id="searchItems" or starts-with(@placeholder,"Search")][not(ancestor::ngb-modal-window)])[1]';
 const PL_ROW = (name: string) => `xpath=//div[@role="row"][not(ancestor::ngb-modal-window)][.//div[normalize-space()=${xq(name)}]]`;
 
@@ -234,28 +239,39 @@ test('Branch Price List rate cells take at most 2 decimals and 10 characters',
   app.meta({ id: 'TC_CMAS_137', createsData: false });
   const ITEM = 'QA_Item_GST12';
   const TYPED = '12345678901.567';
-  const ROW = `//ngb-modal-window//div[@role="row"][.//div[normalize-space()=${xq(ITEM)}]]`;
+  const ROW = `//div[@role="row"][not(ancestor::ngb-modal-window)][.//div[normalize-space()=${xq(ITEM)}]]`;   // the Create Price page grid
   let cell = '';
   let t0 = 0;
 
   await test.step('1. Open Master > Branch Master > Price List and Edit QA_PL_1 (or Create)', async () => {
     await app.useCompany(os.COMPANY);
-    await app.assertSetting('Multi branch management = Yes');   // precondition only CHECKED: not known if it can be turned back, so never set by the test
+    // 'Multi branch management' = Yes (sheet precondition). Live 28-Dec-2026 (run p10): with the QA value No the side menu
+    // has no 'Branch Master / Price List'. The setting is a plain T/F Control Room flag (CR 4039, profilerModel isBranch; no
+    // server-side conversion found in the KB), so it is set here, journaled, and the fixture puts No back after the test.
+    await app.ensureSetting('Multi branch management = Yes');
     await ensureItem(app, ITEM);
     await openPriceList(app);
     await app.press('F2', { note: 'Create (F2)' });
     await app.sleep(2);
-    await app.assertVisible(PL_NAME, { note: 'The add window with its item grid is open' });
+    await app.assertVisible(PL_NAME, { note: "The 'Create Price' page with its item grid is open" });
   });
 
   await test.step('2. Click the Rate A cell of QA_Item_GST12', async () => {
     // a row lower in the window's list is searched / scrolled to by the step runner (app.ts, rows of a popup's list)
-    await app.click(`xpath=(${ROW}//div[@role="gridcell"])[1]`, { insideModal: true, note: `Row ${ITEM}` });
-    const col = await colOf(app, /^Rate\s*-?\s*A$/i, 'ratea', true);
-    cell = `xpath=(${ROW}//div[@col-id="${col}"])[last()]`;
-    await app.click(cell, { insideModal: true, note: 'Rate A cell' });
+    await app.fill('xpath=(//input[starts-with(@placeholder,"Search")][not(ancestor::ngb-modal-window)])[1]', ITEM, { optional: true, note: `Search ${ITEM}` });
+    await app.sleep(2);
+    await app.click(`xpath=(${ROW}//div[@role="gridcell"])[1]`, { note: `Row ${ITEM}` });
+    await headings(app);
+    const col = await colOf(app, /^(₹\s*)?(Rate\s*-?\s*A|Sale\s*Rate\.?)$/i, 'ratea');
+    // the grid draws a row in parts (pinned / centre): the Rate cell is found by the row-index of the item's row
+    const ri = await app.page.locator(`xpath=(${ROW})[1]`).getAttribute('row-index').catch(() => null);
+    await app.note(`Row index of ${ITEM}: ${ri}; Rate A column ${col}`);
+    cell = ri !== null
+      ? `xpath=(//div[@role="row"][@row-index="${ri}"][not(ancestor::ngb-modal-window)]//div[@col-id="${col}"])[last()]`
+      : `xpath=(${ROW}//div[@col-id="${col}"])[last()]`;
+    await app.click(cell, { note: 'Rate A (Sale Rate) cell' });
     await app.sleep(0.8);
-    if (!(await vis(app, `${cell}//input`))) await app.dblclick(cell, { insideModal: true, note: 'Rate A: edit' });
+    if (!(await vis(app, `${cell}//input`))) await app.dblclick(cell, { note: 'Rate A: edit' });
     await app.assertVisible(`${cell}//input`, { note: 'Rate A is being edited' });
   });
 

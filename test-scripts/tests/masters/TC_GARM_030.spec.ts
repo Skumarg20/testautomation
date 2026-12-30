@@ -12,6 +12,7 @@
 // Destructive: saves one purchase and one sale bill in QA Garment and deletes both (step 6), then deletes the item.
 // Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import * as pm from '../../lib/priyankaMastersSteps';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
 import * as pur from '../../lib/purchaseSteps';
@@ -44,7 +45,7 @@ async function saleParty(app: App, party: string): Promise<void> {
   await app.sleep(2.5);
   if (!app.failed && !(await app.page.locator(`xpath=//ngb-modal-window//div[@role="gridcell"][normalize-space()="${party}"]`).count())) {
     await app.note(`TEST DATA: ${party} is missing: creating it`);
-    await os.createParty(app, party);
+    await pm.createDebtor(app, party);
   } else {
     await os.pickParty(app, party);
   }

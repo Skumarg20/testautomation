@@ -7,10 +7,16 @@
 // Test data: none is saved. 'No item is saved' is checked with the Item List counter 'Total no of items' (before / after).
 // QUESTION: the KB has no label list for CR 4584 ('1 / 2 (labels not found)'); 'Item Wise' / 'Bill Wise' are the sheet's words.
 // Destructive: changes a Control Room setting (put back); saves nothing.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026 setting reached through its Configure window. Live status: artifacts/tracker_2026-12-28/STATUS.md.
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
+import * as cr from '../../lib/controlRoom';
+
+// live 28-Dec-2026 (probe): 'Calculation type' is not a Control Room row of its own; it is the row 'Calculation type' with a
+// Configure button, whose window has three fields all labelled 'Calculation Type' (TaxType, purchase, sale - ControlRoomCalculationType).
+// The first one is used (the lib picks the first exact label); its options are checked before anything is changed.
+const CALC_TYPE = 'Control Room > Calculation type (Configure) > Calculation Type';
 
 const CALC = 'xpath=//label[contains(normalize-space(),"Calc. on Sale")]';
 const CALC_SELECT = `${CALC}/following::select[1]`;
@@ -47,8 +53,13 @@ test("Item master 'Calc. on Sale' (Inclusive / Exclusive / Tax on MRP) shows onl
 
   await test.step("1. Open Settings (gear icon) > Control Room > Configure, search the setting by name 'Calculation type', set Item Wise and save (F10)", async () => {
     await app.useCompany(os.COMPANY);
-    await app.setSetting('Calculation type = Item Wise');
-    await app.assertSetting('Calculation type = Item Wise');
+    const r = await cr.readConfigSetting(app.page, 'Calculation type', 'Calculation Type');
+    await app.note(`Calculation type window, first 'Calculation Type' field: value ${JSON.stringify(r.value)}, options ${JSON.stringify(r.options)}`);
+    expect(r.options.some((o) => /item\s*wise/i.test(o)) && r.options.some((o) => /bill\s*wise/i.test(o)),
+      "the 'Calculation type' window offers Item Wise and Bill Wise").toBe(true);
+    expect(r.value.trim(), 'the setting has a value now (so it can be put back)').not.toBe('');
+    await app.setSetting(`${CALC_TYPE} = Item Wise`);
+    await app.assertSetting(`${CALC_TYPE} = Item Wise`);
   });
 
   await test.step('2. Open Master > Inventory Master > Item > Create', async () => {
@@ -59,7 +70,7 @@ test("Item master 'Calc. on Sale' (Inclusive / Exclusive / Tax on MRP) shows onl
 
   await test.step("3. Find the field 'Calc. on Sale' and open its dropdown; read the options", async () => {
     await app.assertVisible(CALC, { note: "Item Wise: 'Calc. on Sale' is shown" });
-    await app.assertOptions(CALC_SELECT, 'Inclusive | Exclusive | Tax on MRP (Inc.)', { note: 'options Inclusive, Exclusive, Tax on MRP (Inc.)' });
+    await app.assertOptions(CALC_SELECT, 'Inclusive | Exclusive | Tax on MRP(Inc.)', { note: 'options Inclusive, Exclusive, Tax on MRP (Inc.) - the app writes it without the space (live 28-Dec-2026)' });
     await app.screenshot('TC_CSAL_051_itemwise');
   });
 
@@ -69,8 +80,8 @@ test("Item master 'Calc. on Sale' (Inclusive / Exclusive / Tax on MRP) shows onl
 
   await test.step("5. Set Control Room 'Calculation type' = Bill Wise and save", async () => {
     await os.home(app);
-    await app.setSetting('Calculation type = Bill Wise');
-    await app.assertSetting('Calculation type = Bill Wise');
+    await app.setSetting(`${CALC_TYPE} = Bill Wise`);
+    await app.assertSetting(`${CALC_TYPE} = Bill Wise`);
   });
 
   await test.step("6. Open Master > Inventory Master > Item > Create again and look for 'Calc. on Sale'", async () => {

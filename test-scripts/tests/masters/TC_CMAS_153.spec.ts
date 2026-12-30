@@ -10,6 +10,7 @@
 // Destructive: creates an item (deleted at the end) and a party (stays); the bill is not saved.
 // Written 16-Dec-2026 from the sheet steps; NOT run yet.
 import { test, expect } from '../../lib/fixtures';
+import * as pm from '../../lib/priyankaMastersSteps';
 import type { Route } from '@playwright/test';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
@@ -299,7 +300,7 @@ async function newBill(app: App, party: string, create = false): Promise<void> {
     await app.waitText('Select Party');
     await app.sleep(1.5);
   }
-  if (create) await os.createParty(app, party); else await os.pickParty(app, party);
+  if (create) await pm.createDebtor(app, party); else await os.pickParty(app, party);
   await app.assertValue('[formcontrolname="ledgerName"]', party, { note: `Party is ${party}` });
   await app.press('Escape', { optional: true, ifText: 'Select Item', note: 'Close the item list if it opened by itself' });
   await app.sleep(1);

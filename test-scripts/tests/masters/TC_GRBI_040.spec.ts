@@ -2,13 +2,16 @@
 // Source: test-cases/trades/trade_grocery_billing.yaml + backend/config/case_details.json (the sheet steps below, word for word).
 // Rewritten 16-Dec-2026 over the old AI script (never run): it changed 'CR 4124' (a label the Control Room does not have)
 // and checked 'not saved' only by the missing opening-stock question.
-// Settings: the sheet wants 'Billing rate greater then M.R.P on sale' = default (2) or purchase setting 4163 = No; the
-// QA GST Grocery baseline is the default, so nothing is changed.
+// Settings: the sheet wants 'Billing rate greater then M.R.P on sale' = default (2) or purchase setting 4163 = No.
+// Code (createitem.component.ts rateValidation, prate valueChanges): the error is set only when Profiler
+// BillingrategreaterthenMRP == 2 or MRPonpurchase == 'F'. Tracker row 528 (Priyanka Dixit, 28-12-2026): "Its working
+// according to control room setting". So the test SETS 'Billing rate greater then M.R.P on purchase' = No (CR 4163, F) with
+// ensureSetting (journaled: the fixture puts the company's own value back), as masters/TC_CHEM_035 does.
 // Screens / selectors: Create Item fields as lib/testData.ensureItem (live 15-Dec-2026); M.R.P. #txtmrp, P.Rate #txtprate
 // (createitem.component.ts, old script). HSN, Tax Category and Company are filled too, so the P.Rate error is the only
 // thing that can stop the save (otherwise 'not saved' would prove nothing).
 // Test data the script makes itself: the item name QA_GRBI_040_<ddHHmmss> (never saved; looked for in the Item List after).
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026: CR 4163 set in step 1 (tracker remark). Live status: artifacts/tracker_2026-12-28/STATUS.md.
 import { test, expect } from '../../lib/fixtures';
 import * as os from '../../lib/outstandingSteps';
 import { getToasts } from '../../lib/safety';
@@ -27,6 +30,8 @@ test("Item master: Purchase Rate above M.R.P shows 'PRate should be less than or
   try {
     await test.step("1. Press Alt+I (Master > Inventory Master > Item); press F2: 'Create Item' opens", async () => {
       await app.useCompany(CO);
+      await app.ensureSetting('Billing rate greater then M.R.P on purchase = No');   // precondition (CR 4163 = F)
+      await app.assertSetting('Billing rate greater then M.R.P on purchase = No');
       await os.home(app);
       await app.press('Alt+i', { note: 'Item List (Alt+I)' });
       await app.waitText('Item List');
@@ -89,7 +94,8 @@ test("Item master: Purchase Rate above M.R.P shows 'PRate should be less than or
 
     await test.step('5. Read the message under P.Rate', async () => {
       await app.waitText(MSG, { note: 'field error under P.Rate' });
-      await app.assertVisible(`xpath=//*[@id="txtprate"]/following::*[contains(normalize-space(.),"PRate should be less than or equal to M.R.P")][1]`, { note: 'the message is shown under P.Rate' });
+      // live 28-Dec-2026: the message is a red tooltip box under the Purchase Rate box (not a following sibling of it)
+      await app.assertVisible('text=/PRate should be less than or equal to M\\.?R\\.?P/i >> visible=true', { note: 'the message is shown under P.Rate' });
       await app.screenshot('TC_GRBI_040_message');
     });
 
@@ -102,7 +108,16 @@ test("Item master: Purchase Rate above M.R.P shows 'PRate should be less than or
       await app.assertNoText('Do you want to add item Opening', { note: 'no save (the opening-stock question comes after a save)' });
       expect(said, 'save is not allowed while the error shows').not.toMatch(/saved successfully/i);
       await app.assertVisible('#txtprate', { note: 'Create Item is still open' });
-      await app.assertText(MSG, { note: 'the error still shows' });
+      // live 28-Dec-2026: the message is a tooltip of the P.Rate box, shown while the box has the focus; after F10 the
+      // box keeps its error mark and the message comes back when the box is focused again (as a user would look)
+      const cls = await app.page.locator('#txtprate').getAttribute('class').catch(() => '') ?? '';
+      await app.note(`P.Rate box class after F10: ${cls}`);
+      await app.click('#txtprate', { note: 'focus P.Rate again' });
+      await app.sleep(1);
+      await app.assertVisible('text=/PRate should be less than or equal to M\\.?R\\.?P/i >> visible=true', { note: 'the error still shows' });
+      const pr = await app.page.locator('#txtprate').inputValue().catch(() => '');
+      await app.note(`P.Rate after F10: ${pr}`);
+      expect(parseFloat(pr.replace(/,/g, '')), 'P.Rate is still 110 (the app did not save nor correct it)').toBe(110);
     });
 
     await test.step('7. Close with Esc + Yes (no save)', async () => {

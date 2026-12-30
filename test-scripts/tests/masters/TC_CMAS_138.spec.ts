@@ -2,13 +2,13 @@
 // Source: test-cases/trades/common_masters_admin.yaml (draft, no steps) + backend/config/case_details.json (the sheet steps below, word for word).
 // Test data: none (the add window is opened and closed unsaved).
 // Data notes: company QA GST Billing General (os.COMPANY; the sheet: "QA Billing General (any trade works)").
-//   'Multi branch management' = Yes is only CHECKED (may be one-way). Changed and put back by the fixture: the Rate B..H
-//   'required' settings = No (the sheet: "Restore afterwards").
-//   QUESTION: the Control Room labels of the Rate B..H 'required' settings are not known (the sheet marks them UNVERIFIED;
-//   the KB has only the code keys isRatebRequired..isRatehRequired). The script uses 'Rate B Required?' .. 'Rate H
-//   Required?'; when Control Room has no such label the step fails (it does not pass silently). Confirm the labels.
+//   'Multi branch management' = Yes is SET in step 1 (journaled, put back by the fixture; No in every QA company). Rate B..H 'required' = No is the
+//   precondition (default for every business type), checked on Create Item (the sheet: "Restore afterwards" - nothing is changed).
+//   28-Dec-2026: Rate B..H 'required' have no Control Room row label (Item-configure profile rows, default F = not required
+//   for every business type, code KB registry settings 18/96/98...). The test checks the precondition on Create Item (no Rate
+//   B..H box) instead of setting them.
 // Destructive: no (Control Room settings changed and put back).
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; 28-Dec-2026 precondition read on Create Item. Live status: artifacts/tracker_2026-12-28/STATUS.md.
 import { test, expect } from '../../lib/fixtures';
 import type { Route } from '@playwright/test';
 import type { App } from '../../lib/app';
@@ -171,7 +171,9 @@ async function escClose(app: App, note = 'Esc: close without saving'): Promise<v
 // backend/knowledge/inventory.yaml 'Price List (Branch price master)'): Create/F2 opens the add window with the name box
 // (form field pricename) above the item grid with the rate columns; F10 saves (POST item/pricelistupdate).
 // TODO live: none of these locators was seen on the screen yet.
-const PL_NAME = 'xpath=(//ngb-modal-window//input[@formcontrolname="pricename" or @id="pricename" or @id="txtpricename"])[1]';
+// live 28-Dec-2026 (TC_CMAS_137 run p11): Create (F2) opens a PAGE 'Create Price' (not a window): search box, 'Price List
+// Name *' box, then the item grid (Item Code, Name, Packing, Company, M.R.P, Cost, Sale Rate ...; Rate A shows as 'Sale Rate')
+const PL_NAME = 'xpath=(//input[@formcontrolname="pricename" or @id="pricename" or @id="txtpricename"] | //label[contains(normalize-space(),"Price List Name")]/following::input[1])[1]';
 const PL_SEARCH = 'xpath=(//input[not(@id="controlRoomSearchField")][@id="SearchBox" or @id="searchItems" or starts-with(@placeholder,"Search")][not(ancestor::ngb-modal-window)])[1]';
 const PL_ROW = (name: string) => `xpath=//div[@role="row"][not(ancestor::ngb-modal-window)][.//div[normalize-space()=${xq(name)}]]`;
 
@@ -200,7 +202,7 @@ async function createPriceList(app: App, name: string): Promise<void> {
   await openPriceList(app);
   await app.press('F2', { note: 'Create (F2)' });
   await app.sleep(2);
-  await app.fill(PL_NAME, name, { insideModal: true, note: `Price List Name ${name}` });
+  await app.fill(PL_NAME, name, { note: `Price List Name ${name}` });
   await app.press('F10', { note: 'F10 Save' });
   await app.sleep(3);
   if (await vis(app, PL_NAME)) await escClose(app, 'Close the add window (saved)');
@@ -238,9 +240,29 @@ test('Branch Price List hides Rate B to H when those rates are off',
 
   await test.step("1-2. Open Control Room and search 'Rate'; Set Rate B ... Rate H required = No and save", async () => {
     await app.useCompany(os.COMPANY);
-    await app.assertSetting('Multi branch management = Yes');   // precondition only CHECKED: not known if it can be turned back, so never set by the test
-    // Control Room search + set + save is what app.setSetting does (lib/controlRoom.ts); every one is put back afterwards
-    for (const r of RATES) await app.setSetting(`Rate ${r} Required? = No`);
+    // 'Multi branch management' = Yes (sheet precondition): No in every QA company, and then the side menu has no 'Branch
+    // Master / Price List' (live 28-Dec-2026, TC_CMAS_137). A plain T/F Control Room flag (CR 4039): set here, journaled,
+    // put back to No by the fixture after the test (TC_CMAS_137 p11: set and put back cleanly).
+    await app.ensureSetting('Multi branch management = Yes');
+    // 28-Dec-2026: Rate B..H 'required' are the Item-configure profile rows 18 (ratebText 'F^^^Rate-B^^^6') .. 98
+    // (rategText) etc., default F (= not required) for EVERY business type (code KB registry: settings 18, 96, 98 ...);
+    // they have no plain Control Room row label to search, so the test does not set them: it checks the precondition on
+    // the Create Item form, where a Rate B..H box shows only when that rate is required (isRatebRequired ...).
+    await os.home(app);
+    await app.press('Alt+i', { note: 'Item List (Alt+I)' });
+    await app.waitText('Item List');
+    await app.sleep(2);
+    await app.press('F2', { note: 'Create Item (precondition check)' });
+    await app.waitText('Create Item');
+    await app.sleep(3);
+    const on = await app.page.evaluate((rs) => rs.filter((r) => {
+      const e = document.querySelector(`#txtrate${r.toLowerCase()}`) as HTMLElement | null;
+      return !!e && e.getClientRects().length > 0;
+    }), RATES).catch(() => [] as string[]);
+    const aOn = await app.page.locator('#txtratea').first().isVisible().catch(() => false);
+    await app.note(`Create Item rate boxes shown: Rate A=${aOn}; Rate B..H shown: ${JSON.stringify(on)}`);
+    await escClose(app, 'Close Create Item (nothing saved)');
+    expect(on, 'precondition: Rate B .. Rate H are not required in this company (no Rate B..H box on Create Item)').toEqual([]);
   });
 
   await test.step('3. Log out and log in again', async () => {
@@ -251,14 +273,15 @@ test('Branch Price List hides Rate B to H when those rates are off',
     await openPriceList(app);
     await app.press('F2', { note: 'Create (F2)' });
     await app.sleep(2);
-    await app.assertVisible(PL_NAME, { note: 'The add window with its item grid is open' });
+    await app.assertVisible(PL_NAME, { note: "The 'Create Price' page with its item grid is open" });
   });
 
   await test.step('5. Read the column headings of the item grid', async () => {
-    const h = await headings(app, true);
+    const h = (await headings(app)).map((x) => x.replace(/^₹\s*/, '').trim());
     guard(app);
     // the rate columns: M.R.P., Cost, Purchase Rate and Rate A..H (KB: the list saves mrp, cost, prate, rate a..h)
-    const key = (x: string) => (/^M\.?\s*R\.?\s*P\.?$/i.test(x) ? 'MRP' : /^Cost$/i.test(x) ? 'Cost'
+    // live 28-Dec-2026: Rate A is shown under its Control Room caption 'Sale Rate' (rateaText) on the Create Price page
+    const key = (x: string) => (/^M\.?\s*R\.?\s*P\.?$/i.test(x) ? 'MRP' : /^Cost$/i.test(x) ? 'Cost' : /^Sale\s*Rate\.?$/i.test(x) ? 'Rate A'
       : /^P(ur(chase)?)?\.?\s*Rate$/i.test(x) ? 'Purchase Rate' : (/^Rate\s*-?\s*([A-H])$/i.exec(x) ? `Rate ${/^Rate\s*-?\s*([A-H])$/i.exec(x)![1].toUpperCase()}` : ''));
     const rateCols = h.map(key).filter(Boolean);
     expect(rateCols.filter((c) => /^Rate [B-H]$/.test(c)), 'Rate B to Rate H columns are hidden').toEqual([]);

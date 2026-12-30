@@ -75,7 +75,7 @@ async function menu(app: App, search: string, path: string): Promise<void> {
 /** Master > Inventory Master > Multi Group (list). */
 async function multiGroupList(app: App): Promise<void> {
   await menu(app, 'Multi Group', 'Master / Inventory Master / Multi Group');
-  await app.waitText('Multi Group');
+  await app.waitText('Group Master', { note: "Multi Group list (screen 'Group Master', live 23-Dec-2026)" });
   await app.sleep(1.5);
 }
 
