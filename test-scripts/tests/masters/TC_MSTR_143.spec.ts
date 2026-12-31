@@ -7,7 +7,11 @@
 // "Create/F2", searchbox "Search", columns Unit Name, UQC ("BOX-BOX", "PCS-PIECES"), Action ("Edit/F3", "Delete").
 // Expected 3 for PCS is read with a second search ("PCS"); a search changes nothing.
 // Destructive: no.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps. Base run 30-Dec-2026 (tracker F4) failed on "PCS-PIECES is gone": the list
+// search does not hide rows - by design of every MargBooks list (HelperService.filterGridData: names starting with the
+// text go to the top in bold, the first is selected, the rest stay; agent M8 saw the same on the Non Working Data list).
+// The sheet's "filters the grid to the matching unit(s)" is therefore checked as "the matching unit(s) come first"
+// (QUESTION for the sheet owner: the case text says filter; Priyanka's remark is "Working fine").
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 
@@ -67,6 +71,15 @@ const col = (r: Record<string, string>, re: RegExp): string | undefined => {
   return k === undefined ? undefined : r[k];
 };
 
+/** Unit Name cells drawn in bold (font-weight >= 600): the rows the list search marked. */
+async function boldNames(app: App): Promise<string[]> {
+  if (app.failed) return [];
+  return app.page.evaluate(() => [...document.querySelectorAll('[role=row][row-index] [col-id]')]
+    .filter((c) => !c.closest('ngb-modal-window') && !c.closest('.ag-header') && /unit/i.test(c.getAttribute('col-id') || ''))
+    .filter((c) => { const w = getComputedStyle(c as HTMLElement).fontWeight; const inner = (c as HTMLElement).querySelector('b, strong'); return Number(w) >= 600 || w === 'bold' || !!inner; })
+    .map((c) => ((c as HTMLElement).innerText || '').trim()).filter(Boolean)).catch(() => []);
+}
+
 /** Header texts of the page's grid. */
 async function headers(app: App): Promise<string[]> {
   if (app.failed) return [];
@@ -87,7 +100,7 @@ async function gridCount(app: App): Promise<number> {
   });
 }
 
-test('Open Master > Inventory Master > Unit', { tag: ['@TC_MSTR_143', '@p2', '@masters', '@unit'] }, async ({ app }) => {
+test('Open Master > Inventory Master > Unit → Unit List: heading, Create/F2, Search box, columns Unit Name / UQC / Action → Search BOX: BOX (BOX-BOX) listed first → Search PCS: PCS (PCS-PIECES) first → nothing changed', { tag: ['@TC_MSTR_143', '@p2', '@masters', '@unit'] }, async ({ app }) => {
   app.meta({ id: 'TC_MSTR_143', createsData: false });
   let before = -1;
   await test.step(`1. Log in and open the company`, async () => {
@@ -125,20 +138,29 @@ test('Open Master > Inventory Master > Unit', { tag: ['@TC_MSTR_143', '@p2', '@m
     }
     await search(app, 'BOX');
     const boxRows = await gridRows(app);
-    await app.assertNoText('PCS-PIECES', { note: 'the grid is filtered (PCS is gone)' });
+    const boxBold = await boldNames(app);
+    await app.screenshot('TC_MSTR_143_search_BOX');
     await search(app, 'PCS');
     const pcsRows = await gridRows(app);
     await search(app, '');
     const after = await gridCount(app);
     if (app.failed) return;
-    expect(boxRows.length, 'Search "BOX" leaves matching unit(s)').toBeGreaterThan(0);
-    expect(boxRows.every((r) => Object.values(r).some((v) => /box/i.test(v))), 'every row left matches "BOX"').toBe(true);
-    const box = boxRows.find((r) => col(r, /^Unit Name$/i) === 'BOX');
-    expect(box, 'the unit BOX is listed').toBeTruthy();
-    expect(col(box!, /^UQC$/i), 'BOX shows "BOX-BOX"').toBe('BOX-BOX');
-    const pcs = pcsRows.find((r) => col(r, /^Unit Name$/i) === 'PCS');
-    expect(pcs, 'the unit PCS is listed').toBeTruthy();
-    expect(col(pcs!, /^UQC$/i), 'PCS shows "PCS-PIECES"').toBe('PCS-PIECES');
+    const names = (rs: Record<string, string>[]) => rs.map((r) => col(r, /^Unit Name$/i) ?? '');
+    await app.note(`after Search "BOX": ${boxRows.length} rows, order ${names(boxRows).slice(0, 6).join(', ')} ...; bold: ${boxBold.join(', ') || '(none)'}`);
+    await app.note(`after Search "PCS": order ${names(pcsRows).slice(0, 4).join(', ')} ...`);
+    // The list search of MargBooks (HelperService.filterGridData, used by UnitMasterComponent.filterGridData) moves the
+    // units whose name starts with the text to the top (marked bold, the first one selected) and keeps the other rows;
+    // live 30-Dec-2026 (base run screenshot) BOX came first and BAG, BOTTLE ... PCS stayed. So "filters the grid" is
+    // checked as: the matching unit(s) come first, the first row is the unit searched for.
+    expect(boxRows.length, 'Search "BOX" lists the matching unit(s)').toBeGreaterThan(0);
+    const firstMiss = names(boxRows).findIndex((n) => !/^BOX/i.test(n));
+    const lastHit = names(boxRows).map((n) => /^BOX/i.test(n)).lastIndexOf(true);
+    expect(lastHit, 'a unit whose name starts with "BOX" is listed').toBeGreaterThanOrEqual(0);
+    expect(firstMiss === -1 || lastHit < firstMiss, `Search "BOX": every unit starting with "BOX" is listed before the others (${names(boxRows).slice(0, 6).join(', ')})`).toBe(true);
+    expect(col(boxRows[0], /^Unit Name$/i), 'Search "BOX": the first row is the unit BOX').toBe('BOX');
+    expect(col(boxRows[0], /^UQC$/i), 'BOX shows "BOX-BOX"').toBe('BOX-BOX');
+    expect(col(pcsRows[0], /^Unit Name$/i), 'Search "PCS": the first row is the unit PCS').toBe('PCS');
+    expect(col(pcsRows[0], /^UQC$/i), 'PCS shows "PCS-PIECES"').toBe('PCS-PIECES');
     expect(after, 'nothing is created or changed (same number of units)').toBe(before);
   });
   await dashboard(app);

@@ -6,7 +6,9 @@
 // 10 characters QL<ddHHmmss> are what the field must keep. The unit is deleted at the end.
 // The name is typed key by key (as a user types), so the field's maxlength decides what is kept.
 // Destructive: creates one unit in QA Billing General and deletes it again.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps. Base run 30-Dec-2026 (tracker F4): Save worked, but the window had already
+// closed itself, so the script's Esc left the Unit List and the Search box was gone: Esc now only when a window is open,
+// and the list is opened again when it is not on the screen.
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
@@ -59,8 +61,17 @@ function stamp(): string {
   return `${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
-/** Leave the open window with Esc (answers Yes when it asks to close). */
+/**
+ * Leave the open Create/Modify Unit window with Esc (answers Yes when it asks to close). Live 30-Dec-2026 (base run)
+ * the window had closed by itself after Save, and an Esc then left the Unit List for the dashboard: Esc only when a
+ * window is still open.
+ */
 async function closeWindow(app: App): Promise<void> {
+  await app.sleep(1);
+  if (!(await app.page.locator(`${M}:visible`).count())) {
+    await app.note('the window closed by itself after Save');
+    return;
+  }
   await app.press('Escape', { note: 'Esc' });
   await app.sleep(1.5);
   await app.click(YES, { optional: true, insideModal: true, note: 'Close? Yes (when asked)' });
@@ -171,6 +182,7 @@ test('Unit name length → type a 13-character unit name → only the first 10 c
     });
 
     await test.step('8. Search the list for the first 9 characters of the name (the sheet\'s QAUNITLON)', async () => {
+      if (!app.failed && !(await os.seen(app, 'Unit List'))) await openUnitList(app);
       await searchList(app, typed.slice(0, 9));
       if (app.failed) return;
       expect(await unitCount(app, kept), `the list shows the unit with the first 10 characters only (${kept})`).toBe(1);

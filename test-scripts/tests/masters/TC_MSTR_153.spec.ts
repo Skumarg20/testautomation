@@ -10,15 +10,26 @@
 // code 9xxxxxxx so the HSN summary line holds this bill only; 10 boxes bought in batch QB<ddHHmmss> (purchase bill
 // QA-DATA-QB<ddHHmmss> from QA_SUPPLIER, made when missing). The bill's party is the sheet's QA_Party_Debtor (standing QA
 // party of QA GST Chemist, as lib/invoiceTemplateSteps).
-// Clean-up: the sale bill is deleted; the item, its HSN code and its purchase stay (an item with stock cannot be deleted).
-// UNVERIFIED (sheet refs): the HSN summary columns for UQC and quantity were never read; they are found by their heading
-// (UQC / Qty|Quantity). Expected UQC is derived from step 2 (the UQC of the BOX unit, e.g. "BOX-BOX" -> code BOX).
+// Clean-up: the sale bill is deleted, then the purchase, the item and its own HSN code (all made by this run; added
+// 30-Dec-2026 by tracker agent F2, lib/trackerM8Steps deletePurchase / removeItem).
+// The HSN summary columns are found by their heading (UQC / Qty|Quantity). Expected UQC is derived from step 2 (the UQC
+// of the BOX unit, e.g. "BOX-BOX" -> code BOX).
+// live 30-Dec-2026 (runs/F2_2, F2_5, QA GST Chemist): Edit/F3 of BOX says "Pre-Defined Unit Can't Be Edited!" (no Modify
+// Unit), the Unit List row shows UQC BOX-BOX; the HSN/SAC Summary line of the item's HSN shows UQC BOX-BOX, qty 2.00
+// (screenshot). The first reads took the cells of the 'Grand Total' line (a second grid under the list, same row-index,
+// empty UQC): the cells are now read in the matched row's own grid.
 // Destructive: creates an item, an HSN code, a purchase bill and a sale bill (deleted) in QA GST Chemist.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Tracker: SharePoint MargBooks_QA_Tracker_Date_Wise.xlsx, sheet 'Testing Team', row 564 (Priyanka Dixit, 29-12-2026:
+// "System not allow to edit unit from item creation form").
+// Written 16-Dec-2026 from the sheet steps; step 2 and the clean-up reworked 30-Dec-2026 by tracker agent F2 after the
+// baseline run (Edit/F3 of BOX did not open 'Modify Unit').
+// Live status 30-Dec-2026: PASS - runs/F2_5/anuj/TC_MSTR_153-2 (21:28-21:45, QA GST Chemist, login anuj)
+//   (artifacts/tracker_2026-12-30/STATUS_F2.md).
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
 import { buyBatch } from '../../lib/testData';
+import * as m8 from '../../lib/trackerM8Steps';
 
 const COMPANY = 'QA GST Chemist';
 const PARTY = 'QA_Party_Debtor';
@@ -319,6 +330,23 @@ async function deleteItem(app: App, item: string): Promise<void> {
 }
 
 
+/** The HSN/SAC Summary row of `hsn` as drawn now: 'heading = cell text' for every drawn cell (evidence for the UQC). */
+async function rowCells(app: App, hsn: string): Promise<string> {
+  return String(await app.page.evaluate((code) => {
+    const body = (r: Element) => !r.closest('.ag-floating-bottom, .ag-floating-top, .ag-row-pinned');
+    const row = [...document.querySelectorAll('[role=row][row-index]')].filter(body).find((r) => ((r.querySelector('[col-id="HSN"]') as HTMLElement | null)?.innerText || '').trim() === code);
+    if (!row) return '';
+    const idx = row.getAttribute('row-index');
+    const grid = row.closest('.ag-root-wrapper, .ag-root') ?? document;
+    const heads = [...grid.querySelectorAll('.ag-header-cell[col-id]')] as HTMLElement[];
+    return [...new Map(heads.map((h) => [h.getAttribute('col-id'), h])).values()].map((h) => {
+      const id = h.getAttribute('col-id');
+      const c = [...grid.querySelectorAll(`[role=row][row-index="${idx}"] [col-id="${id}"]`)].filter(body).pop() as HTMLElement | undefined;
+      return `${(h.innerText || '').trim() || id} = ${c ? JSON.stringify((c.innerText || '').trim()) : '(not drawn)'}`;
+    }).join(' | ');
+  }, hsn).catch(() => ''));
+}
+
 /** The HSN/SAC Summary line of `hsn`: the cells under the headings matching uqc / qty ('' when not found). */
 async function hsnLine(app: App, hsn: string): Promise<{ found: boolean; uqc: string; qty: string; heads: string[] }> {
   return (await app.page.evaluate(async (code) => {
@@ -326,13 +354,19 @@ async function hsnLine(app: App, hsn: string): Promise<{ found: boolean; uqc: st
     const heads = () => [...document.querySelectorAll('.ag-header-cell[col-id]')] as HTMLElement[];
     const out = { found: false, uqc: '', qty: '', heads: [] as string[] };
     for (let x = 0; x <= (v ? v.scrollWidth + 600 : 0); x += 500) {
-      const row = [...document.querySelectorAll('[role=row][row-index]')].find((r) => ((r.querySelector('[col-id="HSN"]') as HTMLElement | null)?.innerText || '').trim() === code);
+      const row = [...document.querySelectorAll('[role=row][row-index]')].filter((r) => !r.closest('.ag-floating-bottom, .ag-floating-top, .ag-row-pinned'))
+        .find((r) => ((r.querySelector('[col-id="HSN"]') as HTMLElement | null)?.innerText || '').trim() === code);
       if (row) {
         out.found = true;
         const idx = row.getAttribute('row-index');
         const cell = (re: RegExp) => {
           const h = heads().find((e) => re.test((e.innerText || '').trim()));
-          const c = h ? [...document.querySelectorAll(`[role=row][row-index="${idx}"] [col-id="${h.getAttribute('col-id')}"]`)].pop() as HTMLElement | undefined : undefined;
+          // only the body rows: the pinned 'Grand Total' row at the bottom carries the same row-index (live 30-Dec-2026, F2_5)
+          // live 30-Dec-2026 (F2_5): the 'Grand Total' line is a second grid under this one, so the cells are looked up in
+          // the matched row's own grid only
+          const grid = row.closest('.ag-root-wrapper, .ag-root') ?? document;
+          const c = h ? [...grid.querySelectorAll(`[role=row][row-index="${idx}"] [col-id="${h.getAttribute('col-id')}"]`)]
+            .filter((e) => !e.closest('.ag-floating-bottom, .ag-floating-top, .ag-row-pinned')).pop() as HTMLElement | undefined : undefined;
           return c ? c.innerText.trim() : '';
         };
         out.uqc = out.uqc || cell(/UQC/i);
@@ -356,25 +390,43 @@ test('GSTR-1 HSN summary shows the wrong UQC (PCS) when billed in strip/box → 
   const batch = `QB${s}`;
   let uqc = '';
   let billNo = '';
+  let itemMade = false;
+  let bought = false;
   try {
     await test.step('1. Log in and open QA Chemist', async () => {
       await app.useCompany(COMPANY);
       // precondition: an item whose billing unit is BOX (not PCS), with stock (made now)
       await createItem(app, { item, unit: 'BOX', hsn, newHsn: `QA-HSN-${hsn}` });
+      itemMade = !app.failed;
       await buyBatch(app, { item, batch, mmyy: '1228', qty: 10, supplier: 'QA_SUPPLIER' });
+      bought = !app.failed;
     });
 
     await test.step('2. Open Master > Inventory Master > Unit, open STRIP / BOX with "Edit/F3" and note its UQC; press Esc', async () => {
       await openUnitList(app);
       await searchList(app, 'BOX');
-      await app.click(`xpath=${unitRow('BOX')}//button[starts-with(@id,"Grideditbtn")]`, { note: 'Edit/F3 BOX' });
-      await app.waitText('Modify Unit');
-      await app.sleep(1.5);
       if (app.failed) return;
-      uqc = (await app.page.locator('#addUnit').first().inputValue()).trim();
-      await app.note(`UQC of unit BOX: "${uqc}"`);
+      // the Unit List shows the UQC of each unit in its 'UQC' column (live 30-Dec-2026: BOX -> BOX-BOX)
+      const listUqc = (await app.page.locator(`xpath=(${unitRow('BOX')}//div[@col-id][normalize-space()!="BOX"][contains(normalize-space(),"-")])[1]`)
+        .innerText().catch(() => '')).trim();
+      const notes = watchNotes(app);
+      await app.click(`xpath=${unitRow('BOX')}//button[starts-with(@id,"Grideditbtn")]`, { note: 'Edit/F3 BOX' });
+      // live 30-Dec-2026 (runs/base): Edit/F3 of the standard unit BOX did not open 'Modify Unit' within 60 s (tracker
+      // remark: "System not allow to edit unit"); then the UQC is noted from the list row, as the sheet only needs it noted
+      const opened = await os.seen(app, 'Modify Unit') || await app.page.getByText('Modify Unit').first().waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false);
+      if (opened) {
+        await app.sleep(1.5);
+        uqc = (await app.page.locator('#addUnit').first().inputValue().catch(() => '')).trim();
+        await closeWindow(app);
+      } else {
+        const said = (await notes()).map((n) => n.text).join(' | ');
+        await app.note(`Edit/F3 of BOX did not open 'Modify Unit' in 8 s (messages: ${said || '(none)'}; windows: ${(await windowsText(app)) || '(none)'}); UQC taken from the Unit List row`);
+        await app.screenshot('TC_MSTR_153_unit_edit');
+        uqc = listUqc;
+        await app.press('Escape', { optional: true, ifText: 'Modify Unit' });
+      }
+      await app.note(`UQC of unit BOX: "${uqc}" (Unit List row: "${listUqc}")`);
       expect(uqc, 'the unit BOX has a UQC').not.toBe('');
-      await closeWindow(app);
     });
 
     await test.step('3. Open Sale > Bill and pick party QA_Party_Debtor', async () => {
@@ -453,9 +505,13 @@ test('GSTR-1 HSN summary shows the wrong UQC (PCS) when billed in strip/box → 
       await app.waitText('HSN/SAC Summary');
       await app.sleep(2);
       if (app.failed) return;
+      // evidence first, before the grid is scrolled: the screen as it opens (HSN | Description | UQC | ... visible)
+      await app.screenshot('TC_MSTR_153_hsn_summary');
+      const cells = await rowCells(app, hsn);
+      await app.note(`HSN ${hsn} row as drawn (heading = cell): ${cells || '(row not drawn)'}`);
       const line = await hsnLine(app, hsn);
       await app.note(`HSN ${hsn} line: UQC "${line.uqc}", qty "${line.qty}" (columns: ${line.heads.join(' | ')})`);
-      await app.screenshot('TC_MSTR_153_hsn_summary');
+      await app.page.evaluate(() => { const v = document.querySelector('.ag-body-viewport, .ag-center-cols-viewport') as HTMLElement | null; if (v) v.scrollLeft = 0; }).catch(() => undefined);
       expect(line.found, `the item's HSN line ${hsn} is in the HSN/SAC Summary`).toBe(true);
       // If it shows PCS for a strip / box item: regression of the known support issue
       expect(line.uqc, 'the HSN summary line does NOT show "PCS"').not.toMatch(/^PCS/i);
@@ -464,7 +520,13 @@ test('GSTR-1 HSN summary shows the wrong UQC (PCS) when billed in strip/box → 
     });
   } finally {
     await app.cleanup(async () => {
+      await m8.leaveItemForm(app);
+      await os.home(app);
       if (billNo) await os.deleteBill(app, billNo);
+      // own test data (30-Dec-2026, tracker agent F2): the purchase, then the item, then its own HSN code
+      if (bought) await m8.deletePurchase(app, `QA-DATA-${batch}`.slice(0, 16));
+      if (itemMade) await m8.removeItem(app, item);
+      if (itemMade) await deleteHsn(app, hsn);
       await os.home(app);
     });
   }

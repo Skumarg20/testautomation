@@ -1,177 +1,119 @@
 // TC_CHEM_134: Item linked to a salt is listed under that salt   (P2)
 // Source: test-cases/trades/trade_chemist_pharma.yaml (draft, no steps) + backend/config/case_details.json (the sheet steps
-// below, word for word).
-// Company: QA Chemist (Chemist trade, business type 5).
+// below, word for word). Tracker: SharePoint MargBooks_QA_Tracker_Date_Wise.xlsx, sheet 'Testing Team', row 492
+// (Priyanka Dixit, 24-12-2026: "Salt list will visible").
+// Company: QA Chemist (Chemist trade, business type 5); login anuj opens it as QA GST Chemist.
 // Test data the script makes itself: salt QA_SALT_PARA_<time> (in place of TC_CHEM_132's QA_SALT_PARA: no case depends on an
 // earlier one) and the items QA_PARA_500_A_<time> / QA_PARA_500_B_<time> with that salt; all deleted at the end.
 // Setting: the Create Item screen setting 'Salt Required ?' must be Yes (sheet precondition): when it is not, it is set to
 // Yes for the test and put back at the end (as masters/TC_CHEM_133 sets it: Settings icon #aControlRoomSetting, Esc saves).
-// Screens: Salt List / Create Salt (#txtSaltName, #btn-Save) as masters/TC_CHEM_132; Create Item as masters/TC_CHEM_124
-// (live 11-Dec-2026). TODO live: the item's Salt box (found by its caption = the setting's Rename text, Space opens the salt
-// list) and the Item list F8 filter window (ControlRoom/itemlist.setting.html: salt select #salt) and its OK button.
-// Expected (sheet): both items are listed; items with other salts are not. The company has other items (other salts or none),
-// so "every listed row is A or B" proves the filter.
+// Screens: Salt List / Create Salt (#txtSaltName, #btn-Save); Create Item with the salt box input#salt (Space -> 'Select
+// Salt', row click takes it); Item List F8 = salt filter (careportal:296741: 'Filter' window, select the salt, Ok;
+// itemmaster.component setFilterOnItemList keeps the filter in local storage, so the clean-up presses 'Clear Salt').
+// Expected (sheet): both items are listed; items with other salts are not.
+// live 30-Dec-2026 (runs/base): the F10 KEY pressed in the Salt box opens 'Select Salt' again and nothing is saved, so the
+// item is saved with the form's 'F10 Save' button (lib/trackerF2Steps.saveItem).
 // Destructive: creates one salt and two items, and deletes them.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps; reworked 30-Dec-2026 by tracker agent F2 after the baseline run.
+// Live status 30-Dec-2026: PASS - runs/F2_4/ajay/TC_CHEM_134-1 (QA Chemist, login ajay) (artifacts/tracker_2026-12-30/STATUS_F2.md).
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
+import * as f2 from '../../lib/trackerF2Steps';
+import * as m8 from '../../lib/trackerM8Steps';
+import { describeScreen } from '../../lib/priyankaMastersSteps';
 
 const CO = 'QA Chemist';
 const M = 'ngb-modal-window';
 const SALT_ROW = 'xpath=(//*[starts-with(normalize-space(text()),"Salt Required")]/ancestor::*[.//select][1])[1]';
 const SALT_SELECT = `${SALT_ROW}//select`;
-const SALT_RENAME = `${SALT_ROW}//input[not(@type="checkbox") and not(@type="hidden") and not(@type="radio")]`;
-const itemRow = (name: string) => `xpath=//div[@role="row"][.//div[@col-id="Product"][normalize-space()="${name}"]]`;
-const saltRow = (name: string) => `xpath=//div[@role="row"][.//div[@col-id="name"][normalize-space()="${name}"]]`;
-
-async function openCreateItem(app: App): Promise<void> {
-  await os.home(app);
-  await app.press('Alt+i', { note: 'Item List' });
-  await app.waitText('Item List');
-  await app.sleep(2);
-  await app.press('F2', { note: 'Create/F2' });
-  await app.waitText('Create Item');
-  await app.sleep(3);
-}
 
 const selected = async (app: App, sel: string) => app.page.locator(sel).first()
   .evaluate((e) => { const s = e as HTMLSelectElement; return (s.options[s.selectedIndex]?.text || '').trim(); }).catch(() => '');
 
-/** Create Item settings: 'Salt Required ?' = Yes. Returns the value before, and the salt box caption (its Rename text). */
-async function saltRequired(app: App, want: string): Promise<{ before: string; caption: string }> {
-  await openCreateItem(app);
+/** Create Item settings: 'Salt Required ?' = `want`. Returns the value before. */
+async function saltRequired(app: App, want: string): Promise<string> {
+  await f2.openCreateItem(app);
   await app.click('#aControlRoomSetting', { note: 'Create Item: Settings icon' });
   await app.sleep(1.5);
   const before = await selected(app, SALT_SELECT);
-  const caption = (await app.page.locator(SALT_RENAME).first().inputValue().catch(() => '')).trim() || 'Salt';
   if (before && before !== want) await app.select(SALT_SELECT, want, { note: `'Salt Required ?' = ${want} (was ${before})` });
   await app.press('Escape', { note: 'Esc saves the settings' });
   await app.sleep(2);
-  await app.press('Escape', { optional: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.note(`'Salt Required ?' was ${before || '?'}; salt box caption '${caption}'`);
-  return { before, caption };
+  await m8.leaveItemForm(app);
+  await app.note(`'Salt Required ?' was ${before || '?'}`);
+  return before;
 }
 
-const fillMandatoryItemFields = async (app: App, product: string): Promise<void> => {
-  // masters/TC_CHEM_124 (live 11-Dec-2026)
-  await app.fill('#txtProduct', product);
-  await app.click('#unit');
-  await app.sleep(1);
-  for (const ch of 'PCS') await app.press(ch);
-  await app.sleep(2);
-  await app.press('Enter');
-  await app.sleep(1);
-  await app.assertValue('#unit', 'PCS');
-  await app.press('Enter');
-  await app.sleep(1);
-  await app.press('Enter');
-  await app.sleep(1);
-  await app.assertVisible('#hsn:focus');
-  await app.press('Space');
-  await app.sleep(2);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.assertVisible('#taxxCategory:focus');
-  await app.press('Space');
-  await app.sleep(2);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.assertVisible('#txtcompName:focus');
-  await app.press('Space');
-  await app.waitText('Select Agency');
-  await app.sleep(1.5);
-  await app.press('Enter');
-  await app.sleep(1.5);
-  await app.assertValue('#txtcompName', 'Others');
-};
+/** Product names of the rows the Item List shows now. */
+const listedItems = async (app: App) => (await app.page.locator('xpath=//div[@role="row"][@row-index][not(ancestor::ngb-modal-window)]//div[@col-id="Product"]')
+  .allInnerTexts().catch(() => [] as string[])).map((t) => t.trim()).filter(Boolean);
 
-/** Create Item with Salt = `salt` (the salt box: caption, Space -> salt list, search, row, Enter); F10. */
-async function createItemWithSalt(app: App, name: string, salt: string, caption: string): Promise<void> {
-  const box = `xpath=(//label[normalize-space()="${caption}"]/following::input[not(@type="hidden")][1])[1]`;
-  await openCreateItem(app);
-  await fillMandatoryItemFields(app, name);
-  await app.click(box, { note: `${caption} box` });
-  await app.press('Space', { note: 'open the salt list' });
-  await app.sleep(2);
-  await app.fill(`xpath=(//${M}//input[@id="SearchBox" or contains(@placeholder,"Search")])[last()]`, salt, { insideModal: true, note: `Search ${salt}` });
-  await app.sleep(2.5);
-  await app.click(`xpath=//${M}//div[@role="gridcell"][normalize-space()="${salt}"]`, { insideModal: true, note: `Salt ${salt}` });
-  await app.press('Enter', { optional: true, ifText: salt });
-  await app.sleep(1.5);
-  await app.assertValue(box, salt, { note: `Salt = ${salt}` });
-  await app.press('F10', { note: 'F10 Save' });
-  await app.waitText('Do you want to add item Opening', { note: `${name} saved` });
-  await app.click('#btnNo', { insideModal: true, note: 'No opening stock' });
-  await app.sleep(3);
+/** Item List: the 'Clear <salt>' button of an active salt filter is pressed (the filter is kept between visits). */
+async function clearSaltFilter(app: App): Promise<void> {
+  const btn = app.page.locator('xpath=//button[starts-with(normalize-space(),"Clear")][not(ancestor::ngb-modal-window)]').filter({ visible: true });
+  const n = await btn.count().catch(() => 0);
+  for (let i = 0; i < n; i++) {
+    const t = ((await btn.first().innerText().catch(() => '')) || '').trim();
+    await btn.first().click({ timeout: 3000 }).catch(() => undefined);
+    await app.note(`Item List filter cleared: '${t}'`);
+    await app.sleep(2);
+  }
 }
 
-async function createSalt(app: App, name: string): Promise<void> {
-  await os.home(app);
-  await app.openScreen('salt');
-  await app.waitText('Salt List');
-  await app.sleep(2);
-  await app.press('F2', { note: 'Create/F2' });
-  await app.waitText('Create Salt');
-  await app.sleep(2);
-  await app.fill('#txtSaltName', name, { note: `Salt Name ${name}` });
-  await app.click('#btn-Save', { insideModal: true, note: 'F10 Save' });
-  await app.sleep(3);
-  await app.click('#btn-Close', { optional: true, insideModal: true });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(2);
-}
-
-async function deleteRowIn(app: App, row: string, open: () => Promise<void>, search: string, searchBox: string): Promise<void> {
-  await open();
-  await app.fill(searchBox, search, { optional: true });
-  await app.sleep(3);
-  await app.click(row, { optional: true });
-  await app.click(`${row}//button[starts-with(@id,"Griddeletetbtn")]`, { optional: true });
-  await app.waitText('Are you sure you want to delete the selected Record?', { optional: true, timeoutMs: 6000 });
-  await app.click('#btnYes', { optional: true, insideModal: true });
-  await app.sleep(3);
-}
-
-test('Item linked to a salt is listed under that salt',
+test('Item linked to a salt is listed under that salt → own salt + items A and B with that salt → Item List F8 filter by the salt → only A and B listed',
   { tag: ['@TC_CHEM_134', '@p2', '@masters', '@chemist'] }, async ({ app }) => {
   app.meta({ id: 'TC_CHEM_134', createsData: true });
   const salt = os.freshName('QA_SALT_PARA');
   const itemA = os.freshName('QA_PARA_500_A');
   const itemB = os.freshName('QA_PARA_500_B');
-  let setting = { before: '', caption: 'Salt' };
+  let before = '';
 
   try {
     await app.useCompany(CO);
     // preconditions: the salt, and 'Salt Required ?' = Yes
-    await createSalt(app, salt);
-    setting = await saltRequired(app, 'Yes');
+    await f2.createSalt(app, salt);
+    before = await saltRequired(app, 'Yes');
 
     await test.step('1-2. Master > Inventory Master > Item > Create; Name QA_PARA_500_A, Salt = QA_SALT_PARA; press F10', async () => {
-      await createItemWithSalt(app, itemA, salt, setting.caption);
+      await f2.createItem(app, itemA, salt);
     });
 
     await test.step('3. Create QA_PARA_500_B with Salt = QA_SALT_PARA; F10', async () => {
-      await createItemWithSalt(app, itemB, salt, setting.caption);
+      await f2.createItem(app, itemB, salt);
     });
 
     await test.step('4-5. In the Item list press F8 (Filter); select salt QA_SALT_PARA; OK', async () => {
-      await os.home(app);
-      await app.press('Alt+i', { note: 'Item List' });
-      await app.waitText('Item List');
-      await app.sleep(3);
+      await m8.itemList(app);
       await app.press('F8', { note: 'F8 Filter' });
-      await app.sleep(2);
-      await app.select('#salt', salt, { note: `Salt ${salt}` });
-      await app.click(`xpath=(//${M}//button[normalize-space()="OK" or normalize-space()="Ok" or normalize-space()="Apply"])[last()]`, { insideModal: true, note: 'OK' });
+      await app.sleep(2.5);
+      await describeScreen(app, 'F8 window');
+      const win = `xpath=(//${M})[last()]`;
+      // the salt is chosen in the filter window: a drop-down offering the salt, else its list (search, row / tick)
+      const viaSelect = await app.page.evaluate((s) => [...document.querySelectorAll('ngb-modal-window select')]
+        .filter((e) => (e as HTMLElement).getClientRects().length)
+        .map((e) => e as HTMLSelectElement).find((e) => [...e.options].some((o) => o.text.trim() === s))?.id || '', salt).catch(() => '');
+      if (viaSelect) {
+        await app.select(`${M} select#${viaSelect}`, salt, { insideModal: true, note: `Salt ${salt}` });
+      } else {
+        await app.fill(`${win}//input[@id="SearchBox" or contains(@placeholder,"Search")]`, salt, { insideModal: true, optional: true, note: `Search ${salt}` });
+        await app.sleep(2.5);
+        await app.click(`xpath=(//${M}//div[@role="row"][.//div[normalize-space()=${m8.xq(salt)}]]//input[@type="checkbox"])[1]`, { insideModal: true, optional: true, note: `Tick ${salt}` });
+        if (!(await app.page.locator(`xpath=(//${M}//div[@role="row"][.//div[normalize-space()=${m8.xq(salt)}]]//input[@type="checkbox"])[1]`).isChecked().catch(() => false))) {
+          await app.click(`xpath=(//${M}//div[@role="gridcell"][normalize-space()=${m8.xq(salt)}])[1]`, { insideModal: true, note: `Row ${salt}` });
+        }
+      }
+      await app.sleep(1);
+      if (await app.page.locator(`${M}:visible`).count().catch(() => 0)) {
+        await app.click(`xpath=(//${M}//button[normalize-space()="OK" or normalize-space()="Ok" or normalize-space()="Apply" or contains(normalize-space(),"Ok")])[last()]`, { insideModal: true, note: 'OK' });
+      }
       await app.sleep(4);
     });
 
     await test.step('6. Read the listed items', async () => {
-      const listed = (await app.page.locator('xpath=//div[@role="row"][@row-index]//div[@col-id="Product"]').allInnerTexts().catch(() => [] as string[]))
-        .map((t) => t.trim()).filter(Boolean);
-      await app.note(`Items listed for ${salt}: ${listed.join(' | ')}`);
+      const listed = await listedItems(app);
+      const clear = await app.page.locator('xpath=//button[starts-with(normalize-space(),"Clear")][not(ancestor::ngb-modal-window)]').filter({ visible: true }).allInnerTexts().catch(() => [] as string[]);
+      await app.note(`Items listed for ${salt}: ${listed.join(' | ') || '(none)'}; filter buttons: ${clear.join(' | ') || '(none)'}`);
       await app.screenshot('TC_CHEM_134');
       if (!app.failed) {
         expect(listed, `${itemA} is listed`).toContain(itemA);
@@ -181,20 +123,20 @@ test('Item linked to a salt is listed under that salt',
     });
   } finally {
     await app.cleanup(async () => {
-      await app.press('Escape', { optional: true });
-      await app.click('#btnYes', { optional: true, insideModal: true });
-      const itemList = async () => { await os.home(app); await app.press('Alt+i'); await app.sleep(3); };
-      for (const n of [itemA, itemB]) await deleteRowIn(app, itemRow(n), itemList, n, 'input[placeholder="Search here.."]');
-      await deleteRowIn(app, saltRow(salt), async () => { await os.home(app); await app.openScreen('salt'); await app.sleep(2); }, salt, '#SearchBox');
-      if (setting.before && setting.before !== 'Yes') {
-        await openCreateItem(app);
+      await m8.leaveItemForm(app);
+      await os.home(app);
+      await m8.itemList(app);
+      await clearSaltFilter(app);
+      await f2.removeItems(app, [itemA, itemB]);
+      await f2.deleteSalt(app, salt);
+      if (before && before !== 'Yes') {
+        await f2.openCreateItem(app);
         await app.click('#aControlRoomSetting', { note: 'Settings icon' });
         await app.sleep(1.5);
-        await app.select(SALT_SELECT, setting.before, { note: `put back 'Salt Required ?' = ${setting.before}` });
+        await app.select(SALT_SELECT, before, { note: `put back 'Salt Required ?' = ${before}` });
         await app.press('Escape');
         await app.sleep(2);
-        await app.press('Escape', { optional: true });
-        await app.click('#btnYes', { optional: true, insideModal: true });
+        await m8.leaveItemForm(app);
       }
       await os.home(app);
     });
