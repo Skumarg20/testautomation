@@ -76,7 +76,7 @@ export async function listCompanies(page: Page): Promise<string[]> {
 
 /** MargBooks' words that mean this login cannot have one more company (not a test failure). */
 // live 23-Dec-2026 (login 2): Create/F2 on the Organisation List answers 'Upgrade Plan Or Add More GSTIN In Add-On'
-const LIMIT = /upgrade plan|add more gstin|limit|maximum|max\.? (no|number)|not allowed to create|upgrade|purchase (a )?plan|subscription|trial (period )?(is )?(over|expired)|renew/i;
+const LIMIT = /upgrade plan|add more gstin|limit|maximum|max\.? (no|number)|not allowed to create|upgrade|purchase (a )?plan|subscription|trial (period )?(is )?(over|expired)|plan has expired|renew/i;
 
 /** The toast / alert texts on screen now (MargBooks answers a refused save there). */
 async function messages(page: Page): Promise<string> {
@@ -129,8 +129,21 @@ export async function createQaCompany(page: Page, name: string, log: (m: string)
     await listCompanies(page);
     await page.getByRole('button', { name: /Create\s*\/\s*F2/i }).first().click();
     const f = (c: string) => page.locator(`[formcontrolname="${c}"]`).first();
+    // live 31-Dec-2026 (premargbooks.com, a login without multi-branch access): Create/F2 first opens a 'Clone
+    // Organisation' popup: 'Add New Organization' (the full Create Company form at /companymaster/company, the one
+    // filled below) or 'Clone Organization' (copies another organisation's settings: name, organisation to clone,
+    // trade, branch code, financial year and option tiles, F10 Clone -> Company/clonesave). A QA company needs its own
+    // registration type, GSTIN and state, which only the full form sets, and its settings come from the QA put-back
+    // (qa_baseline) anyway: always Add New Organization.
+    const addNew = page.locator('button, a').filter({ hasText: /Add\s+New\s+Organi[sz]ation/i }).first();
     for (const t0 = Date.now(); Date.now() - t0 < 60000;) {
       if (await f('compname').isVisible().catch(() => false)) break;
+      if (await addNew.isVisible().catch(() => false)) {
+        log(`  [company] 'Clone Organisation' popup: choosing Add New Organization`);
+        await addNew.click().catch(() => undefined);
+        await safeWait(page, 1000);
+        continue;
+      }
       const refused = await messages(page);
       if (LIMIT.test(refused)) {
         // live 23-Dec-2026 (books1): the organisation limit of the plan is reached, but MargBooks keeps no limit on
@@ -144,6 +157,11 @@ export async function createQaCompany(page: Page, name: string, log: (m: string)
         await page.goto(settings.BASE_URL + '/companymaster/branch', { waitUntil: 'domcontentloaded' });
         for (const t1 = Date.now(); Date.now() - t1 < 60000;) {
           if (await f('compname').isVisible().catch(() => false)) break;
+          // live 31-Dec-2026 (premargbooks.com): a login without multi-branch access is sent from Branch Master to
+          // Manage Subscription ('Your plan has expired'): no branch can be made there
+          if (/managesubscription/i.test(page.url())) {
+            throw new EnvironmentNotReady(`This MargBooks login cannot have another organisation and has no multi-branch access (Branch Master opened Manage Subscription: ${(await messages(page)).slice(0, 120) || 'plan expired'}); ${name} not created. Make it by hand or use a login with room.`);
+          }
           const again = await messages(page);
           if (LIMIT.test(again)) throw new EnvironmentNotReady(`This MargBooks login cannot have another company or branch (${name} not created): ${again}`);
           await safeWait(page, 500);
