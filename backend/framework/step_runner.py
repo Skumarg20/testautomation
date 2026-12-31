@@ -68,9 +68,11 @@ def _before_company(p, action: str) -> bool:
     except Exception:  # noqa: BLE001
         return False
     bare = url.split("?")[0].split("#")[0]
-    # the login page: books6.../login redirects to margbooks.com/login/ (or accounts.margbooks.com)
-    if bare.startswith(settings.LOGIN_URL) or re.match(r"https://(?:[\w-]+\.)*margbooks\.com/login/?$", bare) \
-            or re.match(r"https://accounts\.margbooks\.com/", bare):
+    # the login page: books6.../login redirects to margbooks.com/login/ (or accounts.margbooks.com); pre-production
+    # premargbooks.com/login redirects to accounts.premargbooks.com/ (checked 31-Dec-2026). A QA may test on any
+    # server (Settings > My MargBooks login), so any <server>/login and accounts.<domain> page counts.
+    if bare.startswith(settings.LOGIN_URL) or re.match(r"https?://[^/]+/login/?$", bare, re.I) \
+            or re.match(r"https?://accounts\.[^/]+/", bare, re.I):
         return True
     try:                                   # the Organisation List, with no company open yet
         from framework.auth import on_org_page
