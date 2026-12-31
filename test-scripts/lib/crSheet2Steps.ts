@@ -219,14 +219,17 @@ export async function saleChallanEntries(app: App): Promise<string[]> {
  */
 export async function closePartyList(app: App): Promise<void> {
   const M = 'xpath=//ngb-modal-window[.//*[normalize-space()="Select Party"]]';
-  const open = () => app.page.locator(M).first().isVisible().catch(() => false);
-  if (!(await open())) return;
+  const win = app.page.locator(M).first();
+  // live 31-Dec-2026 (run R-da9c58): the window opens a few seconds after 'Party Name' shows (the sleep before is cut
+  // short when the page is idle), so a look at once found nothing and the date click then waited behind it: wait for it
+  if (!(await win.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false))) return;
+  await app.page.waitForTimeout(1000);                 // its fade-in: a click during it did nothing
+  const closed = () => win.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false);
+  const open = async () => !(await closed());
   await app.click(`${M}//*[normalize-space()="×"]`, { optional: true, insideModal: true, note: 'Close the party list to reach the date' });
-  await app.sleep(1);
   if (await open()) {
     await app.click(`${M}//*[self::button or self::a or self::span or self::i][contains(@class,"close") or @aria-label="Close"]`,
       { optional: true, insideModal: true, note: 'Close button of the party list' });
-    await app.sleep(1);
   }
   if (await open()) {
     await app.note("the 'Select Party' window did not close: Cash Account is taken from it to reach the date");
