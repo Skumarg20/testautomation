@@ -211,14 +211,38 @@ export async function saleChallanEntries(app: App): Promise<string[]> {
   return got;
 }
 
+/**
+ * The new sale bill's 'Select Party' window is out of the way of the bill date. Live 31-Dec-2026 (FE_CR_018 on
+ * premargbooks.com, a new QA GST Chemist): the window stayed open after the click on its '×' and the date click waited
+ * 60 s behind it. So: its '×' (text), then its close button, and when it is still open Cash Account is taken from the
+ * list (search, its row, Enter) and a 'Select Item' window the app opens after the party is closed with Esc.
+ */
+export async function closePartyList(app: App): Promise<void> {
+  const M = 'xpath=//ngb-modal-window[.//*[normalize-space()="Select Party"]]';
+  const open = () => app.page.locator(M).first().isVisible().catch(() => false);
+  if (!(await open())) return;
+  await app.click(`${M}//*[normalize-space()="×"]`, { optional: true, insideModal: true, note: 'Close the party list to reach the date' });
+  await app.sleep(1);
+  if (await open()) {
+    await app.click(`${M}//*[self::button or self::a or self::span or self::i][contains(@class,"close") or @aria-label="Close"]`,
+      { optional: true, insideModal: true, note: 'Close button of the party list' });
+    await app.sleep(1);
+  }
+  if (await open()) {
+    await app.note("the 'Select Party' window did not close: Cash Account is taken from it to reach the date");
+    await os.pickParty(app, 'Cash Account');
+    await app.press('Escape', { optional: true, ifText: 'Select Item', note: "Close the 'Select Item' window (only the date is needed)" });
+    await app.sleep(1);
+  }
+}
+
 /** Alt+N new Sale Bill, close the party list, type `date` in the bill date and press Enter. */
 export async function saleBillDate(app: App, date: string): Promise<void> {
   await home(app);
   await app.press('Alt+n', { note: 'New Sale Bill (Alt+N)' });
   await app.waitText('Party Name');
   await app.sleep(4);
-  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Select Party"]]//*[normalize-space()="×"]', { optional: true, insideModal: true, note: 'Close the party list to reach the date' });
-  await app.sleep(1);
+  await closePartyList(app);
   await app.click(DATE);
   await app.press('Control+a', { target: DATE });
   await app.fill(DATE, date, { fixedDate: true, note: `Bill date ${date}` });
