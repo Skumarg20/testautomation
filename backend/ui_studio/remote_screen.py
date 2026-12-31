@@ -7,6 +7,10 @@ Playwright codegen with DISPLAY=:N  ->  x11vnc on 127.0.0.1 only  ->  the Studio
 (api/record/screen, only for the QA who started the recording). Nothing listens outside the container.
 
 On when STUDIO_REMOTE_RECORD=1 and Xvfb + x11vnc are installed (the Docker image has them).
+
+Test runs use it too (31-Dec-2026, kind="run"): the run's browser opens on a screen of its own and the Run screen
+shows it live (watch only), so signing in, company creation and every step are seen as they happen. Run screens
+have their own limit (STUDIO_MAX_RUN_SCREENS) and size (the tests' 1440 px wide page), and are closed by the run.
 """
 from __future__ import annotations
 
@@ -21,6 +25,8 @@ from pathlib import Path
 W, H = 1880, 940                     # the screen; the browser gets the left part, the Inspector the right
 INSPECTOR_W = 520
 MAX_SCREENS = int(os.environ.get("STUDIO_MAX_RECORDINGS", "3") or 3)
+MAX_RUN_SCREENS = int(os.environ.get("STUDIO_MAX_RUN_SCREENS", "3") or 3)
+RUN_W, RUN_H = 1440, 1000            # a run's screen: the maximized browser shows a page about 1440 x 900
 IDLE_LIMIT = 90 * 60                 # a forgotten recording is closed after 90 minutes
 NOVNC_DIR = Path(os.environ.get("STUDIO_NOVNC_DIR", "/usr/share/novnc"))
 
@@ -50,20 +56,26 @@ def _wait(cond, secs: float) -> bool:
     return False
 
 
-def open_screen(owner: str) -> dict:
-    """A new screen for one recording. Raises ValueError when all are busy."""
+def open_screen(owner: str, kind: str = "record") -> dict:
+    """A new screen for one recording / replay (kind "record") or one test run (kind "run"). Each kind has its own
+    limit, so runs never take the screens recordings need. Raises ValueError when all of that kind are busy."""
+    run = kind == "run"
     with _LOCK:
         _reap()
-        if len(SCREENS) >= MAX_SCREENS:
+        mine = [s for s in SCREENS.values() if (s.get("kind") == "run") == run]
+        if run and len(mine) >= MAX_RUN_SCREENS:
+            raise ValueError(f"{MAX_RUN_SCREENS} runs are shown live right now (the most this server allows)")
+        if not run and len(mine) >= MAX_SCREENS:
             raise ValueError(f"{MAX_SCREENS} recordings are running right now (the most this server allows). "
                              "Try again in a few minutes.")
         n = next(i for i in range(90, 190) if i not in SCREENS and not Path(f"/tmp/.X11-unix/X{i}").exists())
         scr = {"display": n, "port": 5900 + n, "owner": owner, "t0": time.time(), "procs": [], "arranged": set(),
-               "closed": False}
+               "closed": False, "kind": kind}
         SCREENS[n] = scr
     env = dict(os.environ, DISPLAY=f":{n}")
+    w, h = (RUN_W, RUN_H) if run else (W, H)
     try:
-        scr["procs"].append(subprocess.Popen(["Xvfb", f":{n}", "-screen", "0", f"{W}x{H}x24", "-nolisten", "tcp"],
+        scr["procs"].append(subprocess.Popen(["Xvfb", f":{n}", "-screen", "0", f"{w}x{h}x24", "-nolisten", "tcp"],
                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         if not _wait(lambda: Path(f"/tmp/.X11-unix/X{n}").exists(), 10):
             raise ValueError("The recording screen did not start (Xvfb).")
@@ -126,9 +138,10 @@ def close_screen(scr: dict | None):
 
 
 def _reap():
-    """Close screens whose recording was forgotten (the tab was closed without Stop)."""
+    """Close screens whose recording was forgotten (the tab was closed without Stop). A run's screen is closed by
+    its run (a run may take hours)."""
     for scr in list(SCREENS.values()):
-        if time.time() - scr["t0"] > IDLE_LIMIT:
+        if scr.get("kind") != "run" and time.time() - scr["t0"] > IDLE_LIMIT:
             threading.Thread(target=close_screen, args=(scr,), daemon=True).start()
             SCREENS.pop(scr["display"], None)
 
@@ -152,7 +165,10 @@ def _arrange(scr: dict):
             if not name.strip():
                 continue
             scr["arranged"].add(wid)
-            if "Playwright Inspector" in name:
+            if scr.get("kind") == "run":         # a test run: its browser fills the whole screen
+                _xdo(scr, "windowsize", wid, str(RUN_W), str(RUN_H))
+                _xdo(scr, "windowmove", wid, "0", "0")
+            elif "Playwright Inspector" in name:
                 _xdo(scr, "windowsize", wid, str(INSPECTOR_W), str(H - 30))
                 _xdo(scr, "windowmove", wid, str(W - INSPECTOR_W), "0")
             else:

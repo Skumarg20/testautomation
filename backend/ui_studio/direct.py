@@ -282,7 +282,8 @@ def play(cases: list[dict], opts: dict, on_step, on_log, owner: dict | None = No
         spec.write_text(spec_text, encoding="utf-8")
         (out / "replay.spec.ts").write_text(spec_text, encoding="utf-8")      # bug pack: what really ran
         (out / "screen.js").write_text(executor.SCREEN_JS, encoding="utf-8")
-        live = bool(opts.get("display") or opts.get("headed"))
+        # a watched replay needs no step screenshots; a test run shown live (run_screen) keeps them for its report
+        live = bool(opts.get("display") or opts.get("headed")) and not opts.get("run_screen")
         env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or "",
                                        "STUDIO_DIRECT_SHOTS": "1" if opts.get("shots", True) and not live else "0",
                                        **(case.get("_env") or {})})

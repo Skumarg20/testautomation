@@ -13,6 +13,8 @@ import { CompanyPlanBox, type CompanyPlan } from './companyMode'
 export type RunStatus = {
   state?: string; title?: string; total?: number; done?: number; seconds?: number; waited?: number; waiting?: string
   phase?: string; note?: string; stopping?: boolean; log?: string; shot_n?: number
+  // the run's browser is on a live screen on the server (Run screen shows it: LiveRun.tsx)
+  screen?: boolean
   // what a waiting run waits for (another job with the same MargBooks login / company) and what stopping that does
   blocker?: Blocker | null
   report?: boolean
@@ -45,6 +47,7 @@ const SCR_HINT = 'The browser screen appears here after the first step (screensh
 export type RunView = {
   title: string; time: string; wait: string | null; stopShown: boolean; stopDisabled: boolean
   prog: number; progBad: boolean; recl: boolean; scrTitle: string; shot: string | null; scrHint: string
+  live?: boolean
   log: { hint: string } | { lines: string[]; n: string }
   steps: StepLine[]; stepsScroll: boolean
   settingsLive: SettingEvent[] | null
@@ -153,6 +156,7 @@ function renderRun(d: RunStatus, withVideo: boolean) {
   const doneSteps = st.filter((s) => ['ok', 'bad', 'skip'].includes(s.status || '')).length
   p.prog = Math.min(100, (((d.done || 0) + (st.length ? doneSteps / st.length : 0)) / total) * 100)
   p.scrTitle = c ? c.name : '—'
+  p.live = !!(live && d.screen)                    // the browser itself, live (else the newest step screenshot)
   p.recl = !!(withVideo && d.state === 'running' && !waiting && !saving && !d.stopping && !!c)
   if (d.shot_n && d.shot_n !== lastShot && S.rid) {
     lastShot = d.shot_n

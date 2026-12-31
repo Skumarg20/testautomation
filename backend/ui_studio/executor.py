@@ -2085,6 +2085,29 @@ def live_runs(viewer: dict | None) -> list[dict]:
              "state": "queued" if _waits(j) else "running"} for j in out]
 
 
+def _run_screen(job: dict) -> str:
+    """The run's live screen (31-Dec-2026): on the server each run's browser opens on a screen of its own, shown on
+    the Run screen as it happens (noVNC, watch only): signing in, company creation, every step. Opened once per run,
+    when its first browser starts; closed when the run ends. '' = no screen (this PC, no Xvfb, all busy, or the run
+    asked for none): the run goes on hidden with the newest step screenshot, as before."""
+    scr = job.get("screen")
+    if scr and not scr.get("closed"):
+        return f":{scr['display']}"
+    if job.get("_no_screen") or not (job.get("opts") or {}).get("live", True):
+        return ""
+    from ui_studio import mode, remote_screen
+    if not (mode.SERVER and remote_screen.available()):
+        return ""
+    try:
+        scr = remote_screen.open_screen((job.get("_owner") or {}).get("username", ""), kind="run")
+    except Exception as e:  # noqa: BLE001
+        job["_no_screen"] = True
+        _log(job, f"No live screen for this run ({str(e)[:150]}): the newest step screenshot is shown instead.")
+        return ""
+    job["screen"] = scr
+    return f":{scr['display']}"
+
+
 def _run_thread(rid: str, play=None):
     from ui_studio import tests
     job = JOBS[rid]
@@ -2181,6 +2204,9 @@ def _run_thread(rid: str, play=None):
             try:
                 with _slot(job, c):
                     shown["ci"] = -1
+                    disp = _run_screen(job)            # the browser opens on the run's live screen
+                    if disp:
+                        sub.update(display=disp, run_screen=True)
                     r = _call_play(play, [cases[k] for k in group], sub,
                                    lambda _ci, si, st, sc, sh, _g=group: on_step(_g[_ci], si, st, sc, sh),
                                    lambda m: _run_log(job, m), stop,
@@ -2223,6 +2249,9 @@ def _run_thread(rid: str, play=None):
         _dev_log(job, tb)
     finally:
         job.pop("waiting", None)
+        if job.get("screen"):
+            from ui_studio import remote_screen
+            remote_screen.close_screen(job["screen"])
         _final_report(job)
 
 
@@ -2487,6 +2516,7 @@ def run_status(rid: str) -> dict:
     out = {k: j[k] for k in ("state", "title", "total", "done", "steps", "current", "results", "seconds", "log")}
     out["log"] = clean_log(out["log"])                   # the QA's Run log box: no tracebacks (they stay in the job)
     out["shot_n"] = j.get("shot_n", 0)
+    out["screen"] = bool(j.get("screen") and not j["screen"].get("closed"))   # Run screen: show the live screen
     out["report"] = bool(j.get("report"))              # the final report is ready (Run screen buttons)
     out["waiting"] = j.get("waiting", "")          # why it waits (the Run screen shows it; DEPLOY.md section 5)
     out["blocker"] = j.get("blocker") if out["waiting"] else None   # what it waits for + what stopping it does
