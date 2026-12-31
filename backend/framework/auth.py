@@ -491,8 +491,11 @@ def on_app_url(url: str) -> str:
 
 
 def strict_app_host() -> bool:
-    """On by default; STUDIO_STRICT_APP_HOST=0 brings back following MargBooks to whatever server it opens."""
-    return os.environ.get("STUDIO_STRICT_APP_HOST", "1").strip().lower() not in ("0", "false", "no", "off")
+    """OFF by default since 31-Dec-2026 (user decision): MargBooks is load-balanced and sends a login to many servers,
+    and pre-production hands off from accounts.premargbooks.com to premargbooks.com; the run follows MargBooks to
+    whatever server it opens (sync_app_host makes that the BASE_URL). STUDIO_STRICT_APP_HOST=1 brings back the old
+    rule: stay on the App URL and stop on any other MargBooks server."""
+    return os.environ.get("STUDIO_STRICT_APP_HOST", "0").strip().lower() in ("1", "true", "yes", "on")
 
 
 def check_app_host(page: Page) -> None:
