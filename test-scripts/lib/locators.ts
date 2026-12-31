@@ -17,6 +17,7 @@ import type { Locator, Page } from '@playwright/test';
 import { LIB_DIR } from './config';
 import { LocatorNotFound } from './errors';
 import { FIELDS_JS, NEAR_LABEL_JS } from './js';
+import { MENU_LINKS_JS, readMenuNumbers, renumberMenu } from './menuNumbers';
 
 // ---------------------------------------------------------------- the registry (backend/locators/margbooks.yaml)
 
@@ -80,7 +81,32 @@ async function nearLabel(page: Page, label: string): Promise<Locator> {
 }
 
 /** BasePage._to_locator. Async only because of nearlabel= (it marks the page first). */
+/** This page's side-menu numbers (menuNumbers.ts), read at most every 15 s per address. */
+const MENU_SEEN = new WeakMap<Page, { t: number; url: string; here: Record<string, string[]> }>();
+const MENU_SAID = new Set<string>();
+
+async function menuHere(page: Page): Promise<Record<string, string[]>> {
+  const hit = MENU_SEEN.get(page);
+  if (hit && hit.url === page.url() && Date.now() - hit.t < 15000) return hit.here;
+  const links = (await page.evaluate(MENU_LINKS_JS).catch(() => [])) as Parameters<typeof readMenuNumbers>[0];
+  const here = readMenuNumbers(Array.isArray(links) ? links : []);
+  // no side menu on the screen yet: read again next time (nothing is changed meanwhile)
+  if (Object.keys(here).length) MENU_SEEN.set(page, { t: Date.now(), url: page.url(), here });
+  return here;
+}
+
 export async function toLocator(page: Page, sel: string): Promise<Locator> {
+  // a books6 side-menu number (#menu-4- = Accounting Trans.) -> this server's number for the same entry (menuNumbers.ts)
+  if (/["'#]menu-\d+-/.test(sel)) {
+    const fixed = renumberMenu(sel, await menuHere(page));
+    if (fixed !== sel) {
+      if (!MENU_SAID.has(sel)) {
+        MENU_SAID.add(sel);
+        console.log(`  [menu] this server numbers the side menu differently: ${sel.slice(0, 100)} -> ${fixed.slice(0, 100)}`);
+      }
+      sel = fixed;
+    }
+  }
   const m = /\s>>\s*nth=(-?\d+)\s*$/.exec(sel);
   if (m) {
     const n = parseInt(m[1], 10);
