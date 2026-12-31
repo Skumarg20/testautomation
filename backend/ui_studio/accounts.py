@@ -591,19 +591,28 @@ def logout(token: str | None):
 # ------------------------------------------------------------------ the user's own MargBooks login
 
 def clean_mb_url(url) -> str:
-    """The QA's MargBooks address as 'https://host' ('' = use the Studio's shared environment). Only a margbooks.com
-    server (or a local test server) is accepted: runs sign in there with the QA's password."""
+    """The QA's MargBooks address as 'scheme://host[:port]' ('' = use the Studio's shared environment).
+    Any http(s) server is accepted (user decision 31-Dec-2026: books6, premargbooks.com, UAT, an IP address, a local
+    server ...); recording, replay and runs then sign in there with the QA's own password. A pasted page address
+    (e.g. .../login) keeps only the server part."""
     from urllib.parse import urlparse
     url = _text(url, "MargBooks URL").strip()
     if not url:
         return ""
-    if not re.match(r"^https?://", url, re.I):
+    if not re.match(r"^[a-z][a-z0-9+.-]*://", url, re.I):
         url = "https://" + url
     u = urlparse(url)
-    host = (u.hostname or "").lower()
-    if not host or not (host == "margbooks.com" or host.endswith(".margbooks.com") or host in ("localhost", "127.0.0.1")):
-        raise AuthError("MargBooks URL must be a margbooks.com address, e.g. https://books6.margbooks.com")
-    return f"{u.scheme.lower()}://{host}" + (f":{u.port}" if u.port else "")
+    if u.scheme.lower() not in ("http", "https"):
+        raise AuthError("MargBooks URL must start with http:// or https://, e.g. https://premargbooks.com")
+    try:
+        host, port = (u.hostname or "").lower(), u.port
+    except ValueError:                       # a port that is not a number
+        host, port = "", None
+    if not host or re.search(r"\s", url):
+        raise AuthError("MargBooks URL is not a web address, e.g. https://premargbooks.com or https://books6.margbooks.com")
+    if ":" in host:                          # IPv6
+        host = f"[{host}]"
+    return f"{u.scheme.lower()}://{host}" + (f":{port}" if port else "")
 
 
 def set_margbooks_login(username: str, mb_user: str, mb_password: str | None, mb_url: str | None = None):

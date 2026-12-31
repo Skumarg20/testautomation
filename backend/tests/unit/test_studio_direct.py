@@ -62,7 +62,12 @@ def test_company_of_a_script():
 def test_own_margbooks_url_is_checked():
     assert accounts.clean_mb_url("books9.margbooks.com/login") == "https://books9.margbooks.com"
     assert accounts.clean_mb_url("") == ""
-    for bad in ("https://evil.example.com", "https://margbooks.com.evil.io"):
+    # 31-Dec-2026: any http(s) server is accepted (pre-production, UAT, an IP address, a local server)
+    assert accounts.clean_mb_url("https://premargbooks.com/") == "https://premargbooks.com"
+    assert accounts.clean_mb_url("accounts.premargbooks.com/login") == "https://accounts.premargbooks.com"
+    assert accounts.clean_mb_url("http://10.10.10.47:8080/dashboard") == "http://10.10.10.47:8080"
+    assert accounts.clean_mb_url("HTTPS://UAT.Example.com") == "https://uat.example.com"
+    for bad in ("ftp://premargbooks.com", "javascript:alert(1)", "https://", "https://host:abc", "pre margbooks.com"):
         try:
             accounts.clean_mb_url(bad)
         except accounts.AuthError:
