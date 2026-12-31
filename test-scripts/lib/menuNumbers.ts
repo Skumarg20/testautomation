@@ -12,6 +12,9 @@
  *   - when the books6 number is one of the numbers that name has on this page, nothing changes (books6 itself);
  *   - when the side menu cannot be read (no menu on the screen yet), nothing changes;
  *   - numbers the scripts do not use for these four entries are never touched.
+ *
+ * An entry's name is also read from its hidden label: after a voucher screen MargBooks folds the menu to icons, and
+ * then every entry's visible text is empty (TC_ACC_005, run R-cbca1d, step 106).
  */
 
 /** books6 number -> the entry's name (a group toggle's text, or a top-level entry's title). */
@@ -19,7 +22,9 @@ export const BOOKS6_MENU: Record<string, string> = { '2': 'Sale', '3': 'Purchase
 const GROUPS = new Set(['Sale', 'Purchase', 'Accounting Trans.']);
 
 /** Every number each of those names has on this page (the browser side; pure, so it can be tested). */
-export function readMenuNumbers(links: { href: string; id: string; text: string; title: string; toggle: boolean }[]): Record<string, string[]> {
+export type MenuLink = { href: string; id: string; text: string; title: string; toggle: boolean; labels?: string[] };
+
+export function readMenuNumbers(links: MenuLink[]): Record<string, string[]> {
   const norm = (s: string) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
   const out: Record<string, string[]> = {};
   const add = (name: string, n: string) => {
@@ -29,7 +34,8 @@ export function readMenuNumbers(links: { href: string; id: string; text: string;
     for (const name of Object.values(BOOKS6_MENU)) {
       if (GROUPS.has(name)) {
         const m = /^#menu-(\d+)-\d+$/.exec(a.href || '');
-        if (a.toggle && m && norm(a.text) === norm(name)) add(name, m[1]);
+        const named = [a.text, ...(a.labels || [])].some((t) => norm(t) === norm(name));
+        if (a.toggle && m && named) add(name, m[1]);
       } else {
         const m = /^menu-(\d+)-\d+$/.exec(a.id || '');
         if (m && norm(a.title) === norm(name)) add(name, m[1]);
@@ -49,7 +55,10 @@ export function renumberMenu(sel: string, here: Record<string, string[]>): strin
   });
 }
 
-/** The links of the side menu, read in the page (passed to page.evaluate). */
+/** The links of the side menu, read in the page (passed to page.evaluate). `labels`: the text of each innermost
+ *  element of the link, which is there even while the menu is folded to icons (its visible text is then empty). */
 export const MENU_LINKS_JS = `(() => Array.from(document.querySelectorAll('a[href^="#menu-"], a[id^="menu-"]')).map((a) => ({
   href: a.getAttribute('href') || '', id: a.id || '', text: (a.innerText || '').trim(), title: a.getAttribute('title') || '',
-  toggle: a.classList.contains('dropdown-toggle') })))()`;
+  toggle: a.classList.contains('dropdown-toggle'),
+  labels: Array.from(a.querySelectorAll('*')).filter((e) => !e.children.length && !/^(style|script)$/i.test(e.tagName))
+    .map((e) => (e.textContent || '').trim()).filter((t) => t && t.length < 60) })))()`;
