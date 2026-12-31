@@ -17,7 +17,7 @@ import type { Locator, Page } from '@playwright/test';
 import { LIB_DIR } from './config';
 import { LocatorNotFound } from './errors';
 import { FIELDS_JS, NEAR_LABEL_JS } from './js';
-import { MENU_LINKS_JS, readMenuNumbers, renumberMenu } from './menuNumbers';
+import { BOOKS6_MENU, MENU_LINKS_JS, type MenuLink, readMenuNumbers, renumberMenu } from './menuNumbers';
 
 // ---------------------------------------------------------------- the registry (backend/locators/margbooks.yaml)
 
@@ -80,25 +80,27 @@ async function nearLabel(page: Page, label: string): Promise<Locator> {
   return page.locator(found ? '[data-mb-near]' : '[data-mb-near-missing]');
 }
 
-/** BasePage._to_locator. Async only because of nearlabel= (it marks the page first). */
-/** This page's side-menu numbers (menuNumbers.ts), read at most every 15 s per address. */
-const MENU_SEEN = new WeakMap<Page, { t: number; url: string; here: Record<string, string[]> }>();
+/** This page's side-menu numbers (menuNumbers.ts), read afresh each time: the menu folds and unfolds. */
 const MENU_SAID = new Set<string>();
 
 async function menuHere(page: Page): Promise<Record<string, string[]>> {
-  const hit = MENU_SEEN.get(page);
-  if (hit && hit.url === page.url() && Date.now() - hit.t < 15000) return hit.here;
-  const links = (await page.evaluate(MENU_LINKS_JS).catch(() => [])) as Parameters<typeof readMenuNumbers>[0];
-  const here = readMenuNumbers(Array.isArray(links) ? links : []);
-  // no side menu on the screen yet: read again next time (nothing is changed meanwhile)
-  if (Object.keys(here).length) MENU_SEEN.set(page, { t: Date.now(), url: page.url(), here });
-  return here;
+  const links = (await page.evaluate(MENU_LINKS_JS).catch(() => [])) as MenuLink[];
+  return readMenuNumbers(Array.isArray(links) ? links : []);
 }
 
+/** BasePage._to_locator. Async only because of nearlabel= (it marks the page first). */
 export async function toLocator(page: Page, sel: string): Promise<Locator> {
   // a books6 side-menu number (#menu-4- = Accounting Trans.) -> this server's number for the same entry (menuNumbers.ts)
   if (/["'#]menu-\d+-/.test(sel)) {
-    const fixed = renumberMenu(sel, await menuHere(page));
+    const here = await menuHere(page);
+    const fixed = renumberMenu(sel, here);
+    for (const [, n] of sel.matchAll(/["'#]menu-(\d+)-/g)) {
+      const name = BOOKS6_MENU[n];
+      if (name && !here[name]?.length && !MENU_SAID.has(`?${name}`)) {
+        MENU_SAID.add(`?${name}`);
+        console.log(`  [menu] '${name}' not found in the side menu on the screen: its number is used as written (${n})`);
+      }
+    }
     if (fixed !== sel) {
       if (!MENU_SAID.has(sel)) {
         MENU_SAID.add(sel);
