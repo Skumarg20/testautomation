@@ -10,15 +10,21 @@
 // Expected (sheet): the decimal is not kept - the field refuses '.', the save is refused, or the value is stored as a
 // whole number (2 or 3); which one happens is written to the step log; the field must never show 2.5 after reopening.
 // Destructive: creates an item; it is deleted at the end.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps. Base run 30-Dec-2026 (tracker F4): typing 2 . 5 left '25' in the box
+// (screenshot: the '.' is refused), Update 'Record Updated Successfully'; every read of the box used
+// '#X, [formcontrolname=X]'.first(), not the visible input, so it read '' / '(no box)': fixed 30-Dec-2026 with
+// lib/trackerF4Steps.boxValue.
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
 import * as om from '../../lib/outstandingMoreSteps';
+import { boxValue } from '../../lib/trackerF4Steps';
 
 const COMPANY = 'QA Billing General';
 const halt = (app: App) => { if (app.pendingFailure) throw app.pendingFailure; };
 const MIN = '#MinimumQuantity, [formcontrolname="MinimumQuantity"]';
+/** The visible Minimum Qty box's value ('(no box)' when it is not on the screen); label 'Min. Quantity' (live 30-Dec-2026). */
+const minNow = async (app: App) => ((await boxValue(app, 'MinimumQuantity', 'Min. Quantity'))?.value ?? '(no box)').trim();
 
 test('Item Min/Max/Reorder quantities accept whole numbers only → Minimum Qty 2.5 → F10 → the decimal is not kept (refused, or stored as a whole number) → never 2.5 after reopening',
   { tag: ['@TC_CMAS_061', '@p3', '@masters', '@item'] }, async ({ app }) => {
@@ -46,9 +52,9 @@ test('Item Min/Max/Reorder quantities accept whole numbers only → Minimum Qty 
       await app.press('Control+a');
       await app.press('2');
       await app.press('.');
-      const afterDot = await app.page.locator(MIN).first().inputValue().catch(() => '');
+      const afterDot = await minNow(app);
       await app.press('5');
-      typed = await app.page.locator(MIN).first().inputValue().catch(() => '');
+      typed = await minNow(app);
       await app.note(`While typing: after '.' the box shows '${afterDot}', after '5' it shows '${typed}' (the '.' was ${afterDot.includes('.') ? 'accepted' : 'refused'})`);
       await app.screenshot('TC_CMAS_061_typed');
     });
@@ -63,7 +69,7 @@ test('Item Min/Max/Reorder quantities accept whole numbers only → Minimum Qty 
       await openItem(app, item);
       await advanceTab(app, 'Quantity');
       halt(app);
-      const now = (await app.page.locator(MIN).first().inputValue().catch(() => '(no box)')).trim();
+      const now = await minNow(app);
       await app.screenshot('TC_CMAS_061_reopened');
       const outcome = !typed.includes('.') ? "the field refused '.'"
         : !/updated successfully/i.test(said) ? 'the save was refused' : `the value was stored as '${now}'`;

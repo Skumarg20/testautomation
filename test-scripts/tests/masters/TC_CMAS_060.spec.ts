@@ -10,18 +10,23 @@
 // Expected (sheet): toast 'Record updated successfully'; on reopening Minimum Qty 2, Maximum Qty 100, Reorder Days 10,
 // Reorder Qty 10.
 // Destructive: creates an item; it is deleted at the end.
-// Written 16-Dec-2026 from the sheet steps; NOT run yet.
+// Written 16-Dec-2026 from the sheet steps. Base run 30-Dec-2026 (tracker F4): Update gave 'Record Updated Successfully'
+// and the reopened Quantity tab showed 2 / 100 / 10 / 10 (screenshot), but the read used '#X, [formcontrolname=X]'.first()
+// which is not the visible input ('(no box)'): fixed 30-Dec-2026 with lib/trackerF4Steps.boxValue (visible input of the
+// control, else the input next to its label 'Min. Quantity' / 'Max. Quantity' / 'ReorderDays' / 'ReorderQty').
 import { test, expect } from '../../lib/fixtures';
 import type { App } from '../../lib/app';
 import * as os from '../../lib/outstandingSteps';
 import * as om from '../../lib/outstandingMoreSteps';
+import { boxValue } from '../../lib/trackerF4Steps';
 
 const COMPANY = 'QA Billing General';
 const halt = (app: App) => { if (app.pendingFailure) throw app.pendingFailure; };
 const BOX = (c: string) => `#${c}, [formcontrolname="${c}"]`;
-const WANT: [string, string, number][] = [
-  ['MinimumQuantity', 'Minimum Qty', 2], ['MaximumQuantity', 'Maximum Qty', 100],
-  ['ReorderDays', 'Reorder Days', 10], ['ReorderQuantity', 'Reorder Qty', 10],
+// [form control, the sheet's name, the label on the Quantity tab (live 30-Dec-2026), value]
+const WANT: [string, string, string, number][] = [
+  ['MinimumQuantity', 'Minimum Qty', 'Min. Quantity', 2], ['MaximumQuantity', 'Maximum Qty', 'Max. Quantity', 100],
+  ['ReorderDays', 'Reorder Days', 'ReorderDays', 10], ['ReorderQuantity', 'Reorder Qty', 'ReorderQty', 10],
 ];
 
 test('Set Min Qty, Max Qty, Reorder Days and Reorder Qty on an item → Modify Item > Advance Info > Quantity: Min 2, Max 100, Reorder Days 10, Reorder Qty 10 → F10 → Record updated successfully → reopened shows the four values',
@@ -46,7 +51,7 @@ test('Set Min Qty, Max Qty, Reorder Days and Reorder Qty on an item → Modify I
     });
 
     await test.step('5. Minimum Qty: 2; Maximum Qty: 100; Reorder Days: 10; Reorder Qty: 10', async () => {
-      for (const [c, label, v] of WANT) {
+      for (const [c, label, , v] of WANT) {
         await app.press('Control+a', { target: BOX(c) });
         await app.fill(BOX(c), v, { note: `${label} ${v}` });
       }
@@ -65,8 +70,11 @@ test('Set Min Qty, Max Qty, Reorder Days and Reorder Qty on an item → Modify I
       await advanceTab(app, 'Quantity');
       await app.screenshot('TC_CMAS_060_reopened');
       halt(app);
-      for (const [c, label, v] of WANT) {
-        const got = await app.page.locator(BOX(c)).first().inputValue().catch(() => '(no box)');
+      for (const [c, label, shown, v] of WANT) {
+        const b = await boxValue(app, c, shown);
+        const got = b ? b.value : '(no box)';
+        await app.note(`on reopening ${label} = '${got}'${b ? ` (${b.how})` : ''}`);
+        expect(got, `on reopening: the ${label} box is on the Quantity tab`).not.toBe('(no box)');
         expect(os.num(got), `on reopening: ${label} ${v} (box shows '${got}')`).toBe(v);
       }
       await os.home(app);
