@@ -26,7 +26,7 @@ def _restore(monkeypatch):
 
 
 def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai(monkeypatch):
-    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "0")      # the old way: only when switched on by hand
+    monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)   # default since 31-Dec-2026: follow MargBooks
     new = auth.sync_app_host(FakePage("https://books4.margbooks.com/dashboard"))
     assert new == "https://books4.margbooks.com"
     assert settings.BASE_URL == "https://books4.margbooks.com"
@@ -35,7 +35,7 @@ def test_asli_host_alag_ho_to_BASE_URL_badal_jata_hai(monkeypatch):
 
 
 def test_goto_ab_asli_host_par_jata_hai(monkeypatch):
-    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "0")      # the old way: only when switched on by hand
+    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "0")      # switched off by hand: same as the default
     """bp.goto('/dashboard') ka URL BASE_URL se bante hai -- wahi badalna tha."""
     auth.sync_app_host(FakePage("https://books4.margbooks.com/mstr/margsetup-controlroom"))
     path = "/dashboard"
@@ -66,8 +66,22 @@ def test_login_har_raste_se_host_sync_karta_hai():
     assert src.count("sync_app_host(") >= 2, "login ke kisi raaste me host sync nahi hota"
 
 
-def test_strict_by_default_another_server_stops_the_run_and_nothing_switches(monkeypatch):
+def test_by_default_a_load_balanced_server_is_followed(monkeypatch):
+    """31-Dec-2026: MargBooks is load-balanced; a login opened on another server (or pre-production's hand-off from
+    accounts.premargbooks.com to premargbooks.com) is followed, not stopped."""
     monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)
+    auth.check_host("books4.margbooks.com")                  # no WrongAppHost
+    assert auth.sync_app_host(FakePage("https://books4.margbooks.com/dashboard")) == "https://books4.margbooks.com"
+    monkeypatch.setattr(Settings, "BASE_URL", "https://accounts.premargbooks.com")
+    monkeypatch.setattr(settings, "BASE_URL", "https://accounts.premargbooks.com", raising=False)
+    monkeypatch.setattr(Settings, "LOGIN_URL", "https://accounts.premargbooks.com/login")
+    monkeypatch.setattr(settings, "LOGIN_URL", "https://accounts.premargbooks.com/login", raising=False)
+    auth.sync_app_host(FakePage("https://premargbooks.com/dashboard"))
+    assert settings.BASE_URL == "https://premargbooks.com"
+
+
+def test_strict_when_switched_on_another_server_stops_the_run_and_nothing_switches(monkeypatch):
+    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "1")
     with pytest.raises(auth.WrongAppHost) as e:
         auth.sync_app_host(FakePage("https://books4.margbooks.com/dashboard"))
     assert "books4.margbooks.com" in str(e.value) and "books5.margbooks.com" in str(e.value)
@@ -78,7 +92,7 @@ def test_strict_by_default_another_server_stops_the_run_and_nothing_switches(mon
 @pytest.mark.parametrize("url", ["https://books5.margbooks.com/dashboard", "https://accounts.margbooks.com/login",
                                  "https://accountslogin.margbooks.com/x", "https://www.google.com/", "about:blank"])
 def test_strict_check_lets_the_app_url_and_sign_in_pages_pass(monkeypatch, url):
-    monkeypatch.delenv("STUDIO_STRICT_APP_HOST", raising=False)
+    monkeypatch.setenv("STUDIO_STRICT_APP_HOST", "1")
     auth.check_app_host(FakePage(url))
 
 

@@ -163,7 +163,9 @@ export const switches = {
   exactSleep: Boolean(env('STUDIO_EXACT_SLEEP')),
   crFast: !['0', 'false', 'no', 'off'].includes((env('CR_FAST') ?? '1').trim().toLowerCase()),
   allowOneWay: Boolean(env('ALLOW_ONE_WAY_SETTINGS')),
-  strictAppHost: !['0', 'false', 'no', 'off'].includes((env('STUDIO_STRICT_APP_HOST') ?? '1').trim().toLowerCase()),
+  // OFF by default since 31-Dec-2026 (user decision): MargBooks is load-balanced and sends a login to many servers;
+  // the run follows it (syncAppHost). STUDIO_STRICT_APP_HOST=1 brings back "stay on the App URL, stop elsewhere".
+  strictAppHost: ['1', 'true', 'yes', 'on'].includes((env('STUDIO_STRICT_APP_HOST') ?? '0').trim().toLowerCase()),
   reuseSession: !['0', 'false', 'no', 'off'].includes((env('STUDIO_REUSE_SESSION') ?? '1').trim().toLowerCase()),
 };
 
