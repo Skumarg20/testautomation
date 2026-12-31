@@ -13,6 +13,7 @@ import { openRun } from './run/openRun'
 import { PAGE_SIZES, Pager, pageOf, pageSize, setPageSize } from './run/pager'
 import { KnownTag, loadKnown, SettingsBox } from './run/parts'
 import { CompanyChoice } from './run/companyMode'
+import { LiveRun } from './run/LiveRun'
 import { reviewerOf, reviewers } from './cases/util'
 import { followScript, getRun, resumeRun, runTests, setRun, stopBlocker, stopRunNow, useRunStore, type RunOpts } from './run/runStore'
 
@@ -276,8 +277,12 @@ export default function Run() {
             <div className="bar"><i></i><i></i><i></i><span id="scrUrl">{String(st.env?.app_url || '').replace(/^https?:\/\//, '') || '—'}</span></div>
             <div className="body live">
               <span className="recl" id="recl" hidden={!v.recl}>● REC</span><b id="scrTitle">{v.scrTitle}</b>
-              <img id="scrImg" alt="Live screen of the test browser (newest step screenshot)" hidden={!v.shot} src={v.shot || undefined} />
-              <span className="hint" id="scrHint" hidden={!!v.shot}>{v.scrHint}</span>
+              {v.live && S.rid ? <LiveRun rid={S.rid} /> : (
+                <>
+                  <img id="scrImg" alt="Live screen of the test browser (newest step screenshot)" hidden={!v.shot} src={v.shot || undefined} />
+                  <span className="hint" id="scrHint" hidden={!!v.shot}>{v.scrHint}</span>
+                </>
+              )}
             </div>
           </div>
           <details className="runlog" id="runLogBox" open>
