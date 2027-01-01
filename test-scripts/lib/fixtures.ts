@@ -30,6 +30,7 @@ import { safeWait } from './settle';
 import * as journal from './undoJournal';
 import * as qa from './qaCompany';
 import * as cr from './controlRoom';
+import { appBuild, installPageHandlers } from './overlays';
 
 /** Settings an earlier, stopped run changed and never put back (undoJournal.ts): put back before any test runs. */
 async function putBackLeftovers(page: Page): Promise<void> {
@@ -84,6 +85,7 @@ async function signedInSession(browser: import('@playwright/test').Browser): Pro
     try {
       await login(page, Boolean(state));
       if (!state) await saveSession(context);
+      await installPageHandlers(page);               // known overlays (lib/overlays.ts): only act when they show
       return { context, page };
     } catch (e) {
       lastErr = e;
@@ -169,6 +171,21 @@ async function ensureNeutral(page: Page): Promise<void> {
 
 const isSkip = (e: unknown) => e instanceof TradeMismatch || e instanceof ModuleNotEnabled || e instanceof SettingLocked || e instanceof FeatureOff;
 
+/** The build each signed-in page showed (printed once). */
+const BUILDS = new WeakMap<Page, string>();
+
+/** The first line of a failed spec check written as expect(x, 'precondition: ...'), else ''. */
+export function preconditionFailed(testInfo: { status?: string; errors: { message?: string }[] }): string {
+  if (testInfo.status === 'passed' || testInfo.status === 'skipped') return '';
+  for (const e of testInfo.errors || []) {
+    // eslint-disable-next-line no-control-regex
+    const msg = String(e?.message ?? '').replace(/\u001b\[[0-9;]*m/g, '');
+    const m = /(?:^|\n)\s*(?:Error:\s*)?(precondition:[^\n]*)/i.exec(msg);
+    if (m) return m[1].trim().slice(0, 200);
+  }
+  return '';
+}
+
 export const test = base.extend<{ app: App }, { mb: Session }>({
   mb: [async ({ browser }, use) => {
     const s = await signedInSession(browser);
@@ -189,6 +206,14 @@ export const test = base.extend<{ app: App }, { mb: Session }>({
     if (!(await appReady(page, 4000))) await goto(page, '/dashboard', false).catch(() => undefined);
     page.setDefaultTimeout(settings.TIMEOUT);
     const app = new App(page, testInfo);
+    // the build and server of every result (1-Jan-2027): a test that passes on one build and fails on another can
+    // then be told apart from a broken test. Printed once per signed-in browser, attached to every test.
+    const build = BUILDS.get(page) || (await appBuild(page));
+    if (build && !BUILDS.has(page)) {
+      BUILDS.set(page, build);
+      console.log(`  [env] MargBooks build ${build} on ${new URL(page.url()).host}`);
+    }
+    if (build) testInfo.annotations.push({ type: 'build', description: build });
 
     await use(app);
 
@@ -211,6 +236,13 @@ export const test = base.extend<{ app: App }, { mb: Session }>({
     await testInfo.attach('mb-step-log.txt', { body: app.log.join('\n'), contentType: 'text/plain' }).catch(() => undefined);
     if (left.length) console.log(`  SETTINGS NOT PUT BACK: ${left.map(([l, v]) => `${l} = ${v}`).join('; ')}`);
     else if (back.length) console.log(`  all ${back.length} changed setting(s) put back`);
+    // a spec's own check whose message starts with 'precondition:' failed: the company lacks what the test needs
+    // (FE_IT_008 on pre: no default invoice template) - BLOCKED (data), not a failure of the app or the test
+    const pre = preconditionFailed(testInfo);
+    if (pre) {
+      testInfo.annotations.push({ type: 'blocked', description: `data: ${pre}` });
+      console.log(`  BLOCKED (data): ${pre}`);
+    }
     const failure = app.pendingFailure;
     if (failure && !app.raised) {
       if (isSkip(failure)) testInfo.skip(true, errText(failure));

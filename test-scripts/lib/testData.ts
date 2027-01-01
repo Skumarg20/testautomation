@@ -22,7 +22,7 @@ async function home(app: App): Promise<void> {
 
 /** Item `item` in the Item List; created (Unit PCS, the first HSN, a GST tax category, Company Others, no opening
  *  stock) when it is not there. Returns true when it was created now. */
-export async function ensureItem(app: App, item: string, company = 'Others', rates: { mrp?: number; rateA?: number } = {}): Promise<boolean> {
+export async function ensureItem(app: App, item: string, company = 'Others', rates: { mrp?: number; rateA?: number; tax?: false } = {}): Promise<boolean> {
   if (app.pendingFailure) return false;
   await home(app);
   await app.press('Alt+i', { note: 'Item List' });
@@ -39,6 +39,13 @@ export async function ensureItem(app: App, item: string, company = 'Others', rat
   await app.press('F2', { note: 'Create Item' });
   await app.waitText('Create Item');
   await app.sleep(3);
+  // Live 1-Jan-2027 (pre, data setup of QA_Item_GST5 in QA GST Chemist): F2 left the Item List as it was (#txtProduct
+  // never came): the list's own 'Create/F2' button is clicked then. Nothing is done when the form is open.
+  if (!(await app.page.locator('#txtProduct').first().isVisible().catch(() => false))) {
+    await app.click('xpath=//button[contains(normalize-space(.),"Create")][not(ancestor::ngb-modal-window)] >> visible=true',
+      { optional: true, note: "Create Item form not open after F2: the list's 'Create/F2' button" });
+    await app.sleep(3);
+  }
   // Item Code shown (setting Item Code Required) and empty: give it the name
   const code = app.page.locator('#txtItemCode');
   if ((await code.isVisible().catch(() => false)) && !(await code.inputValue().catch(() => ''))) {
@@ -80,6 +87,23 @@ export async function ensureItem(app: App, item: string, company = 'Others', rat
   await app.click('#btnNo', { insideModal: true, note: 'No opening stock' });
   await app.sleep(3);
   await home(app);
+  // A catalogue item (lib/qa_data.json) gets the catalogue's Tax Category: the form above takes the first one of the
+  // list. Live 1-Jan-2027 (pre, QA GST Chemist): FE_CR_019 made QA_Item_GST5 here with 'GST Sale - 12%', and
+  // TC_PUR_080 then billed 12% on it. Only for an item made now; an item that was there is never changed here.
+  if (rates.tax !== false) {
+    const { catalogue } = await import('./qaData');
+    const tax = catalogue().items?.[item]?.tax;
+    if (tax) {
+      try {
+        await ensureItemTax(app, item, tax);
+      } catch (e) {
+        if (await app.page.locator('#taxxCategory').count().catch(() => 0)) throw e;
+        await app.note(`TEST DATA: ${item}: this company has no Tax Category box (no GST): the item is kept without one`);
+        await app.press('Escape', { optional: true });
+        await home(app);
+      }
+    }
+  }
   return true;
 }
 

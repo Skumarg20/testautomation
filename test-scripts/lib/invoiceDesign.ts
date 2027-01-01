@@ -289,8 +289,38 @@ export async function saveSaleBill(app: App, party: string, ledger?: LedgerData,
   await app.sleep(2);
   await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true, note: 'Loss alert (below cost): Yes' });
   if (opts.billDiscount) await app.setBillDiscount(opts.billDiscount);
+  await doctorIfRequired(app);
   await app.pressUntil('F10', 'This is the total amount you need to collect');
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
+}
+
+/**
+ * Doctor Name of the open chemist bill, only when the app marks it required and it is empty. On pre (1-Jan-2027,
+ * FE_IT_003/008) QA GST Chemist's 'Sample Patient' has no doctor, the box showed the red mark and F10 never saved; on
+ * production the patient brings the doctor, or the box is not required, and nothing is done. Takes 'Sample Doctor'
+ * (the QA doctor TC_CACC_062 uses) from the Doctor List, else the list's first doctor.
+ */
+export async function doctorIfRequired(app: App): Promise<void> {
+  const box = app.page.locator('[formcontrolname="DoctorName"]:visible').last();
+  if (!(await box.isVisible().catch(() => false))) return;
+  if ((await box.inputValue().catch(() => '')).trim()) return;
+  if (!/\bng-invalid\b/.test(String(await box.getAttribute('class').catch(() => '')))) return;
+  await app.note('Doctor Name is required and empty: taking a doctor from the Doctor List');
+  await box.click({ timeout: 5000 }).catch(() => undefined);
+  await app.page.keyboard.press('Space').catch(() => undefined);
+  await app.waitText('Doctor List');
+  await app.sleep(2);
+  const M = 'xpath=(//ngb-modal-window)[last()]';
+  const named = app.page.locator(`${M}//div[@role="row"][.//div[normalize-space()="Sample Doctor"]]`).first();
+  const first = app.page.locator(`${M}//div[@role="row"][@row-index="0"]`).first();
+  if (await named.isVisible().catch(() => false)) await named.click();
+  else if (await first.isVisible().catch(() => false)) await first.click();
+  else throw new Error('precondition: a doctor in the Doctor List (QA GST Chemist needs Doctor Name on its bills)');
+  await app.press('Enter', { note: 'Take the doctor' });
+  await app.sleep(2);
+  // the focus then goes on and 'Select Item' can open; F10 does nothing inside it (FE_OS_065, 22-Dec-2026)
+  await app.click('xpath=//ngb-modal-window[.//*[normalize-space()="Select Item"]]//*[normalize-space()="×"]', { optional: true, insideModal: true, note: 'Close Select Item (opened after the doctor)' });
+  await app.note(`Doctor Name: ${(await box.inputValue().catch(() => '')).trim() || '(still empty)'}`);
 }
 
 /** Leave the sale bill window for the dashboard (the closing steps of TC_038). */

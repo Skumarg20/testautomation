@@ -249,6 +249,33 @@ def _first_error(report: dict) -> tuple[str, int]:
     return "", 0
 
 
+def spec_outcome(report: dict) -> tuple[str, str]:
+    """What the framework itself said about the test in a Playwright JSON report (1-Jan-2027): ("blocked", why) when it
+    marked it BLOCKED (annotation "blocked": the company could not be set up / lacks setup data - lib/app.ts,
+    lib/fixtures.ts), ("skipped", why) when the test was skipped (another trade, module off...), else ("", "").
+    Playwright's exit code alone says 0 for a skipped test and 1 for a blocked one."""
+    def walk(suites):
+        for s in suites or []:
+            for sp in s.get("specs") or []:
+                for t in sp.get("tests") or []:
+                    results = t.get("results") or []
+                    notes = list(t.get("annotations") or [])
+                    for r in results:
+                        notes += list(r.get("annotations") or [])
+                    blocked = next((a for a in notes if a.get("type") == "blocked"), None)
+                    last = (results[-1].get("status") if results else "") or ""
+                    if blocked and last != "passed":
+                        return "blocked", _ANSI.sub("", str(blocked.get("description") or ""))
+                    if last == "skipped" or (not results and t.get("expectedStatus") == "skipped"):
+                        skip = next((a for a in notes if a.get("type") == "skip"), None)
+                        return "skipped", _ANSI.sub("", str((skip or {}).get("description") or ""))
+            got = walk(s.get("suites"))
+            if got:
+                return got
+        return None
+    return walk((report or {}).get("suites")) or ("", "")
+
+
 def _plain(msg: str) -> str:
     """The Playwright error without its call log (kept short for the QA; the full one stays in the log)."""
     msg = msg.strip()
@@ -378,9 +405,22 @@ def _play_spec(case: dict, ci: int, out: Path, opts: dict, on_step, on_log, owne
         on_step(ci, 0, "bad", secs, None)
         return {"outcome": "failed", "error": "Stopped.", "failed_step": 0, "shots": shots, "seconds": secs,
                 "stopped": True}
+    kind, why = spec_outcome(r["report"])
+    if kind == "skipped" and r["code"] == 0:
+        on_step(ci, 0, "skip", secs, None)
+        return {"outcome": "skipped", "error": why or "The test skipped itself (not for this company or login).",
+                "failed_step": -1, "shots": shots, "seconds": secs}
     if r["code"] == 0:
         on_step(ci, 0, "ok", secs, None)
         return {"outcome": "passed", "error": "", "failed_step": -1, "shots": shots, "seconds": secs}
+    if kind == "blocked":
+        # the framework could not set the company up for the test (a setting that does not save, test data or setup
+        # data missing, the server not answering): not an app failure and nothing in the script to fix
+        on_step(ci, 0, "bad", secs, None)
+        data = why.lower().startswith("data:")
+        return {"outcome": "blocked", "seconds": secs, "shots": shots, "failed_step": 0,
+                "error": ("Blocked - setup data missing (not an app failure): " if data
+                          else "Blocked - environment (not an app failure): ") + (why[5:].strip() if data else why)[:900]}
     msg, line = _first_error(r["report"])
     if not msg:
         msg = "\n".join(r["log"][-12:]) or f"The script ended with exit code {r['code']}."

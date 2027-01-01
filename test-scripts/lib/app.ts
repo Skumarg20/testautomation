@@ -35,6 +35,13 @@ import * as testEnv from './testEnv';
 import * as journal from './undoJournal';
 import { TransactionForm, pyFloat } from './transactionForm';
 import { login } from './auth';
+import { LIST_WINDOW, manualEntryAlreadyTaken, purchaseChooserShown, slowBannerShown, takeManualEntry } from './overlays';
+import { isLoginPage } from './envHosts';
+
+/** $MB_STEP_CLOCK=1 (the pool runner sets it): each step line also carries the clock time, so a late window can be
+ *  placed in time (FE_CR_018: durations alone could not tell when the party list came). Off: lines as before. */
+const STEP_CLOCK = process.env.MB_STEP_CLOCK === '1';
+const clock = () => (STEP_CLOCK ? ` @${new Date().toTimeString().slice(0, 8)}` : '');
 
 /** The options every step method takes as its LAST argument (API.md). */
 export interface StepOpts {
@@ -240,7 +247,7 @@ export class App {
     if (!READ_ONLY.has(action)) cr.forgetRows();
     const page = this.page;
     const t0 = Date.now();
-    const took = () => ` (${((Date.now() - t0) / 1000).toFixed(1)}s)`;   // every step's time: where a test's minutes go
+    const took = () => ` (${((Date.now() - t0) / 1000).toFixed(1)}s)${clock()}`;   // every step's time: where a test's minutes go
     try {
       if (settings.ALLOW_DESTRUCTIVE && WRITE_ACTIONS.has(action) && !(await this.beforeCompany(action))) {
         await qa.requireTestCompany(page, `run '${action}'`);
@@ -305,7 +312,13 @@ export class App {
         err.missing = gone.split(',').map((s) => s.trim()).filter(Boolean);
         throw withCause(err, e);
       }
-      this.say(`  [${i}] FAIL ${desc} -> ${errText(e).split('\n')[0]}`);
+      this.say(`  [${i}] FAIL ${desc}${took()} -> ${errText(e).split('\n')[0]}`);
+      if (await slowBannerShown(page)) {
+        // only noted: the failure stays a failure (TC_UTIL_013/046 show this banner on purpose); the report and the
+        // runners use the note to tell a slow server from a broken test
+        this.say("      NOTE: MargBooks shows 'Slow internet connection' (the server or the network was slow at this step)");
+        this.testInfo.annotations.push({ type: 'degraded', description: `slow-connection banner at step ${i}` });
+      }
       await bp.screenshot(page, this.outDir, `fail_step_${i}_${Math.floor(Date.now() / 1000)}`);
       throw withCause(new StepFailed(`Step ${i} failed: ${desc}\n${errText(e)}`), e);
     }
@@ -315,8 +328,7 @@ export class App {
   private async beforeCompany(action: string): Promise<boolean> {
     if (!['click', 'click_text', 'fill', 'press'].includes(action)) return false;
     const bare = this.page.url().split('?')[0].split('#')[0];
-    if (bare.startsWith(settings.LOGIN_URL) || /^https:\/\/(?:[\w-]+\.)*margbooks\.com\/login\/?$/.test(bare)
-        || /^https:\/\/accounts\.margbooks\.com\//.test(bare)) return true;
+    if (isLoginPage(bare)) return true;              // the environment's login page, any of its hosts (lib/envHosts.ts)
     try {
       const onOrg = this.page.url().toLowerCase().includes('user-company')
         || /organisation list|organisation name/i.test(await this.page.innerText('body'));
@@ -403,6 +415,11 @@ export class App {
       } else if (MENU_COVER.test(msg) && MENU_HINT.test(msg)) {
         await this.mouseOffMenu();
         this.say('      side menu covered the screen: moved the mouse away and tried again');
+        out = await this.dispatchOnce(action, target, value, st);
+      } else if (MENU_COVER.test(msg) && /<ngb-modal-window/.test(msg) && /^(click|dblclick|fill)$/.test(action) && !st.insideModal
+          && !String(target ?? '').includes('ngb-modal-window') && (await this.closeListWindow())) {
+        // 1-Jan-2027 (FE_CR_018 on pre): a list window ('Select Party' ...) opened late, over the element the step
+        // clicks; a user closes it and clicks again. Only pick-from-a-list windows are closed (overlays.LIST_WINDOW).
         out = await this.dispatchOnce(action, target, value, st);
       } else if (ERR_MISSING.test(msg) && doc && (await this.widenListPeriod(doc[1]))) {
         this.say('      the record is from an earlier day: list period widened to the whole financial year, trying again');
@@ -577,6 +594,10 @@ export class App {
             if (!visible.length) await safeWait(page, 400);
           }
         }
+        if (!visible.length && v.trim() === 'Start Manual Entry' && !(await purchaseChooserShown(page)) && manualEntryAlreadyTaken(page)) {
+          this.say("      NOTE: 'Start Manual Entry' was already taken: the chooser came before the party list this time");
+          return;
+        }
         if (!visible.length) throw new StepFailed(`Nothing visible with text ${JSON.stringify(v)}`);
         const el = visible[st.nth ?? 0];
         if (!el) throw new StepFailed(`Only ${visible.length} visible with text ${JSON.stringify(v)} (nth ${st.nth})`);
@@ -717,6 +738,14 @@ export class App {
       }
       case 'assert_text': {
         if (await bp.pageHasText(page, v)) return;
+        // A save's toast can come a moment after the alert it opens: on pre (1-Jan-2027, TC_MSTR_015) 'Do you want to
+        // add item Opening' showed 0.3 s after F10 and the 'Record saved successfully' toast was not up yet. Look again
+        // for a short time before failing: a passing check is unchanged, a failing one costs this much more.
+        const grace = Number(process.env.MB_ASSERT_TEXT_GRACE_MS ?? 3000);
+        for (const end = Date.now() + grace; Date.now() < end;) {
+          await sleepMs(250);
+          if (await bp.pageHasText(page, v)) return;
+        }
         const shown = await appMessages(page);
         const same = (x: string) => String(x).replace(/\s+/g, ' ').replace(/[\s.!]+$/, '').trim().toLowerCase();
         if (same(v) && shown.some((x) => same(x) === same(v) || same(x).includes(same(v)))) {
@@ -1133,6 +1162,16 @@ export class App {
     }
   }
 
+  /** A pick-from-a-list window (Select Party ...) covers the page: close it (its X, verified) - dispatch's retry. */
+  private async closeListWindow(): Promise<boolean> {
+    const m = await readModal(this.page);
+    if (!m || !LIST_WINDOW.test(m.text)) return false;
+    const name = m.text.trim().split('\n')[0].slice(0, 40);
+    if (!(await forceCloseModal(this.page, true))) return false;
+    this.say(`      the '${name}' window opened over the element (late): closed it and tried again`);
+    return true;
+  }
+
   /**
    * The 'MargBooks App' promo card (QR code, 'Scan & Install the App Instantly', Google Play / App Store) that a new
    * company shows on the dashboard (21-Dec-2026, login 2, new QA GST Billing General: a side-menu click timed out with
@@ -1183,9 +1222,17 @@ export class App {
       await safeWait(page, 1200);
       this.say('      NOTE: first-run window "Set Transaction Preferences" closed with Close (no preference changed)');
     };
-    for (let waited = 0; waited < 5000; waited += 250) {
+    let limit = 5000;
+    for (let waited = 0; waited < limit; waited += 250) {
       await prefs().catch(() => undefined);
       if (await listShown()) return;
+      // 31-Dec-2026 (TC_PUR_054 on pre, newer build): Alt+P showed the purchase-bill chooser BEFORE the party list.
+      // The test waits for the party list, so it enters the bill by hand: 'Start Manual Entry', then the wait goes on.
+      // (Production shows the chooser after the party; nothing happens here then.) lib/overlays.ts
+      if (await takeManualEntry(page)) {
+        this.say("      NOTE: the purchase-bill chooser came before the party list (newer build): 'Start Manual Entry' taken");
+        limit = waited + 5000;
+      }
       await safeWait(page, 250);
     }
     try {

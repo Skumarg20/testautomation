@@ -16,6 +16,7 @@
 import { expect } from '@playwright/test';
 import type { App } from './app';
 import * as os from './outstandingSteps';
+import { GST_SUMMARY_SAVE, enterOnBillValue } from './purchaseSteps';
 
 const MODAL = 'ngb-modal-window';
 const wait = (app: App, ms: number) => app.page.waitForTimeout(ms);
@@ -299,11 +300,28 @@ export async function purchaseSave(app: App, cash?: number, updated = false): Pr
   // Live 14-Dec-2026 (FE_OS_041): a purchase save takes up to 3 F10s (Bill Discount -> Bill Value -> save); the page itself
   // has the words 'Mode Of Payment', so F10 is pressed until a window opens or the bill is saved.
   const toasts = os.watchToasts(app);
-  for (let i = 0; i < 3; i++) {
+  // Live 1-Jan-2027 (pre, FE_OS_041 with QA_Supplier_Reg): a 'GST Summary' window can come first; its own Save goes on
+  // with the save (the window purchaseSteps.savePurchaseBill already takes). Only acted on when that window is open.
+  for (let i = 0, gst = 0; i < 3;) {
+    if (gst < 2 && await app.page.locator('ngb-modal-window', { hasText: 'GST Summary' }).count()) {
+      gst++;
+      await app.click(GST_SUMMARY_SAVE, { insideModal: true, note: 'GST Summary: Save' });
+      await app.sleep(2.5);
+      await enterOnBillValue(app);
+      await app.sleep(1.5);
+      continue;
+    }
     if (await app.page.locator('ngb-modal-window').count()) break;
     if (/Purchase Bill (saved|Updated) successfully/i.test(await toasts())) break;
     await app.press('F10', { note: i ? 'F10 again (Bill Discount / Bill Value)' : 'F10 Save' });
+    i++;
     await app.sleep(2.5);
+  }
+  if (await app.page.locator('ngb-modal-window', { hasText: 'GST Summary' }).count()) {
+    await app.click(GST_SUMMARY_SAVE, { insideModal: true, note: 'GST Summary: Save (after the last F10)' });
+    await app.sleep(2.5);
+    await enterOnBillValue(app);
+    await app.sleep(1.5);
   }
   if (/Mode Of Payment/i.test(await windowsText(app))) {
     if (cash !== undefined) await mopCash(app, cash);

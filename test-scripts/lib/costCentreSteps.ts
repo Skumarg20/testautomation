@@ -28,6 +28,7 @@ import { expect } from '@playwright/test';
 import type { BrowserContext } from '@playwright/test';
 import type { App } from './app';
 import * as os from './outstandingSteps';
+import { gatewayBase, isGatewayCall } from './envHosts';
 import * as om from './outstandingMoreSteps';
 
 export const MODAL = 'ngb-modal-window';
@@ -147,14 +148,14 @@ export function watchApi(app: App): void {
   ctx.on('request', (req) => {
     try {
       if (!['xhr', 'fetch'].includes(req.resourceType())) return;
-      const m = /^(https:\/\/gateway\d*\.margbooks\.com\/v[\d.]+)\//i.exec(req.url());
-      if (!m) return;
+      const base = gatewayBase(req.url());             // the environment's own gateway (lib/envHosts.ts)
+      if (!base) return;
       const h = req.headers();
       if (!('complinkid' in h) || !('authorization' in h)) return;
       const keep: Record<string, string> = {};
       for (const [k, v] of Object.entries(h)) if (!SKIP.has(k.toLowerCase()) && !k.startsWith(':')) keep[k] = v;
       HDR.set(ctx, keep);
-      GW.set(ctx, m[1]);
+      GW.set(ctx, base);
     } catch { /* ignore */ }
   });
 }
@@ -833,7 +834,7 @@ export async function savePayment(app: App): Promise<Saved> {
   let linkid = 0;
   const onResp = async (r: import('@playwright/test').Response) => {
     try {
-      if (r.request().method() !== 'POST' || !/gateway\d*\.margbooks\.com\/.*voucher/i.test(r.url())) return;
+      if (r.request().method() !== 'POST' || !isGatewayCall(r.url()) || !/voucher/i.test(new URL(r.url()).pathname)) return;
       const j = JSON.parse(await r.text()) as { status?: { recguid?: string; status?: string } };
       if (String(j?.status?.status) === '1' && Number(j?.status?.recguid) > 0) linkid = Number(j.status!.recguid);
     } catch { /* ignore */ }

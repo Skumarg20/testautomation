@@ -18,6 +18,7 @@ import { LIB_DIR } from './config';
 import { LocatorNotFound } from './errors';
 import { FIELDS_JS, NEAR_LABEL_JS } from './js';
 import { BOOKS6_MENU, MENU_LINKS_JS, type MenuLink, readMenuNumbers, renumberMenu } from './menuNumbers';
+import { DECOYS, decoyIndices } from './overlays';
 
 // ---------------------------------------------------------------- the registry (backend/locators/margbooks.yaml)
 
@@ -132,8 +133,39 @@ export async function toLocator(page: Page, sel: string): Promise<Locator> {
   return page.locator(sel); // css= / text= / // / plain css: Playwright's own engines
 }
 
-/** BasePage._first_visible: with several matches, the first of the first 20 that is visible; else .first(). */
-export async function firstVisible(loc: Locator): Promise<Locator> {
+/** How long a selector that matched only a decoy waits for the screen's own element (FE_OS_010: the Item List box
+ *  came a moment after the Control Room's off-screen box had matched). */
+const DECOY_WAIT_MS = Number(process.env.MB_DECOY_WAIT_MS ?? 5000);
+const DECOY_SAID = new Set<string>();
+
+/**
+ * BasePage._first_visible: with several matches, the first of the first 20 that is visible; else .first().
+ * 1-Jan-2027: a known decoy (lib/overlays.ts DECOYS, e.g. the Control Room's search box left on the page) is passed
+ * over: another visible match is taken, waiting up to 5 s for the screen's own one; only when none comes is the decoy
+ * used, as before. Selectors that match no decoy (nearly all) behave exactly as before.
+ */
+export async function firstVisible(loc: Locator, key = ''): Promise<Locator> {
+  const decoys = await decoyIndices(loc, key);
+  if (decoys.length) {
+    const end = Date.now() + DECOY_WAIT_MS;
+    for (;;) {
+      const skip = await decoyIndices(loc, key);
+      const n = Math.min(await loc.count().catch(() => 0), 20);
+      for (let i = 0; i < n; i++) {
+        if (skip.includes(i)) continue;
+        if (await loc.nth(i).isVisible().catch(() => false)) {
+          if (!DECOY_SAID.has(key)) {
+            DECOY_SAID.add(key);
+            console.log(`  [locator] ${key}: passed over ${DECOYS.map((d) => d.what).join(' / ')}`);
+          }
+          return loc.nth(i);
+        }
+      }
+      if (Date.now() > end) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    console.log(`  [locator] ${key}: only ${DECOYS.map((d) => d.what).join(' / ')} matched after ${Math.round(DECOY_WAIT_MS / 1000)} s: using it`);
+  }
   try {
     const n = await loc.count();
     if (n > 1) {
@@ -166,14 +198,14 @@ export async function find(page: Page, key: string, probeMs = 2500): Promise<Loc
       console.log(`  [locator] ${key} -> [id^=${m[1]}] (its number changed)`);
       return alt.first();
     }
-    return firstVisible(loc);
+    return firstVisible(loc, key);
   }
   const cands = candidates(key);
   if (!cands) {
     if (looksLikeSelector(key)) {
       const loc = await toLocator(page, key);
       await loc.first().waitFor({ state: 'attached', timeout: Math.max(probeMs, 5000) });
-      return firstVisible(loc);
+      return firstVisible(loc, key);
     }
     throw new LocatorNotFound(`'${key}' locators file me nahi hai (and the Playwright port has no self-healing).\n${await describeFields(page)}`);
   }

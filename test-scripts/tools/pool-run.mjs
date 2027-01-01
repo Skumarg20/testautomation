@@ -5,7 +5,7 @@
  *
  *   node tools/pool-run.mjs [--list cases.txt] [TC_ID | tests/x/TC_ID.spec.ts ...]
  *        [--fast] [--logins .auth/logins.json] [--out dir] [--timeout-min 25] [--max-retries-env 2]
- *        [--lock-dir dir] [--dry]
+ *        [--lock-dir dir] [--ready] [--prepare] [--dry]
  *
  * Rules (lessons of the hand-made bash queues, 17/18-Dec-2026):
  *  - one spec per playwright command; a case whose spec is missing is NO SPEC and never runs (an empty path runs
@@ -18,7 +18,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const PW_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,6 +35,8 @@ function parseArgs(argv) {
     const val = () => { const v = argv[++i]; if (v === undefined) throw new Error(`${a} needs a value`); return v; };
     if (a === '--dry') o.dry = true;
     else if (a === '--fast') o.fast = true;   // STUDIO_FAST=1 in every child (lib/fast.ts)
+    else if (a === '--ready') o.ready = true; // readiness check per login before its first case (studio_tools/ready.spec.ts)
+    else if (a === '--prepare') o.prepare = true; // QA data the cases use, created when missing, per login and company, first
     else if (a === '--list') o.items.push(...readList(val()));
     else if (a === '--logins') o.logins = path.resolve(val());
     else if (a === '--out') o.out = path.resolve(val());
@@ -95,6 +97,18 @@ function defaultLogin() {
 
 // ------------------------------------------------------------------ logins
 
+/** A password kept in an environment variable ("passEnv"): this process's own, else the Windows user variable (set once
+ *  with the Environment Variables dialog or setx, which programs started earlier do not see). Never printed. */
+function passFromEnv(name) {
+  if (process.env[name]) return process.env[name];
+  if (process.platform !== 'win32') return '';
+  try {
+    const out = execFileSync('reg', ['query', 'HKCU\\Environment', '/v', name], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const m = /REG_(?:EXPAND_)?SZ[ \t]+(.*)$/m.exec(out);
+    return m ? m[1].replace(/\r$/, '') : '';
+  } catch { return ''; }
+}
+
 function loadLogins(file) {
   let raw;
   try { raw = JSON.parse(fs.readFileSync(file, 'utf-8')); } catch (e) { throw new Error(`cannot read logins file ${file}: ${e.message}`); }
@@ -108,7 +122,9 @@ function loadLogins(file) {
     if (seen.has(name)) throw new Error(`login name ${name} twice`);
     seen.add(name);
     const isDefault = l.default === true || !l.user;
-    if (!isDefault && !l.pass) throw new Error(`login ${name}: "pass" is missing`);
+    // "passEnv": the name of an environment variable that holds the password (kept out of the file)
+    if (!isDefault && !l.pass && l.passEnv) l.pass = passFromEnv(String(l.passEnv));
+    if (!isDefault && !l.pass) throw new Error(`login ${name}: "pass" is missing${l.passEnv ? ` (environment variable ${l.passEnv} is not set)` : ''}`);
     const user = isDefault ? def.user : String(l.user).trim();
     if (!user) throw new Error(`login ${name}: no user (and the repo default login has none)`);
     const url = String(l.url ?? '').trim().replace(/\/+$/, '');
@@ -118,6 +134,10 @@ function loadLogins(file) {
     const skip = Array.isArray(l.skip) ? l.skip.map((x) => String(x).trim()).filter(Boolean) : [];
     let maxParallel = Number(l.maxParallel ?? 1);
     if (maxParallel !== 1) maxParallel = 1; // one MargBooks login = one tab; a second session logs the first out
+    // "timeoutScale" (1-Jan-2027): a slower environment (pre-production) gets longer element waits, e.g. 2 = 40 s
+    // instead of 20 s. Only waits grow; a check that fails still fails. 1 (the default) = as before.
+    const timeoutScale = Number(l.timeoutScale ?? 1);
+    if (!(timeoutScale >= 1 && timeoutScale <= 5)) throw new Error(`login ${name}: "timeoutScale" must be 1-5`);
     return {
       name, user, pass: isDefault ? null : String(l.pass), isDefault, maxParallel,
       appUrl: url || def.appUrl,
@@ -125,6 +145,7 @@ function loadLogins(file) {
       ownUrl: Boolean(url),
       companyMap, companies, skip, signinCompany: String(l.signinCompany ?? '').trim(),
       legacyLock: l.legacyLock ? path.resolve(String(l.legacyLock)) : null,
+      timeoutScale,
     };
   });
 }
@@ -218,6 +239,24 @@ function resolveExpr(expr, file, depth = 0) {
   return null;
 }
 
+/**
+ * The QA records (lib/qa_data.json) a spec's text uses, as whole names, and the setup entries whose `usedBy` pattern it
+ * matches - lib/qaData.ts needed() and backend/ui_studio/testdata.py used_in() do the same.
+ */
+let QA_CAT = null;
+export function neededData(text) {
+  if (!QA_CAT) {
+    try { QA_CAT = JSON.parse(fs.readFileSync(path.join(PW_DIR, 'lib', 'qa_data.json'), 'utf-8')); } catch { QA_CAT = {}; }
+  }
+  const all = [...Object.keys(QA_CAT.items || {}), ...Object.keys(QA_CAT.ledgers || {}), ...(QA_CAT.agencies || [])];
+  const found = new Set(String(text || '').match(/(?<![A-Za-z0-9_])QA_[A-Za-z0-9_]+/g) || []);
+  const got = all.filter((n) => found.has(n));
+  for (const [n, spec] of Object.entries(QA_CAT.config || {})) {
+    try { if (new RegExp(spec.usedBy).test(text)) got.push(n); } catch { /* bad pattern */ }
+  }
+  return got;
+}
+
 /** {companies, unresolved}: the companies a spec opens (useCompany / use_company / switchCompany). */
 function scanCompanies(spec, known) {
   const src = readSrc(spec) ?? '';
@@ -303,6 +342,8 @@ function releaseLegacy(dir) { try { fs.rmdirSync(dir); } catch { /* gone */ } }
 
 const ENV_PATTERNS = [
   { re: /net::ERR_[A-Z_]+/, any: true },
+  // lib/overlays.ts NOT_ANSWERING: the framework saw the server not answering (blank company list, loading screen stuck)
+  { re: /MargBooks is not answering/, any: true },
   { re: /\bLoginBlocked\b|\bWrongAppHost\b/, any: true },
   { re: /Your free trial has expired/i, any: true, expired: true },
   { re: /Your plan has expired/i, any: true, expired: true },
@@ -329,13 +370,25 @@ function analyse(out, exitCode) {
     }
     if (!env && !Object.keys(counts).length && maxStep === 0) env = `no result (exit ${exitCode})`;
   }
+  // BLOCKED (1-Jan-2027): the test could not check the app - the company could not be set up (BLOCKED (environment):
+  // a setting that does not save, test data used up) or lacks setup data (BLOCKED (data): a spec precondition). Not a
+  // failure of the app or of the test, not retried (the same company gives the same answer); shown as its own status.
+  let blocked = '';
+  if (!env && status === 'failed') {
+    const m = /BLOCKED \((environment|data)\)[:\s]+([^\n]*)/.exec(out);
+    if (m) blocked = `BLOCKED (${m[1]}): ${m[2].trim()}`.slice(0, 300);
+  }
   const opened = [...out.matchAll(/\]\s+OK\s+use_company\s+(.+?)\s+\(\d/g)].map((m) => m[1].trim());
-  return { status: env ? 'env' : status, env, expired, firstError, maxStep, opened };
+  const build = (/\[env\] MargBooks build (\S+)/.exec(out) || [])[1] || '';
+  const degraded = /NOTE: MargBooks shows 'Slow internet connection'|Alt\+H did not reach the Dashboard \(the app shows 'Slow/.test(out);
+  return { status: env ? 'env' : blocked ? 'blocked' : status, env, expired, firstError: blocked || firstError, maxStep, opened, build, degraded };
 }
 
 function firstErrorLine(out) {
   const lines = out.split(/\r?\n/);
   const start = lines.findIndex((l) => /^\s+1\) /.test(l));
+  // no failure block (a passed test): nothing - the step log's "NOTE: ..." lines are not errors (1-Jan-2027)
+  if (start < 0 && /^\s+\d+ passed\b/m.test(out) && !/^\s+\d+ (failed|interrupted)\b/m.test(out)) return '';
   for (const l of lines.slice(start >= 0 ? start + 1 : 0)) {
     const t = l.trim();
     if (/^(Error|TimeoutError|\w+Error\b|\w+: |Test timeout|expect\(|Timed out|net::)/.test(t) && !/^attachment/.test(t)) return t.slice(0, 300);
@@ -450,6 +503,9 @@ async function main() {
     else { record({ login: null, tc: c.tc, status: 'nospec', duration_s: 0, run_dir: null, error: 'NO SPEC: no tests/*/' + c.tc + '.spec.ts' }); log(`${c.tc} NO SPEC`); }
   }
   const running = new Set();
+  const readiness = new Map();                 // login name -> ready.json of its readiness check (--ready)
+  const prepared = new Set();                  // logins whose QA data was checked (--prepare)
+  const prepLines = [];                        // their one-line answers, for the summary
 
   /** Cases nobody can run any more (after trial/plan expiry marks): recorded once. */
   const dropOrphans = () => {
@@ -508,6 +564,59 @@ async function main() {
         await sleep(60000); continue;
       }
 
+      // 2b) --ready: is this server there and answering? Once per login, before its first case (1-Jan-2027)
+      if (o.ready && !readiness.has(login.name)) {
+        const rd = path.join(out, safe(login.name), '_ready');
+        fs.mkdirSync(rd, { recursive: true });
+        let r = null;
+        for (let k = 1; k <= 2 && !(r && r.status !== 'BLOCKED'); k++) {
+          if (k > 1) { wlog('readiness: BLOCKED, one more check in 1 min'); await sleep(60000); }
+          const code = await runChild(login, { tc: '_ready', rel: null }, login.companies || [], rd, 10, 'studio_tools/ready.spec.ts').catch(() => -1);
+          try { r = JSON.parse(fs.readFileSync(path.join(rd, 'ready.json'), 'utf-8')); } catch {
+            let first = '';
+            try { first = firstErrorLine(fs.readFileSync(path.join(rd, 'out.txt'), 'utf-8')); } catch { /* none */ }
+            r = { status: 'BLOCKED', reasons: [first || `the readiness check ended with exit ${code} and wrote no answer (no sign-in?)`] };
+          }
+        }
+        readiness.set(login.name, r);
+        fs.appendFileSync(resultsFile, JSON.stringify({ login: login.name, tc: '_ready', status: `ready-${String(r.status).toLowerCase()}`, host, build: r.build || undefined, error: (r.reasons || []).join('; '), counted: false }) + '\n');
+        wlog(`readiness: ${r.status} on ${host}${r.build ? ` (build ${r.build})` : ''}${(r.reasons || []).length ? ' - ' + r.reasons.join('; ') : ''}`);
+        if (r.status === 'BLOCKED') { releaseLogin(); wlog('readiness BLOCKED: no case starts on this login'); return; }
+      }
+
+      // 2c) --prepare: the QA records (qa_data.json) this login's cases use, checked and created when missing, company by
+      // company, before its first case - what the Studio does before a run (backend/ui_studio/testdata.py), so a fresh
+      // environment gets its setup data instead of failing on it (1-Jan-2027). Records only, nothing is deleted.
+      if (o.prepare && !prepared.has(login.name)) {
+        prepared.add(login.name);
+        const byCompany = new Map();
+        for (const c of pending) {
+          const e = eligible(login, c, expired);
+          if (!e.ok || !c.spec || !e.actual[0]) continue;
+          const names = neededData(readSrc(c.spec));
+          if (!names.length) continue;
+          if (!byCompany.has(e.actual[0])) byCompany.set(e.actual[0], new Set());
+          names.forEach((n) => byCompany.get(e.actual[0]).add(n));
+        }
+        for (const [company, set] of byCompany) {
+          const names = [...set].sort();
+          const pd = path.join(out, safe(login.name), `_prepare_${safe(company)}`);
+          fs.mkdirSync(pd, { recursive: true });
+          wlog(`setup data: ${company}: ${names.join(', ')}`);
+          const code = await runChild(login, { tc: '_prepare', rel: null }, [company], pd, 60, 'studio_tools/prepareData.spec.ts',
+            { STUDIO_DATA_COMPANY: company, STUDIO_DATA_NAMES: names.join(',') }).catch(() => -1);
+          let r = null;
+          try { r = JSON.parse(fs.readFileSync(path.join(pd, 'data.json'), 'utf-8')); } catch { r = null; }
+          const failed = r ? Object.entries(r.failed || {}) : [];
+          const line = r ? `${(r.have || []).length} there, ${(r.created || []).length} created${(r.created || []).length ? ' (' + r.created.join(', ') + ')' : ''}`
+            + (failed.length ? `, could not create: ${failed.map(([n, why]) => `${n} (${String(why).slice(0, 80)})`).join('; ')}` : '')
+            : `no answer (exit ${code})`;
+          fs.appendFileSync(resultsFile, JSON.stringify({ login: login.name, tc: '_prepare', status: code === 0 ? 'prepared' : 'prepare-failed', host, companies: [company], error: line, created: r?.created || [], counted: false }) + '\n');
+          wlog(`setup data: ${company}: ${line}`);
+          prepLines.push(`setup data on ${login.name}, ${company}: ${line}`);
+        }
+      }
+
       // 3) a case whose (mapped) companies are free
       let pick = null; let taken = [];
       for (const c of pending) {
@@ -560,23 +669,33 @@ async function main() {
         c.envTries++;
         const retry = c.envTries <= o.maxRetriesEnv;
         wlog(`${c.tc} ENV (${a.env}) after ${dur}s, step ${a.maxStep}; ${retry ? `retry ${c.envTries}/${o.maxRetriesEnv}` : 'no retries left'}`);
-        fs.appendFileSync(resultsFile, JSON.stringify({ login: login.name, tc: c.tc, status: 'env-attempt', duration_s: dur, run_dir: runDir, error: a.env, counted: false }) + '\n');
+        fs.appendFileSync(resultsFile, JSON.stringify({ login: login.name, tc: c.tc, status: 'env-attempt', duration_s: dur, run_dir: runDir, error: a.env, counted: false, build: a.build || undefined }) + '\n');
         if (retry) pending.unshift(c);
         else record({ login: login.name, tc: c.tc, status: 'env', duration_s: dur, run_dir: runDir, error: a.firstError || a.env });
         dropOrphans();
         if (!a.expired) await sleep(30000); // let the network / login settle before this login's next case
         continue;
       }
-      record({ login: login.name, tc: c.tc, status: a.status, duration_s: dur, run_dir: runDir, error: a.firstError, companies: actual });
+      // quarantine.txt (1-Jan-2027): a known, reported failure still runs, but is shown as 'quarantined', not 'failed'
+      const q = a.status === 'failed' ? quarantined(c.tc) : null;
+      if (q) { a.status = 'quarantined'; a.firstError = `QUARANTINED until ${q.until} (${q.reason}): ${a.firstError}`.slice(0, 400); }
+      record({ login: login.name, tc: c.tc, status: a.status, duration_s: dur, run_dir: runDir, error: a.firstError, companies: actual,
+        host: hostOf(login.appUrl), build: a.build || undefined, degraded: a.degraded || undefined });
       wlog(`${c.tc} ${a.status.toUpperCase()} in ${Math.round(dur / 60 * 10) / 10} min${a.firstError ? ' - ' + a.firstError.slice(0, 160) : ''}`);
       await sleep(3000);
     }
   }
 
   await Promise.all(logins.map((l) => worker(l).catch((e) => log(`[${l.name}] worker error: ${e.stack || e}`))));
-  for (const c of pending) record({ login: null, tc: c.tc, status: 'notrun', duration_s: 0, run_dir: null, error: fs.existsSync(stopFile) ? 'STOP' : 'not picked' });
+  const blockedBy = [...readiness.entries()].filter(([, r]) => r.status === 'BLOCKED');
+  for (const c of pending) {
+    if (!fs.existsSync(stopFile) && blockedBy.length) {
+      const [n, r] = blockedBy[0];
+      record({ login: n, tc: c.tc, status: 'blocked', duration_s: 0, run_dir: null, error: `BLOCKED (environment): readiness check on ${n}: ${(r.reasons || []).join('; ')}`.slice(0, 300) });
+    } else record({ login: null, tc: c.tc, status: 'notrun', duration_s: 0, run_dir: null, error: fs.existsSync(stopFile) ? 'STOP' : 'not picked' });
+  }
 
-  const summary = summaryTable(results);
+  const summary = summaryTable(results) + (prepLines.length ? '\n\n' + prepLines.join('\n') : '');
   fs.writeFileSync(path.join(out, 'summary.txt'), summary + '\n');
   log('end\n' + summary);
   console.log(summary);
@@ -584,7 +703,7 @@ async function main() {
 }
 
 let FAST_RUN = false;
-function runChild(login, c, actual, runDir, timeoutMin) {
+function runChild(login, c, actual, runDir, timeoutMin, tool = null, extra = {}) {
   const env = { ...process.env };
   // never inherit another login's credentials / map from the shell that started the pool
   for (const k of ['STUDIO_RUN_CREDS', 'MARGBOOKS_USER', 'MARGBOOKS_PASS', 'COMPANY_MAP', 'STUDIO_RUN_COMPANY', 'STUDIO_RUN_URL', 'STUDIO_RUN_LOGIN_URL']) delete env[k];
@@ -598,12 +717,18 @@ function runChild(login, c, actual, runDir, timeoutMin) {
   }
   const map = Object.entries(login.companyMap).map(([a, b]) => `${a}=${b}`).join(';');
   if (map) env.COMPANY_MAP = map;
-  env.PW_TEST_TIMEOUT_MS = String(Math.round(timeoutMin * 60000));
+  env.PW_TEST_TIMEOUT_MS = String(Math.round(timeoutMin * 60000 * (login.timeoutScale || 1)));
+  if ((login.timeoutScale || 1) !== 1) env.DEFAULT_TIMEOUT_MS = String(Math.round(Number(process.env.DEFAULT_TIMEOUT_MS || 20000) * login.timeoutScale));
   if (FAST_RUN) env.STUDIO_FAST = '1';
+  env.MB_STEP_CLOCK = '1';                      // clock time on each step line (lib/app.ts): when did a window come?
   env.MB_ARTIFACTS = path.join(runDir, 'mb');
   // the spec path is always a real file under tests/ (resolveSpec): never empty, never the whole suite
-  if (!c.rel || !fs.existsSync(path.join(PW_DIR, c.rel))) return Promise.reject(new Error('spec vanished'));
-  const args = [PW_CLI, 'test', c.rel, '--workers=1', '--reporter=list', `--output=${path.join(runDir, 'test-results')}`];
+  if (!tool && (!c.rel || !fs.existsSync(path.join(PW_DIR, c.rel)))) return Promise.reject(new Error('spec vanished'));
+  // a Studio tool (studio_tools/*.spec.ts, e.g. the readiness check): its own config, its answer in runDir
+  if (tool) { env.STUDIO_DIRECT_OUT = runDir; Object.assign(env, extra); }
+  const args = tool
+    ? [PW_CLI, 'test', tool, '-c', 'studio.config.ts', '--workers=1', '--reporter=list']
+    : [PW_CLI, 'test', c.rel, '--workers=1', '--reporter=list', `--output=${path.join(runDir, 'test-results')}`];
   return new Promise((resolve, reject) => {
     const fd = fs.openSync(path.join(runDir, 'out.txt'), 'a');
     fs.writeSync(fd, `pool-run: ${c.tc} on ${login.name} (${login.user}) companies ${actual.join(', ') || '?'}${map ? ' map ' + map : ''}\n`);
@@ -616,6 +741,25 @@ function runChild(login, c, actual, runDir, timeoutMin) {
   });
 }
 
+/**
+ * test-scripts/quarantine.txt: one case per line, "TC_ID  YYYY-MM-DD  reason" (the date the quarantine ends). A case
+ * there still runs; when it fails its status is 'quarantined' (a known failure already reported, e.g. an app bug on one
+ * environment) instead of 'failed'. A pass is still a pass. Past the date the line no longer counts. '#' = comment.
+ */
+export function readQuarantine(file = path.join(PW_DIR, 'quarantine.txt'), today = new Date().toISOString().slice(0, 10)) {
+  const out = new Map();
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf-8'); } catch { return out; }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*$/, '').trim();
+    const m = /^([A-Z][A-Z0-9_]+)\s+(\d{4}-\d{2}-\d{2})\s+(.+)$/.exec(line);
+    if (m && m[2] >= today) out.set(m[1], { until: m[2], reason: m[3].trim() });
+  }
+  return out;
+}
+let QUARANTINE = null;
+const quarantined = (tc) => (QUARANTINE ??= readQuarantine()).get(tc) || null;
+
 function summaryTable(results) {
   const rows = results.map((r) => [r.tc, r.login ?? '-', r.status, r.duration_s ? `${Math.round(r.duration_s / 6) / 10}m` : '-', (r.error ?? '').slice(0, 90)]);
   const head = ['TC', 'login', 'status', 'time', 'first error'];
@@ -626,4 +770,10 @@ function summaryTable(results) {
   return [line(head), line(w.map((n) => '-'.repeat(n))), ...rows.map(line), '', Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')].join('\n');
 }
 
-main().catch((e) => { console.error(`pool-run: ${e.message}`); process.exit(2); });
+// run only when started as a program (the unit tests import analyse / firstErrorLine)
+const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+if (samePath(path.resolve(process.argv[1] || ''), fileURLToPath(import.meta.url))) {
+  main().catch((e) => { console.error(`pool-run: ${e.message}`); process.exit(2); });
+}
+
+export { analyse, firstErrorLine };

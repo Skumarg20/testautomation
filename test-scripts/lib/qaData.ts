@@ -21,7 +21,12 @@ import { LIB_DIR } from './config';
 
 export interface ItemSpec { tax: string; mrp: number; rateA: number; stock: number }
 export interface LedgerSpec { group: string; type?: 'Registered' | 'Unregistered'; state?: string }
-interface Catalogue { items: Record<string, ItemSpec>; ledgers: Record<string, LedgerSpec>; agencies: string[]; states: Record<string, string> }
+/** Setup that is not a record (1-Jan-2027): a company default, found in a script by its `usedBy` pattern. */
+export interface ConfigSpec { what: string; kind: 'default-template'; doc: string; usedBy: string }
+interface Catalogue {
+  items: Record<string, ItemSpec>; ledgers: Record<string, LedgerSpec>; agencies: string[]; states: Record<string, string>;
+  config?: Record<string, ConfigSpec>;
+}
 
 let CAT: Catalogue | null = null;
 export function catalogue(): Catalogue {
@@ -29,24 +34,28 @@ export function catalogue(): Catalogue {
   return CAT;
 }
 
-export function kindOf(name: string): 'item' | 'ledger' | 'agency' | '' {
+export function kindOf(name: string): 'item' | 'ledger' | 'agency' | 'config' | '' {
   const c = catalogue();
   if (c.items[name]) return 'item';
   if (c.ledgers[name]) return 'ledger';
   if (c.agencies.includes(name)) return 'agency';
+  if (c.config?.[name]) return 'config';
   return '';
 }
 
-/** Catalogue names that a script's text uses, as whole names (QA_Item_GST12 is not QA_Item_GST12_x). */
+/** Catalogue names that a script's text uses, as whole names (QA_Item_GST12 is not QA_Item_GST12_x), and the setup
+ *  entries (config) whose `usedBy` pattern the script matches (e.g. it reads the company's default template). */
 export function needed(text: string): string[] {
   const c = catalogue();
   const all = [...Object.keys(c.items), ...Object.keys(c.ledgers), ...c.agencies];
-  return all.filter((n) => new RegExp(`(^|[^A-Za-z0-9_])${n}(?![A-Za-z0-9_])`).test(text));
+  const records = all.filter((n) => new RegExp(`(^|[^A-Za-z0-9_])${n}(?![A-Za-z0-9_])`).test(text));
+  const setup = Object.entries(c.config ?? {}).filter(([, s]) => new RegExp(s.usedBy).test(text)).map(([n]) => n);
+  return [...records, ...setup];
 }
 
-/** Order: suppliers first (the stock purchase needs QA_Supplier_Reg), then the other ledgers, agencies, items. */
+/** Order: setup entries, suppliers (the stock purchase needs QA_Supplier_Reg), the other ledgers, agencies, items. */
 export function ordered(names: string[]): string[] {
-  const rank = (n: string) => (n === 'QA_Supplier_Reg' ? 0 : kindOf(n) === 'ledger' ? 1 : kindOf(n) === 'agency' ? 2 : 3);
+  const rank = (n: string) => (kindOf(n) === 'config' ? -1 : n === 'QA_Supplier_Reg' ? 0 : kindOf(n) === 'ledger' ? 1 : kindOf(n) === 'agency' ? 2 : 3);
   return [...new Set(names)].filter((n) => kindOf(n)).sort((a, b) => rank(a) - rank(b));
 }
 
@@ -274,7 +283,7 @@ async function setTax(app: App, name: string, tax: string): Promise<'same' | 'se
 
 async function createItem(app: App, name: string, s: ItemSpec): Promise<void> {
   const td = await import('./testData');
-  const made = await td.ensureItem(app, name, 'Others', { mrp: s.mrp || undefined, rateA: s.rateA || undefined });
+  const made = await td.ensureItem(app, name, 'Others', { mrp: s.mrp || undefined, rateA: s.rateA || undefined, tax: false });
   if (app.pendingFailure) throw app.pendingFailure;
   await setTax(app, name, s.tax);
   if (made && s.stock > 0) {
@@ -291,8 +300,27 @@ export interface DataResult { have: string[]; created: string[]; failed: Record<
  * plain line per record for the tester. Never throws for one record: its reason goes to `failed`.
  */
 export async function ensureQaData(app: App, names: string[], say: (m: string) => void, onChange?: (r: DataResult) => void): Promise<DataResult> {
-  const want = ordered(names);
+  const all = ordered(names);
   const res: DataResult = { have: [], created: [], failed: {}, unknown: names.filter((n) => !kindOf(n)) };
+  if (!all.length) return res;
+  // setup entries first (1-Jan-2027): each is checked and, when missing, set on its own screen
+  for (const n of all.filter((x) => kindOf(x) === 'config')) {
+    const s = catalogue().config![n];
+    try {
+      const tpl = await import('./invoiceTemplateSteps');
+      const got = await tpl.ensureDefaultTemplate(app, s.doc);
+      if (app.pendingFailure) throw app.pendingFailure;
+      (got === 'there' ? res.have : res.created).push(n);
+      say(got === 'there' ? `${s.what}: already there` : `${s.what}: was missing, set now`);
+    } catch (e) {
+      const why = String((e as Error)?.message ?? e).replace(/\s+/g, ' ').trim().slice(0, 300);
+      res.failed[n] = why;
+      say(`${s.what} could not be set: ${why}`);
+      await recover(app);
+    }
+    onChange?.(res);
+  }
+  const want = all.filter((x) => kindOf(x) !== 'config');
   if (!want.length) return res;
   say(`Checking ${want.length} test data record(s): ${want.join(', ')}`);
   const there = await present(app, want);
