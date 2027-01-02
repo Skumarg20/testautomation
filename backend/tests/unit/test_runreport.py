@@ -114,7 +114,7 @@ def test_mail_goes_to_the_runner_the_reviewers_and_the_copy_list(tmp_path, monke
         accounts.set_mail_settings({"report_cc": "not-an-email"})
     sent = []
     monkeypatch.setattr(mode, "SERVER", True)
-    monkeypatch.setattr(mailer, "send", lambda to, subject, text, cc=None: sent.append((to, subject, text, cc)))
+    monkeypatch.setattr(mailer, "send", lambda to, subject, text, cc=None, attachments=None: sent.append((to, subject, text, cc)))
     runreport.send_mail({"id": "R-abc123", "_owner": {"username": "qa@x.net"}})
     to, subject, text, cc = sent[0]
     assert to == "qa@x.net" and cc == ["priyanka.d@margerp.net", "boss@x.net", "sanjeev.k@margerp.net"]

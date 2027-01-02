@@ -14,15 +14,32 @@ class MailError(RuntimeError):
     pass
 
 
-def send(to: str, subject: str, text: str, cc: list[str] | None = None) -> None:
-    m = accounts.mail_settings(with_password=True)
-    if not (m["host"] and m["sender"]):
-        raise MailError("No mail server is set (Team > Users > Mail).")
+def build_message(sender: str, to: str, subject: str, text: str, cc: list[str] | None = None,
+                  attachments: list[tuple[str, bytes, str]] | None = None) -> EmailMessage:
+    """The mail itself: plain text, and each attachment (filename, bytes, mimetype) as a file of its own (2-Jan-2027:
+    the run's final report goes with the run mail as an HTML file that opens in any browser)."""
     msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = f"MargBooks Test Studio <{m['sender']}>", to, subject
+    msg["From"], msg["To"], msg["Subject"] = f"MargBooks Test Studio <{sender}>", to, subject
     if cc:
         msg["Cc"] = ", ".join(cc)
     msg.set_content(text)
+    for name, data, mime in attachments or []:
+        main, _, sub = str(mime or "application/octet-stream").partition("/")
+        if main == "text":                        # a text file (the HTML report) keeps its UTF-8 text
+            msg.add_attachment(bytes(data).decode("utf-8", "replace"), subtype=sub or "plain", charset="utf-8",
+                               cte="base64", filename=name)
+        else:
+            msg.add_attachment(bytes(data), maintype=main or "application", subtype=sub or "octet-stream",
+                               filename=name)
+    return msg
+
+
+def send(to: str, subject: str, text: str, cc: list[str] | None = None,
+         attachments: list[tuple[str, bytes, str]] | None = None) -> None:
+    m = accounts.mail_settings(with_password=True)
+    if not (m["host"] and m["sender"]):
+        raise MailError("No mail server is set (Team > Users > Mail).")
+    msg = build_message(m["sender"], to, subject, text, cc, attachments)
     ctx = ssl.create_default_context()
     try:
         if m["security"] == "ssl":

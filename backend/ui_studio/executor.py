@@ -2178,7 +2178,16 @@ def _run_thread(rid: str, play=None):
                     if 0 < ob["step"] <= len(job["steps"]):
                         job["steps"][ob["step"] - 1].update(status="skip", why="optional, did not apply: " + ob["why"])
             passed = sum(1 for s in job["steps"] if s["status"] == "ok") if shown["ci"] == ci else (n if res["outcome"] == "passed" else 0)
-            record = _save_run(job, c, res, [dict(s) for s in job["steps"]], passed)
+            steps = [dict(s) for s in job["steps"]]
+            real = _real_steps(res)
+            if real:
+                # a Playwright script's own steps, read from its report after the run (direct._play_spec,
+                # 2-Jan-2027): saved in place of the one "Run the Playwright script" step, and shown on the Run screen
+                steps = real
+                passed = sum(1 for s in real if s["status"] == "ok")
+                if shown["ci"] == ci:
+                    job["steps"] = [dict(s) for s in real]
+            record = _save_run(job, c, res, steps, passed)
             record["settings"] = list(res.get("settings") or [])   # Control Room settings it changed (Run screen)
             records[ci] = record
             job["results"].append(record)
@@ -2411,9 +2420,26 @@ def _groups(cases: list[dict]) -> list[list[int]]:
     return out
 
 
+def _real_steps(res: dict) -> list[dict]:
+    """The steps a player read back from the script after the run (res["steps"], direct._play_spec): each
+    {"text", "status" ok/bad/skip, "secs", "why"?}; [] when it gave none."""
+    out = []
+    for s in res.get("steps") or []:
+        if isinstance(s, dict) and str(s.get("text") or "").strip():
+            st = {"text": str(s["text"]), "status": s.get("status") if s.get("status") in ("ok", "bad", "skip") else "skip",
+                  "secs": s.get("secs")}
+            if s.get("why"):
+                st["why"] = str(s["why"])
+            out.append(st)
+    return out
+
+
 def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> dict:
     import json
     seq = _next_run_seq()
+    real = _real_steps(res)
+    if real:                                  # the script's own steps (direct._play_spec), whoever called this
+        steps, passed = real, sum(1 for s in real if s["status"] == "ok")
     rid = f"R-{seq:04d}"
     result = {"passed": "Pass", "failed": "Fail", "skipped": "Skip", "blocked": "Blocked"}[res["outcome"]]
     fa = res.get("failed_step", -1)
@@ -2453,9 +2479,13 @@ def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> 
                     "dir,ai_fixes,ts,run_by,explain,seconds,timing,company,own_company) VALUES(:id,:test_id,:name,:module,"
                     ":author,:at,:passed,:total,:result,:err,:fail_at,:steps,:dir,:ai_fixes,:ts,:run_by,:explain,:seconds,"
                     ":timing,:company,:own_company)", row)
+    from ui_studio.explain import failed_check
     return {"run_id": rid, "test": c["display_id"], "result": result, "passed": row["passed"], "total": row["total"],
             "err": row["err"], "failAt": row["fail_at"], "explain": summary, "timing": res.get("timing") or {},
-            "company": row["company"]}
+            "company": row["company"],
+            # the failed check in plain words, above the technical message on the Run screen (2-Jan-2027)
+            "check": failed_check(row["err"]) if result != "Pass" else "",
+            "step": steps[fa].get("text", "") if result != "Pass" and 0 <= fa < len(steps) else ""}
 
 
 def ran_in(c: dict) -> tuple[str, bool]:
