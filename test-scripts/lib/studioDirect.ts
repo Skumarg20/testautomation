@@ -10,7 +10,8 @@
  * Nothing else: no extra waits, no extra clicks, no other party or item than the script's own.
  *
  * Fixture `page`: the signed-in page of lib/fixtures.ts (one login per run), with the test's company open
- * (STUDIO_COMPANY). Only a QA test company is used: the script saves data.
+ * (STUDIO_COMPANY, and its branch code STUDIO_BRANCH_CODE when the script has one: two companies may share a name,
+ * 2-Jan-2027). Only a QA test company is used: the script saves data.
  * Events for the Studio go to STUDIO_DIRECT_OUT/events.jsonl (one JSON a line): step, shot, ready, end.
  */
 import * as fs from 'node:fs';
@@ -66,9 +67,10 @@ export const test = base.extend<{ page: Page }>({
     cur = app;
     const page = app.page;
     const co = String(process.env.STUDIO_COMPANY || '').trim();
+    const code = String(process.env.STUDIO_BRANCH_CODE || '').trim();
     if (co) {
-      emit({ ev: 'log', m: `Opening ${co}` });
-      await qa.switchCompany(page, co);
+      emit({ ev: 'log', m: `Opening ${co}${code ? ` (branch code ${code})` : ''}` });
+      await qa.switchCompany(page, co, false, code);
     }
     const open = await qa.current(page);
     if (!qa.isTestCompany(open)) {
