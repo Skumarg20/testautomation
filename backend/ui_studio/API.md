@@ -35,7 +35,9 @@ runs them, and Save writes BOTH `test-cases/saved/<id>.yaml` and `<tests dir>/<m
 ### Settings
 - `GET /api/settings` -> `{url,login_url,user,has_password,company,trade_mode,trade_options:[...],
    bulk:{party,item,batch,qty,shot}, codegen_cmd, out_dir, ai_mode, token_limit, fix_attempts, allow_writes, test_company:bool}`  (never the password)
-- `POST /api/settings` same fields (+`password` only when changed) -> `{ok:true}`
+- `POST /api/settings` same fields (+`password` only when changed) -> `{ok:true}`. Server mode, a QA (not an admin):
+  only `bulk, codegen_cmd, out_dir, ai_mode, token_limit, fix_attempts` are saved; a changed `url, company, trade_mode,
+  allow_writes, test_company`, `user` or `password` is 403 (the same values as stored are accepted and ignored)
 - `POST /api/settings/test-login` -> `{ok:bool, message}` (runs `framework.auth` as a subprocess, 60 s)
 
 ### Memory ("Learn the app")

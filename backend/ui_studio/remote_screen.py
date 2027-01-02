@@ -25,9 +25,18 @@ from pathlib import Path
 W, H = 1880, 940                     # the screen; the browser gets the left part, the Inspector the right
 INSPECTOR_W = 520
 MAX_SCREENS = int(os.environ.get("STUDIO_MAX_RECORDINGS", "3") or 3)
-MAX_RUN_SCREENS = int(os.environ.get("STUDIO_MAX_RUN_SCREENS", "3") or 3)
+
+
+def _max_run_screens(env=os.environ) -> int:
+    """Every run gets a live screen (2-Jan-2027): without STUDIO_MAX_RUN_SCREENS the limit follows STUDIO_MAX_BROWSERS
+    (the runs that can go at once), so raising the browsers (3 -> 6 -> 10) raises the run screens with them."""
+    return int(env.get("STUDIO_MAX_RUN_SCREENS") or env.get("STUDIO_MAX_BROWSERS") or 3)
+
+
+MAX_RUN_SCREENS = _max_run_screens()
 RUN_W, RUN_H = 1440, 1000            # a run's screen: the maximized browser shows a page about 1440 x 900
 IDLE_LIMIT = 90 * 60                 # a forgotten recording is closed after 90 minutes
+PAGE_GONE = 10 * 60                  # ... or when its page has been gone this long (no live screen, no status poll)
 NOVNC_DIR = Path(os.environ.get("STUDIO_NOVNC_DIR", "/usr/share/novnc"))
 
 _LOCK = threading.Lock()
@@ -137,13 +146,86 @@ def close_screen(scr: dict | None):
         SCREENS.pop(scr.get("display"), None)
 
 
-def _reap():
+def _reap(now: float | None = None):
     """Close screens whose recording was forgotten (the tab was closed without Stop). A run's screen is closed by
     its run (a run may take hours)."""
+    now = time.time() if now is None else now
     for scr in list(SCREENS.values()):
-        if scr.get("kind") != "run" and time.time() - scr["t0"] > IDLE_LIMIT:
+        if scr.get("kind") != "run" and now - scr["t0"] > IDLE_LIMIT:
             threading.Thread(target=close_screen, args=(scr,), daemon=True).start()
             SCREENS.pop(scr["display"], None)
+
+
+def reap(now: float | None = None):
+    """The 90-minute check on a timer (2-Jan-2027, server._sweep_screens, every minute). Before, it ran only when a new
+    screen opened, so a forgotten screen stayed as long as nobody opened another."""
+    with _LOCK:
+        _reap(now)
+
+
+# ---- is the page of a screen still open? (2-Jan-2027) A recording whose tab was closed without Stop kept its
+# MargBooks login and one of the recording places for up to 90 minutes. The live-screen WebSocket (server
+# _screen_socket) counts the pages connected now, and it and the Record screen's status poll leave the time they last
+# saw the page. server.sweep_screens_once closes a recording whose page has been gone for PAGE_GONE.
+
+def touch(scr: dict | None):
+    """A page showed it is still open (the Record screen's status poll)."""
+    if scr:
+        scr["seen"] = time.time()
+
+
+def attach(scr: dict):
+    """A live-screen WebSocket connected to this screen."""
+    with _LOCK:
+        scr["pages"] = int(scr.get("pages") or 0) + 1
+        scr["seen"] = time.time()
+
+
+def detach(scr: dict):
+    """That WebSocket ended."""
+    with _LOCK:
+        scr["pages"] = max(0, int(scr.get("pages") or 0) - 1)
+        scr["seen"] = time.time()
+
+
+def page_idle(scr: dict, now: float | None = None) -> float:
+    """Seconds since a page last showed this screen is open: 0 while a live-screen WebSocket is connected. A screen
+    nobody has looked at yet counts from when it opened."""
+    if int(scr.get("pages") or 0) > 0:
+        return 0.0
+    now = time.time() if now is None else now
+    return max(0.0, now - max(float(scr.get("seen") or 0), float(scr.get("t0") or now)))
+
+
+def counts() -> dict:
+    """The live screens open now, for /healthz: recording screens (recordings, replays, a company created by hand) and
+    run screens, with their limits."""
+    with _LOCK:
+        kinds = [s.get("kind") for s in SCREENS.values()]
+    return {"recording": sum(1 for k in kinds if k != "run"), "run": sum(1 for k in kinds if k == "run"),
+            "max_recording": MAX_SCREENS, "max_run": MAX_RUN_SCREENS}
+
+
+def count_zombies(proc: Path = Path("/proc")) -> int:
+    """Finished processes nobody collected (state Z in /proc/<pid>/stat), for /healthz. In the container they pile up
+    when the Studio is process 1 and no init collects them (193 after 90 minutes on 2-Jan-2027; docker-compose.yml
+    has init: true since). 0 where there is no /proc (Windows, a local Studio)."""
+    n = 0
+    try:
+        if not proc.is_dir():
+            return 0
+        pids = [p for p in proc.iterdir() if p.name.isdigit()]
+    except OSError:
+        return 0
+    for p in pids:
+        try:
+            st = (p / "stat").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue                        # the process ended meanwhile
+        # "<pid> (<name>) <state> ...": the name may hold spaces and brackets, so read after the last ")"
+        if st[st.rfind(")") + 1:].split()[:1] == ["Z"]:
+            n += 1
+    return n
 
 
 def _xdo(scr: dict, *args) -> str:

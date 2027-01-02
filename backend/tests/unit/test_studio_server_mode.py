@@ -139,7 +139,8 @@ def test_cookie_is_httponly_and_samesite(srv):
     code, d, hdr = _call(_client(), base, "/api/auth/login", {"username": "qa1@qa.test", "password": "password123"})
     assert code == 200 and d["user"]["role"] == "qa"
     ck = hdr["Set-Cookie"]
-    assert "HttpOnly" in ck and "SameSite=Strict" in ck and server.COOKIE in ck
+    # Lax since 2-Jan-2027 (a run mail's report link must carry the session); CSRF: test_csrf_and_admin_rights
+    assert "HttpOnly" in ck and "SameSite=Lax" in ck and server.COOKIE in ck
 
 
 def test_csrf_and_admin_rights(srv):
