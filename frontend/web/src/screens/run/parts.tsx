@@ -186,7 +186,8 @@ export function TimingBox({ t, title }: { t?: Timing | null; title?: string }) {
 }
 
 /* ---------- every test of the finished run with its saved report ---------- */
-export type RunResult = { test: string; result?: string; passed?: number; total?: number; run_id?: string; err?: string; failAt?: number | null; explain?: Explain; timing?: Timing; settings?: SettingEvent[]; id?: string }
+// check: the failed check in plain words; step: the name of the step it stopped at (executor._save_run, 2-Jan-2027)
+export type RunResult = { test: string; result?: string; passed?: number; total?: number; run_id?: string; err?: string; failAt?: number | null; explain?: Explain; timing?: Timing; settings?: SettingEvent[]; id?: string; check?: string; step?: string }
 export function ResultList({ results, onOpen }: { results?: RunResult[]; onOpen: (id: string) => void }) {
   const rs = results || []
   if (!rs.length) return null

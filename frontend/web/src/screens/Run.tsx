@@ -182,10 +182,38 @@ export default function Run() {
   const lineCls = (l: string) =>
     /fail|error|not answering|cannot|could not|did not|blocked|refused|timeout|stopped/i.test(l) ? 'ln-bad'
       : /again|retry|try \d+ of|slow|hangs|not answered|still on/i.test(l) ? 'ln-warn' : /passed|signed in|done/i.test(l) ? 'ln-ok' : ''
+  /* the step list follows the current step inside its own box (2-Jan-2027). scrollIntoView on every status poll also
+     scrolled the page, down to the logs, so the live screen at the top went out of view. Now: only the list's
+     scrollTop moves, only when the current step changes, and not while the QA has scrolled the list up (as the
+     Run log does with atEnd). A new test, or a new run, follows again. */
   const stepsRef = useRef<HTMLUListElement>(null)
-  useEffect(() => {
-    if (v.stepsScroll) stepsRef.current?.querySelector('li.now')?.scrollIntoView({ block: 'nearest' })
-  }, [v.steps, v.stepsScroll])
+  const stepsFollow = useRef(true)
+  const lastNow = useRef(-1)
+  const stepsKey = useRef('')
+  const nowIdx = v.steps.findIndex((s) => s.cls === 'now')
+  useLayoutEffect(() => {
+    const key = S.rid + '|' + v.scrTitle
+    if (key !== stepsKey.current) {
+      stepsKey.current = key
+      stepsFollow.current = true
+      lastNow.current = -1
+    }
+    const box = stepsRef.current
+    if (!box || !v.stepsScroll || nowIdx < 0 || nowIdx === lastNow.current) return
+    lastNow.current = nowIdx
+    const li = box.children[nowIdx] as HTMLElement | undefined
+    if (!li || !stepsFollow.current) return
+    const r = li.getBoundingClientRect()
+    const b = box.getBoundingClientRect()
+    if (r.top < b.top) box.scrollTop -= b.top - r.top
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom
+  }, [nowIdx, v.stepsScroll, v.scrTitle, S.rid])
+  const onStepsScroll = (e: { currentTarget: HTMLUListElement }) => {
+    const b = e.currentTarget
+    const li = nowIdx >= 0 ? (b.children[nowIdx] as HTMLElement | undefined) : undefined
+    // following while the current step is not below the visible part of the list (the QA did not scroll up)
+    stepsFollow.current = li ? li.getBoundingClientRect().top < b.getBoundingClientRect().bottom + 4 : b.scrollHeight - b.scrollTop - b.clientHeight < 30
+  }
 
   return (
     <>
@@ -293,7 +321,7 @@ export default function Run() {
             </div>
           </details>
           {v.settingsLive ? <div id="runSetLive"><SettingsBox events={v.settingsLive} title="Control Room settings changed in this run (live)" live /></div> : null}
-          <ul className="steps" id="runSteps" ref={stepsRef}>
+          <ul className="steps" id="runSteps" ref={stepsRef} onScroll={onStepsScroll}>
             {v.steps.map((s, i) => (
               <li key={i} className={s.cls}>
                 <span className="ic">{s.ic}</span>

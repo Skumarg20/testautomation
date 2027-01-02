@@ -64,7 +64,8 @@ function Body({ box, go, onOpen }: { box: Box; go: (v: View) => void; onOpen: (i
     const rowId = box.rowId
     return (
       <>
-        <h3>{`${f.test} failed${f.failAt != null ? ' at step ' + (f.failAt + 1) : ''}`}</h3>
+        <h3>{`${f.test} failed${f.failAt != null ? ' at step ' + (f.failAt + 1) : ''}`}{f.step && !/^Run the Playwright script /.test(f.step) ? `: ${f.step}` : ''}</h3>
+        {f.check ? <div id="failCheck" style={{ fontWeight: 600, margin: '4px 0' }}>{f.check}</div> : null}
         <ExplainBox x={f.explain} ctx={{ error: f.err, name: f.test, run: rowId }} />
         <details><summary className="hint">Technical message</summary><pre className="cv">{f.err || 'The test stopped.'}</pre></details>
         <div className="row" style={{ marginTop: 8 }}>
