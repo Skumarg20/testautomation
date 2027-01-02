@@ -1,6 +1,7 @@
 /* Settings screen (old page: #v-settings, loadSettings, saveSettings, Test login; in team mode teamGate's texts and
    "my account": renderMyAccount, toggleMyMbPassword, saveMyMargbooks, Test my login, changeMyPassword).
-   The shared settings cards are admin-only; a QA (team mode) sees only their own card. */
+   App under test is shown only to admins and on a local Studio (2-Jan-2027); a QA (team mode) sees their own card and
+   the shared Bulk data rules / Recorder / AI usage cards, with a Save of their own in the last one. */
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useStudio } from '../lib/studio'
@@ -236,7 +237,10 @@ export default function Settings() {
   const [b, setB] = useState({ party: false, item: false, batch: false, qty: false, shot: false, testCo: false, writes: false })
   const [eye, setEye] = useState(false)
   const team = auth.server && !!auth.user
-  const lockLogin = team && !isAdmin   // the shared login is the admin's: a QA runs with their own (My MargBooks login)
+  // a QA (team mode, not an admin): App under test is the admin's (2-Jan-2027), so its card is hidden and a QA's Save
+  // (in the last card) sends only the bulk data rules, the recorder and the AI usage settings. The server refuses a
+  // QA's change to App under test too (server.post_settings). A QA's own URL and login are under My MargBooks login.
+  const qa = team && !isAdmin
 
   const load = useCallback(async () => {
     // a QA sees the shared settings too; only the shared MargBooks user ID and password stay the admin's
@@ -269,22 +273,27 @@ export default function Settings() {
   }, [load])
 
   const save = async () => {
-    const body: Record<string, unknown> = {
-      url: f.url.trim(),
-      login_url: S.login_url,
-      ...(lockLogin ? {} : { user: f.user.trim() }),
-      company: f.company.trim(),
-      trade_mode: f.trade,
+    const shared: Record<string, unknown> = {
       bulk: { party: b.party, item: b.item, batch: b.batch, qty: b.qty, shot: b.shot },
       codegen_cmd: f.cg.trim(),
       out_dir: f.out.trim(),
       ai_mode: f.aiMode,
       token_limit: numOnly(f.budget),
       fix_attempts: parseInt(f.fix, 10) || 0,
-      allow_writes: b.writes,
-      test_company: b.testCo,
     }
-    if (f.pass && !lockLogin) body.password = f.pass
+    const body: Record<string, unknown> = qa
+      ? shared
+      : {
+          url: f.url.trim(),
+          login_url: S.login_url,
+          user: f.user.trim(),
+          company: f.company.trim(),
+          trade_mode: f.trade,
+          ...shared,
+          allow_writes: b.writes,
+          test_company: b.testCo,
+        }
+    if (f.pass && !qa) body.password = f.pass
     try {
       await api('api/settings', body)
       toast('Settings saved.')
@@ -303,8 +312,8 @@ export default function Settings() {
         <div>
           <h1>Settings</h1>
           <p id="setIntro">
-            {team && !isAdmin
-              ? 'Your own MargBooks login and your Studio password, and the Studio settings everybody shares. Your MargBooks password is stored encrypted on the server; only you can see it again (Show). The shared MargBooks user ID and password are changed only by an admin.'
+            {qa
+              ? 'Your own MargBooks login and your Studio password, and the Studio settings everybody shares. Your MargBooks password is stored encrypted on the server; only you can see it again (Show).'
               : 'Fill once. The App under test password is kept in backend/config/environments.json on the computer that runs the Studio (keep that file private, do not share or back it up carelessly). It is never written into a test file.'}
           </p>
         </div>
@@ -313,37 +322,37 @@ export default function Settings() {
         {team && <MyAccount />}
         {(isAdmin || team) && (
           <>
-            <div className="card adminOnly">
-              <h2>App under test</h2>
-              <label className="f" htmlFor="sUrl">URL</label>
-              <input id="sUrl" className="inp" placeholder="https://books5.margbooks.com" {...inp('url')} />
-              <label className="f" htmlFor="sUser">User ID</label>
-              <input id="sUser" className="inp" autoComplete="off" disabled={lockLogin} title={lockLogin ? 'Only an admin changes the shared login' : undefined} {...inp('user')} />
-              <label className="f" htmlFor="sPass">Password</label>
-              <div className="pw">
-                <input id="sPass" className="inp" type={eye ? 'text' : 'password'} autoComplete="new-password" disabled={lockLogin}
-                  placeholder={lockLogin ? (S.has_password ? 'saved by the admin (hidden)' : 'set by the admin') : S.has_password ? '•••• saved' : ''} {...inp('pass')} />
-                {lockLogin ? null : <button className="btn q" id="btnEye" type="button" onClick={() => setEye((x) => !x)}>{eye ? 'Hide' : 'Show'}</button>}
+            {qa ? null : (
+              <div className="card adminOnly">
+                <h2>App under test</h2>
+                <label className="f" htmlFor="sUrl">URL</label>
+                <input id="sUrl" className="inp" placeholder="https://books5.margbooks.com" {...inp('url')} />
+                <label className="f" htmlFor="sUser">User ID</label>
+                <input id="sUser" className="inp" autoComplete="off" {...inp('user')} />
+                <label className="f" htmlFor="sPass">Password</label>
+                <div className="pw">
+                  <input id="sPass" className="inp" type={eye ? 'text' : 'password'} autoComplete="new-password" placeholder={S.has_password ? '•••• saved' : ''} {...inp('pass')} />
+                  <button className="btn q" id="btnEye" type="button" onClick={() => setEye((x) => !x)}>{eye ? 'Hide' : 'Show'}</button>
+                </div>
+                <label className="f" htmlFor="sComp">Company</label>
+                <input id="sComp" className="inp" {...inp('company')} />
+                <label className="f" htmlFor="sTrade">Business type</label>
+                <select id="sTrade" className="inp" {...inp('trade')}>
+                  {(S.trade_options || []).map((o) => {
+                    const v = typeof o === 'object' ? o.value : o
+                    const l = typeof o === 'object' ? o.label : o
+                    return <option key={v} value={v}>{l}</option>
+                  })}
+                </select>
+                <label className="opt" style={{ marginTop: 8 }}><input type="checkbox" id="sTestCo" {...ck('testCo')} /> This is a <b>test company</b> (needed for Learn the app)</label>
+                <label className="opt"><input type="checkbox" id="sWrites" {...ck('writes')} /> Allow tests that create or change data</label>
+                <div className="row" style={{ marginTop: 10 }}>
+                  <button className="btn p" id="btnSaveSet" onClick={() => void save()}>Save</button>
+                  <TestButton id="btnTestLogin" label="Test login" busyLabel="Testing…" call="api/settings/test-login" />
+                  <button className="btn q" onClick={() => openFeedback({ place: 'login', kind: 'login' })}>Report a login problem</button>
+                </div>
               </div>
-              {lockLogin ? <p className="hint" id="sLoginLocked" style={{ margin: '4px 0 0' }}>The shared MargBooks user ID and password are changed only by an admin. Your tests run with your own login (My MargBooks login).</p> : null}
-              <label className="f" htmlFor="sComp">Company</label>
-              <input id="sComp" className="inp" {...inp('company')} />
-              <label className="f" htmlFor="sTrade">Business type</label>
-              <select id="sTrade" className="inp" {...inp('trade')}>
-                {(S.trade_options || []).map((o) => {
-                  const v = typeof o === 'object' ? o.value : o
-                  const l = typeof o === 'object' ? o.label : o
-                  return <option key={v} value={v}>{l}</option>
-                })}
-              </select>
-              <label className="opt" style={{ marginTop: 8 }}><input type="checkbox" id="sTestCo" {...ck('testCo')} /> This is a <b>test company</b> (needed for Learn the app)</label>
-              <label className="opt"><input type="checkbox" id="sWrites" {...ck('writes')} /> Allow tests that create or change data</label>
-              <div className="row" style={{ marginTop: 10 }}>
-                <button className="btn p" id="btnSaveSet" onClick={() => void save()}>Save</button>
-                {lockLogin ? null : <TestButton id="btnTestLogin" label="Test login" busyLabel="Testing…" call="api/settings/test-login" />}
-                <button className="btn q" onClick={() => openFeedback({ place: 'login', kind: 'login' })}>Report a login problem</button>
-              </div>
-            </div>
+            )}
             <div className="card adminOnly">
               <h2>Bulk data rules</h2>
               <p className="hint" style={{ marginTop: 0 }}>Used for lines like “Create 500 sale bills with 50 items each”.</p>
@@ -381,6 +390,12 @@ export default function Settings() {
                 <li>AI gets only the flagged lines, the error and the matching memory entries (~300 tokens).</li>
                 <li>AI answers are accepted only if every locator exists in app memory.</li>
               </ol>
+              {qa ? (
+                <div className="row" style={{ marginTop: 10 }}>
+                  <button className="btn p" id="btnSaveSetQa" onClick={() => void save()}>Save</button>
+                  <span className="hint">Saves the bulk data rules, the recorder and the AI usage settings.</span>
+                </div>
+              ) : null}
             </div>
           </>
         )}

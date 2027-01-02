@@ -6,7 +6,7 @@ import { api, onLoginNeeded } from './lib/api'
 import { StudioProvider, useStudio, type Auth, type View } from './lib/studio'
 import { startTracker } from './lib/track'
 import { UiHost, toast } from './lib/ui'
-import Login from './Login'
+import Login, { nextAfterLogin } from './Login'
 import { ScriptViewerHost } from './screens/common/scriptViewer'
 import { FeedbackHost } from './screens/feedback/openFeedback'
 import Home from './screens/Home'
@@ -170,6 +170,13 @@ export default function App() {
       const setpw = (location.hash.match(/^#setpw=([\w-]+)/) || [])[1]
       if (a.server && setpw) setLogin({ setpw })
       else if (a.server && !a.user) setLogin({})
+      // a run mail's report link opened without a session came here as ?next= (server.safe_next): once signed in, the
+      // Studio opens and the report (or video) is fetched; the address loses ?next so a reload does not fetch it again
+      const next = nextAfterLogin()
+      if (next && !setpw && (!a.server || a.user)) {
+        history.replaceState(null, '', location.pathname + location.hash)
+        location.assign(next)
+      }
       setAuth(a)
     })()
     // a "set your password" link pasted into a tab that has the Studio open already changes only the #hash (no page

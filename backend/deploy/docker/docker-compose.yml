@@ -12,8 +12,16 @@ services:
     image: teststudio:latest
     container_name: teststudio
     restart: unless-stopped
+    # An init as process 1 collects the finished Chrome / Playwright helper processes. Without it the Studio was
+    # process 1 (entrypoint.sh: exec "$@") and never collected them: 193 zombies after 90 minutes (2-Jan-2027).
+    # /healthz shows the count ("zombies").
+    init: true
     ports:
       - "127.0.0.1:${STUDIO_HOST_PORT:-8780}:8778"
+    # The ${...} values come from the shell that runs docker compose or from backend/deploy/docker/.env (docker
+    # compose reads it; deploy.sh runs compose in that folder), NOT from studio.env: a value set here wins over the
+    # same name in studio.env (env_file), so STUDIO_MAX_BROWSERS / STUDIO_MAX_RECORDINGS / STUDIO_KEEP_RUN_DAYS and
+    # STUDIO_MEM_LIMIT / STUDIO_CPUS below are changed in .env. See backend/ui_studio/DEPLOY.md, "Capacity".
     environment:
       STUDIO_BASE_PATH: ${STUDIO_BASE_PATH:-/testautomation}
       STUDIO_SECURE_COOKIE: "1"
@@ -34,9 +42,11 @@ services:
       - artifacts:/app/artifacts
       - logs:/app/logs
       - backups:/app/backups
-    shm_size: "1gb"
-    mem_limit: ${STUDIO_MEM_LIMIT:-8g}
-    cpus: ${STUDIO_CPUS:-6}
+    # Room for 10 runs + 10 recordings at once (2-Jan-2027): about 27 GB and 16-20 CPU cores at full load. These are
+    # upper limits, not reservations. Browsers use shared memory (/dev/shm), so shm_size grew with them.
+    shm_size: "4gb"
+    mem_limit: ${STUDIO_MEM_LIMIT:-32g}
+    cpus: ${STUDIO_CPUS:-16}
     networks:
       default: {}
       caddy:

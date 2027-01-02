@@ -1,7 +1,17 @@
 /* Login gate (team mode): log in, forgot password, and the one-time "set your password" link (#setpw=<token>).
    Same endpoints and messages as the old page: api/auth/login, api/auth/forgot, api/auth/invite, api/auth/setpw. */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { api } from './lib/api'
+import { api, studioBase } from './lib/api'
+
+/** Where the browser goes after the login (2-Jan-2027): a link of a run mail opened without a session comes here as
+ *  ?next=<the report link> (server.safe_next). Only a run report or a test video of this Studio is followed, never
+ *  another address. '' = stay on the Studio. After the login the page reloads and App opens it. */
+export function nextAfterLogin(search: string = location.search): string {
+  const n = new URLSearchParams(search).get('next') || ''
+  const base = studioBase()
+  const rest = n.startsWith(base) ? n.slice(base.length) : ''
+  return /^api\/download\?kind=(runreport|runreport_xlsx|video)&id=[A-Za-z0-9_.-]{1,64}$/.test(rest) ? n : ''
+}
 
 const Logo = () => (
   <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -110,6 +120,7 @@ export default function Login({ message, setPwToken }: { message?: string; setPw
           <form id="lgForm" className="login-form" onSubmit={doLogin}>
             <h2>Log in</h2>
             <p className="hint">Use your Studio e-mail and password. Ask your Studio admin if you do not have an account.</p>
+            {nextAfterLogin() ? <p className="hint" id="lgNext"><b>Log in to open the run report or video you were sent.</b></p> : null}
             <label className="f" htmlFor="lgUser">E-mail</label>
             <input id="lgUser" className="inp" type="email" autoComplete="username" placeholder="name@margerp.net" required autoFocus value={user} onChange={(e) => setUser(e.target.value)} />
             <label className="f" htmlFor="lgPass">Password</label>

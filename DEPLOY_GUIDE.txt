@@ -7,6 +7,7 @@ The server runs it from a git checkout:  ~/teststudio   with  ./deploy.sh
 Where things live (a deploy never loses them):
   * Code ............................ ~/teststudio (git)
   * Secrets (MargBooks login, AI keys) backend/deploy/docker/studio.env   chmod 600, NEVER in git
+  * Capacity, port, Caddy network ... backend/deploy/docker/.env   read by docker compose, NEVER in git (section 7)
   * Users, runs, settings, key ...... Docker volume "data"        (studio.db, *.json, secret.key)
   * Test cases / locators ........... Docker volumes "testcases" / "locators"  (team-saved tests: test-cases/saved)
   * Scripts the Studio records ...... Docker volume "tests_ts"    (mounted at test-scripts/recorded)
@@ -106,3 +107,26 @@ Where things live (a deploy never loses them):
   existing file), and makes the backup with the old container's backup script. The Docker volumes keep their names
   and the team's data: "testcases" is now mounted at test-cases/, "locators" at backend/locators/, "tests_ts" at
   test-scripts/recorded/. Check afterwards: sign in, the Test cases list shows the team's saved tests, run one test.
+
+7. CAPACITY: 10 RUNS + 10 RECORDINGS (decided 2-Jan-2027), rolled out 3 -> 6 -> 10
+-----------------------------------------------------------------------------------
+  Details and the memory numbers: backend/ui_studio/DEPLOY.md, "Capacity".
+
+  WHERE: the capacity settings go in backend/deploy/docker/.env (docker compose reads it; deploy.sh runs compose in
+  that folder), NOT in studio.env. docker-compose.yml's "environment:" sets STUDIO_MAX_BROWSERS, STUDIO_MAX_RECORDINGS
+  and STUDIO_KEEP_RUN_DAYS, and it wins over studio.env, so those lines in studio.env are ignored. STUDIO_MEM_LIMIT
+  and STUDIO_CPUS size the container: only compose reads them. Leave STUDIO_MAX_RUN_SCREENS unset (it follows
+  STUDIO_MAX_BROWSERS). See what compose will use:
+    cd ~/teststudio/backend/deploy/docker && docker compose config | grep -nE 'STUDIO_MAX|STUDIO_KEEP|mem_limit|cpus|shm_size|init'
+
+  Step 0  ./deploy.sh  (this version: init: true = no zombies, shm 4 GB, limits 32 GB / 16 CPUs; still 3 + 3)
+          docker inspect teststudio --format '{{.HostConfig.Init}} {{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.ShmSize}}'
+              -> true 34359738368 16000000000 4294967296
+          curl -s http://127.0.0.1:8780/healthz      -> "zombies" stays near 0 (it was 193 after 90 minutes)
+  Step 1  backend/deploy/docker/.env:   STUDIO_MAX_BROWSERS=6   STUDIO_MAX_RECORDINGS=6
+          wait for "running": 0 in healthz, then  ./deploy.sh --no-pull
+          docker exec teststudio env | grep STUDIO_MAX        -> 6 and 6; healthz "max_browsers": 6
+          watch a busy hour:  docker stats --no-stream teststudio  (about 16 GB at most),  free -g,  healthz warnings
+  Step 2  the same with 10 and 10 (about 27 GB at most at full load; the server has 62 GB, other apps about 16 GB,
+          the UAT pool up to 10 GB: avoid running it in a busy Studio hour)
+  Roll back: the old numbers in .env, then  cd backend/deploy/docker && docker compose up -d
