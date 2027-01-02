@@ -6,7 +6,8 @@ import { api, ApiError, enc, poller } from '../../lib/api'
 import { closeModal, modal, toast } from '../../lib/ui'
 import {
   env, emit, rec, getRec, setRec, newRec, meName, qaList, QA, MYCO, PREP, W, SRC, NO_SKIP,
-  companyOf, setCompanyLine, recCompany, keepRecCompany, recCoValue, withRecCompany, setCode, guessName, defaultStart,
+  companyOf, setCompanyLine, recCompany, recBranch, keepRecCompany, recCoValue, withRecCompany, setCode, guessName, defaultStart,
+  coKey, splitCo, coLabel,
   showScreen, hideScreen, setScreenMsg, newCase, low,
   type Any, type Finding, type Rec, type Src,
 } from './store'
@@ -160,12 +161,22 @@ export function applyQuickFix(id: string) {
    It starts as soon as the company is known - when the Record screen opens with one chosen, or when the QA picks
    one - not when Record is pressed, so by then it is usually done. Record waits for the same call. */
 const PREP_LOST_MS = 90000 // how long the company opening keeps asking a Studio that does not answer
-export function prepareRec(co: string): Promise<unknown> {
+/** newRecording: the Record press (not a company merely picked): the server closes this person's old recording window
+ *  (a tab closed without Stop) now, so the company opening does not wait for it (2-Jan-2027) */
+export function prepareRec(co: string, newRecording = false): Promise<unknown> {
   if (!co) return Promise.resolve()
-  if (PREP.co === co && PREP.p && Date.now() - PREP.t < 8 * 60000) return PREP.p
+  if (PREP.co === co && PREP.p && Date.now() - PREP.t < 8 * 60000) {
+    if (newRecording && PREP.state === 'running') {
+      const { name, code } = splitCo(co) // joins the opening already running, after closing the old window
+      api('api/record/prepare', { company: name, branch_code: code, new_recording: true }).catch(() => {})
+    }
+    return PREP.p
+  }
   Object.assign(PREP, { co, t: Date.now(), job: '', log: '', err: '', note: '', secs: 0, state: 'running', stopping: false })
   const p = (async () => {
-    const r = await api('api/record/prepare', { company: co })
+    // co is a company choice (coKey): its name, and the branch code of the row picked (2-Jan-2027: names can repeat)
+    const { name, code } = splitCo(co)
+    const r = await api('api/record/prepare', { company: name, branch_code: code, ...(newRecording ? { new_recording: true } : {}) })
     if (!r.job) {
       PREP.state = 'done' // already open: nothing to wait for
       return r
@@ -225,7 +236,7 @@ export function prepareRec(co: string): Promise<unknown> {
 function showPrepareProblem(co: string, err: string) {
   const why = err.replace(/^MargBooks could not open “[^”]*” for your login:\s*/, '')
   modal({
-    title: `“${co}” did not open`,
+    title: `“${coLabel(co)}” did not open`,
     body: (
       <div>
         <p style={{ marginTop: 0 }}><b>Why:</b> {why}</p>
@@ -270,6 +281,7 @@ export async function loadMyCompanies(force: boolean) {
       const c = await api('api/record/companies/cached')
       if (c.companies) {
         MYCO.list = c.companies
+        MYCO.rows = c.rows || []
         MYCO.at = c.at
         emit()
       }
@@ -296,8 +308,11 @@ export async function loadMyCompanies(force: boolean) {
   MYCO.msg = ''
   if (d.state === 'done') {
     MYCO.list = d.companies || []
+    MYCO.rows = d.rows || []
     MYCO.at = Date.now() / 1000
-    toast(`${MYCO.list.length} companies of your MargBooks login loaded. Pick the one to record in.`)
+    const twice = MYCO.rows.length - new Set(MYCO.rows.map((r) => r.name)).size
+    toast(`${MYCO.list.length} companies of your MargBooks login loaded. Pick the one to record in.`
+      + (twice ? ` Some names are there more than once: pick the one with the right branch code.` : ''))
   } else MYCO.err = 'Could not read your companies: ' + (d.error || 'it did not finish') + ' (check Settings > My MargBooks login).'
   emit()
   byId('rCompany')?.focus()
@@ -389,6 +404,7 @@ async function createCompany(name: string, bustype: string) {
     const n = d.result.name
     if (d.result.qa_companies) QA.override = d.result.qa_companies
     if (!MYCO.list.includes(n)) MYCO.list = MYCO.list.concat(n).sort()
+    if (MYCO.rows.length && !MYCO.rows.some((r) => r.name === n)) MYCO.rows = MYCO.rows.concat({ name: n, branch_code: '' })
     keepRecCompany(n)
     rec.coSel = null
     toast(`${n} was created in MargBooks. The recording will start in it.`)
@@ -408,9 +424,11 @@ export function pickRecCompany(value: string) {
     setTimeout(() => byId('rCompanyNew')?.focus(), 0)
     return
   }
-  useRecCompany(value)
+  const { name, code } = splitCo(value)
+  useRecCompany(name, code)
 }
-export function useRecCompany(typed: string) {
+/** code: the branch code of the row picked (2-Jan-2027: two companies may share a name; '' for a typed name) */
+export function useRecCompany(typed: string, code = '') {
   const name = String(typed || '').replace(/\s+/g, ' ').trim(),
     list = qaList()
   if (!name) {
@@ -421,8 +439,8 @@ export function useRecCompany(typed: string) {
   }
   const have = list.find((c) => c.toLowerCase() === name.toLowerCase())
   if (have) {
-    rec.coSel = have
-    keepRecCompany(have)
+    rec.coSel = coKey(have, code)
+    keepRecCompany(have, code)
     emit()
     prepareRecEarly()
     return
@@ -457,7 +475,7 @@ export function useRecCompany(typed: string) {
             return
           }
           QA.override = r.qa_companies
-          keepRecCompany(r.name)
+          keepRecCompany(r.name, code)
           rec.coSel = null
           toast(r.added ? `${r.name} added: it is in everyone's list now.` : `${r.name} is already in the list.`)
           void env.c.refreshState()
@@ -520,8 +538,9 @@ export function withCompany(go: () => void) {
             return
           }
           closeModal()
-          keepRecCompany(c)
-          setCode(setCompanyLine(rec.code, c))
+          const b = c === recCompany() ? recBranch() : ''
+          keepRecCompany(c, b)
+          setCode(setCompanyLine(rec.code, c, rec.src === 'record' ? b : ''))
           go()
         },
       },
@@ -530,13 +549,14 @@ export function withCompany(go: () => void) {
 }
 /** "Run this test in" under the script: the '// studio: company' line */
 export function setRunCompany(v: string) {
-  rec.code = setCompanyLine(rec.code, v)
+  const { name, code } = splitCo(v)
+  rec.code = setCompanyLine(rec.code, name, rec.src === 'record' ? code : '')
   if (['failed', 'passed'].includes(rec.stage)) {
     rec.stage = 'reviewed' // replay it again in that company
     rec.err = null
   }
   emit()
-  toast(v ? `The test now opens ${v} first.` : 'The test uses the company MargBooks opens.')
+  toast(v ? `The test now opens ${coLabel(v)} first.` : 'The test uses the company MargBooks opens.')
 }
 
 /* ---------- "Fix it for me": a line that finds a field by its position is fixed in the live app ---------- */
@@ -669,16 +689,16 @@ export async function startRec() {
   if (co && !loginTest) {
     const t0 = Date.now()
     const tick = () => {
-      mine0.recBtn = `Opening ${co} in MargBooks… ${Math.round((Date.now() - t0) / 1000)} s`
+      mine0.recBtn = `Opening ${coLabel(co)} in MargBooks… ${Math.round((Date.now() - t0) / 1000)} s`
       emit()
     }
     tick()
     const tk = setInterval(tick, 1000)
-    if (!(PREP.co === co && PREP.p)) toast(`Opening ${co} in MargBooks with your login, so the recording starts in it (about 20 seconds)…`)
+    if (!(PREP.co === co && PREP.p)) toast(`Opening ${coLabel(co)} in MargBooks with your login, so the recording starts in it (about 20 seconds)…`)
     PREP.shown = true
     emit()
     try {
-      await prepareRec(co)
+      await prepareRec(co, true)
       PREP.shown = false
       emit()
     } catch (e) {

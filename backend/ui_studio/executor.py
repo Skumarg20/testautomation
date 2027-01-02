@@ -114,19 +114,69 @@ def _session_alive(bp, app_ready) -> bool:
     return app_ready(bp.page, 30000)
 
 
-def _case_company(case: dict) -> str:
+def _case_company_parts(case: dict) -> tuple[str, str]:
+    """(company name as written, branch code) the case opens ('' when none). The branch code (2-Jan-2027) tells two
+    companies with the same name apart: from its use_company step, the case, or a recorded script's
+    '// studio: branch CODE' line."""
+    name, code = "", ""
     for st in case.get("steps") or []:
         if st.get("action") == "use_company" and st.get("value"):
-            return str(st["value"]).strip().lower()
-    if case.get("company"):                      # a recorded script run as recorded (direct.py)
-        return str(case["company"]).strip().lower()
-    return str(((case.get("ver") or {}).get("company")) or "").strip().lower()
+            name, code = str(st["value"]).strip(), str(st.get("branch_code") or "").strip()
+            break
+    if not name and case.get("company"):         # a recorded script run as recorded (direct.py)
+        name = str(case["company"]).strip()
+    if not name:
+        name = str(((case.get("ver") or {}).get("company")) or "").strip()
+    if not code:
+        code = str(case.get("branch_code") or "").strip() or direct_branch(str(case.get("direct_code") or ""))
+    if case.get("_run_company"):          # a run in the QA's own company (company_mode.py): that one, by its name
+        code = ""
+    return name, " ".join(code.split())
+
+
+def _case_company(case: dict) -> str:
+    """Which company a case runs in, for putting tests of one company together (order_for_run, _groups)."""
+    name, code = _case_company_parts(case)
+    return name.lower() + (f" #{code.lower()}" if code else "")
+
+
+def company_lock(owner: dict | None, case: dict) -> tuple[str, str]:
+    """(lock key, the company in words) of "one run per company" (2-Jan-2027). Tests change a company's settings and
+    data, so two runs in the SAME company wait for each other; but QAs on different MargBooks accounts (their own URL
+    and login) have their own copies of "QA GST Chemist" and run at the same time. The key is the MargBooks server +
+    the company's ID (pre can be a copy of prod with the same IDs, so the server is part of it). ID not known yet:
+    server + branch code, else server + login + name. The same login always waits anyway (the "mb" lock)."""
+    from urllib.parse import urlparse
+    name, code = _case_company_parts(case)
+    if not name and not code:
+        return "", ""
+    try:
+        from framework.qa_company import BY_TRADE
+        name = BY_TRADE.get(name.lower(), name)       # "chemist" opens QA Chemist
+    except Exception:  # noqa: BLE001
+        pass
+    o = owner or {}
+    url = str(o.get("mb_url") or settings.BASE_URL or "")
+    login = str(o.get("mb_user") or settings.USER or "").strip().lower()
+    host = (urlparse(url).hostname or url).strip().lower()
+    shown = name + (f" (branch code {code})" if code else "")
+    try:
+        from ui_studio import qa_ids
+        cid = qa_ids.company_id(url, login, name, code)
+    except Exception:  # noqa: BLE001  (an unreadable cache: ID not known)
+        cid = ""
+    if cid:
+        return f"{host}|id:{cid}", shown
+    if code:
+        return f"{host}|code:{code.lower()}", shown
+    return f"{host}|login:{login}|name:{name.lower()}", shown
 
 
 # MargBooks opens the company a login used last. Which company the Studio's own browser last left each login in
-# (login -> (company, time)): Record > prepare skips its sign-in when the login is still there (a replay just ran
-# in it). Only a passed run counts; anything unsure forgets it, and it is trusted only for LAST_CO_TTL seconds
-# because the QA may also open MargBooks by hand.
+# (login -> (company, time)). Only a passed run counts; anything unsure forgets it, and it is trusted only for
+# LAST_CO_TTL seconds because the QA may also open MargBooks by hand. 2-Jan-2027: Record > prepare no longer skips its
+# opening on it (a company switched by hand made it stale, and the recording then opened the old company); it always
+# opens the company, which is quick with a reused sign-in, and saves the sign-in with that company in it.
 LAST_CO: dict[str, tuple[str, float]] = {}
 LAST_CO_TTL = 600
 
@@ -149,12 +199,57 @@ def login_is_in(mb: str, co: str) -> bool:
 
 
 _tickets = itertools.count()
-_waiting: dict = {}          # ticket -> (MargBooks login, company) of runs waiting for a browser, oldest first
+# ticket -> (MargBooks login, company lock key, the company in words) of runs waiting for a browser, oldest first
+_waiting: dict = {}
 
 
-def _blocked(mb: str, co: str, me_: str) -> str:
-    """Why a run with this login and company cannot have a browser now ('' = it can)."""
+def _margbooks_login_of(username: str) -> str:
+    try:
+        from ui_studio import accounts
+        creds = accounts.margbooks_login(username)
+    except Exception:  # noqa: BLE001
+        return ""
+    return str(creds[0]) if creds and creds[0] else ""
+
+
+def recording_of(mb: str) -> dict | None:
+    """An open recording window signed in with this MargBooks login ({id, owner, t0}), or None (2-Jan-2027).
+    MargBooks allows one session per login: a run or a company opening with the same login signs the recording out
+    (or the other way round), so they wait for the QA to press Stop on Record. A window records with the MargBooks
+    login of the Studio user who started it (server._no_record_on_server keeps it in the session as mb_user)."""
+    want = str(mb or "").strip().lower()
+    if not want:
+        return None
+    try:
+        from ui_studio import recorder
+    except Exception:  # noqa: BLE001
+        return None
+    for sid, s in list(recorder.SESSIONS.items()):
+        if not isinstance(s, dict) or s.get("stopped"):
+            continue
+        try:
+            if s.get("proc") is not None and s["proc"].poll() is not None:
+                continue                                  # the window was closed (codegen ended)
+        except Exception:  # noqa: BLE001
+            continue
+        login = s.get("mb_user")
+        if login is None and s.get("owner"):              # a session kept without it: the owner's login
+            login = _margbooks_login_of(str(s["owner"]))
+        if login and str(login).strip().lower() == want:
+            return {"id": sid, "owner": str(s.get("owner") or ""), "t0": s.get("t0")}
+    return None
+
+
+def _blocked(mb: str, co: str, me_: str, co_name: str = "") -> str:
+    """Why a run with this login and company (its lock key, company_lock) cannot have a browser now ('' = it can)."""
     from ui_studio import mode
+    rec = recording_of(mb) if mb else None
+    if rec:
+        if not rec["owner"] or rec["owner"] == me_ or not me_:
+            return ("your recording window is open with this MargBooks login: press Stop on Record (or close it "
+                    "under Home > My browsers) to let this start; one MargBooks login can be signed in only once")
+        return (f"a recording window of {rec['owner']} is open with the same MargBooks login; it starts when that "
+                "recording is stopped (one MargBooks login can be signed in only once)")
     if _busy["n"] >= mode.MAX_BROWSERS:
         return "all browsers of the Studio are busy"
     if mb and _busy["mb"].get(mb):
@@ -163,33 +258,34 @@ def _blocked(mb: str, co: str, me_: str) -> str:
                 "using your MargBooks login; one MargBooks login can be signed in only once at a time" if not others
                 else f"another run ({', '.join(others)}) is using the same MargBooks login")
     if co and co in _busy["co"]:
-        return f"another run is using {co}"
+        return f"another run is using {co_name or 'the same company'} (the same company of the same MargBooks account)"
     return ""
 
 
 @contextmanager
 def _slot(job: dict, case: dict):
     """A browser for this case. Waits while (a) all browsers of this machine are busy, (b) the same MargBooks
-    login is in use (a second login of one user logs the first one out), (c) another run is in the same company
-    (tests change that company's settings and data). Local mode: one browser at a time, as before."""
+    login is in use (a second login of one user logs the first one out), or a recording window is open with it,
+    (c) another run is in the same company of the same MargBooks account (tests change that company's settings and
+    data; company_lock). Local mode: one browser at a time, as before."""
     from ui_studio import mode
     owner = job.get("_owner") or {}
     mb, me_ = owner.get("mb_user", ""), owner.get("username", "")
-    co = _case_company(case)
+    co, co_name = company_lock(job.get("_owner"), case)
     stop = job.get("_stop")
     t_wait = time.time()
     with _slot_cv:
         ticket = next(_tickets)
-        _waiting[ticket] = (mb, co)
+        _waiting[ticket] = (mb, co, co_name)
         try:
             while True:
                 if stop is not None and stop.is_set():
                     job.pop("waiting", None)
                     raise Stopped("Stopped before it started.")
-                why = _blocked(mb, co, me_)
+                why = _blocked(mb, co, me_, co_name)
                 if not why:
                     # first come, first served: a run that started waiting earlier and could start now goes first
-                    ahead = [w for t, w in _waiting.items() if t < ticket and not _blocked(*w, "")]
+                    ahead = [w for t, w in _waiting.items() if t < ticket and not _blocked(w[0], w[1], "", w[2])]
                     if (any((mb and w[0] == mb) or (co and w[1] == co) for w in ahead)
                             or _busy["n"] + len(ahead) >= mode.MAX_BROWSERS):
                         why = "runs started earlier go first"
@@ -289,15 +385,29 @@ def _job_text_raw(j: dict) -> tuple[str, str]:
             "Its browser closes at its next step. Your waiting run then starts.")
 
 
+REC_WHAT = "Your recording window (Record screen), signed in with this MargBooks login."
+REC_STOP = ("The recording window closes. Steps recorded so far that were not saved as a test are lost: to keep them, "
+            "go to Record and press Stop there instead. Your waiting run then starts.")
+
+
 def blocker_of(job: dict, mb: str, co: str) -> dict | None:
-    """The job a waiting run waits for (same MargBooks login first, then same company), for the Run screen."""
+    """What a waiting run waits for (an open recording window of the same MargBooks login first, then a job with the
+    same login, then one in the same company: co is the company lock key), for the Run screen."""
+    me_ = str((job.get("_owner") or {}).get("username") or "")
+    rec = recording_of(mb) if mb else None
+    if rec:
+        his = rec["owner"]
+        return {"id": "rec:" + rec["id"], "kind": "recording", "tool": "",
+                "what": REC_WHAT if (not his or his == me_) else f"The recording window of {his}, signed in with the "
+                                                                 f"same MargBooks login.",
+                "stop": REC_STOP, "mine": (not me_ and not his) or me_ == his,
+                "since": round(time.time() - float(rec.get("t0") or time.time()))}
     other = next((j for j in _holders["mb"].get(mb, []) if j is not job), None) if mb else None
     if other is None and co:
         other = next((j for j in _holders["co"].get(co, []) if j is not job), None)
     if other is None:
         return None
     what, stop = _job_text(other)
-    me_ = str((job.get("_owner") or {}).get("username") or "")
     his = str((other.get("_owner") or {}).get("username") or "")
     return {"id": other.get("id", ""), "kind": other.get("kind", ""), "tool": other.get("tool", ""),
             "what": what, "stop": stop, "mine": (not me_ and not his) or me_ == his,
@@ -310,6 +420,24 @@ def stop_blocker(rid: str, by: str, admin: bool = False) -> dict:
     b = (j or {}).get("blocker")
     if not j or not b:
         return {"ok": True, "stopped": "", "note": "Nothing to stop: the run is not waiting for another job."}
+    if str(b.get("id") or "").startswith("rec:"):        # an open recording window of the same login (2-Jan-2027)
+        from ui_studio import recorder
+        sid = b["id"][4:]
+        s = recorder.SESSIONS.get(sid)
+        if not s:
+            return {"ok": True, "stopped": "", "note": "That recording window has already closed."}
+        if not (b.get("mine") or admin):
+            raise PermissionError("That recording belongs to another Studio user: only they (or an admin) can close it.")
+        try:
+            recorder.stop(sid)
+        except Exception:  # noqa: BLE001  (nothing recorded: the window still closes)
+            recorder.SESSIONS.pop(sid, None)
+            if s.get("screen"):
+                from ui_studio import remote_screen
+                remote_screen.close_screen(s.get("screen"))
+        with _slot_cv:
+            _slot_cv.notify_all()
+        return {"ok": True, "stopped": b["what"], "note": b["stop"]}
     other = JOBS.get(b["id"])
     if not other or other.get("state") not in ("queued", "running"):
         return {"ok": True, "stopped": "", "note": "That job has already ended."}
@@ -884,6 +1012,23 @@ def ffmpeg_ready() -> bool:
     return any(r and Path(r).is_dir() and any(Path(r).glob("ffmpeg-*")) for r in roots)
 
 
+def _save_session_after(ctx, results: list[dict], opts: dict, stop, on_log) -> bool:
+    """opts["save_session_after"] (Record's company opening, 2-Jan-2027): once its cases passed, save the browser's
+    sign-in again, now with the chosen company in MargBooks' storage (LoggedInUserInfo.SelectedCompany). The
+    recording browser opens with this file (server._signed_in_start: session_store.load of the same login and
+    server), so it starts in the chosen company. It was saved only right after signing in, before the company
+    opened, and not at all when an older sign-in was reused: the recording opened the previous company."""
+    if not opts.get("save_session_after") or not results or (stop is not None and stop.is_set()):
+        return False
+    if any(r.get("outcome") != "passed" for r in results):
+        return False
+    from framework import session_store
+    ok = session_store.save(ctx, settings.USER, settings.BASE_URL)
+    on_log("Saved your sign-in with this company open: the recording starts in it" if ok
+           else "The sign-in could not be saved: the recording may open the company MargBooks had open before")
+    return ok
+
+
 def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event | None = None,
           on_case=None) -> list[dict]:
     """
@@ -1175,6 +1320,7 @@ def _play(cases: list[dict], opts: dict, on_step, on_log, stop: threading.Event 
                         on_case(ci, res)
                 if state_i.get("stopped") is not None or state_i.get("halt"):
                     break
+            _save_session_after(ctx, results, opts, stop, on_log)
         finally:
             if pending["co"]:
                 # the next test did not start (stopped, failed to sign in, last of the group): put it back now
@@ -1945,6 +2091,13 @@ def direct_company(code: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def direct_branch(code: str) -> str:
+    """The branch code of that company: its '// studio: branch CODE' line (2-Jan-2027; '' in older scripts, which open
+    the company by its name as before). Two companies may have the same name; only the branch code is unique."""
+    m = re.search(r"//\s*studio:\s*branch\s+(.+?)\s*$", code or "", re.M)
+    return " ".join(m.group(1).split()) if m else ""
+
+
 _EXC_LINE = re.compile(r"^[A-Za-z_][\w.]*(Error|Exception|Failed|Blocked|Stopped|Host|Timeout)\b[:]?")
 _NOISE = ("[safety]", "[netguard]", "[window]")
 
@@ -2178,7 +2331,16 @@ def _run_thread(rid: str, play=None):
                     if 0 < ob["step"] <= len(job["steps"]):
                         job["steps"][ob["step"] - 1].update(status="skip", why="optional, did not apply: " + ob["why"])
             passed = sum(1 for s in job["steps"] if s["status"] == "ok") if shown["ci"] == ci else (n if res["outcome"] == "passed" else 0)
-            record = _save_run(job, c, res, [dict(s) for s in job["steps"]], passed)
+            steps = [dict(s) for s in job["steps"]]
+            real = _real_steps(res)
+            if real:
+                # a Playwright script's own steps, read from its report after the run (direct._play_spec,
+                # 2-Jan-2027): saved in place of the one "Run the Playwright script" step, and shown on the Run screen
+                steps = real
+                passed = sum(1 for s in real if s["status"] == "ok")
+                if shown["ci"] == ci:
+                    job["steps"] = [dict(s) for s in real]
+            record = _save_run(job, c, res, steps, passed)
             record["settings"] = list(res.get("settings") or [])   # Control Room settings it changed (Run screen)
             records[ci] = record
             job["results"].append(record)
@@ -2411,9 +2573,26 @@ def _groups(cases: list[dict]) -> list[list[int]]:
     return out
 
 
+def _real_steps(res: dict) -> list[dict]:
+    """The steps a player read back from the script after the run (res["steps"], direct._play_spec): each
+    {"text", "status" ok/bad/skip, "secs", "why"?}; [] when it gave none."""
+    out = []
+    for s in res.get("steps") or []:
+        if isinstance(s, dict) and str(s.get("text") or "").strip():
+            st = {"text": str(s["text"]), "status": s.get("status") if s.get("status") in ("ok", "bad", "skip") else "skip",
+                  "secs": s.get("secs")}
+            if s.get("why"):
+                st["why"] = str(s["why"])
+            out.append(st)
+    return out
+
+
 def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> dict:
     import json
     seq = _next_run_seq()
+    real = _real_steps(res)
+    if real:                                  # the script's own steps (direct._play_spec), whoever called this
+        steps, passed = real, sum(1 for s in real if s["status"] == "ok")
     rid = f"R-{seq:04d}"
     result = {"passed": "Pass", "failed": "Fail", "skipped": "Skip", "blocked": "Blocked"}[res["outcome"]]
     fa = res.get("failed_step", -1)
@@ -2453,9 +2632,13 @@ def _save_run(job: dict, c: dict, res: dict, steps: list[dict], passed: int) -> 
                     "dir,ai_fixes,ts,run_by,explain,seconds,timing,company,own_company) VALUES(:id,:test_id,:name,:module,"
                     ":author,:at,:passed,:total,:result,:err,:fail_at,:steps,:dir,:ai_fixes,:ts,:run_by,:explain,:seconds,"
                     ":timing,:company,:own_company)", row)
+    from ui_studio.explain import failed_check
     return {"run_id": rid, "test": c["display_id"], "result": result, "passed": row["passed"], "total": row["total"],
             "err": row["err"], "failAt": row["fail_at"], "explain": summary, "timing": res.get("timing") or {},
-            "company": row["company"]}
+            "company": row["company"],
+            # the failed check in plain words, above the technical message on the Run screen (2-Jan-2027)
+            "check": failed_check(row["err"]) if result != "Pass" else "",
+            "step": steps[fa].get("text", "") if result != "Pass" and 0 <= fa < len(steps) else ""}
 
 
 def ran_in(c: dict) -> tuple[str, bool]:

@@ -125,57 +125,74 @@ def record_prepare(b: dict) -> dict:
     import threading as _th
     import time as _t
     co = str(b.get("company") or "").strip()
+    # 2-Jan-2027: the branch code of the row picked on the Record screen; two companies may share a name
+    code = " ".join(_str(b, "branch_code").split())[:60]
     if not co:
         return {"ok": True, "skipped": True}
     if co not in (get_state().get("qa_companies") or []):
         raise Bad(f"“{co}” is not a QA test company.")
     owner = _owner() if mode.SERVER else None
-    if owner and executor.login_is_in(owner.get("mb_user", ""), co):
-        return {"ok": True, "company": co, "skipped": True}     # a replay just left this login in it: no sign-in
+    # 2-Jan-2027: always opened. It was skipped when a replay had just left this login in the company (LAST_CO), but
+    # that memory is stale once the QA switches company by hand, and the recording then started in the old company.
+    # With a reused sign-in the opening is quick; and only it saves the sign-in with the chosen company for the
+    # recording browser (save_session_after below).
+    label = co + (f" · branch code {code}" if code else "")
+    if b.get("new_recording") and mode.SERVER and not on_server_pc() and remote_screen.available():
+        # 2-Jan-2027: a run or company opening waits while a recording window of the same MargBooks login is open.
+        # A Record press (not a company merely picked) starts a new recording, which closes this person's old one
+        # anyway (one recording per person, _no_record_on_server): it is closed now, so the opening does not wait
+        _close_my_old_recordings((me() or {}).get("username", ""))
+        with executor._slot_cv:
+            executor._slot_cv.notify_all()
     who = str((owner or {}).get("mb_user") or "local")
     for j0 in list(PREP_JOBS.values()):
         if j0["who"] != who or j0["state"] != "running":
             continue
-        if j0["company"] == co and not j0["_stop"].is_set():  # the same company is opening: join it
-            return {"ok": True, "company": co, "job": j0["id"]}
+        if j0["company"] == co and j0.get("branch_code", "") == code and not j0["_stop"].is_set():
+            return {"ok": True, "company": co, "branch_code": code, "job": j0["id"]}   # the same is opening: join it
         # an older opening of this login (another company, or one being stopped) would hold the login and this one
         # would wait behind it (prod 29-Dec-2026: 13 s and more per press): the newest Record press wins
-        j0["_why"] = j0.get("_why") or f"replaced: Record was pressed for {co}"
+        j0["_why"] = j0.get("_why") or f"replaced: Record was pressed for {label}"
         j0["_stop"].set()
     with executor._slot_cv:
         executor._slot_cv.notify_all()
     jid = executor._new_id("p")
-    job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {co}", "_stop": _th.Event(),
-           "dir": str(executor.RUNS_DIR / f"prepare_{jid}"), "who": who, "company": co, "state": "running",
-           "log": "", "error": "", "t0": _t.time()}
+    job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {label}", "_stop": _th.Event(),
+           "dir": str(executor.RUNS_DIR / f"prepare_{jid}"), "who": who, "company": co, "branch_code": code,
+           "state": "running", "log": "", "error": "", "t0": _t.time()}
     PREP_JOBS[jid] = job
 
     def log(m):
         job["log"] = (job["log"] + str(m).rstrip() + chr(10))[-6000:]
 
     def work():
-        case = {"id": "PREPARE", "name": f"Open {co}", "destructive": False,
-                "steps": [{"action": "use_company", "value": co, "no_baseline": True, "note": f"Open {co}"}]}
+        step = {"action": "use_company", "value": co, "no_baseline": True, "note": f"Open {label}"}
+        if code:
+            step["branch_code"] = code
+        case = {"id": "PREPARE", "name": f"Open {label}", "destructive": False, "steps": [step]}
         try:
-            log(f"Opening {co} with your MargBooks login (waiting for a free browser if all are busy)")
+            log(f"Opening {label} with your MargBooks login (waiting for a free browser if all are busy)")
             play = executor._player(job)
             with executor._slot(job, case):
                 if job.get("waited", 0) >= 2:     # the screen timer counts from the Record press: say where it went
                     log(f"A browser was free after {job['waited']:.0f} s of waiting")
+                # save_session_after: once the company is open, the sign-in file the recording browser starts with
+                # (_signed_in_start) is saved again, with this company in it
                 res = play([case], {"dir": job["dir"], "label": "prepare " + jid, "video": False, "shots": False,
-                                    "trace": False, "stop_grace": 3},     # opening a company changes nothing:
-                           lambda *a: None, log, job["_stop"])[0]          # Stop closes it in seconds, not 30 s
+                                    "trace": False, "stop_grace": 3,      # opening a company changes nothing:
+                                    "save_session_after": True},          # Stop closes it in seconds, not 30 s
+                           lambda *a: None, log, job["_stop"])[0]
             executor.note_company(job, case, res)
             if job["_stop"].is_set() and res.get("outcome") != "passed":
                 raise RuntimeError(job.get("_why") or "stopped")
             if res.get("outcome") != "passed":
                 raise RuntimeError(res.get("error") or "the company did not open")
-            log(f"{co} is open: the recording starts in it")
+            log(f"{label} is open: the recording starts in it")
             job["state"] = "done"
         except Exception as e:  # noqa: BLE001
             msg = job.get("_why") or str(e)
             plain = executor.diagnose(msg, "")["plain"] if not job.get("_why") else msg
-            job["error"] = f"MargBooks could not open “{co}” for your login: {plain}"
+            job["error"] = f"MargBooks could not open “{label}” for your login: {plain}"
             log("Failed: " + job["error"])
             job["state"] = "failed"
 
@@ -198,7 +215,7 @@ def record_prepare(b: dict) -> dict:
     _th.Thread(target=watchdog, daemon=True, name=f"prepare-wd-{jid}").start()
     for k in [k for k, v in PREP_JOBS.items() if v["state"] != "running" and _t.time() - v["t0"] > 3600]:
         PREP_JOBS.pop(k, None)                                 # old finished ones
-    return {"ok": True, "company": co, "job": jid}
+    return {"ok": True, "company": co, "branch_code": code, "job": jid}
 
 
 def record_prepare_status(jid: str) -> dict:
@@ -210,7 +227,8 @@ def record_prepare_status(jid: str) -> dict:
     if owner and job.get("who") != str(owner.get("mb_user") or "local"):
         raise Bad("Not your recording.")
     return {"state": job["state"], "log": executor.clean_log(job["log"]), "error": job["error"], "company": job["company"],
-            "seconds": round(_t.time() - job["t0"], 1), "limit": PREPARE_LIMIT}
+            "branch_code": job.get("branch_code", ""), "seconds": round(_t.time() - job["t0"], 1),
+            "limit": PREPARE_LIMIT}
 
 
 def record_prepare_stop(b: dict) -> dict:
@@ -296,6 +314,38 @@ def _signed_in_start(b: dict) -> tuple[str, str | None]:
     return (base + "/dashboard", st) if st else (url, None)
 
 
+def _keep_recording_login(r: dict) -> dict:
+    """The recording window is signed in with this QA's MargBooks login: kept in its session, so a run or a company
+    opening with the same login waits until the recording is stopped (executor.recording_of, 2-Jan-2027). MargBooks
+    allows one session per login: without the wait one of them was signed out."""
+    if not mode.SERVER:
+        return r
+    try:
+        mb = str((_owner() or {}).get("mb_user") or "")
+    except Bad:
+        mb = ""
+    s = recorder.SESSIONS.get(str((r or {}).get("session") or ""))
+    if isinstance(s, dict) and mb:
+        s["mb_user"] = mb
+        if not s.get("owner"):
+            s["owner"] = (me() or {}).get("username", "")
+    with executor._slot_cv:
+        executor._slot_cv.notify_all()
+    return r
+
+
+def _close_my_old_recordings(who: str) -> None:
+    """One recording per person: an old one this person left open (tab closed without Stop) is closed first,
+    else 3 forgotten ones blocked every recording for 90 minutes."""
+    for sid, s in list(recorder.SESSIONS.items()):
+        if who and s.get("owner") == who and s.get("screen"):
+            try:
+                recorder.stop(sid)
+            except Exception:  # noqa: BLE001  (nothing recorded in it: "Nothing was recorded" is fine here)
+                recorder.SESSIONS.pop(sid, None)
+                remote_screen.close_screen(s.get("screen"))
+
+
 def _no_record_on_server(b: dict):
     try:                                   # the QA may open another company while recording: forget where it was
         executor.LAST_CO.pop(str((_owner() or {}).get("mb_user") or ""), None)
@@ -304,15 +354,7 @@ def _no_record_on_server(b: dict):
     if mode.SERVER and not on_server_pc() and remote_screen.available():
         # the recording window runs on a screen of its own on the server; the QA uses it inside the Studio page
         who = (me() or {}).get("username", "")
-        # one recording per person: an old one this person left open (tab closed without Stop) is closed first,
-        # else 3 forgotten ones blocked every recording for 90 minutes
-        for sid, s in list(recorder.SESSIONS.items()):
-            if who and s.get("owner") == who and s.get("screen"):
-                try:
-                    recorder.stop(sid)
-                except Exception:  # noqa: BLE001  (nothing recorded in it: "Nothing was recorded" is fine here)
-                    recorder.SESSIONS.pop(sid, None)
-                    remote_screen.close_screen(s.get("screen"))
+        _close_my_old_recordings(who)
         scr = remote_screen.open_screen(who)
         url, st = _signed_in_start(b)
         try:
@@ -321,6 +363,7 @@ def _no_record_on_server(b: dict):
         except Exception:
             remote_screen.close_screen(scr)
             raise
+        _keep_recording_login(r)
         return {**r, "screen": True, "command": ""}
     if mode.SERVER and not on_server_pc():
         raise Bad("Recording opens a browser window on the machine that runs the Studio, which you cannot see from "
@@ -328,7 +371,7 @@ def _no_record_on_server(b: dict):
                   "<MargBooks URL>), copy ALL the code from the Playwright Inspector, paste it in “Recorded code” on "
                   "this screen and click “Use this code”.")
     url, st = _signed_in_start(b)
-    return recorder.start(url, bool(b.get("reuse_login")), bool(b.get("login_test")), signed_in=st)
+    return _keep_recording_login(recorder.start(url, bool(b.get("reuse_login")), bool(b.get("login_test")), signed_in=st))
 
 
 def _with_own_url(fn):
@@ -900,18 +943,56 @@ def get_settings() -> dict:
             "web_dir": s["web_dir"], "api_dir": s["api_dir"]}
 
 
+# App under test is the admin's (2-Jan-2027): the shared MargBooks URL, company, business type and the two switches.
+# The Settings card is hidden from QAs, and the server refuses a QA's change too: hiding the card alone would not stop
+# a QA (or an old page) from changing the app the whole team tests.
+APP_FIELDS = {"url": "the URL", "company": "the company", "trade_mode": "the business type",
+              "allow_writes": "“Allow tests that create or change data”", "test_company": "“This is a test company”"}
+
+
+def _app_changes(b: dict, env: dict) -> list[str]:
+    """The App under test fields a request would change, compared with the stored values. An older page sends them all,
+    unchanged: that is not a change."""
+    s = state.load_settings()
+    stored = {"url": str(env.get("app_url") or "").strip().rstrip("/"), "company": str(env.get("company") or "").strip(),
+              "trade_mode": str(s.get("trade_mode") or "").strip(), "allow_writes": bool(env.get("allow_writes")),
+              "test_company": bool(s.get("test_company"))}
+    out = []
+    for k, was in stored.items():
+        v = b.get(k)
+        if v is None:
+            continue
+        if isinstance(was, bool):
+            now = bool(v)
+        elif k == "url":
+            now = str(v).strip().rstrip("/") or was      # an empty URL keeps the stored one (as it always did)
+        else:
+            now = str(v).strip()
+        if now != was:
+            out.append(APP_FIELDS[k])
+    return out
+
+
 def post_settings(b: dict) -> dict:
     from ui_studio import envs
     env = envs.apply_active() or {}
     if not env.get("name"):
         raise Bad("No environment is set up yet.")
     if mode.SERVER and (me() or {}).get("role") != "admin":
-        # a QA may change the shared settings, but not the shared MargBooks login (its user ID and password):
-        # that login is the admin's, and the QA runs with their own login (My MargBooks login)
+        # a QA may change the shared Studio settings (bulk data rules, recorder, AI usage), but not the shared
+        # MargBooks login (its user ID and password): that login is the admin's, and the QA runs with their own
+        # login (My MargBooks login)
         if b.get("password") or (b.get("user") is not None and str(b.get("user")).strip() != str(env.get("user", ""))):
             raise Denied("Only a Studio admin can change the shared MargBooks user ID or password. "
                          "Your own login is under My MargBooks login.")
-        b = {**b, "user": env.get("user", ""), "password": ""}
+        changed = _app_changes(b, env)
+        if changed:
+            raise Denied("Only a Studio admin can change App under test (" + ", ".join(changed) + "). Your own "
+                         "MargBooks URL and login are under My MargBooks login.")
+        # the App under test fields are dropped, so the stored ones stay, the stored login URL too (it was reset to
+        # URL + /login); Learn app's code folders are set only by code reading, which is the admin's
+        b = {k: v for k, v in b.items() if k not in APP_FIELDS and k not in ("login_url", "web_dir", "api_dir")}
+        b.update(user=env.get("user", ""), password="", login_url=env.get("login_url") or "")
     url = (b.get("url") or env.get("app_url") or "").strip().rstrip("/")
     if not url:
         raise Bad("URL is required.")
@@ -1149,6 +1230,31 @@ for _k in ("/api/settings/test-login", "/api/learn/start", "/api/learn/restore",
     POST[_k] = _admin(POST[_k])
 
 
+def _page_seen(fn):
+    """The Record screen's status poll (api/record/feed) says its page is still open, so the recording is not closed
+    as forgotten (sweep_screens_once, 2-Jan-2027). Only after the poll was allowed (the QA's own recording)."""
+    def wrapped(q):
+        out = fn(q)
+        remote_screen.touch((recorder.SESSIONS.get(_q(q, "session")) or {}).get("screen"))
+        return out
+    return wrapped
+
+
+GET["/api/record/feed"] = _page_seen(GET["/api/record/feed"])
+
+
+def safe_next(p: str) -> str:
+    """Where the login page may send the browser afterwards (?next=, 2-Jan-2027): only a run report or a test video of
+    this Studio, as the run mail and the report link them (<base>/api/download?kind=runreport&id=R-...). Anything else
+    is '' (no open redirect: never another site, never another Studio address)."""
+    import re
+    p, base = str(p or ""), mode.BASE_PATH
+    if not p.startswith(base + "/"):
+        return ""
+    ok = re.fullmatch(r"/api/download\?kind=(?:runreport|runreport_xlsx|video)&id=[A-Za-z0-9_.-]{1,64}", p[len(base):])
+    return p if ok else ""
+
+
 
 class _HeaderWatch:
     """One watchdog thread for all connections: a handler still reading its request line and headers after its
@@ -1293,12 +1399,25 @@ class Handler(BaseHTTPRequestHandler):
 
     @staticmethod
     def _health() -> dict:
-        """Public, so only counts: no usernames, no test names."""
+        """Public, so only counts: no usernames, no test names. Also what shows a leak early (2-Jan-2027): finished
+        processes nobody collected (zombies: about 0 with init: true in docker-compose.yml), the live screens open,
+        the recordings going, and how full the disk of the run files is (a warning over 90%, when the disk guard
+        deletes old videos of passed tests)."""
+        from ui_studio import retention
         q = executor.queue()
         jobs = q.get("jobs") or []
+        disk = retention.disk_status(executor.RUNS_DIR)
+        zombies = remote_screen.count_zombies()
+        warnings = [disk["warning"]] if disk["warning"] else []
+        if zombies >= ZOMBIE_WARN:
+            warnings.append(f"{zombies} finished processes were not collected (zombies). Is init: true set for the "
+                            "Studio in docker-compose.yml?")
         return {"ok": True, "mode": "server" if mode.SERVER else "local", "max_browsers": q.get("max_browsers"),
                 "busy": q.get("busy"), "running": sum(1 for j in jobs if not j.get("waiting")),
-                "waiting": sum(1 for j in jobs if j.get("waiting"))}
+                "waiting": sum(1 for j in jobs if j.get("waiting")), "zombies": zombies,
+                "screens": {**remote_screen.counts(), "recordings": sum(
+                    1 for s in list(recorder.SESSIONS.values()) if s.get("screen") and not s.get("stopped"))},
+                "disk_used_pct": disk["used_pct"], "warnings": warnings}
 
     # ---------- server mode: who is asking ----------
     def _token(self) -> str | None:
@@ -1330,8 +1449,25 @@ class Handler(BaseHTTPRequestHandler):
         # the React Studio's built files (its login screen is part of them) load before a login
         if _req.user or path in PUBLIC or path in ("/new", "/new/") or path.startswith(("/assets/", "/new/assets/")):
             return True
+        if self._browser_page():
+            # a link opened in the browser (the report link of a run mail): the login page, not raw JSON, and after
+            # the login the browser goes on to the report (2-Jan-2027). Calls of the Studio page keep the 401.
+            nxt = safe_next(mode.BASE_PATH + self.path)
+            self._send(302, b"", "text/plain; charset=utf-8",
+                       {"Location": f"{mode.BASE_PATH}/" + (f"?next={quote(nxt, safe='')}" if nxt else "")})
+            return False
         self._json({"error": "Please log in.", "login": True}, 401)
         return False
+
+    def _browser_page(self) -> bool:
+        """The browser opens this address itself (a link, the address bar): a GET that is not a call of the Studio page
+        (those send X-Studio) and that the browser marks as a navigation, or that asks for a web page."""
+        if self.command != "GET" or self.headers.get("X-Studio"):
+            return False
+        how = (self.headers.get("Sec-Fetch-Mode") or "").strip().lower()
+        if how:
+            return how == "navigate"
+        return "text/html" in (self.headers.get("Accept") or "").lower()
 
     def _screen_socket(self, sid: str, scr: dict | None = None, replay: bool = False):
         """WebSocket from the Studio page to a live screen's VNC server (127.0.0.1 only, inside the server): a
@@ -1373,20 +1509,41 @@ class Handler(BaseHTTPRequestHandler):
             conn.sendall(head.encode())
 
         # what happened to this connection, for logs/studio_access.log when it ends (a QA whose screen keeps dropping:
-        # who closed it, after how long, how much went each way)
+        # who closed it, after how long, how much went each way). The first thing that ended it wins: the other side
+        # then ends too (the bridge closes it), and that is not the cause. Since 2-Jan-2027 each side says which:
+        #   screen-ended            the screen (x11vnc) closed the connection (recv returned nothing)
+        #   screen-reset:<errno>    reading from the screen failed (reset, timeout)
+        #   send-to-screen-failed:… writing to the screen failed
+        #   send-to-page-failed:…   writing to the page failed (it was also written for screen errors before, so the
+        #                           4,425 drops of 2-Jan could not be told apart)
+        #   page-gone / page-closed-<code> / read-from-page-failed:…   the page side
         stat = {"t0": __import__("time").monotonic(), "down": 0, "up": 0, "why": ""}
+        why_lock = threading.Lock()
+
+        def end(why: str, e: OSError | None = None):
+            if e is not None:
+                import errno as _errno
+                why += ":" + (_errno.errorcode.get(e.errno or 0) or type(e).__name__)
+            with why_lock:
+                stat["why"] = stat["why"] or why
 
         def pump():                                         # screen -> page
             try:
                 while True:
-                    data = up.recv(65536)
+                    try:
+                        data = up.recv(65536)
+                    except OSError as e:
+                        end("screen-reset", e)
+                        break
                     if not data:
-                        stat["why"] = stat["why"] or "screen-ended"
+                        end("screen-ended")
                         break
                     stat["down"] += len(data)
-                    send(2, data)
-            except OSError:
-                stat["why"] = stat["why"] or "send-to-page-failed"
+                    try:
+                        send(2, data)
+                    except OSError as e:
+                        end("send-to-page-failed", e)
+                        break
             finally:
                 try:
                     conn.shutdown(_socket.SHUT_RDWR)
@@ -1403,16 +1560,18 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 try:
                     send(9, b"ka")
-                except OSError:
+                except OSError as e:
+                    end("send-to-page-failed", e)
                     break
 
         threading.Thread(target=keepalive, daemon=True).start()
+        remote_screen.attach(scr)       # a page is on this screen: a recording with a page open is not "forgotten"
         rf = self.rfile
         try:                                                # page -> screen
             while True:
                 h = rf.read(2)
                 if len(h) < 2:
-                    stat["why"] = stat["why"] or "page-gone"
+                    end("page-gone")
                     break
                 op, n = h[0] & 0x0F, h[1] & 0x7F
                 if n == 126:
@@ -1425,18 +1584,27 @@ class Handler(BaseHTTPRequestHandler):
                     data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
                 if op == 8:
                     code = int.from_bytes(data[:2], "big") if len(data) >= 2 else 0
-                    stat["why"] = stat["why"] or f"page-closed-{code}"
+                    end(f"page-closed-{code}")
                     break
                 if op == 9:
-                    send(10, data)
+                    try:
+                        send(10, data)
+                    except OSError as e:
+                        end("send-to-page-failed", e)
+                        break
                     continue
                 if op in (0, 1, 2):
                     stat["up"] += len(data)
-                    up.sendall(data)
-        except OSError:
-            stat["why"] = stat["why"] or "read-from-page-failed"
+                    try:
+                        up.sendall(data)
+                    except OSError as e:
+                        end("send-to-screen-failed", e)
+                        break
+        except OSError as e:
+            end("read-from-page-failed", e)
         finally:
             alive["on"] = False
+            remote_screen.detach(scr)
             for x in (up,):
                 try:
                     x.close()
@@ -1460,7 +1628,11 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _cookie(self, token: str, max_age: int) -> dict:
-        v = f"{COOKIE}={token}; Path={mode.BASE_PATH or '/'}; HttpOnly; SameSite=Strict; Max-Age={max_age}"
+        # SameSite=Lax (2-Jan-2027, was Strict): the report link of a run mail is opened from the mail site, and the
+        # browser did not send a Strict cookie with it, so even a signed-in QA got "Please log in". Lax sends it only
+        # when the browser opens a Studio address itself (GET); POSTs from elsewhere still carry no cookie, and every
+        # POST also needs the X-Studio header and the same origin (_same_site).
+        v = f"{COOKIE}={token}; Path={mode.BASE_PATH or '/'}; HttpOnly; SameSite=Lax; Max-Age={max_age}"
         if mode.SECURE_COOKIE:
             v += "; Secure"
         return {"Set-Cookie": v}
@@ -1702,49 +1874,113 @@ def _access_log(h, code: int):
         line = (f"{__import__('time').strftime('%Y-%m-%d %H:%M:%S')}\t{h.client_address[0]}\t"
                 f"{(me() or {}).get('username', '-')}\t{h.command}\t{urlparse(h.path).path}\t{code}\t"
                 f"{_elapsed_ms(h)}\n")
+        from ui_studio import retention
         f = ROOT / "logs" / "studio_access.log"
         with _log_lock:
             f.parent.mkdir(exist_ok=True)
-            if f.exists() and f.stat().st_size > 20 * 1024 * 1024:
-                f.replace(f.with_suffix(".log.1"))
+            retention.rotate(f)             # over 20 MB: .1, .2, .3 kept (2-Jan-2027; before, only .1)
             with f.open("a", encoding="utf-8") as fh:
                 fh.write(line)
     except Exception:  # noqa: BLE001
         pass
 
 
+def _live_paths() -> set[str]:
+    """Run files in use now, never deleted: the folders of runs, replays, tools, live fixes, script runs and company
+    openings still going, and the code files of recordings still going."""
+    from ui_studio import e2e
+    out = set()
+    for jobs in (executor.JOBS, e2e.JOBS):
+        for j in list(jobs.values()):
+            if j.get("dir") and j.get("state") in ("queued", "running", "fixing"):
+                out.add(str(j["dir"]))
+    out |= {str(j["dir"]) for j in list(PREP_JOBS.values()) if j.get("dir") and j.get("state") == "running"}
+    out |= {str(s["file"]) for s in list(recorder.SESSIONS.values()) if s.get("file")}
+    return out
+
+
 def _cleanup_old_runs():
-    """Server mode: run folders (screenshots, video, trace) older than STUDIO_KEEP_RUN_DAYS are deleted daily."""
+    """Server mode: once a day the run files past their time go (the 30-day limit STUDIO_KEEP_RUN_DAYS, then
+    retention.prune: the last 2 runs of each test, 7 days for other folders, traces only of failed tests, the click
+    tracking and the access log); once an hour the disk guard looks at the disk (retention.disk_guard)."""
     import time as _t
+    from ui_studio import retention
+    last = 0.0
     while True:
+        if _t.time() - last >= 86400:
+            last = _t.time()
+            try:
+                gone = cleanup_old_runs_once()
+                r = retention.prune(executor.RUNS_DIR, live=_live_paths())
+                n = {k: len(v) for k, v in r.items() if isinstance(v, list) and v}
+                if gone or n:
+                    print(f"[retention] over {mode.KEEP_RUN_DAYS} days: {len(gone)} folders; {n}; "
+                          f"{r['freed'] / 2 ** 20:.0f} MB freed", flush=True)
+            except Exception:  # noqa: BLE001  (the next day tries again)
+                sys.stderr.write("[retention] " + traceback.format_exc())
         try:
-            cleanup_old_runs_once()
+            g = retention.disk_guard(executor.RUNS_DIR, live=_live_paths())
+            if g["videos"]:
+                print(f"[retention] disk {g['disk']['used_pct']}% full: videos of {len(g['videos'])} passed runs "
+                      f"deleted ({g['freed'] / 2 ** 20:.0f} MB)", flush=True)
         except Exception:  # noqa: BLE001
-            pass
-        _t.sleep(86400)
+            sys.stderr.write("[retention] " + traceback.format_exc())
+        _t.sleep(3600)
 
 
 def cleanup_old_runs_once(root: Path | None = None, days: int | None = None) -> list[str]:
     """Delete run folders older than `days` (STUDIO_KEEP_RUN_DAYS). 0 or less: keep everything. Never a folder
-    younger than a day, and never the folder of a run or replay that is still going. Returns what was deleted."""
-    import shutil
-    import time as _t
+    younger than a day, never the folder of a run or replay that is still going, and never a run attached to a bug
+    report (retention.expire). Returns what was deleted."""
+    from ui_studio import retention
     days = mode.KEEP_RUN_DAYS if days is None else days
-    if days <= 0:
-        return []
-    root = root or executor.RUNS_DIR
-    cut = min(_t.time() - days * 86400, _t.time() - 86400)
-    live = {Path(j["dir"]).resolve() for j in list(executor.JOBS.values())
-            if j.get("dir") and j.get("state") in ("queued", "running", "fixing")}
-    gone = []
-    for d in Path(root).glob("*"):
+    return retention.expire(root or executor.RUNS_DIR, days, live=_live_paths())
+
+
+ZOMBIE_WARN = 100            # /healthz warns from this many uncollected processes (init: true keeps it near 0)
+
+
+def sweep_screens_once(now: float | None = None) -> list[str]:
+    """Close forgotten recordings (2-Jan-2027). Before, the 90-minute check ran only when someone opened a new screen,
+    so a recording left open (tab closed without Stop) kept its MargBooks login and one of the recording places as
+    long as nobody recorded. Now, every minute (_sweep_screens):
+      * a recording older than remote_screen.IDLE_LIMIT (90 minutes) is closed, as before;
+      * a recording whose page is gone (no live-screen WebSocket and no Record status poll for
+        remote_screen.PAGE_GONE, 10 minutes) is closed.
+    Closing is what Home > My browsers does: recorder.stop, then the screen. Other screens (replays, a company created
+    by hand) keep the 90-minute rule; a run's screen is closed by its run. Returns the recordings closed."""
+    import time as _t
+    now = _t.time() if now is None else now
+    closed = []
+    for sid, s in list(recorder.SESSIONS.items()):
+        scr = s.get("screen")
+        if not scr or scr.get("closed"):
+            continue                # a recording on the QA's own PC has no screen here: its window is theirs
+        age, idle = now - float(scr.get("t0") or now), remote_screen.page_idle(scr, now)
+        if age <= remote_screen.IDLE_LIMIT and idle <= remote_screen.PAGE_GONE:
+            continue
         try:
-            if d.is_dir() and d.stat().st_mtime < cut and d.resolve() not in live:
-                shutil.rmtree(d, ignore_errors=True)
-                gone.append(d.name)
-        except OSError:
-            pass
-    return gone
+            recorder.stop(sid)
+        except Exception:  # noqa: BLE001  (nothing recorded: the window still closes)
+            recorder.SESSIONS.pop(sid, None)
+        remote_screen.close_screen(scr)
+        closed.append(sid)
+        print(f"[screens] closed a forgotten recording of {s.get('owner') or '?'} "
+              f"({'open 90 minutes' if age > remote_screen.IDLE_LIMIT else f'page gone {idle / 60:.0f} minutes'})",
+              flush=True)
+    remote_screen.reap(now)
+    return closed
+
+
+def _sweep_screens():
+    """Server mode: forgotten recordings are looked for every minute (sweep_screens_once)."""
+    import time as _t
+    while True:
+        _t.sleep(60)
+        try:
+            sweep_screens_once()
+        except Exception:  # noqa: BLE001  (the next minute tries again)
+            sys.stderr.write("[screens] " + traceback.format_exc())
 
 
 def _quiet(fn):
@@ -1769,6 +2005,7 @@ def main():
             print("\n  No Studio admin yet. Make one first:\n    python -m ui_studio.accounts add <username> --admin\n")
             sys.exit(2)
         threading.Thread(target=_cleanup_old_runs, daemon=True).start()
+        threading.Thread(target=_sweep_screens, name="screen-sweep", daemon=True).start()
     srv = ThreadingHTTPServer((mode.HOST, PORT), Handler)
     srv.daemon_threads = True
     url = f"http://{'localhost' if mode.HOST in ('127.0.0.1', '0.0.0.0') else mode.HOST}:{PORT}"

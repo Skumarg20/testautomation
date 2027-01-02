@@ -151,7 +151,7 @@ function renderRun(d: RunStatus, withVideo: boolean) {
     text: s.text,
     right: s.status === 'skip' ? (s.why ? s.why : 'skipped') : s.secs != null && s.status !== 'todo' ? s.secs + 's' : '',
   }))
-  p.stepsScroll = true
+  p.stepsScroll = live         // the list follows the current step while the run goes (Run.tsx: inside its own box only)
   const total = d.total || 1
   const doneSteps = st.filter((s) => ['ok', 'bad', 'skip'].includes(s.status || '')).length
   p.prog = Math.min(100, (((d.done || 0) + (st.length ? doneSteps / st.length : 0)) / total) * 100)

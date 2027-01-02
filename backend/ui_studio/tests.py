@@ -458,6 +458,154 @@ def _detail_of(c) -> dict | None:
             "written_by": str(det.get("written_by") or ""), "updated": str(det.get("updated") or "")}
 
 
+# ------------------------------------------------------------------ the test case with every run result (2-Jan-2027)
+# A run's drawer, final report, Excel sheet and mail showed what happened but not what the test case says: its steps
+# and its expected result. They are read from case_details.json, else the YAML case, else the header comments of its
+# Playwright script ("// Expected:", "//   - Manual steps: a -> b").
+
+# YAML precondition lines that are notes for the automation team, not something a QA needs next to a result
+_NOT_SHOWN_PRE = ("KB:", "Manual steps:", "Source:", "Group:", "Open question", "Scenario:", "Answered from KB",
+                  "Class:", "Browser:", "Active:", "Auto:", "Status:", "Crawl:", "Created by ", "DRAFT",
+                  "Runs its Playwright script")
+_HEAD_KEY = re.compile(r"^//\s?([A-Z][A-Za-z ]{1,30}):\s*(.*)$")
+_HEAD_ITEM = re.compile(r"^//\s{2,}-\s*(.*)$")
+_HEAD_MORE = re.compile(r"^//\s{3,}(\S.*)$")
+_HEAD_SECTION = {"expected": "expected", "expected result": "expected", "preconditions": "preconditions",
+                 "steps": "steps", "manual steps": "steps", "test steps": "steps"}
+_UNSET = object()
+
+
+def _split_steps(text: str) -> list[str]:
+    steps = [x.strip(" .") for x in _STEP_SPLIT.split(text or "") if x and x.strip(" .")]
+    return [x[:1].upper() + x[1:] for x in steps]
+
+
+def spec_header(text: str) -> dict:
+    """The test case as the header comments of its Playwright script write it (the `//` lines above its first
+    import / test line): "// Expected: ..." (on that line or "//   - ..." lines under it), "//   - Manual steps:
+    a -> b" under Preconditions, and the other precondition lines. {"steps", "expected", "preconditions"}"""
+    out: dict = {"steps": [], "expected": [], "preconditions": []}
+    sec, last = None, None
+
+    def add(where: str, item: str):
+        nonlocal last
+        item = " ".join(item.split())
+        if not item:
+            return
+        if where == "preconditions" and item.startswith("Manual steps:"):
+            out["steps"] += _split_steps(item.split(":", 1)[1])
+            last = None
+        elif where == "preconditions" and item.startswith(_NOT_SHOWN_PRE):
+            last = None
+        elif where == "steps" and len(_STEP_SPLIT.split(item)) > 1:
+            out["steps"] += _split_steps(item)
+            last = None
+        else:
+            out[where].append(item)
+            last = (where, len(out[where]) - 1)
+    for raw in (text or "").replace("\r\n", "\n").split("\n"):
+        ln = raw.strip()
+        if not ln:
+            continue
+        if not ln.startswith("//"):
+            break
+        it = _HEAD_ITEM.match(ln)
+        if it:
+            if sec:
+                add(sec, it.group(1))
+            continue
+        k = _HEAD_KEY.match(ln)
+        if k:
+            sec = _HEAD_SECTION.get(k.group(1).strip().lower())
+            last = None
+            if sec and k.group(2).strip():
+                add(sec, k.group(2))
+            continue
+        more = _HEAD_MORE.match(ln)
+        if more and sec and last:                 # an item written on two lines
+            where, i = last
+            out[where][i] = f"{out[where][i]} {' '.join(more.group(1).split())}"
+            continue
+        sec, last = None, None
+    return out
+
+
+def _case_spec(cid: str, c) -> str:
+    """The case's Playwright script (repo-relative) when it is on this machine; '' otherwise."""
+    spec = ""
+    if c is not None:
+        spec = norm_spec(str(((c.verification or {}).get("playwright") or {}).get("spec") or ""))
+    spec = spec or _pw_spec(cid)
+    if not spec.startswith("test-scripts/tests/") or ".." in spec or not (PW_TESTS.parents[1] / spec).is_file():
+        return ""
+    return spec
+
+
+def run_case_text(tid: str, c=_UNSET) -> dict:
+    """What the test case itself says, shown with every run result, passed or failed (drawer, final report, Excel,
+    mail): {"steps", "expected", "preconditions"}, each a list (maybe empty). Each part from case_details.json, else
+    the YAML case (its "Manual steps", else its steps as text_test writes them; its expected result), else the header
+    comments of its Playwright script. `c`: the YAML case when the caller has it (None: there is none)."""
+    from ui_studio import store
+    cid = yaml_id(str(tid or ""))
+    if c is _UNSET:
+        c = store.get(cid)
+    det = case_details().get(cid) or {}
+    steps = [str(x) for x in det.get("steps") or []]
+    expected = [str(x) for x in det.get("expected") or []]
+    pre = [str(x) for x in det.get("preconditions") or []]
+    if c is not None:
+        if not steps:
+            manual = next((str(p).split(":", 1)[1] for p in c.preconditions or [] if str(p).startswith("Manual steps:")), "")
+            steps = _split_steps(manual) if manual.strip() else \
+                [x for x in text_test(c) if not re.match(r"^(sleep|wait)\b", x)]
+            if steps == [c.title]:                # text_test's last resort is the title: not steps
+                steps = []
+        expected = expected or [str(x) for x in c.expected or []]
+        pre = pre or [str(p) for p in c.preconditions or [] if not str(p).startswith(_NOT_SHOWN_PRE)]
+    if not (steps and expected):
+        spec = _case_spec(cid, c)
+        if spec:
+            try:
+                hd = spec_header((PW_TESTS.parents[1] / spec).read_text(encoding="utf-8", errors="replace")[:30000])
+            except OSError:
+                hd = {}
+            steps = steps or hd.get("steps") or []
+            expected = expected or hd.get("expected") or []
+            pre = pre or hd.get("preconditions") or []
+    if not expected and c is None:
+        meta = _meta(str(tid or ""))             # a test saved in the Studio: its description says what it checks
+        if meta and (meta.get("description") or "").strip():
+            expected = [meta["description"].strip()]
+    return {"steps": steps[:80], "expected": expected[:30], "preconditions": pre[:30]}
+
+
+def run_case_texts(test_ids) -> dict:
+    """run_case_text for many tests at once (a run's final report): the YAML cases are read once."""
+    from ui_studio import store
+    try:
+        cases = {c.id: c for c in store.list_all()}
+    except Exception:  # noqa: BLE001
+        cases = {}
+    out = {}
+    for tid in dict.fromkeys(test_ids):
+        try:
+            out[tid] = run_case_text(tid, cases.get(yaml_id(str(tid or ""))))
+        except Exception:  # noqa: BLE001  (the report is made without it)
+            out[tid] = {"steps": [], "expected": [], "preconditions": []}
+    return out
+
+
+FILES_GONE = "Files removed (only the last 2 runs of each test are kept)"
+
+
+def files_gone(r: dict) -> bool:
+    """The run's folder (video, screenshots, trace) was removed by the clean-up that keeps the last 2 runs of each
+    test; its result stays in the runs table (2-Jan-2027)."""
+    d = str(r.get("dir") or "")
+    return bool(d) and not Path(d).exists()
+
+
 def _ver_detail(c) -> dict | None:
     sm = ver_summary(c)
     if not sm:
@@ -1012,21 +1160,31 @@ STEP_WORD = {"ok": "ok", "bad": "FAIL", "skip": "skip"}
 
 
 def run_detail(rid: str) -> dict:
+    from ui_studio.explain import failed_check
     r = _run_row(rid)
     d = Path(r["dir"])
     shots = sorted(p.name for p in d.glob("*.png")) if d.exists() else []
     fail_at, steps = run_steps(r)
+    try:
+        case = run_case_text(r["test_id"])
+    except Exception:  # noqa: BLE001  (the run's own result is shown without it)
+        case = {"steps": [], "expected": [], "preconditions": []}
     return {"run": {"id": r["id"], "test": r["test_id"], "name": r["name"], "module": r["module"], "author": r["author"],
                     "at": r["at"], "passed": run_passed(r, (fail_at, steps)), "total": r["total"], "result": r["result"], "err": r["err"],
                     "failAt": fail_at, "aiFixes": r["ai_fixes"], "runBy": _run_by(r),
                     "runByName": _user_names().get(_run_by(r), _run_by(r)), "timing": _timing_of(r),
                     "company": r.get("company") or "", "ownCompany": bool(r.get("own_company")),
-                    "job": run_job(r)},
+                    "job": run_job(r),
+                    # the failed check in plain words, above the technical message (2-Jan-2027)
+                    "check": failed_check(r["err"] or "") if r["result"] != "Pass" else ""},
             "steps": [{"text": s["text"], "status": {"ok": "Pass", "bad": "Fail", "skip": "Skip"}.get(s["status"], "Skip"),
                        "secs": s.get("secs"), "why": s.get("why", "")}
                       for s in steps],
+            # what the test case says it does and expects: shown above the script's own steps, pass or fail
+            "case": case,
             "files": {"video": (d / "run.webm").exists(), "trace": (d / "trace.zip").exists(),
-                      "screens": [{"name": n, "url": f"api/runs/file?id={rid}&name={n}"} for n in shots]},
+                      "screens": [{"name": n, "url": f"api/runs/file?id={rid}&name={n}"} for n in shots],
+                      "gone": files_gone(r), "goneText": FILES_GONE if files_gone(r) else ""},
             "explain": _explain_run(r, fail_at, steps)}
 
 
@@ -1173,10 +1331,18 @@ def report_html(rid: str) -> str:
     rows = "".join(f"<tr><td>{i + 1}</td><td>{e(s['text'])}</td><td class='{s['status']}'>{s['status']}</td></tr>"
                    for i, s in enumerate(st))
     x = d.get("explain") or {}
-    err = (f"<div style='border:1px solid #f0c2c2;background:#fdf3f3;padding:10px 14px;border-radius:8px'>"
-           f"<b>{e(x['what'])}</b><p><b>Why:</b> {e(x['why'])}<br><b>What to do:</b> {e(x['next'])}<br>"
-           f"<i>{e(x['side_text'])}</i></p></div>" if x else "")
+    err = (f"<p><b>{e(r['check'])}</b></p>" if r.get("check") else "")
+    err += (f"<div style='border:1px solid #f0c2c2;background:#fdf3f3;padding:10px 14px;border-radius:8px'>"
+            f"<b>{e(x['what'])}</b><p><b>Why:</b> {e(x['why'])}<br><b>What to do:</b> {e(x['next'])}<br>"
+            f"<i>{e(x['side_text'])}</i></p></div>" if x else "")
     err += f"<details><summary>Technical message</summary><pre>{e(r['err'])}</pre></details>" if r["err"] else ""
+    # the test case's own steps and expected result (2-Jan-2027), and a run whose files the clean-up removed
+    cs = d.get("case") or {}
+    for title, key, tag in (("What it checks (expected result)", "expected", "ul"), ("Test case steps", "steps", "ol")):
+        if cs.get(key):
+            err += f"<h3>{title}</h3><{tag}>" + "".join(f"<li>{e(t)}</li>" for t in cs[key]) + f"</{tag}>"
+    if (d.get("files") or {}).get("gone"):
+        err += f"<p><i>{e(FILES_GONE)}.</i></p>"
     return (f"<!doctype html><meta charset='utf-8'><title>{e(r['id'])}</title><style>body{{font-family:Segoe UI,Arial;margin:24px}}"
             f"td,th{{border:1px solid #ccc;padding:6px 10px;text-align:left}}table{{border-collapse:collapse}}"
             f".Pass{{color:#14874A}}.Fail{{color:#D23A3A}}</style><h1>{e(r['id'])} · {e(r['test'])} {e(r['name'])}</h1>"

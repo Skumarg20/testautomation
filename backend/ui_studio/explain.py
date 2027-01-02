@@ -266,6 +266,46 @@ def _explain(err: str, step_text: str = "", result: str = "") -> dict:
                "test")
 
 
+# The failed check in plain words (2-Jan-2027), shown at the top of a failure (drawer, Run screen, report, Excel,
+# mail) above the technical message: a Playwright expect() error says "Expected: X" / "Received: Y", and a check
+# written as expect(x, 'Bill A amount is ₹1,000') puts that message on the line above the expect(...) line.
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_EXPECT_LINE = re.compile(r"^\s*(?:Error:\s*)?(?:Timed out \d+ms waiting for )?expect(?:\.soft)?\((?:received|locator|page)\)", re.M)
+_WANT = re.compile(r"^\s*Expected(?: pattern| string| substring| value| length| count)?:\s*(.+?)\s*$", re.M)
+_GOT = re.compile(r"^\s*Received(?: string| value| length| array| object| count)?:\s*(.*?)\s*$", re.M)
+
+
+def _said(v: str) -> str:
+    v = re.sub(r"\s*\(line \d+ of [^)]+\)\s*$", "", v).strip()    # direct._play_spec adds where the check is
+    if v in ('""', "''", ""):
+        return "nothing (empty)"
+    if v in ("<element(s) not found>", "<element not found>"):
+        return "nothing: it was not on the screen"
+    return v[:120]
+
+
+def failed_check(err: str) -> str:
+    """'Check failed: <its message> — expected X, got Y' for a failed expect() in a test's error; '' for any other
+    error (a click that timed out, a login problem...), which explain() puts in words instead."""
+    e = _ANSI.sub("", err or "")
+    m = _EXPECT_LINE.search(e)
+    if not m:
+        return ""
+    msg = ""
+    before = [ln.strip() for ln in e[:m.start()].split("\n") if ln.strip()]
+    if before and before[-1].startswith("Error:"):       # expect(x, 'message'): Playwright's "Error: message" line
+        msg = before[-1][len("Error:"):].strip()
+    rest = e[m.start():]
+    cut = rest.find("Call log:")
+    rest = rest[:cut] if cut > 0 else rest
+    want, got = _WANT.search(rest), _GOT.search(rest)
+    values = ", ".join(x for x in (f"expected {_said(want.group(1))}" if want else "",
+                                   f"got {_said(got.group(1))}" if got else "") if x)
+    if not (msg or values):
+        return ""
+    return "Check failed: " + " — ".join(x for x in (msg[:200], values) if x)
+
+
 def explain_ai(err: str, step_text: str = "", test_name: str = "") -> dict:
     """AI explanation for an error the rules do not know. Cached and metered like every Studio AI call."""
     from ui_studio import state
