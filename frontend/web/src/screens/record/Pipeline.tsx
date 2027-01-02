@@ -8,6 +8,7 @@ import { track } from '../../lib/track'
 import { openFeedback, type FeedbackCtx } from '../feedback/openFeedback'
 import {
   useStore, getRec, env, qaList, MYCO, PREP, SCREEN, SRC, NO_SKIP, W, defaultStart, guessName, companyOf, recCoSelected,
+  branchOf, coKey, coLabel, coOptions, myRows, splitCo, type CoOpt,
   showScreen, setScreenMsg, emit, type Any, type Finding, type Rec,
 } from './store'
 import {
@@ -228,14 +229,17 @@ function LiveScreen() {
 /* ---------- "Record in this company" (before recording) ---------- */
 function RecCompanyPicker() {
   const rec = getRec()
-  const list = qaList(),
-    mine = MYCO.list || [],
-    other = mine.filter((c) => !list.includes(c))
+  // 2-Jan-2027: one choice per company row, "Name · branch code X": two companies may share a name, only the branch
+  // code is unique, and the choice carries it (the company opening and the recorded test open that very row)
+  const { qa: list, other } = coOptions(),
+    mine = MYCO.list || []
   const sel = recCoSelected()
-  const known = list.concat(other)
+  const known = list.concat(other).map((o) => o.value)
   const typed = sel && sel !== '__new' && !known.includes(sel) ? sel : '' // a typed name waiting for "Add this company?"
-  const label = (c: string) => `${c}${mine.includes(c) && list.includes(c) ? '  ✓ your login' : ''}`
-  const myCoMsg = MYCO.err || MYCO.msg || (MYCO.list.length ? `${MYCO.list.length} companies of your login` : '')
+  const label = (o: CoOpt) => `${o.label}${o.mine && qaList().includes(splitCo(o.value).name) ? '  ✓ your login' : ''}`
+  const twice = myRows().length - new Set(myRows().map((r) => r.name)).size
+  const myCoMsg = MYCO.err || MYCO.msg || (MYCO.list.length ? `${MYCO.list.length} companies of your login`
+    + (twice ? ` – some names are there more than once: pick the one with the right branch code` : '') : '')
   return (
     <>
       <label className="f" htmlFor="rCompany" style={{ marginTop: 10 }}>Record in this company</label>
@@ -244,15 +248,15 @@ function RecCompanyPicker() {
           <option value="">— Choose the company to record in —</option>
           {list.length > 0 && (
             <optgroup label={`QA test companies (${list.length})`}>
-              {list.map((c) => <option key={c} value={c}>{label(c)}</option>)}
+              {list.map((o) => <option key={o.value} value={o.value}>{label(o)}</option>)}
             </optgroup>
           )}
           {other.length > 0 && (
             <optgroup label={`Your MargBooks login's other companies (${other.length})`}>
-              {other.map((c) => <option key={c} value={c}>{label(c)}</option>)}
+              {other.map((o) => <option key={o.value} value={o.value}>{label(o)}</option>)}
             </optgroup>
           )}
-          {typed && <option value={typed}>{typed}</option>}
+          {typed && <option value={typed}>{coLabel(typed)}</option>}
           <option value="__new">✎ Type another company name…</option>
         </select>
       </div>
@@ -290,7 +294,7 @@ function PrepBox() {
   return (
     <div className="runlog" id="recPrep" hidden={!show}>
       <div className="row" style={{ padding: '6px 10px' }}>
-        <b className="grow" id="recPrepTitle">{PREP.stopping && !PREP.err ? 'Stopping…' : PREP.err ? 'The company did not open' : `Opening ${PREP.co} in MargBooks… ${Math.round(PREP.secs)} s (stops by itself after ${Math.round((PREP.limit || 120) / 60)} min)${PREP.note ? ' – ' + PREP.note : ''}`}</b>
+        <b className="grow" id="recPrepTitle">{PREP.stopping && !PREP.err ? 'Stopping…' : PREP.err ? 'The company did not open' : `Opening ${coLabel(PREP.co)} in MargBooks… ${Math.round(PREP.secs)} s (stops by itself after ${Math.round((PREP.limit || 120) / 60)} min)${PREP.note ? ' – ' + PREP.note : ''}`}</b>
         <button className="btn sm" id="recPrepStop" type="button" hidden={!!PREP.err || PREP.state !== 'running'} disabled={PREP.stopping} onClick={stopPrepare}>Stop</button>
       </div>
       <div id="recPrepLog" role="log" aria-live="polite" ref={logRef}>
@@ -874,6 +878,9 @@ function RecPanel() {
     )
   else if (s === 'saved') body = <Saved rec={rec} />
   const qa = qaList()
+  // "Run this test in": the company of the script, with its branch code for a recorded script (coOptions)
+  const runCo = coKey(companyOf(rec.code), rec.src === 'record' ? branchOf(rec.code) : '')
+  const runOpts = coOptions().qa
   return (
     <div className="card" id="recPanel">
       {body}
@@ -881,10 +888,10 @@ function RecPanel() {
       {['recorded', 'reviewed', 'failed'].includes(s) && qa.length > 0 && (
         <div className="company-row">
           <label className="f" htmlFor="recCompany">Run this test in</label>
-          <select id="recCompany" className="inp" data-company value={companyOf(rec.code)} onChange={(e) => setRunCompany(e.target.value)}>
+          <select id="recCompany" className="inp" data-company value={runCo} onChange={(e) => setRunCompany(e.target.value)}>
             <option value="">The company MargBooks opens after login</option>
-            {qa.map((c) => <option key={c}>{c}</option>)}
-            {companyOf(rec.code) && !qa.includes(companyOf(rec.code)) && <option>{companyOf(rec.code)}</option>}
+            {(rec.src === 'record' ? runOpts : qa.map((c) => ({ value: c, label: c }))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {companyOf(rec.code) && !(rec.src === 'record' ? runOpts.map((o) => o.value) : qa).includes(runCo) && <option value={runCo}>{coLabel(runCo)}</option>}
           </select>
           <span className="hint">Tests change data only in a QA test company. Pick the one this test belongs to.</span>
         </div>

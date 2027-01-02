@@ -125,57 +125,74 @@ def record_prepare(b: dict) -> dict:
     import threading as _th
     import time as _t
     co = str(b.get("company") or "").strip()
+    # 2-Jan-2027: the branch code of the row picked on the Record screen; two companies may share a name
+    code = " ".join(_str(b, "branch_code").split())[:60]
     if not co:
         return {"ok": True, "skipped": True}
     if co not in (get_state().get("qa_companies") or []):
         raise Bad(f"“{co}” is not a QA test company.")
     owner = _owner() if mode.SERVER else None
-    if owner and executor.login_is_in(owner.get("mb_user", ""), co):
-        return {"ok": True, "company": co, "skipped": True}     # a replay just left this login in it: no sign-in
+    # 2-Jan-2027: always opened. It was skipped when a replay had just left this login in the company (LAST_CO), but
+    # that memory is stale once the QA switches company by hand, and the recording then started in the old company.
+    # With a reused sign-in the opening is quick; and only it saves the sign-in with the chosen company for the
+    # recording browser (save_session_after below).
+    label = co + (f" · branch code {code}" if code else "")
+    if b.get("new_recording") and mode.SERVER and not on_server_pc() and remote_screen.available():
+        # 2-Jan-2027: a run or company opening waits while a recording window of the same MargBooks login is open.
+        # A Record press (not a company merely picked) starts a new recording, which closes this person's old one
+        # anyway (one recording per person, _no_record_on_server): it is closed now, so the opening does not wait
+        _close_my_old_recordings((me() or {}).get("username", ""))
+        with executor._slot_cv:
+            executor._slot_cv.notify_all()
     who = str((owner or {}).get("mb_user") or "local")
     for j0 in list(PREP_JOBS.values()):
         if j0["who"] != who or j0["state"] != "running":
             continue
-        if j0["company"] == co and not j0["_stop"].is_set():  # the same company is opening: join it
-            return {"ok": True, "company": co, "job": j0["id"]}
+        if j0["company"] == co and j0.get("branch_code", "") == code and not j0["_stop"].is_set():
+            return {"ok": True, "company": co, "branch_code": code, "job": j0["id"]}   # the same is opening: join it
         # an older opening of this login (another company, or one being stopped) would hold the login and this one
         # would wait behind it (prod 29-Dec-2026: 13 s and more per press): the newest Record press wins
-        j0["_why"] = j0.get("_why") or f"replaced: Record was pressed for {co}"
+        j0["_why"] = j0.get("_why") or f"replaced: Record was pressed for {label}"
         j0["_stop"].set()
     with executor._slot_cv:
         executor._slot_cv.notify_all()
     jid = executor._new_id("p")
-    job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {co}", "_stop": _th.Event(),
-           "dir": str(executor.RUNS_DIR / f"prepare_{jid}"), "who": who, "company": co, "state": "running",
-           "log": "", "error": "", "t0": _t.time()}
+    job = {"id": jid, "kind": "prepare", "_owner": owner, "title": f"Open {label}", "_stop": _th.Event(),
+           "dir": str(executor.RUNS_DIR / f"prepare_{jid}"), "who": who, "company": co, "branch_code": code,
+           "state": "running", "log": "", "error": "", "t0": _t.time()}
     PREP_JOBS[jid] = job
 
     def log(m):
         job["log"] = (job["log"] + str(m).rstrip() + chr(10))[-6000:]
 
     def work():
-        case = {"id": "PREPARE", "name": f"Open {co}", "destructive": False,
-                "steps": [{"action": "use_company", "value": co, "no_baseline": True, "note": f"Open {co}"}]}
+        step = {"action": "use_company", "value": co, "no_baseline": True, "note": f"Open {label}"}
+        if code:
+            step["branch_code"] = code
+        case = {"id": "PREPARE", "name": f"Open {label}", "destructive": False, "steps": [step]}
         try:
-            log(f"Opening {co} with your MargBooks login (waiting for a free browser if all are busy)")
+            log(f"Opening {label} with your MargBooks login (waiting for a free browser if all are busy)")
             play = executor._player(job)
             with executor._slot(job, case):
                 if job.get("waited", 0) >= 2:     # the screen timer counts from the Record press: say where it went
                     log(f"A browser was free after {job['waited']:.0f} s of waiting")
+                # save_session_after: once the company is open, the sign-in file the recording browser starts with
+                # (_signed_in_start) is saved again, with this company in it
                 res = play([case], {"dir": job["dir"], "label": "prepare " + jid, "video": False, "shots": False,
-                                    "trace": False, "stop_grace": 3},     # opening a company changes nothing:
-                           lambda *a: None, log, job["_stop"])[0]          # Stop closes it in seconds, not 30 s
+                                    "trace": False, "stop_grace": 3,      # opening a company changes nothing:
+                                    "save_session_after": True},          # Stop closes it in seconds, not 30 s
+                           lambda *a: None, log, job["_stop"])[0]
             executor.note_company(job, case, res)
             if job["_stop"].is_set() and res.get("outcome") != "passed":
                 raise RuntimeError(job.get("_why") or "stopped")
             if res.get("outcome") != "passed":
                 raise RuntimeError(res.get("error") or "the company did not open")
-            log(f"{co} is open: the recording starts in it")
+            log(f"{label} is open: the recording starts in it")
             job["state"] = "done"
         except Exception as e:  # noqa: BLE001
             msg = job.get("_why") or str(e)
             plain = executor.diagnose(msg, "")["plain"] if not job.get("_why") else msg
-            job["error"] = f"MargBooks could not open “{co}” for your login: {plain}"
+            job["error"] = f"MargBooks could not open “{label}” for your login: {plain}"
             log("Failed: " + job["error"])
             job["state"] = "failed"
 
@@ -198,7 +215,7 @@ def record_prepare(b: dict) -> dict:
     _th.Thread(target=watchdog, daemon=True, name=f"prepare-wd-{jid}").start()
     for k in [k for k, v in PREP_JOBS.items() if v["state"] != "running" and _t.time() - v["t0"] > 3600]:
         PREP_JOBS.pop(k, None)                                 # old finished ones
-    return {"ok": True, "company": co, "job": jid}
+    return {"ok": True, "company": co, "branch_code": code, "job": jid}
 
 
 def record_prepare_status(jid: str) -> dict:
@@ -210,7 +227,8 @@ def record_prepare_status(jid: str) -> dict:
     if owner and job.get("who") != str(owner.get("mb_user") or "local"):
         raise Bad("Not your recording.")
     return {"state": job["state"], "log": executor.clean_log(job["log"]), "error": job["error"], "company": job["company"],
-            "seconds": round(_t.time() - job["t0"], 1), "limit": PREPARE_LIMIT}
+            "branch_code": job.get("branch_code", ""), "seconds": round(_t.time() - job["t0"], 1),
+            "limit": PREPARE_LIMIT}
 
 
 def record_prepare_stop(b: dict) -> dict:
@@ -296,6 +314,38 @@ def _signed_in_start(b: dict) -> tuple[str, str | None]:
     return (base + "/dashboard", st) if st else (url, None)
 
 
+def _keep_recording_login(r: dict) -> dict:
+    """The recording window is signed in with this QA's MargBooks login: kept in its session, so a run or a company
+    opening with the same login waits until the recording is stopped (executor.recording_of, 2-Jan-2027). MargBooks
+    allows one session per login: without the wait one of them was signed out."""
+    if not mode.SERVER:
+        return r
+    try:
+        mb = str((_owner() or {}).get("mb_user") or "")
+    except Bad:
+        mb = ""
+    s = recorder.SESSIONS.get(str((r or {}).get("session") or ""))
+    if isinstance(s, dict) and mb:
+        s["mb_user"] = mb
+        if not s.get("owner"):
+            s["owner"] = (me() or {}).get("username", "")
+    with executor._slot_cv:
+        executor._slot_cv.notify_all()
+    return r
+
+
+def _close_my_old_recordings(who: str) -> None:
+    """One recording per person: an old one this person left open (tab closed without Stop) is closed first,
+    else 3 forgotten ones blocked every recording for 90 minutes."""
+    for sid, s in list(recorder.SESSIONS.items()):
+        if who and s.get("owner") == who and s.get("screen"):
+            try:
+                recorder.stop(sid)
+            except Exception:  # noqa: BLE001  (nothing recorded in it: "Nothing was recorded" is fine here)
+                recorder.SESSIONS.pop(sid, None)
+                remote_screen.close_screen(s.get("screen"))
+
+
 def _no_record_on_server(b: dict):
     try:                                   # the QA may open another company while recording: forget where it was
         executor.LAST_CO.pop(str((_owner() or {}).get("mb_user") or ""), None)
@@ -304,15 +354,7 @@ def _no_record_on_server(b: dict):
     if mode.SERVER and not on_server_pc() and remote_screen.available():
         # the recording window runs on a screen of its own on the server; the QA uses it inside the Studio page
         who = (me() or {}).get("username", "")
-        # one recording per person: an old one this person left open (tab closed without Stop) is closed first,
-        # else 3 forgotten ones blocked every recording for 90 minutes
-        for sid, s in list(recorder.SESSIONS.items()):
-            if who and s.get("owner") == who and s.get("screen"):
-                try:
-                    recorder.stop(sid)
-                except Exception:  # noqa: BLE001  (nothing recorded in it: "Nothing was recorded" is fine here)
-                    recorder.SESSIONS.pop(sid, None)
-                    remote_screen.close_screen(s.get("screen"))
+        _close_my_old_recordings(who)
         scr = remote_screen.open_screen(who)
         url, st = _signed_in_start(b)
         try:
@@ -321,6 +363,7 @@ def _no_record_on_server(b: dict):
         except Exception:
             remote_screen.close_screen(scr)
             raise
+        _keep_recording_login(r)
         return {**r, "screen": True, "command": ""}
     if mode.SERVER and not on_server_pc():
         raise Bad("Recording opens a browser window on the machine that runs the Studio, which you cannot see from "
@@ -328,7 +371,7 @@ def _no_record_on_server(b: dict):
                   "<MargBooks URL>), copy ALL the code from the Playwright Inspector, paste it in “Recorded code” on "
                   "this screen and click “Use this code”.")
     url, st = _signed_in_start(b)
-    return recorder.start(url, bool(b.get("reuse_login")), bool(b.get("login_test")), signed_in=st)
+    return _keep_recording_login(recorder.start(url, bool(b.get("reuse_login")), bool(b.get("login_test")), signed_in=st))
 
 
 def _with_own_url(fn):

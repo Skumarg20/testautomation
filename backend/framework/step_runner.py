@@ -1427,8 +1427,25 @@ class StepRunner:
             case "use_company":
                 # First step of a trade script: run inside that trade's test company (or a named one).
                 from framework import qa_company
-                qa_company.switch(self.p.page, str(value or target))
+                # 2-Jan-2027: with a branch code the row with that code is opened (two companies may share a name)
+                code = " ".join(str(step.get("branch_code") or "").split())
+                if code:
+                    qa_company.switch(self.p.page, str(value or target), branch_code=code)
+                else:
+                    qa_company.switch(self.p.page, str(value or target))
                 self.ctx.vars["_company"] = qa_company.current(self.p.page)
+                opened = qa_company.selected_company(self.p.page)
+                if opened.get("branch_code"):
+                    self.ctx.vars["_branch_code"] = opened["branch_code"]
+                if opened.get("id"):
+                    # the company's MargBooks ID: the Studio's "one run per company" lock is keyed by it
+                    self.ctx.vars["_company_id"] = opened["id"]
+                    try:
+                        from ui_studio import qa_ids
+                        qa_ids.learn_one(settings.BASE_URL, settings.USER, self.ctx.vars["_company"] or str(value or target),
+                                         opened.get("branch_code") or code, opened["id"])
+                    except Exception:  # noqa: BLE001  (a cache only: never fails the test)
+                        pass
                 use_base = (settings.ALLOW_DESTRUCTIVE and not step.get("no_baseline")
                             and getattr(settings, "BASELINE_EACH_TEST", False))
                 carry = list(getattr(self, "carry", None) or []) if settings.ALLOW_DESTRUCTIVE else []

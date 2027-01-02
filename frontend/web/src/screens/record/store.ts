@@ -208,12 +208,43 @@ export function setScreenMsg(msg: string, reconnect = false) {
 }
 
 /* ---------- the companies of the QA's own MargBooks login, and the company being opened for a recording ---------- */
-export const MYCO = { list: [] as string[], at: 0, busy: false, creating: false, msg: '', err: '', job: '', shown: false }
+/** One company row of the login's Organisation List (api: rows). Two companies may share a name: only the branch code is
+ *  unique (2-Jan-2027), so each row is its own entry, and the choice carries its branch code. */
+export type CoRow = { name: string; branch_code?: string; parent?: string; branch?: boolean; id?: string }
+export const MYCO = { list: [] as string[], rows: [] as CoRow[], at: 0, busy: false, creating: false, msg: '', err: '', job: '', shown: false }
 /** Settings > My MargBooks login saved: the companies read with the old login are forgotten (old saveMyMargbooks). */
 export function clearCompanyCache() {
   MYCO.list = []
+  MYCO.rows = []
   MYCO.at = 0
   emit()
+}
+/** The value of a company choice: the name, with its branch code after a tab (a name never has a tab). */
+export const coKey = (name: string, code = '') => (code ? `${name}\t${code}` : name)
+export function splitCo(v: string): { name: string; code: string } {
+  const i = String(v || '').indexOf('\t')
+  return i < 0 ? { name: String(v || ''), code: '' } : { name: v.slice(0, i), code: v.slice(i + 1) }
+}
+/** "QA Chemist · branch code QACH01" (and the organisation a branch belongs to) */
+export function coLabel(v: string, parent = '') {
+  const { name, code } = splitCo(v)
+  return name + (code ? ` · branch code ${code}` : '') + (parent ? ` (branch of ${parent})` : '')
+}
+/** The login's rows (older Studio answers: the names only, one row each). */
+export const myRows = (): CoRow[] => (MYCO.rows.length ? MYCO.rows : MYCO.list.map((n) => ({ name: n, branch_code: '' })))
+export type CoOpt = { value: string; label: string; mine: boolean }
+/** The choices of the company pickers: each QA test company once per row of the login that has its name (with the
+ *  branch code), or once by its name when the login's list is not loaded; then the login's other companies, one per row. */
+export function coOptions(): { qa: CoOpt[]; other: CoOpt[] } {
+  const list = qaList(),
+    rows = myRows()
+  const opt = (r: CoRow, mine: boolean): CoOpt => ({ value: coKey(r.name, r.branch_code || ''), label: coLabel(coKey(r.name, r.branch_code || ''), r.parent || ''), mine })
+  const qa = list.flatMap((c) => {
+    const rs = rows.filter((r) => r.name === c)
+    return rs.length ? rs.map((r) => opt(r, true)) : [{ value: c, label: c, mine: false }]
+  })
+  const other = rows.filter((r) => !list.includes(r.name)).map((r) => opt(r, true))
+  return { qa, other }
 }
 export const PREP = { co: '', p: null as Promise<unknown> | null, t: 0, job: '', log: '', err: '', note: '', secs: 0, limit: 120, state: '', shown: false, stopping: false }
 
@@ -243,12 +274,20 @@ export function companyOf(code: string) {
   const m = String(code).match(/\/\/\s*studio:\s*company\s+(.+?)\s*$/m)
   return m ? m[1] : ''
 }
-export function setCompanyLine(code: string, name: string) {
+/** The branch code of that company: the '// studio: branch CODE' line (2-Jan-2027; '' in older scripts). */
+export function branchOf(code: string) {
+  const m = String(code).match(/\/\/\s*studio:\s*branch\s+(.+?)\s*$/m)
+  return m ? m[1] : ''
+}
+/** The '// studio: company' line (and for a recorded script the '// studio: branch' line after it): replay and Run open
+ *  that company first, by its branch code when there is one. */
+export function setCompanyLine(code: string, name: string, branch = '') {
   code = String(code).replace(/^[ \t]*\/\/\s*studio:\s*company\s+.*(\r?\n)?/m, '')
+  code = code.replace(/^[ \t]*\/\/\s*studio:\s*branch\s+.*(\r?\n)?/m, '')
   if (!name) return code
   const ls = code.split('\n'),
     i = ls.findIndex((l) => /test\(.*=>\s*\{\s*$/.test(l))
-  ls.splice(i >= 0 ? i + 1 : 0, 0, `  // studio: company ${name}`)
+  ls.splice(i >= 0 ? i + 1 : 0, 0, `  // studio: company ${name}`, ...(branch ? [`  // studio: branch ${branch}`] : []))
   return ls.join('\n')
 }
 /** the QA test company the QA records in (chosen BEFORE recording; remembered in this browser) */
@@ -259,28 +298,47 @@ export function recCompany() {
     return ''
   }
 }
-export function keepRecCompany(n: string) {
+/** its branch code (2-Jan-2027: '' when chosen by name only) */
+export function recBranch() {
+  try {
+    return localStorage.getItem('ts.recBranch') || ''
+  } catch {
+    return ''
+  }
+}
+export function keepRecCompany(n: string, branch = '') {
   try {
     localStorage.setItem('ts.recCompany', n)
+    localStorage.setItem('ts.recBranch', n ? branch : '')
   } catch {
     /* storage blocked */
   }
 }
-/** what the "Record in this company" box shows */
+/** what the "Record in this company" box shows: a company value (coKey: the name, and its branch code) */
 export function recCoSelected() {
   if (rec.coSel !== null) return rec.coSel
-  const all = qaList().concat(MYCO.list || []),
-    c = recCompany()
-  return all.includes(c) ? c : ''
+  const c = recCompany(),
+    b = recBranch()
+  if (!c) return ''
+  const { qa, other } = coOptions(),
+    vals = qa.concat(other).map((o) => o.value)
+  const v = coKey(c, b)
+  if (vals.includes(v)) return v
+  // a kept branch code whose row is not loaded (yet): kept, for a QA test company
+  if (b && qaList().includes(c)) return v
+  // an older choice kept only the name: the one row of that name is chosen; two rows of it: the QA chooses (no guess)
+  const same = vals.filter((x) => splitCo(x).name === c)
+  return same.length === 1 ? same[0] : ''
 }
 export function recCoValue() {
   if (rec.stage !== 'idle') return ''
   const v = recCoSelected()
   return v === '__new' ? '' : v
 }
+/** A recorded script gets the company it was recorded in, with its branch code (direct runs read the branch line) */
 export function withRecCompany(code: string) {
   const c = recCompany()
-  return c && !companyOf(code) ? setCompanyLine(code, c) : code
+  return c && !companyOf(code) ? setCompanyLine(code, c, rec.src === 'record' ? recBranch() : '') : code
 }
 export function setCode(c: string) {
   rec.code = c
@@ -291,7 +349,7 @@ export function setCode(c: string) {
 setTrackContext(() => {
   const e: Any = { stage: rec.stage }
   if (rec.job) e.job = rec.job
-  const co = companyOf(rec.code || '') || recCoValue() || recCompany()
+  const co = companyOf(rec.code || '') || splitCo(recCoValue()).name || recCompany()
   if (co) {
     e.company = co
     e.trade = tradeOf(co)

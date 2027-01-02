@@ -57,6 +57,8 @@ export interface StepOpts {
 
 interface Step extends StepOpts {
   action: string; target?: unknown; value?: unknown; preconds?: string[]; noBaseline?: boolean;
+  /** use_company (2-Jan-2027): the Branch Code of the company; two companies may share a name, only the code is unique */
+  branchCode?: string;
 }
 
 export interface CaseMeta { id?: string; verifiedOn?: string; createsData?: boolean }
@@ -881,8 +883,9 @@ export class App {
     // day it was saved, and until the company is loaded again the app and the settings check see THOSE values
     // (10-Dec-2026: every new run "found" 193 settings changed and spent ~8 min putting them back).
     name = qa.mapCompany(String(name)); // $COMPANY_MAP (unset: the same name); the baseline below is the OPENED company's
-    const key = String(name).trim().toLowerCase();
-    await qa.switchCompany(this.page, String(name), !FRESH_COMPANIES.has(key));
+    const code = String(st.branchCode ?? '').trim();
+    const key = String(name).trim().toLowerCase() + (code ? ` #${code.toLowerCase()}` : '');
+    await qa.switchCompany(this.page, String(name), !FRESH_COMPANIES.has(key), code);
     FRESH_COMPANIES.add(key);
     this.vars._company = await qa.current(this.page);
     // the baseline only at the test's FIRST company: a later use_company (back from a master screen, TC_058) must not
@@ -1584,7 +1587,9 @@ export class App {
     return this.step({ ...opts, ...extra, action, target, value });
   }
 
-  async useCompany(name: string, opts: StepOpts & { noBaseline?: boolean; preconds?: string[] } = {}): Promise<void> {
+  /** branchCode (2-Jan-2027): open the company row with this Branch Code (two companies may share a name); without it
+   *  the name must be in the company list once. */
+  async useCompany(name: string, opts: StepOpts & { noBaseline?: boolean; preconds?: string[]; branchCode?: string } = {}): Promise<void> {
     await this.s('use_company', undefined, name, opts);
   }
   async ensureSetting(spec: string, opts: StepOpts = {}): Promise<void> { await this.s('ensure_setting', undefined, spec, opts); }
