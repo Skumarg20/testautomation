@@ -49,6 +49,20 @@ def load(user: str, host: str) -> str | None:
         return None
 
 
+TAB_LOCK = "app-tab-lock"
+
+
+def _without_tab_lock(state: dict) -> dict:
+    """MargBooks allows one tab per login: a live tab keeps writing 'app-tab-lock' in localStorage. A state saved
+    while the tab is open carries that lock, and a browser opened with it a few seconds later (the recording, right
+    after Record's company opening saved it, 2-Jan-2027) can read it as "open in another tab". The saved sign-in
+    never keeps it."""
+    for o in state.get("origins") or []:
+        if isinstance(o, dict) and isinstance(o.get("localStorage"), list):
+            o["localStorage"] = [kv for kv in o["localStorage"] if not (isinstance(kv, dict) and kv.get("name") == TAB_LOCK)]
+    return state
+
+
 def save(context, user: str, host: str) -> bool:
     """Save the signed-in state (written to a temp file, then moved, so two runs never leave half a file)."""
     if not enabled() or not user:
@@ -58,6 +72,10 @@ def save(context, user: str, host: str) -> bool:
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(f".{os.getpid()}.tmp")
         context.storage_state(path=str(tmp))
+        try:
+            tmp.write_text(json.dumps(_without_tab_lock(json.loads(tmp.read_text(encoding="utf-8")))), encoding="utf-8")
+        except (OSError, ValueError, AttributeError):
+            pass                                   # kept as Playwright wrote it
         try:
             os.chmod(tmp, 0o600)
         except OSError:

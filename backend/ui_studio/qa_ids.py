@@ -99,3 +99,106 @@ def discover(app_url: str) -> dict[str, str]:
 
 def get(app_url: str) -> dict[str, str]:
     return cached(app_url) if cached(app_url) and login_page(app_url) else discover(app_url)
+
+
+# ------------------------------------------------------------------ company ids per login (2-Jan-2027)
+# The Studio's "one run per company" lock is keyed by (MargBooks server, company ID): ten QAs in "QA GST Chemist", each
+# in their own MargBooks account, have ten companies with ten IDs and run at the same time; two runs in one company
+# (the same ID) still wait. The cache above holds the IDs of the Settings login only; every QA's own login learns its
+# IDs here, from its company list (Record > Load my companies) and from each company a run opens
+# (LoggedInUserInfo.SelectedCompany.linkid). Kept beside the Studio database, so the run workers (their own
+# processes) write the same file. A cache only: a missing or broken file means "ID not known yet".
+
+_login_lock = threading.Lock()
+
+
+def login_ids_file() -> Path:
+    import os
+    if os.environ.get("STUDIO_DB"):
+        return Path(os.environ["STUDIO_DB"]).parent / "company_ids.json"
+    return CACHE.parent / "company_ids.json"
+
+
+def _lkey(app_url: str, login: str) -> str:
+    return f"{_host(app_url)}|{str(login or '').strip().lower()}"
+
+
+def _load_logins() -> dict:
+    try:
+        d = json.loads(login_ids_file().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _clean_row(r) -> dict | None:
+    if not isinstance(r, dict):
+        return None
+    lid = str(r.get("id") or "").strip()
+    if not lid.isdigit() or lid == "0":
+        return None
+    return {"name": " ".join(str(r.get("name") or "").split())[:120],
+            "code": " ".join(str(r.get("branch_code") or r.get("code") or "").split())[:40], "id": lid}
+
+
+def _write_rows(app_url: str, login: str, rows: list[dict]) -> None:
+    import os
+    f = login_ids_file()
+    with _login_lock:
+        d = _load_logins()
+        d[_lkey(app_url, login)] = {"rows": rows[:2000], "updated": time.strftime("%d-%b-%Y %H:%M")}
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, f)
+
+
+def learn(app_url: str, login: str, rows: list) -> int:
+    """The whole company list of a login was read ([{name, branch_code, id}]): its IDs replace the old ones."""
+    if not str(login or "").strip() or not _host(app_url):
+        return 0
+    got = [c for c in (_clean_row(r) for r in rows or []) if c]
+    if got:
+        _write_rows(app_url, login, got)
+    return len(got)
+
+
+def learn_one(app_url: str, login: str, name: str, code: str, cid: str) -> None:
+    """A run opened this company and read its ID: remember it (or correct it) for this login."""
+    row = _clean_row({"name": name, "branch_code": code, "id": cid})
+    if not row or not str(login or "").strip() or not _host(app_url):
+        return
+    rows = list((_load_logins().get(_lkey(app_url, login)) or {}).get("rows") or [])
+    if any(r.get("id") == row["id"] and r.get("name") == row["name"] and r.get("code") == row["code"] for r in rows):
+        return                                            # known already: no write
+    rows = [r for r in rows if r.get("id") != row["id"] and not (row["code"] and r.get("code", "").lower() == row["code"].lower())]
+    _write_rows(app_url, login, rows + [row])
+
+
+def company_id(app_url: str, login: str, name: str, code: str = "") -> str:
+    """The MargBooks ID of the company (name, branch code) of this login on this server, '' when not known.
+    By branch code when given (unique); by name only when exactly one company of the login has it. The Settings
+    login's own cache (above) counts only for the Settings login: another account's company of the same name has
+    another ID."""
+    from framework.qa_company import same_company
+    rows = list((_load_logins().get(_lkey(app_url, login)) or {}).get("rows") or [])
+    code = " ".join(str(code or "").split()).lower()
+    name = " ".join(str(name or "").split())
+    if code:
+        hit = [r for r in rows if str(r.get("code") or "").lower() == code]
+        return str(hit[0]["id"]) if len(hit) == 1 else ""
+    if not name:
+        return ""
+    hit = [r for r in rows if same_company(name, str(r.get("name") or "")) or same_company(str(r.get("name") or ""), name)]
+    if len(hit) == 1:
+        return str(hit[0]["id"])
+    if hit:
+        return ""                                         # the same name twice: only a branch code tells them apart
+    try:
+        from config.settings import settings
+        shared = str(settings.USER or "").strip().lower()
+    except Exception:  # noqa: BLE001
+        shared = ""
+    if shared and str(login or "").strip().lower() == shared:
+        return str(cached(app_url).get(name) or "")
+    return ""

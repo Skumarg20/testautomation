@@ -2,6 +2,7 @@
 
   - list:   sign in with the QA's login and URL, read the Organisation List (test-scripts/studio_tools/companies.spec.ts).
             The answer is kept per (login, URL) for CACHE_MINUTES, so the Record screen shows it at once next time.
+            Since 2-Jan-2027 also one row per company with its branch code ("rows"): same-named companies stay apart.
   - create: open Create Company in a window the QA sees (their PC, or the Studio's live screen on the server),
             with the name typed in; the QA fills the rest and saves; the new company joins the QA test companies
             (the QA made it for testing) and the list (test-scripts/studio_tools/createCompany.spec.ts).
@@ -140,10 +141,32 @@ def _key(owner: dict | None) -> tuple[str, str]:
     return (str(o.get("mb_user") or "local"), str(o.get("mb_url") or settings.BASE_URL or ""))
 
 
+def clean_rows(rows) -> list[dict]:
+    """The rows of companies.json (companies.spec.ts, 2-Jan-2027): one per company row of the Organisation List, so
+    two companies with the same name stay two entries, each with its branch code (the only unique thing) and, when
+    known, its parent organisation and MargBooks ID. Only plain text goes on to the page."""
+    out: list[dict] = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict):
+            continue
+        name = " ".join(str(r.get("name") or "").split())[:120]
+        if not name:
+            continue
+        row = {"name": name, "branch_code": " ".join(str(r.get("branch_code") or "").split())[:60]}
+        for k in ("parent", "id"):
+            v = " ".join(str(r.get(k) or "").split())[:120]
+            if v:
+                row[k] = v
+        if r.get("branch"):
+            row["branch"] = True
+        out.append(row)
+    return out
+
+
 def cached(owner: dict | None) -> dict:
     got = CACHE.get(_key(owner))
     if got and time.time() - got["at"] < CACHE_MINUTES * 60:
-        return {"companies": got["companies"], "at": got["at"]}
+        return {"companies": got["companies"], "rows": got.get("rows") or [], "at": got["at"]}
     return {}
 
 
@@ -163,7 +186,8 @@ def start(kind: str, owner: dict | None, live: str = "", name: str = "", bustype
     jid = executor._new_id("c")
     job = {"id": jid, "kind": "tool", "tool": kind, "state": "queued", "title": "", "log": "", "error": "",
            "_owner": owner, "who": who, "live": live, "new_name": name, "created": time.time(),
-           "dir": str(executor.RUNS_DIR / f"tool_{jid}"), "_stop": threading.Event(), "companies": [], "result": {}}
+           "dir": str(executor.RUNS_DIR / f"tool_{jid}"), "_stop": threading.Event(), "companies": [], "rows": [],
+           "result": {}}
     executor.JOBS[jid] = job
     threading.Thread(target=_work, args=(job, bustype), daemon=True, name=f"company-{kind}-{jid}").start()
     return jid
@@ -214,7 +238,10 @@ def _work(job: dict, bustype: str):
             job["result"] = d
             _save_prepared(job.get("_owner"), d)
             if d.get("companies"):
-                CACHE[_key(job.get("_owner"))] = {"companies": d["companies"], "at": time.time()}
+                old = CACHE.get(_key(job.get("_owner"))) or {}
+                # the names only: rows read earlier with their branch codes are kept for the names still there
+                rows = [r for r in old.get("rows") or [] if r.get("name") in d["companies"]]
+                CACHE[_key(job.get("_owner"))] = {"companies": d["companies"], "rows": rows, "at": time.time()}
             _log(job, f"Ready: {len(d.get('have') or [])} QA companies were there, {len(d.get('created') or [])} created"
                       + (f", {len(d['failed'])} could not be created" if d.get("failed") else "")
                       + (f". {d['blocked']}" if d.get("blocked") else ""))
@@ -227,8 +254,22 @@ def _work(job: dict, bustype: str):
         if job["tool"] == "list":
             d = json.loads((out / "companies.json").read_text(encoding="utf-8"))
             job["companies"] = list(d.get("companies") or [])
-            CACHE[_key(job.get("_owner"))] = {"companies": job["companies"], "at": time.time()}
-            _log(job, f"{len(job['companies'])} companies found for your login")
+            job["rows"] = clean_rows(d.get("rows"))
+            CACHE[_key(job.get("_owner"))] = {"companies": job["companies"], "rows": job["rows"], "at": time.time()}
+            _log(job, f"{len(job['companies'])} companies found for your login"
+                      + (f" ({len(job['rows'])} rows with their branch code)" if d.get("has_branch_code") else ""))
+            if job["rows"] and not d.get("has_branch_code"):
+                _log(job, "The company list shows no Branch Code: companies are told apart by their name only")
+            try:                    # their MargBooks IDs: the "one run per company" lock of this login (qa_ids)
+                from ui_studio import qa_ids
+                u, url = _key(job.get("_owner"))
+                if u != "local":
+                    qa_ids.learn(url, u, job["rows"])
+                else:
+                    from config.settings import settings
+                    qa_ids.learn(url, settings.USER, job["rows"])
+            except Exception:  # noqa: BLE001  (a cache only)
+                pass
         else:
             d = json.loads((out / "created.json").read_text(encoding="utf-8"))
             if not d.get("ok"):
@@ -245,6 +286,8 @@ def _work(job: dict, bustype: str):
             got = CACHE.get(_key(job.get("_owner")))
             if got and d["name"] not in got["companies"]:
                 got["companies"] = sorted(got["companies"] + [d["name"]])
+                if got.get("rows"):          # its branch code is read with the list next time
+                    got["rows"] = got["rows"] + [{"name": d["name"], "branch_code": ""}]
             _log(job, f"{d['name']} was created")
         job["state"] = "done"
     except executor.Stopped as e:
@@ -260,7 +303,7 @@ def status(jid: str) -> dict:
         raise KeyError("company job not found")
     return {"state": "queued" if j.get("waiting") else j["state"], "waiting": j.get("waiting", ""),
             "log": executor.clean_log(j["log"]), "error": j["error"], "companies": j.get("companies") or [],
-            "result": j.get("result") or {}, "tool": j["tool"],
+            "rows": j.get("rows") or [], "result": j.get("result") or {}, "tool": j["tool"],
             "screen": bool(j.get("screen") and not j["screen"].get("closed"))}
 
 

@@ -311,7 +311,12 @@ def play(cases: list[dict], opts: dict, on_step, on_log, owner: dict | None = No
         (out / "screen.js").write_text(executor.SCREEN_JS, encoding="utf-8")
         # a watched replay needs no step screenshots; a test run shown live (run_screen) keeps them for its report
         live = bool(opts.get("display") or opts.get("headed")) and not opts.get("run_screen")
-        env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or "",
+        # the company with its branch code (2-Jan-2027: two companies may share a name; the script's
+        # '// studio: branch CODE' line keeps the one it was recorded in)
+        branch = str(case.get("branch_code") or "").strip() or executor.direct_branch(case["direct_code"])
+        if "STUDIO_COMPANY" in (case.get("_env") or {}):
+            branch = ""                  # a run in the QA's own company (company_mode.py): that company, by its name
+        env = _env(owner, out, opts, {"STUDIO_COMPANY": case.get("company") or "", "STUDIO_BRANCH_CODE": branch,
                                        "STUDIO_DIRECT_SHOTS": "1" if opts.get("shots", True) and not live else "0",
                                        **(case.get("_env") or {})})
         idx = {s["line"]: k for k, s in enumerate(steps)}

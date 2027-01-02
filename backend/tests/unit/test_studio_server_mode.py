@@ -212,6 +212,10 @@ def test_record_works_directly_on_the_studio_pc(srv, monkeypatch):
 
 def test_slot_waits_for_same_login_and_same_company(monkeypatch):
     monkeypatch.setattr(mode, "MAX_BROWSERS", 3)
+    # 2-Jan-2027: "the same company" is the same company of the same MargBooks account (its ID): u1 and u2 are logins of
+    # one account here. Logins of different accounts each have their own "QA Grocery" (test_company_identity.py).
+    from ui_studio import qa_ids
+    monkeypatch.setattr(qa_ids, "company_id", lambda url, login, name, code="": {"QA Grocery": "11", "QA Garment": "12"}.get(name, ""))
     a = {"_owner": {"mb_user": "u1"}}
     b = {"_owner": {"mb_user": "u1"}}
     c = {"_owner": {"mb_user": "u2"}}
@@ -235,7 +239,7 @@ def test_slot_waits_for_same_login_and_same_company(monkeypatch):
     for t in (t2, t3, t4):
         t.start()
     time.sleep(0.3)
-    assert b.get("waiting", "").startswith("another run started with your Studio login") and "qa grocery" in c.get("waiting", "")
+    assert b.get("waiting", "").startswith("another run started with your Studio login") and "qa grocery" in c.get("waiting", "").lower()
     assert ("in", "d") in order and ("in", "b") not in order and ("in", "c") not in order
     for t in (t1, t2, t3, t4):
         t.join(10)
