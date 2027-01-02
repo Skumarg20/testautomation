@@ -12,8 +12,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Page } from '@playwright/test';
 import { ROOT, settings } from './config';
-import { NotATestCompany, WrongCompanyOpened } from './errors';
+import { EnvironmentNotReady, NotATestCompany, WrongCompanyOpened } from './errors';
 import { safeWait } from './settle';
+import { NOT_ANSWERING } from './overlays';
 
 // ---------------------------------------------------------------- the lists
 
@@ -155,7 +156,16 @@ async function openFromList(page: Page, name: string, created = false): Promise<
   const before = await current(page);
   await page.goto(settings.BASE_URL + '/user-company', { waitUntil: 'domcontentloaded' });
   const cells = page.locator('[role=row] [col-id="compname"]');
-  await cells.first().waitFor({ timeout: 90000 });
+  // 1-Jan-2027 (FE_CR_010 on pre): the list page stayed blank for the whole 90 s while the server was not answering.
+  // Once more after a reload; still nothing = BLOCKED (environment), which the runners retry, not a test failure.
+  if (!(await cells.first().waitFor({ timeout: 90000 }).then(() => true, () => false))) {
+    console.log('  [company] the company list did not show in 90 s: opening it once more');
+    await page.goto(settings.BASE_URL + '/user-company', { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+    if (!(await cells.first().waitFor({ timeout: 90000 }).then(() => true, () => false))) {
+      throw new EnvironmentNotReady(`the company list (${settings.BASE_URL}/user-company) stayed empty for 2 x 90 s `
+        + `(${NOT_ANSWERING} - run it again when the server is quicker)`);
+    }
+  }
   // 11-Dec-2026: the first match is the HEADER cell ("Organisation Name"), so the wait above passes on a list that
   // has no company yet. Three tests in a row then failed with '0 companies named exactly "QA Chemist"' on a list
   // that showed only its header. Wait for real rows; open the list once more when none come.

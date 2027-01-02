@@ -222,7 +222,12 @@ export async function closePartyList(app: App): Promise<void> {
   const win = app.page.locator(M).first();
   // live 31-Dec-2026 (run R-da9c58): the window opens a few seconds after 'Party Name' shows (the sleep before is cut
   // short when the page is idle), so a look at once found nothing and the date click then waited behind it: wait for it
-  if (!(await win.waitFor({ state: 'visible', timeout: 10000 }).then(() => true, () => false))) return;
+  // 1-Jan-2027 (FE_CR_018 on pre again): 10 s was not enough on a slow server - the window came later and covered the
+  // date. It opens on every new bill, so the wait ends as soon as it shows; 20 s only when the server is slow.
+  if (!(await win.waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false))) {
+    await app.note("the 'Select Party' window did not open within 20 s of the new bill: going on to the date");
+    return;
+  }
   await app.page.waitForTimeout(1000);                 // its fade-in: a click during it did nothing
   const closed = () => win.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false);
   const open = async () => !(await closed());

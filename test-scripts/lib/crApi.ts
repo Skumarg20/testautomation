@@ -15,6 +15,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { ROOT, switches } from './config';
 import { LS_GET_JS } from './js';
 import * as qa from './qaCompany';
+import { gatewayBase } from './envHosts';
 
 interface MapRow { codes: Record<string, string>; field: number | string; idx: number | string; label: string }
 interface CrMap { rows?: Record<string, MapRow>; labels?: Record<string, string> }
@@ -48,14 +49,14 @@ export function watch(context: BrowserContext): void {
   context.on('request', (req) => {
     try {
       if (!['xhr', 'fetch'].includes(req.resourceType())) return;
-      const m = /^(https:\/\/gateway\d*\.margbooks\.com\/v[\d.]+)\//i.exec(req.url());
-      if (!m) return;
+      const base = gatewayBase(req.url());             // the environment's own gateway (lib/envHosts.ts)
+      if (!base) return;
       const h = req.headers();
       if (!('complinkid' in h) || !('authorization' in h)) return;
       const keep: Record<string, string> = {};
       for (const [k, v] of Object.entries(h)) if (!SKIP.has(k.toLowerCase()) && !k.startsWith(':')) keep[k] = v;
       HDR.set(context, keep);
-      GW.set(context, m[1]);
+      GW.set(context, base);
     } catch {
       /* ignore */
     }

@@ -25,11 +25,13 @@ Start from `tools/logins.example.json`:
 | `name` | Short name, used in folders and logs (letters, digits, `_ . -`). |
 | `default: true` (or no `user`) | Use the repo's own login (`backend/config/environments.json` / `.env`). Its password is never copied. |
 | `user`, `pass` | Another login. The runner passes them to the test only through its environment (`STUDIO_RUN_CREDS=1`, `MARGBOOKS_USER`, `MARGBOOKS_PASS`) and never prints them. |
+| `passEnv` | Instead of `pass`: the name of an environment variable that holds the password (for example `MB_PRE_PASS`, set once with `setx`). The runner reads the process variable, else the Windows user variable. The password then never sits in the file. |
 | `url` | Optional app URL (`STUDIO_RUN_URL`). The default is the repo's app URL. `loginUrl` defaults to `<url>/login`. |
 | `companyMap` | `{spec company: this login's company}`. It is sent as `COMPANY_MAP`, so the spec opens the mapped company and the safety guard allows it. |
 | `companies` | The companies this login can open, after mapping. If it is missing, a login with a `companyMap` can open only the map targets, and a login with neither can open the QA companies as they are. |
 | `skip` | Optional TC id prefixes this login never runs, for example `["FE_ID_", "FE_RD_"]` when its plan has no designer. |
 | `signinCompany` | Optional company to pick at sign-in (`STUDIO_RUN_COMPANY`). The default is the case's first company. |
+| `timeoutScale` | Optional, 1-5 (default 1). A slower environment gets longer element waits and test time: 2 = 40 s instead of 20 s per element. Only waits grow; a check that fails still fails. |
 | `maxParallel` | Always 1. One login allows only one browser tab, and a second session logs the first one out. |
 | `legacyLock` | Optional path of an old bash-queue `mkdir` lock (for example `.../scratchpad/pw.lock`). The runner also takes this lock, so it and the old queue take turns on the same login. |
 
@@ -62,6 +64,8 @@ The cases can be TC ids or spec paths, given as arguments or in a `--list` file 
 | `--max-retries-env` | 2 | How many times an environment failure is retried. |
 | `--lock-dir` | `.auth/locks` (or `$POOL_LOCK_DIR`) | The shared lock folder. |
 | `--dry` | | Print the plan and stop. |
+| `--ready` | off | Before a login's first case, check that its server is there (`studio_tools/ready.spec.ts`: sign-in, company list, build). READY or DEGRADED (slow): the cases run. BLOCKED (no sign-in or no company list, checked twice 1 min apart): no case starts on that login, and its cases end as `blocked`. The answer is a `_ready` line in `results.jsonl` and `<login>/_ready/ready.json`. Use it on a new or unsteady environment. |
+| `--prepare` | off | Before a login's first case, check the QA records (`lib/qa_data.json`) and setup entries its cases use, company by company, and create the missing ones (`studio_tools/prepareData.spec.ts`, what the Studio does before a run). Nothing is deleted. The answer is a `_prepare` line per company in `results.jsonl`, the same line under the summary table, and `<login>/_prepare_<company>/`. Use it on a new environment so missing setup data is made instead of failing the cases. |
 
 To run it detached (it survives the terminal closing), use PowerShell:
 
@@ -107,10 +111,18 @@ recorded as `notrun`. Do not kill the node processes. The runner's own pid is in
 These files are in the out folder:
 - `progress.log`: one line per event (start, finish, wait, env retry). You can tail it.
 - `results.jsonl`: one JSON line per finished case, with `login, tc, status, duration_s, run_dir, error` (the first
-  error line).
-  - `status` is one of `passed`, `failed`, `skipped`, `env` (environment failure, retries used up), `nospec`,
+  error line), and `host`, `build` (the MargBooks build the header showed) and `degraded` (the app showed
+  'Slow internet connection' when a step failed).
+  - `status` is one of `passed`, `failed`, `skipped`, `blocked`, `env` (environment failure, retries used up), `nospec`,
     `nologin` (no login has its companies) or `notrun`.
-  - Lines with `env-attempt` are environment failures that were retried. They do not count as results.
+  - `quarantined`: the case failed and is listed in `test-scripts/quarantine.txt` (`TC_ID  YYYY-MM-DD  reason`, until
+    that date): a known failure that is already reported. It still runs; a pass is still `passed`.
+  - `blocked`: the test could not check the app, so it is neither a pass nor a failure. `BLOCKED (environment)`: the
+    company could not be set up (a setting that does not save, test data used up). `BLOCKED (data)`: a spec
+    precondition (`expect(x, 'precondition: ...')`) found setup data missing. Not retried.
+  - Lines with `env-attempt` are environment failures that were retried. They do not count as results. Besides
+    network errors, `MargBooks is not answering` (a blank company list or a loading screen that never went, reported
+    by the framework) counts as one.
 - `summary.txt`: the table that is printed at the end.
 - `plan.txt`: the plan, the same as `--dry`.
 - `<login>/<TC>-<n>/`: one folder per attempt.

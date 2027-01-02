@@ -14,6 +14,7 @@ import {
   DESCRIBE_JS, FORM_OPEN_JS, GUARD_JS, MODAL_BUTTON_JS, READ_MODAL_JS, SAFE_CLEAR_JS, TOAST_JS, TRACK_JS,
 } from './js';
 import { safeWait } from './settle';
+import { PURCHASE_CHOOSER, takeManualEntry, waitLoaderGone } from './overlays';
 
 // ---------------------------------------------------------------- context arming (spec 0.2)
 
@@ -185,13 +186,23 @@ export async function forceCloseModal(page: Page, verbose = false): Promise<bool
     '.modal .close', '[role="dialog"] .close', '.modal button[aria-label="Close"]', '.swal2-close',
     '#btn-Close', 'button.btn-close',
   ];
+  const before = (await readModal(page))?.text ?? '';
   for (const sel of sels) {
     try {
       const el = page.locator(sel).first();
       if (await visibleNow(el)) {
         await el.click({ timeout: 2000 });
         await safeWait(page, 800);
-        return true;
+        // 1-Jan-2027 (FE_CR_018 on pre): an X click was reported as "closed" while the window stayed open, and the next
+        // click then waited 60 s behind it. Now the window must really go (up to 5 s); a window that stays is NOT
+        // pushed further (no OK / Escape on it after its own X did nothing): the caller reports it.
+        for (let w = 0; w < 5000; w += 250) {
+          const now = await readModal(page);
+          if (!now || now.text !== before) return true;
+          await safeWait(page, 250);
+        }
+        if (verbose) console.log(`  [modal] its X was clicked but it stayed open: ${JSON.stringify(before.slice(0, 90))}`);
+        return false;
       }
     } catch {
       continue;
@@ -244,7 +255,17 @@ export async function guardedClick(loc: Locator, key = '', insideModal = false, 
   if (!insideModal && (await readModal(page)) && (await inPopup(loc))) {
     insideModal = true; // the element is in the popup itself: closing it would throw away what is to be clicked
   }
-  if (!insideModal && (await readModal(page))) {
+  let open = insideModal ? null : await readModal(page);
+  if (open && open.text.includes(PURCHASE_CHOOSER)
+      && /Start Manual Entry|Upload & Auto Read|Import Purchase Bill|Enter Manually/i.test(await loc.innerText({ timeout: 500 }).catch(() => ''))) {
+    open = null;            // the click is ON the chooser (its own button, not an ngb-modal-window): leave it as it is
+  }
+  if (open && open.text.includes(PURCHASE_CHOOSER) && (await takeManualEntry(page))) {
+    // the newer build's purchase-bill chooser over the bill, and the test clicks elsewhere on it: it enters the bill by
+    // hand (tests that want the chooser click its own buttons, inside it, and never come here) - lib/overlays.ts
+    console.log("  [modal] purchase-bill chooser (newer build): 'Start Manual Entry' taken, the test enters the bill by hand");
+    await safeWait(page, 400);
+  } else if (open) {
     if (!((await dismissModal(page)) || (await forceCloseModal(page, true)))) {
       const m = (await readModal(page)) ?? { text: '', buttons: [] };
       throw new UnsafeClick(
@@ -256,6 +277,8 @@ export async function guardedClick(loc: Locator, key = '', insideModal = false, 
     await safeWait(page, 400);
   }
   await assertSafe(loc, key);
+  // the app's loading screen over the element: wait for it (a user does); stuck = BLOCKED (environment) - overlays.ts
+  await waitLoaderGone(loc, opts.timeout ?? settings.TIMEOUT);
   await loc.click(opts);
 }
 

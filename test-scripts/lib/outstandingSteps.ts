@@ -19,6 +19,8 @@
 import { expect } from '@playwright/test';
 import type { App } from './app';
 import { spinnerVisible } from './settle';
+import { settings } from './config';
+import { slowBannerShown } from './overlays';
 
 export const COMPANY = 'QA GST Billing General';
 export const ITEM = 'QA_Item_Exempt';
@@ -131,6 +133,14 @@ export async function home(app: App): Promise<void> {
     if (onDash()) break;
     await app.press('Alt+H', { note: 'Dashboard (Alt+H)' });
     await until(app, async () => onDash() || (await modalOpen(app)), 4000);
+  }
+  if (!onDash() && !(await modalOpen(app))) {
+    // 1-Jan-2027 (TC_ACC_005 on pre: every check had passed, then 12 x Alt+H never left the Ledger screen while the app
+    // showed 'Slow internet connection'): open the Dashboard directly, as the fixture's ensureNeutral does
+    const slow = await slowBannerShown(page);
+    await app.note(`Alt+H did not reach the Dashboard${slow ? " (the app shows 'Slow internet connection')" : ''}: opening it directly`);
+    await page.goto(`${settings.BASE_URL}/dashboard`, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+    await until(app, async () => onDash(), 15000);
   }
   await app.waitText('Net Sale');
 }
@@ -489,6 +499,10 @@ export async function deleteBill(app: App, no: string): Promise<string> {
 export async function tabSave(app: App): Promise<string> {
   const toasts = watchToasts(app);
   const saved = async () => /Updated Successfully|Saved Successfully/.test(await toasts());
+  // where each Tab left the focus: told only when no window and no save came (1-Jan-2027, pre: FE_OS_010/018 went 16
+  // Tabs with nothing, and the screen ended on an earlier Receipt tab)
+  const focus: string[] = [];
+  let reached = false;
   for (let i = 0; i < 16; i++) {
     const t = await topModalText(app);
     if (/Bill Adjustment/.test(t)) break;
@@ -512,6 +526,17 @@ export async function tabSave(app: App): Promise<string> {
     }
     await app.press('Tab', { note: 'Tab (towards save)' });
     await until(app, async () => (await modalOpen(app)) || (await saved()), 1200);
+    focus.push(await app.page.evaluate(() => {
+      const e = document.activeElement as HTMLElement | null;
+      if (!e || e === document.body) return 'body';
+      const fc = e.getAttribute('formcontrolname'); const txt = (e.innerText || (e as HTMLInputElement).value || '').trim().slice(0, 20);
+      return `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${fc ? '[' + fc + ']' : ''}${txt ? ' "' + txt + '"' : ''}`;
+    }).catch(() => '?'));
+  }
+  reached = /Bill Adjustment|Select Format/.test(await topModalText(app)) || (await saved());
+  if (!reached && focus.length) {
+    const tabs = await app.page.locator('.nav-tabs .nav-link, [role=tab]').allInnerTexts().catch(() => [] as string[]);
+    await app.note(`Tab save: no window and no save after ${focus.length} Tabs. Focus went: ${focus.join(' > ')}. Open tabs: ${tabs.map((t) => t.trim()).filter(Boolean).join(', ') || '?'}; page ${new URL(app.page.url()).pathname}`);
   }
   if (/Bill Adjustment/.test(await topModalText(app))) {
     // the grid loads after the window: wait for its rows

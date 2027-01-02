@@ -33,6 +33,7 @@ import re
 import time
 
 from config.settings import ROOT
+from framework.app_hosts import gateway_base
 
 MAP_FILE = ROOT / "backend" / "config" / "cr_api_map.json"
 _HDR: dict[int, dict] = {}            # id(context) -> headers of the app's latest gateway API call
@@ -81,14 +82,14 @@ def watch(page) -> None:
         try:
             if req.resource_type not in ("xhr", "fetch"):
                 return
-            m = re.match(r"(https://gateway\d*\.margbooks\.com/v[\d.]+)/", req.url, re.I)
-            if not m:
+            base = gateway_base(req.url)           # the environment's own gateway (framework/app_hosts.py)
+            if not base:
                 return
             h = req.headers
             if "complinkid" not in h or "authorization" not in h:
                 return
             _HDR[id(ctx)] = {k: v for k, v in h.items() if k.lower() not in _SKIP and not k.startswith(":")}
-            _GW[id(ctx)] = m.group(1)
+            _GW[id(ctx)] = base
         except Exception:  # noqa: BLE001
             pass
 

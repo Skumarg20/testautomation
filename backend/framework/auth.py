@@ -135,8 +135,9 @@ class _HostWatch:
     @staticmethod
     def _host(req) -> str:
         from urllib.parse import urlsplit
+        from framework.app_hosts import is_app_host
         h = urlsplit(req.url).netloc.lower()
-        return h if h.endswith("margbooks.com") else ""
+        return h if (h.endswith("margbooks.com") or is_app_host(h)) else ""   # any host of the environment
 
     def _start(self, req):
         h = self._host(req)

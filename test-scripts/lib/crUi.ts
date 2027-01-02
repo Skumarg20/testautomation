@@ -18,6 +18,7 @@
  */
 import type { Page } from '@playwright/test';
 import type { App } from './app';
+import { settings } from './config';
 
 export const CONFIGURE = 'xpath=//*[normalize-space()="Control Room"]/ancestor::*[.//button][1]//button[normalize-space()="Configure"]';
 // Live 14-Dec-2026: #controlRoomSearchField is the Dashboard Setting box behind it ("Search here..", maxlength 25),
@@ -37,9 +38,32 @@ export async function openControlRoom(app: App): Promise<void> {
   await app.sleep(3);
   await app.click('#aControlRoomSetting');
   await app.sleep(2);
+  await settingsPanelWithControlRoom(app);
   await app.click(CONFIGURE);
   await app.waitText('Control Room');
   await app.assertVisible('select#ddl5097');      // a row every trade has: the rows are drawn
+  await app.sleep(2);
+}
+
+/**
+ * Live 1-Jan-2027 (pre 4.3.623.b, FE_CR_019 right after a sale bill): the gear opened 'Sale Bill Setting' (the last
+ * screen's panel, no Control Room card) although the Dashboard was shown. Only then: that panel is closed, the
+ * Dashboard is opened by its address and the gear clicked once more. When the card is there nothing is done.
+ */
+async function settingsPanelWithControlRoom(app: App): Promise<void> {
+  const card = app.page.locator(CONFIGURE).first();
+  for (let w = 0; w < 6; w++) {
+    if (await card.isVisible().catch(() => false)) return;
+    await app.page.waitForTimeout(500);
+  }
+  const title = ((await app.page.locator('xpath=//*[contains(normalize-space(.)," Setting")][not(*)]').filter({ visible: true }).first().innerText().catch(() => '')) || '').trim();
+  await app.note(`the Settings gear did not show the Control Room card${title ? ` (it shows '${title.slice(0, 40)}')` : ''}: closing that panel and opening the Dashboard again`);
+  await app.click('#aControlRoomSetting', { optional: true, note: 'Settings gear again (closes that panel)' });
+  await app.sleep(1);
+  await app.page.goto(`${settings.BASE_URL}/dashboard`, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+  await app.waitText('Net Sale');
+  await app.sleep(3);
+  await app.click('#aControlRoomSetting');
   await app.sleep(2);
 }
 

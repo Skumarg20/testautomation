@@ -43,7 +43,14 @@ export async function openTemplates(app: App, docType = 'Sale Bill'): Promise<vo
   await app.waitText('Template Customize');
   await app.sleep(2);
   // TODO live: document type labels other than 'Sale Bill' (Sale Challan, Receipt, Material Issue ...) not read on screen yet
-  await app.click(`xpath=(//*[normalize-space(text())="${docType}"])[1]`, { note: `Document type ${docType}` });
+  const type = `xpath=(//*[normalize-space(text())="${docType}"])[1]`;
+  // 1-Jan-2027 (pre, FE_IT_003 and the setup data): the document types came after the click's 5 s look for them, behind
+  // the app's loading screen. Wait for the label as a user waits for the page (immediate when it is there)
+  if (!(await app.page.locator(type).first().waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false))) {
+    await app.note(`the '${docType}' document type is not on the page yet: waiting for it`);
+    await app.page.locator(type).first().waitFor({ state: 'visible', timeout: settings.TIMEOUT }).catch(() => undefined);
+  }
+  await app.click(type, { note: `Document type ${docType}` });
   await app.waitText(`Template Customize - ${docType}`);
   await app.sleep(4);
 }
@@ -123,15 +130,21 @@ export async function putBackDefault(page: Page, docType: string, was: { area: A
       await page.locator(`${M} #btnYes`).click({ timeout: 3000 }).catch(() => undefined);
       await page.waitForTimeout(3000);
       console.log(`  [put back] ${docType} default = ${was.name}`);
+      // the junk copies on their own: a delete that fails (pre 1-Jan-2027: no Yes came) is reported and does not
+      // redo the put-back above, which is already done
       for (const n of junk) {
-        for (let k = 0; k < 4; k++) {
-          const j = card(page, 'custom', n).filter({ hasNot: page.locator('.checkmark') }).first();
-          if (!(await j.count())) break;
-          await j.hover().catch(() => undefined);
-          await j.locator('button[title="Delete"]').click({ force: true, timeout: 5000 });
-          await page.locator(`${M} #btnYes`).last().click({ timeout: 5000 });
-          await page.waitForTimeout(3500);
-          console.log(`  [put back] deleted junk custom copy '${n}'`);
+        try {
+          for (let k = 0; k < 4; k++) {
+            const j = card(page, 'custom', n).filter({ hasNot: page.locator('.checkmark') }).first();
+            if (!(await j.count())) break;
+            await j.hover().catch(() => undefined);
+            await j.locator('button[title="Delete"]').click({ force: true, timeout: 5000 });
+            await page.locator(`${M} #btnYes`).last().click({ timeout: 5000 });
+            await page.waitForTimeout(3500);
+            console.log(`  [put back] deleted junk custom copy '${n}'`);
+          }
+        } catch (e) {
+          console.log(`  [clean-up] could not delete the custom copy '${n}' (${docType}) - delete it by hand. ${String(e).slice(0, 120)}`);
         }
       }
       return;
@@ -892,6 +905,49 @@ export async function ensureCustomTemplate(app: App, docType: string, name: stri
   if (was) expect((await defaultCard(app.page))?.name, 'the default is as before').toBe(was.name);
   else await app.note(`TEST DATA: no ${docType} default was marked before; the new copy '${name}' is default until it is deleted`);
   return true;
+}
+
+/**
+ * Setup data (1-Jan-2027, FE_IT_008 on pre): the company has a default `docType` template. MargBooks gives a new company
+ * one only when its first invoice runs the first-invoice flow (FirstSaleBilleTemplateSet), so a QA company made fresh on
+ * a new server has none, and every test that reads "the company default" fails its precondition. Nothing is changed when
+ * a default is marked. Otherwise a company (custom) template is made default when there is one, else the first
+ * predefined card (the app then makes its company copy, as the first-invoice flow does). 'there' | 'set'.
+ */
+export async function ensureDefaultTemplate(app: App, docType = 'Sale Bill'): Promise<'there' | 'set'> {
+  await openTemplates(app, docType);
+  const page = app.page;
+  // never change a default that is there: wait for the cards (openTemplates only sleeps 4 s; a slow server draws them
+  // later), give the checkmark its moment, and look behind 'Show More' too, before deciding that none is marked
+  const cards = page.locator(areaSel('predef')).locator('.card.print-thumb');
+  if (!(await cards.first().waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false))) {
+    throw new Error(`Template Customize - ${docType} showed no predefined template in 30 s: nothing was changed`);
+  }
+  const marked = async () => {
+    for (let i = 0; i < 5; i++) {
+      if (await defaultCard(page)) return true;
+      await app.sleep(1);
+    }
+    return false;
+  };
+  if (await marked()) return 'there';
+  if ((await showMore(app)) && (await marked())) return 'there';
+  const custom = await names(page, 'custom');
+  if (custom.length) {
+    await setAsDefault(app, 'custom', custom[0]);
+  } else {
+    // the invoice-format specs use 'Full-Page' as a party's own format, so a 'Full-Page' default would make them
+    // prove nothing: the first other predefined template, as the first-invoice flow would offer it
+    const predef = await names(page, 'predef');
+    const pick = predef.find((n) => !/^full[-\s]?page$/i.test(n)) || predef[0];
+    if (!pick) throw new Error(`Template Customize offers no ${docType} template to make default`);
+    await setAsDefault(app, 'predef', pick);
+  }
+  await openTemplates(app, docType);
+  const now = await defaultCard(app.page);
+  if (!now) throw new Error(`'Set as Default' did not mark a ${docType} template`);
+  await app.note(`TEST DATA: ${docType}: '${now.name}' is now the company's default template (there was none)`);
+  return 'set';
 }
 
 // ------------------------------------------------------------------ Template Studio tabs / 'Save as Template' (added 17-Dec-2026)

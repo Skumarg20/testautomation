@@ -256,6 +256,7 @@ export async function saleBillLines(app: App, party: string, lines: Line[], opts
     await app.sleep(2);
     await app.click('xpath=//ngb-modal-window//button[normalize-space()="Yes"]', { optional: true, insideModal: true, note: 'Loss alert (below cost): Yes' });
   }
+  await id.doctorIfRequired(app);
   await app.pressUntil('F10', 'This is the total amount you need to collect');
   await app.clickText('SAVE', { insideModal: true, note: 'SAVE (unpaid: party balance)' });
 }

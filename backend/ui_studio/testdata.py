@@ -45,16 +45,31 @@ def names() -> list[str]:
     return [*c.get("items", {}), *c.get("ledgers", {}), *c.get("agencies", [])]
 
 
+def setup_entries() -> dict[str, dict]:
+    """Setup that is not a record (1-Jan-2027), e.g. the company's default Sale Bill template: {name: spec}. A script
+    needs one when it matches the entry's `usedBy` pattern (lib/qaData.ts needed() does the same)."""
+    return dict(catalogue().get("config") or {})
+
+
 def used_in(text: str) -> list[str]:
     """Catalogue names used in a script's text, as whole names (QA_Item_GST12 is not QA_Item_GST12_x)."""
     found = set(_TOKEN.findall(text or ""))
-    return [n for n in names() if n in found]
+    got = [n for n in names() if n in found]
+    for n, s in setup_entries().items():
+        try:
+            if re.search(str(s.get("usedBy") or "(?!)"), text or ""):
+                got.append(n)
+        except re.error:
+            continue
+    return got
 
 
 _TOKEN = re.compile(r"(?<![A-Za-z0-9_])(QA_[A-Za-z0-9_]+)")
 
 
-_USE_CO = re.compile(r"""useCompany\(\s*['"]([^'"]+)['"]""")
+# useCompany('X'), and the helpers that open a company for a spec: switchCompany(page, 'X'), id.enterCompany(app, 'X')
+_OPEN = r"""(?:useCompany\(|(?:switch|enter)Company\(\s*[A-Za-z_$][\w$]*\s*,)"""
+_USE_CO = re.compile(_OPEN + r"""\s*['"]([^'"]+)['"]""")
 
 
 def _spec_text(case: dict) -> str:
@@ -75,7 +90,9 @@ def _spec_text(case: dict) -> str:
     return (f"useCompany('{co}')\n" if co else "") + json.dumps(steps, ensure_ascii=False)
 
 
-_USE_ARG = re.compile(r"""useCompany\(\s*([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?""")
+_USE_ARG = re.compile(_OPEN + r"""\s*([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?""")
+# id.enterCompany(app): the helper's own default, the COMPANY of the module it comes from (1-Jan-2027, FE_IT_*)
+_ENTER_DEFAULT = re.compile(r"""\b([A-Za-z_$][\w$]*)\.enterCompany\(\s*[A-Za-z_$][\w$]*\s*\)""")
 _LIBS: dict[str, str] = {}
 
 
@@ -120,6 +137,11 @@ def company_of(text: str, fallback: str = "") -> str:
             im = re.search(rf"""import\s*\{{[^}}]*\b{re.escape(ns)}\b[^}}]*\}}\s*from\s+['"]([^'"]+)['"]""", text)
             if im and _const(_lib_text(im.group(1)), ns):
                 return _const(_lib_text(im.group(1)), ns)
+    e = _ENTER_DEFAULT.search(text)
+    if e:
+        im = re.search(rf"""import\s+\*\s+as\s+{re.escape(e.group(1))}\s+from\s+['"]([^'"]+)['"]""", text)
+        if im and _const(_lib_text(im.group(1)), "COMPANY"):
+            return _const(_lib_text(im.group(1)), "COMPANY")
     known = _qa_companies()
     c = re.search(r"Company:\s*(QA [A-Za-z]+(?: [A-Za-z]+)*?)(?=\s*[(.,;\n]|\s+-|$)", text)
     if c and c.group(1).strip() in known:          # the header note: '// Company: QA GST Billing General (...)'
